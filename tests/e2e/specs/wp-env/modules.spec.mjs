@@ -757,9 +757,11 @@ test('WP12: companion theme pattern styles match in editor iframe and frontend',
       };
     });
     const editorStyles = await readPatternStyles(editor);
+    const editorViewportWidth = await editor.locator('body').evaluate((body) => body.ownerDocument.documentElement.clientWidth);
 
     const frontend = await page.context().newPage();
     try {
+      await frontend.setViewportSize({ width: editorViewportWidth, height: 900 });
       await frontend.goto(BASE + '/?page_id=' + postId, { waitUntil: 'load' });
       await expect(frontend.locator('.wpe-page-hero h1')).toHaveText('Blog');
       const frontendStyles = await readPatternStyles(frontend);
