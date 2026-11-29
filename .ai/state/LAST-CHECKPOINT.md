@@ -1,3 +1,9 @@
+# 2026-11-29 — WP8 bounded Customizer synchronization integrated
+
+- Free #1603 exact source head `f576430bc2da4356617dc427b0fe593f6e22b4e3` merged as `6762227dd8d858c7d708831105373710e9e4fde2`; issue #1602 closed. Exact-head GitHub workflows passed 8/8. WordPress E2E Audit run `46235385537` passed 48/48, including the paired Customizer/theme handoff against theme source `4503cf05f4db21bdd6d46217221302ff5e731dd6`; packaged browser/accessibility run `46235385524` passed. Exact matching source tree local gate: PHP 8.4.16, architecture/engineering guards, smoke, PHPCS (no errors), PHPStan, PHPUnit 352 tests / 5,552 assertions / 1 skipped; local commit `1d1f1ad6048892fb6d43e12da5ddb95b2ee65f60`, tree `931cb4a176bd4114fb6e0d89d477ce9513cb0846`.
+- Theme #129 source `4503cf05f4db21bdd6d46217221302ff5e731dd6` passed exact-head CI run `46234828134`, then merged as `bdd873a06478d2435809adff6348a03ee1e6b100`; issue #128 closed. Free’s paired E2E exercised that exact tested theme tree.
+- WP8 bounded scope is complete: canonical option synchronization and reviewed, guarded handoffs. Unrepresentable legacy responsive formats remain untouched/deferred. No production migration, full legacy parity, release, or P-006 promotion. Next roadmap item is WP9, separately scoped.
+
 # 2026-11-29 — WP8 exact-head gates and paired theme reconciliation
 
 - Free #1603 source head `f773a5abd8521eec099a88fe938984a1e068b011`: local `composer gate:local` PASS with PHP 8.4.16, architecture/engineering guards, smoke suite, PHPCS (no errors), PHPStan, and PHPUnit 352 tests / 5,552 assertions / 1 skipped. GitHub exact-head workflows 8/8 PASS; paired E2E job checked out theme `0036bf9c` and passed.

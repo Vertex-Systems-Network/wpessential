@@ -2,26 +2,26 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: 6a680f8c289bd6d1eba004301894dde558251be7
-observed_main_source: "Current Free main after WP7 merge and docs PRs #1604/#1605; WP8 remains in paired integration."
-active_issue: "#1602"
-active_pr: "#1603"
-active_branch: agent/adr-0239-wp8-customizer
+observed_main_sha: 6762227dd8d858c7d708831105373710e9e4fde2
+observed_main_source: "WP8 bounded Customizer synchronization merged as #1603 after exact-head 8/8 workflows and paired WordPress E2E 48/48; theme companion #129 merged first."
+active_issue: null
+active_pr: null
+active_branch: null
 current_milestone: "P5-M14 WP8 canonical Customizer synchronization"
-milestone_status: COMMITTED_PENDING_INTEGRATION
-last_completed_milestone: "Bounded WP7 #1600 merged; 46/46 Free E2E. PHP #1601 remains planning-only."
-next_safe_action: "Run exact-head Free #1603 CI with paired theme fixture pinned to #129 merge candidate 4503cf05; if paired E2E and all required checks pass, integrate theme then Free. Keep unresolved legacy breakpoint formats preserved; no production migration."
-waiting_external: "Fresh Free exact-head CI after paired fixture retarget to theme 4503cf05; #1601 PHP planning remains separate; unsupported legacy breakpoint formats stay deferred."
-next_planned_slot: adr-0239-wp8-customizer-v1
+milestone_status: BOUNDED_COMPLETE_MERGED
+last_completed_milestone: "WP8 #1603 merged as 6762227d; exact-head 8/8 workflows and WordPress E2E 48/48. Theme #129 merged as bdd873a0. Unsupported legacy responsive formats remain deferred; PHP #1601 remains planning-only."
+next_safe_action: "WP8 bounded scope is complete. Start WP9 only as the next separately scoped work package in the approved sequence; preserve WP8 legacy responsive deferrals and do not infer full parity or release authority."
+waiting_external: "No WP8 integration gate remains. #1601 PHP architecture stays planning-only; unsupported legacy responsive formats stay deferred."
+next_planned_slot: adr-0239-wp9-inspector-tabs-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending:
-    - RB-0134
+  immediate_pending: []
   terminal_pass:
+    - RB-0134
     - RB-0133
     - RB-0132
     - RB-0131
