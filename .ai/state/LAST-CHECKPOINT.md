@@ -1,3 +1,35 @@
+# 2026-11-29 — WP8 exact-head gates and paired theme reconciliation
+
+- Free #1603 source head `f773a5abd8521eec099a88fe938984a1e068b011`: local `composer gate:local` PASS with PHP 8.4.16, architecture/engineering guards, smoke suite, PHPCS (no errors), PHPStan, and PHPUnit 352 tests / 5,552 assertions / 1 skipped. GitHub exact-head workflows 8/8 PASS; paired E2E job checked out theme `0036bf9c` and passed.
+- Theme #129 candidate `0036bf9c` was locally merged with current theme main `6c4a8235`; docs from main are retained and runtime diff remains the same four Customizer files. New merge commit `4503cf05` has local PHP lint, WPCS 61 files, JS syntax, JSON, and prefix checks PASS. Updated Free E2E fixture pin to `4503cf05`; new exact-head Free CI is pending.
+- WP8 boundary: canonical Customizer synchronization and explicit guarded handoffs only. Unrepresentable legacy responsive formats remain untouched/deferred. No production migration or release. Next: run exact paired Free CI, then complete integration gates and reconcile WP8 status/runner evidence.
+
+# 2026-11-28 — WP8 responsive menu handoff / companion lint correction
+
+- Theme `dc7a8f4f` strict WPCS failed on seven alignment warnings. Successor `0036bf9c` corrects alignment and accepts the separate responsive menu handshake. Free `5b30589c` adds guarded menu size/gap transfer through the stable numeric mapping, retaining legacy source and rejecting differing canonical values; fresh exact paired fixture pinned. Unit/browser regression and README/plan included. RB-0134 remains open, no merge/release or full legacy parity claim.
+
+# 2026-11-28 — WP8 canonical breakpoint bridge candidate
+
+- Free `b00694a3` passed 8/8 workflows, including WordPress E2E Audit 46085048723; existing theme `c53b27b6` CI previously passed. New Free bridge source `3a742bb7` pins theme `dc7a8f4f` and adds versioned breakpoint ownership, frozen numeric device mapping, canonical conflict deferral and live theme control synchronization; legacy field values stay unchanged. New unit and paired browser regression, plan and README update included in this batch. Exact-head CI remains required; RB-0134 open. No release or production migration.
+
+# 2026-11-28 — WP8 smallest-phone representation and CI correction
+
+- Free `640a16ad` failed PHP Quality and Architecture due to PHPCS multiline-call formatting; corrected the reported formatting errors in `f25a2e26`. Added disabled-by-default `mobile_tiny` slot (359px maximum) to preserve both legacy 320/360 boundaries, retaining existing canonical `mobile_small` behavior. Shared controls, compiler/unit tests and paired review updated; added native Customizer preview/save regression for independent device values. Legacy responsive field ownership remains review-only, no migration or merge. Exact final candidate CI pending; RB-0134 open.
+
+# 2026-11-28 — WP8 consolidated local-cache candidate
+
+- Free `9257bf5c` passed 8/8 workflows and 10/10 checks; theme `c53b27b6` CI passed. Free #1603 advanced to `18637d86` (font reference guard); its exact verification is not assumed. Local-cache handoff candidate validates existing files/metadata and requires confirmed canonical readback before ownership. No production migration. Legacy breakpoint ownership remains deliberately deferred due to incompatible numeric slots and responsive values; preserve original data. Final consolidated CI required; RB-0134 open.
+
+# 2026-11-27 — WP8 shared Customizer and theme palette companion
+
+- WP8 #1602 / #1603 shared scalar, responsive and composite controls use native changesets and the canonical option. `27fa040f` PHPStan rejected inherited constructor arguments (PHP Quality and Architecture); `ba54a806` corrects the constructor. `5323b3be` adds capability/nonce-gated palette-only ownership transfer, keeps legacy values and existing canonical conflicts, and retains reset ownership. Theme companion hi-wpessential #129 (`0ccd33cd`, issue #128) consumes the owned-key contract, suppressing only owned palette controls/legacy compiler values and preserving standalone behavior. Actual combined browser, preview, save/reset and paired CI evidence pending; non-palette legacy formats remain unresolved.
+- No production migration, no release. Resume RB-0134; both draft PRs require exact-head and paired evidence before integration.
+
+# 2026-11-27 — Bounded WP7 integrated / WP8 active
+
+- Free #1600 exact head 8a3ea579 passed 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; zero behind and no review blockers. Merged ab80f77de428f95a530ddc6cc3ec7356179786a3; #1599 closed. PHP #1601 planning-only, no PHP runtime.
+- WP8 #1602 / #1603 first source 79a5bae7: schema-derived scalar settings on canonical option paths, sanitizer and save lifecycle. Responsive/composite shared controls, theme legacy reconciliation and real browser acceptance remain. No release or P-006 promotion. Resume RB-0134.
+
 # 2026-11-27 — WP7 bounded browser-language acceptance / PHP follow-up
 
 - Free #1600 `dfbf6d9c` passed 8/8 workflows (WordPress E2E 45992599478). `2163bb82` adds browser regression for scoped output, priority, Safe Mode, admin/login and opaque-row preservation. Fresh exact-head CI required.

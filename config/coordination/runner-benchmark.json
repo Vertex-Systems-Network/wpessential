@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1325",
-  "anchor_main_sha": "e93386c2f663cdd0cd1027a8513949ad39fe1ba9",
+  "anchor_main_sha": "ab80f77de428f95a530ddc6cc3ec7356179786a3",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -983,7 +983,7 @@
         "Issue #1172 closed completed",
         "README 56/56, queue v124 and #1170 READY_TO_CLAIM handoff landed"
       ],
-      "note": "Terminal PASS for the #1168→#1170 shared-truth handoff."
+      "note": "Terminal PASS for the #1168\u2192#1170 shared-truth handoff."
     },
     {
       "id": "RB-0031",
@@ -1061,7 +1061,7 @@
         "merged renderer-execution transition audit #1175/#1177",
         "canonical DashboardWidgetComponentBlueprintCatalog"
       ],
-      "authorization": "Content-class ↔ canonical Blueprint consistency only; no Dashboard runtime renderer invocation, hooks, providers/sources, assets, mutation, shared Platform changes, certification, deploy or release authority",
+      "authorization": "Content-class \u2194 canonical Blueprint consistency only; no Dashboard runtime renderer invocation, hooks, providers/sources, assets, mutation, shared Platform changes, certification, deploy or release authority",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 15,
@@ -1080,7 +1080,7 @@
         "PR #1178 merged as d6c66ed7ce224131f484dc8bc8243c03a8649832",
         "Issue #1176 closed completed"
       ],
-      "note": "PASS certifies only trusted content-class ↔ canonical Blueprint consistency. WordPress Dashboard hooks and full runtime orchestration remain unpromoted."
+      "note": "PASS certifies only trusted content-class \u2194 canonical Blueprint consistency. WordPress Dashboard hooks and full runtime orchestration remain unpromoted."
     },
     {
       "id": "RB-0034",
@@ -1090,7 +1090,7 @@
       "command_or_workflow": "Governance Gate + Architecture Guards exact-head validation",
       "environment": "supervisor/dashboard-widgets-runtime-render-execution-transition-audit-v1 exact head",
       "dependencies": [
-        "merged content-class ↔ canonical Blueprint consistency #1176/#1178",
+        "merged content-class \u2194 canonical Blueprint consistency #1176/#1178",
         "visibility evaluator",
         "trusted render-source compiler",
         "shared renderer dispatcher"
@@ -2651,7 +2651,7 @@
         "DefinitionRepository optimistic revision semantics",
         "exact source base 880db8ac6938f520fcc53d7f23eddd319b45e5fe"
       ],
-      "authorization": "Exact six-file Forms owner-contract/shared-truth scope only; freeze Published↔Disabled Set-Enabled Ability semantics, owner-side input validation, expected_revision safety and no-REST boundary; no runtime PHP/JS/tests",
+      "authorization": "Exact six-file Forms owner-contract/shared-truth scope only; freeze Published\u2194Disabled Set-Enabled Ability semantics, owner-side input validation, expected_revision safety and no-REST boundary; no runtime PHP/JS/tests",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 10,
@@ -2685,7 +2685,7 @@
         "DefinitionRepository optimistic revision semantics",
         "exact source base f47ab596dc0329b759bdfa404b37fce6b5963447"
       ],
-      "authorization": "Exact nine-file Forms handler/module/test/shared-truth scope only; Published↔Disabled mutation with owner-side validation, expected_revision and showInRest=false; no Dashboard/AbilityRegistry/entry-run/provider/REST/package changes",
+      "authorization": "Exact nine-file Forms handler/module/test/shared-truth scope only; Published\u2194Disabled mutation with owner-side validation, expected_revision and showInRest=false; no Dashboard/AbilityRegistry/entry-run/provider/REST/package changes",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 15,
@@ -4002,13 +4002,13 @@
     },
     {
       "id": "RB-0130",
-      "source": "ADR-0239 WP1–WP4 / Free #1589–1592 / Pro #31",
+      "source": "ADR-0239 WP1\u2013WP4 / Free #1589\u20131592 / Pro #31",
       "category": "ADR_0239_CROSS_REPO_INTEGRATION",
       "runner": "GitHub Actions",
       "command_or_workflow": "PHP Quality, Platform Compatibility, Pro CI, Free + Pro Lifecycle, Pro E2E",
       "environment": "Free main 5ebd02572a04bc9001192ac42870b731f9c48e52; Pro main a77aca5f9e8f2d9c541cccf96a3ab8d4db63e2c9",
       "dependencies": [
-        "WP1–WP4 kit baseline"
+        "WP1\u2013WP4 kit baseline"
       ],
       "authorization": "BEP-STK-V1",
       "merge_blocking": true,
@@ -4090,15 +4090,41 @@
       "expected_minutes": 15,
       "dedup_key": "adr0239|wp7|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "7e259e39 first PHPDoc gate failure, 21e66481 correction and location/HTML slice; verification pending.",
-        "dfbf6d9c 8/8 workflows PASS incl. WordPress E2E 45992599478; further browser acceptance 2163bb82 requires fresh exact-head CI. PHP #1601 planning-only separately tracked."
+        "dfbf6d9c 8/8 workflows PASS incl. WordPress E2E 45992599478; further browser acceptance 2163bb82 requires fresh exact-head CI. PHP #1601 planning-only separately tracked.",
+        "8a3ea579 exact-head 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; merged ab80f77d."
       ],
-      "note": "Do not promote before scoped acceptance."
+      "note": "Bounded WP7 acceptance; PHP architecture #1601 deferred separately (planning only)."
+    },
+    {
+      "id": "RB-0134",
+      "source": "ADR-0239 WP8 / #1602 / PR #1603",
+      "category": "ADR_0239_CUSTOMIZER",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP8 exact-head PHP quality, architecture, compatibility and WordPress bidirectional Customizer E2E",
+      "environment": "WP8 candidate from ab80f77d",
+      "dependencies": [
+        "Bounded WP7 merged",
+        "WP8 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp8|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "79a5bae7 scalar schema projection first slice; shared composite controls and browser acceptance pending.",
+        "Free f773a5abd8521eec099a88fe938984a1e068b011: local composer gate PASS (352 tests, 5,552 assertions, 1 skipped) and exact-head GitHub 8/8 PASS with paired theme 0036bf9c; local test and workflow identities recorded 2026-11-29.",
+        "Theme #129 merged with current theme main at 4503cf05; local PHP lint/WPCS/JS/JSON/prefix checks PASS. Free paired fixture retargeted to 4503cf05; new exact-head paired CI PENDING."
+      ],
+      "note": "Merge-blocking paired exact-head CI after theme main reconciliation remains pending; unsupported legacy responsive formats remain deferred."
     }
   ],
-  "last_reconciled_issue": "#1595",
+  "last_reconciled_issue": "#1602",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",

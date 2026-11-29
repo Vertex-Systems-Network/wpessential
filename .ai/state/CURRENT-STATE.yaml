@@ -2,17 +2,17 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: e93386c2f663cdd0cd1027a8513949ad39fe1ba9
-observed_main_source: "Free #1598 merged after eight exact-head workflows and 44/44 E2E."
-active_issue: "#1599"
-active_pr: "#1600"
-active_branch: agent/adr-0239-wp7-custom-code
-current_milestone: "P5-M14 WP7 custom code management"
+observed_main_sha: 6a680f8c289bd6d1eba004301894dde558251be7
+observed_main_source: "Current Free main after WP7 merge and docs PRs #1604/#1605; WP8 remains in paired integration."
+active_issue: "#1602"
+active_pr: "#1603"
+active_branch: agent/adr-0239-wp8-customizer
+current_milestone: "P5-M14 WP8 canonical Customizer synchronization"
 milestone_status: COMMITTED_PENDING_INTEGRATION
-last_completed_milestone: "WP6 #1598 merged; 44/44 Free E2E."
-next_safe_action: "Verify new WP7 scoped browser acceptance and exact-head CI; integrate bounded browser-language WP7 only, then WP8. #1601 PHP architecture planning remains separate."
-waiting_external: "New WP7 exact-head CI pending; #1601 developer-code security architecture deferred. Unrelated lanes remain separate."
-next_planned_slot: adr-0239-wp7-custom-code-v1
+last_completed_milestone: "Bounded WP7 #1600 merged; 46/46 Free E2E. PHP #1601 remains planning-only."
+next_safe_action: "Run exact-head Free #1603 CI with paired theme fixture pinned to #129 merge candidate 4503cf05; if paired E2E and all required checks pass, integrate theme then Free. Keep unresolved legacy breakpoint formats preserved; no production migration."
+waiting_external: "Fresh Free exact-head CI after paired fixture retarget to theme 4503cf05; #1601 PHP planning remains separate; unsupported legacy breakpoint formats stay deferred."
+next_planned_slot: adr-0239-wp8-customizer-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -20,8 +20,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0133
+    - RB-0134
   terminal_pass:
+    - RB-0133
     - RB-0132
     - RB-0131
     - RB-0130
