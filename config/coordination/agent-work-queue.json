@@ -1,7 +1,7 @@
 {
   "schema_version": 215,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "11456b5f57a2c186973a62f474ee6a40a1c545c1",
+  "queue_anchor_main_sha": "7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "#1612",
   "approval": {
@@ -8853,11 +8853,13 @@
       "slot_id": "adr-0239-wp10-kit-inheritance-v1",
       "title": "ADR-0239 WP10 blocks and demos inherit Site Tools Kit defaults",
       "role": "ANY",
-      "status": "READY",
+      "status": "IN_PROGRESS",
       "work_mode": "ADR_0239_KIT_INHERITANCE",
       "source": "ADR-0239 / #1612",
       "dependencies": [
-        "WP13 #1611 merged as 11456b5f; post-merge shared-truth reconciliation"
+        "WP13 #1611 and closeout #1613 merged as 7c8765f6",
+        "Theme demo cleanup PR #133 merged as d1f9f08c; separator repair PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6",
+        "Theme separator repair #134 / PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS"
       ],
       "runtime_allowed": true,
       "claim_branch": "implementation/adr-0239-wp10-kit-inheritance",
@@ -8876,7 +8878,7 @@
         "Production release or P-006 evidence promotion"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
-      "close_condition": "Issue #1612 acceptance, relevant local gate and exact-head Free/paired-theme checks PASS; merge and reconcile plan, README, checkpoint, queue and runner evidence."
+      "close_condition": "WP10 #1612 acceptance, corrected theme payload and Free exact-head checks PASS against the corrected pinned theme; merge Free PR #1614 and reconcile plan, README, checkpoint, queue and runner evidence."
     }
   ],
   "historical_closeout": {

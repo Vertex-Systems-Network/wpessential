@@ -19,7 +19,7 @@ Work ID root: `P5-M14`
 
 ## Current execution handoff (2026-11-29)
 
-WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600, WP8 #1603, WP9 #1608 and WP13 #1611 are merged. WP13 source `cd877606` merged as `11456b5f`; exact-head workflows passed 8/8, including WordPress E2E `46248920175` (50/50), Browser E2E Accessibility `46248920189`, and CI Complete `46248920149`. Its block examples use the existing `element.json`-based PHP/client registration path; no `block.json` conversion. Language-switcher pattern preview width is 360px. Issue #1610 is closed. PHP architecture remains separate #1601, planning only. WP10 #1612 is the next ready item; no production import, full-product certification or release.
+WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600, WP8 #1603, WP9 #1608 and WP13 #1611 are merged. WP13 source `cd877606` merged as `11456b5f`; exact-head workflows passed 8/8, including WordPress E2E `46248920175` (50/50), Browser E2E Accessibility `46248920189`, and CI Complete `46248920149`. Its block examples use the existing `element.json`-based PHP/client registration path; no `block.json` conversion. Language-switcher pattern preview width is 360px. Issue #1610 is closed and post-merge closeout #1613 merged as `7c8765f6`. WP10 #1612 is active with companion theme issue #132; no production import, full-product certification or release.
 
 ## Work packages
 
@@ -34,10 +34,10 @@ WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600, WP8 #1603, WP9 #1608 a
 | WP7 | 12 | Custom code: repeater of snippets — language (CSS, SCSS-lite, JS, HTML, PHP-off-by-default), location (head, body open, footer, before/after content, admin, login), conditions (all/front/page ids), priority, enable | Free (PHP exec Pro) | MERGED — bounded browser-language #1600; PHP design deferred #1601 |
 | WP8 | 14 | Customizer panels generated from the same schema/option keys | Free | MERGED — #1603; exact-head 8/8 workflows, paired WordPress E2E 48/48 and packaged browser/accessibility pass; guarded handoffs; unsupported legacy responsive formats preserved/deferred |
 | WP9 | 1, 3 | `InspectorTabs` + "Reset to default" toolbar button (clears attributes to block.json defaults/example) on every block | Free | MERGED — #1608 / #1607, source `183abc9e` merged as `f3d873e8`; exact-head 8/8 workflows, WordPress E2E 49/49, packaged browser/accessibility PASS. Next: WP10/WP12 |
-| WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | READY — #1612; audit canonical demo sources and Kit-managed CSS values |
+| WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | IN PROGRESS — theme #133 / #132 merged `d1f9f08c`; repair #135 fixes retained-attribute JSON separators (merged e30e215d7de52f9930af6e573267ca842556fec6; CI PASS). Free #1612 / PR #1614 adds responsive button-padding token and actual paired-demo projection/runtime checks; final exact Free gates pending |
 | WP11 | 2 | Page/post meta "Content width": Default (kit) / Custom (value + unit) | Free | TODO |
 | WP12 | 5 | Editor parity: editor styles, kit vars in iframe, theme.json alignment, patterns render identically | Free, theme | TODO |
-| WP13 | 6 | Block inserter previews: `example` in every enabled Free Kit block registration + pattern viewport width | Free | MERGED — #1611 / #1610, source `cd877606` merged as `11456b5f`; 8/8 workflows and WordPress E2E 50/50. Examples derive from `element.json`; language pattern width 360px |
+| WP13 | 6 | Block inserter previews: `example` in every enabled Free Kit block registration + pattern viewport width | Free | MERGED — #1611 / #1610, source `cd877606` merged as `11456b5f`; 8/8 workflows and WordPress E2E 50/50; docs closeout #1613 merged `7c8765f6`. Examples derive from `element.json`; language pattern width 360px |
 | WP14 | 11 | A11y module toggle (skip link, focus ring, reduced motion, link underline, contrast mode) + W3C/axe CI on demo pages | Free, theme | TODO |
 
 Order: WP1 → WP2 → WP3/WP4 → WP5/WP6/WP7 → WP8 → WP9 → WP13 → WP10/WP12 → WP11 → WP14.

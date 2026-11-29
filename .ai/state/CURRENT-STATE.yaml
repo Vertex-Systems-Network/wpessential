@@ -2,15 +2,15 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: 11456b5f57a2c186973a62f474ee6a40a1c545c1
-observed_main_source: "WP13 #1611 source cd877606 merged as 11456b5f; issue #1610 closed."
-active_issue: null
-active_pr: "#1613"
-active_branch: docs/wp13-closeout-reconciliation
-current_milestone: "P5-M14 WP13 post-merge closeout"
+observed_main_sha: 7c8765f6cfd2b14d001bbdae27edf62eb3193d26
+observed_main_source: "WP13 #1611 merged as 11456b5f; WP13 closeout #1613 merged as 7c8765f6; issue #1610 closed."
+active_issue: "#1612"
+active_pr: "#1614"
+active_branch: implementation/adr-0239-wp10-kit-inheritance
+current_milestone: "P5-M14 WP10 Kit inheritance"
 milestone_status: IN_PROGRESS
-last_completed_milestone: "WP13 #1611 merged as 11456b5f; source cd877606 passed exact-head 8/8, WordPress E2E 50/50 and packaged browser/accessibility."
-next_safe_action: "Complete WP13 shared-truth closeout PR #1613 with exact-head documentation checks, then start ready WP10 issue #1612."
+last_completed_milestone: "WP13 #1611 and docs closeout #1613 merged; source cd877606 passed exact-head 8/8, WordPress E2E 50/50 and packaged browser/accessibility."
+next_safe_action: "Theme repair #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS; Free #1614 now pins that corrected theme and runs actual-demo projection, then complete final exact-head gates."
 waiting_external: null
 next_planned_slot: adr-0239-wp10-kit-inheritance-v1
 readme_progress_contract:
@@ -20,8 +20,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0137
+    - RB-0138
   terminal_pass:
+    - RB-0137
     - RB-0136
     - RB-0135
     - RB-0134

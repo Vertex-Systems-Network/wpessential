@@ -1,4 +1,54 @@
+import fs from 'node:fs';
+
 import { BASE, expect, test, wp } from '../support/audit.mjs';
+
+function blockAttributes(content, blockName) {
+  const marker = `<!-- wp:${blockName}`;
+  const start = content.indexOf(marker);
+  if (start < 0) throw new Error(`Missing ${blockName} in paired demo`);
+  const commentEnd = content.indexOf('-->', start);
+  const objectStart = content.indexOf('{', start + marker.length);
+  if (objectStart < 0 || objectStart > commentEnd) throw new Error(`Missing ${blockName} attributes`);
+
+  let depth = 0;
+  let quoted = false;
+  let escaped = false;
+  for (let cursor = objectStart; cursor < commentEnd; cursor += 1) {
+    const character = content[cursor];
+    if (quoted) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === '"') quoted = false;
+      continue;
+    }
+    if (character === '"') quoted = true;
+    else if (character === '{') depth += 1;
+    else if (character === '}' && --depth === 0) return JSON.parse(content.slice(objectStart, cursor + 1));
+  }
+  throw new Error(`Unterminated ${blockName} attributes`);
+}
+
+test('Paired demo omits schema defaults and WordPress projects them on import', async () => {
+  const demoPath = new URL('../../theme-fixtures/hi-wpessential/demos/essential/gutenberg/content.json', import.meta.url);
+  test.skip(!fs.existsSync(demoPath), 'Requires the pinned paired Hi WPEssential theme fixture.');
+  const demo = JSON.parse(fs.readFileSync(demoPath, 'utf8'));
+  const home = demo.content.find(({ key }) => key === 'home');
+  expect(home).toBeTruthy();
+  const attrs = blockAttributes(home.content, 'wpessential/container');
+  expect(attrs).not.toHaveProperty('layout');
+  expect(attrs).not.toHaveProperty('contentWidth');
+  expect(attrs.direction).toEqual({ base: 'column' });
+  expect(attrs.cssClass).toContain('wpe-ess-hero');
+  const encoded = Buffer.from(JSON.stringify(attrs)).toString('base64');
+  const result = JSON.parse(wp(`eval '$attrs = json_decode(base64_decode("${encoded}"), true); $content = "<!-- wp:wpessential/container " . wp_json_encode($attrs) . " /-->"; $blocks = parse_blocks($content); $saved = $blocks[0]["attrs"]; $type = WP_Block_Type_Registry::get_instance()->get_registered("wpessential/container"); echo wp_json_encode(["saved"=>$saved,"projected"=>$type->prepare_attributes_for_render($saved)]);'`));
+
+  expect(result.saved).not.toHaveProperty('layout');
+  expect(result.saved).not.toHaveProperty('contentWidth');
+  expect(result.projected.layout).toBe('flex');
+  expect(result.projected.contentWidth).toBe('boxed');
+  expect(result.projected.direction).toEqual(attrs.direction);
+  expect(result.projected.cssClass).toBe(attrs.cssClass);
+});
 
 test('Free Kit blocks expose matching server and client inserter examples and the language pattern width', async ({ page }) => {
   const serverExamples = JSON.parse(wp('eval \'$types = WP_Block_Type_Registry::get_instance()->get_all_registered(); $out = array(); foreach ($types as $name => $type) { if (0 === strpos($name, "wpessential/")) { $out[$name] = $type->example; } } echo wp_json_encode($out);\''));

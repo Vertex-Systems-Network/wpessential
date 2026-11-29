@@ -866,6 +866,12 @@ final class SiteKitCompiler {
 		$css = $vars !== '' ? ':root{' . $vars . '}' : '';
 		foreach ( SiteKitBreakpoints::enabled( (array) ( $v['breakpoints'] ?? [] ) ) as $device => $breakpoint ) {
 			$vars = '';
+			$padding = $v['btn_padding'] ?? [];
+			$padding = is_array( $padding ) ? ( $padding[ $device ] ?? [] ) : ( $device === 'desktop' ? $padding : [] );
+			$padding = is_array( $padding ) ? self::dims( $padding ) : '';
+			if ( $padding !== '' ) {
+				$vars .= '--wpe-btn-padding:' . $padding . ';';
+			}
 			foreach ( [ 'sm', 'md', 'lg' ] as $scale ) {
 				foreach ( [ 'height', 'size' ] as $prop ) {
 					$value = $v[ 'btn_scale_' . $scale . '_' . $prop ] ?? [];

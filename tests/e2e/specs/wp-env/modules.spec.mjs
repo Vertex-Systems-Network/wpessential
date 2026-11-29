@@ -219,6 +219,7 @@ test('Site Tools Kit: global styling defaults render on frontend', async ({ page
         $store = new \\WPEssential\\Modules\\SiteKit\\SiteKitStore();
         $store->update([
           'btn_variant_primary_bg' => '#123456', 'btn_variant_primary_text' => '#ffffff',
+          'btn_padding' => ['desktop' => ['top' => 10, 'right' => 20, 'bottom' => 10, 'left' => 20, 'unit' => 'px'], 'mobile' => ['top' => 8, 'right' => 12, 'bottom' => 8, 'left' => 12, 'unit' => 'px']],
           'custom_colours' => ['tokens' => [['name' => 'E2E local', 'slug' => 'wp6-local', 'color' => '#fedcba']]],
           'btn_scale_sm_height' => ['desktop' => ['size' => 40, 'unit' => 'px'], 'mobile' => ['size' => 32, 'unit' => 'px']],
           'image_radius' => ['desktop' => ['size' => 9, 'unit' => 'px']],
@@ -240,6 +241,7 @@ test('Site Tools Kit: global styling defaults render on frontend', async ({ page
         const button = frontend.locator('.wpe-button__link').filter({ hasText: 'WP6 button' });
         await expect(button).toHaveCSS('background-color', 'rgb(18, 52, 86)');
         await expect(button).toHaveCSS('min-height', '40px');
+        await expect(button).toHaveCSS('padding', '10px 20px');
         const local = frontend.locator('.wpe-button__link').filter({ hasText: 'WP6 local override' });
         await expect(local).toHaveCSS('color', 'rgb(254, 220, 186)');
         await expect(local).toHaveCSS('box-shadow', 'rgb(18, 52, 86) 4px 8px 16px -2px');
@@ -248,6 +250,9 @@ test('Site Tools Kit: global styling defaults render on frontend', async ({ page
         expect(await frontend.locator('#wp6-input').evaluate((el) => getComputedStyle(el, '::placeholder').color)).toBe('rgb(52, 86, 120)');
         const shadow = await frontend.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--wp--preset--shadow--wpe-custom-wp6-card').trim());
         expect(shadow).toBe('4px 8px 16px -2px #123456');
+        run('$kit = get_option("wpessential_site_kit", []); unset($kit["values"]["btn_padding"]); update_option("wpessential_site_kit", $kit); echo "padding fallback";');
+        await frontend.reload({ waitUntil: 'load' });
+        await expect(button).toHaveCSS('padding', '0px 22px');
         await frontend.setViewportSize({ width: 390, height: 844 });
         await expect(button).toHaveCSS('min-height', '32px');
       } finally {

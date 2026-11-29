@@ -54,12 +54,12 @@ jobs:
           npm ci --ignore-scripts
           npm run build:admin
 
-      # Public companion theme, pinned to the reviewed WP8 candidate. Do not use a moving branch.
+      # Public companion theme, pinned to the reviewed WP10 demo defaults. Do not use a moving branch.
       - name: Checkout paired Hi WPEssential theme
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Vertex-Systems-Network/hi-wpessential
-          ref: 4503cf05f4db21bdd6d46217221302ff5e731dd6
+          ref: e30e215d7de52f9930af6e573267ca842556fec6
           path: tests/e2e/theme-fixtures/hi-wpessential
           persist-credentials: false
 

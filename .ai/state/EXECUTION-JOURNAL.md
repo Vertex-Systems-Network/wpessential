@@ -1,3 +1,11 @@
+# 2026-11-29 — WP10 Kit inheritance implementation started
+
+- WP13 PR #1611 and closeout PR #1613 are merged; observed Free main is `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`. Active Free Issue #1612 / PR #1614 and companion theme Issue #132 / PR #133.
+- Paired theme source audit found 1,075 exact schema-default presentation attrs in Essential Gutenberg demo JSON only. Removed `layout:flex` and `contentWidth:boxed`; retained responsive layout, content, classes and overrides. Theme PR #133 / issue #132 merged as `d1f9f08c`; theme CI 46251602085 passed. No persisted migration.
+- Post-merge source inspection found duplicate commas in retained block attrs, making some Gutenberg comment JSON invalid. Created theme repair #134 / PR #135, regenerated the payload with valid separators, and confirmed JSON-parseable block comment count did not decrease/increase unexpectedly (62 placeholder-bearing comments remain as before). Repair CI passed and PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6. Free actual-demo test/workflow pin will target the corrected theme merge.
+- Free Site Tools Kit `btn_padding` now compiles to responsive `--wpe-btn-padding`; WPE custom buttons consume it with existing fallback. Added compiler, actual paired-demo WordPress parsing/projection and computed frontend/fallback assertions. WP E2E now pins the merged theme commit.
+- Local syntax/format/JSON/YAML and demo-serialization checks passed. PHP is not installed in the workspace; RB-0138 final exact-head Free checks follow the merged theme repair.
+
 # 2026-11-27 — WP8 shared Customizer and theme palette companion
 
 - WP8 #1602 / #1603 shared scalar, responsive and composite controls use native changesets and the canonical option. `27fa040f` PHPStan rejected inherited constructor arguments (PHP Quality and Architecture); `ba54a806` corrects the constructor. `5323b3be` adds capability/nonce-gated palette-only ownership transfer, keeps legacy values and existing canonical conflicts, and retains reset ownership. Theme companion hi-wpessential #129 (`0ccd33cd`, issue #128) consumes the owned-key contract, suppressing only owned palette controls/legacy compiler values and preserving standalone behavior. Actual combined browser, preview, save/reset and paired CI evidence pending; non-palette legacy formats remain unresolved.

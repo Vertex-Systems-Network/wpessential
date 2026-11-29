@@ -1,9 +1,18 @@
+# 2026-11-29 — WP10 Kit inheritance active
+
+- Free main and WP13 documentation closeout are reconciled at `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`; WP10 Issue #1612 / PR #1614 is active on `implementation/adr-0239-wp10-kit-inheritance`.
+- Companion theme Issue #132 / PR #133 merged as `d1f9f08c5dee31a2ed33d31756dc4cdbcac44cff`. Follow-up Issue #134 / PR #135 repairs duplicate commas in retained block attributes; exact-head theme CI passed (run 46252413242) and repair merged as e30e215d7de52f9930af6e573267ca842556fec6. Free paired E2E fixture now pins the corrected merge; the exact-head run is pending.
+- Audit removed only 1,075 presentation attrs exactly equal to current Free schema defaults from Essential demo JSON (925 `layout:flex`, 150 `contentWidth:boxed`). Base, Maison and Pulse had no matching values. 48 pages and 2,545 WPE block comments remain; JSON parses and all retained content/attributes are unchanged. Theme file shrank by 18,529 bytes. No existing WordPress content is migrated.
+- Free source connects `btn_padding` to responsive `--wpe-btn-padding`, with CSS fallback `0 22px`, and adds compiler, real paired-demo WordPress parsing/projection and browser computed-style/fallback coverage. The WP E2E workflow pins the merged theme commit. Local Node syntax, JSON, YAML and whitespace checks pass. PHP is unavailable locally; hosted PHP and WordPress runtime gates are pending.
+- RB-0137 is PASS from merged WP13 closeout #1613; RB-0138 is captured IMMEDIATE_REQUIRED for exact-head Free and paired-theme gates. No production import, release, P-006 claim, or WP12 parity claim.
+- Next action: run the final Free #1614 exact-head gates against the repaired theme pin, then merge only after all required checks pass and reconcile terminal evidence.
+
 # 2026-11-29 — WP13 merged; post-merge closeout active
 
 - Free main `11456b5f57a2c186973a62f474ee6a40a1c545c1`; WP13 PR #1611 merged and issue #1610 closed. Source `cd87760608c97a2aadd690e236446d994854a313` passed exact-head 8/8 workflows, including WordPress E2E 50/50, Architecture PHPUnit 354 / 7,633 / 1 skipped, Browser E2E Accessibility, and CI Complete.
 - RB-0136 is terminal PASS. A first candidate failed only the timeout-resilience smoke because compact-state issue/PR refs were unquoted; corrected head passed. Local PHP gate could not run because no PHP executable is installed in the workspace.
 - WP13 delivers dynamic Free block examples from `element.json` defaults, nested container/off-canvas preview content, and 360px language-switcher pattern viewport width. No block.json conversion, Pro change, release, or P-006 claim.
-- WP10 issue #1612 is the next ready work package. Docs closeout PR #1613 is active on `docs/wp13-closeout-reconciliation`; after its required docs checks, start WP10 from its exact merged main.
+- Historical checkpoint: WP10 #1612 is now active after WP13 closeout #1613 merged.
 
 # 2026-11-29 — WP13 implementation started
 
