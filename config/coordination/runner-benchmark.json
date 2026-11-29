@@ -4213,10 +4213,11 @@
       "category": "ADR_0239_WP10_KIT_INHERITANCE",
       "runner": "GitHub Actions",
       "command_or_workflow": "Exact-head required Free workflows plus paired companion-theme build and demo-default integrity checks",
-      "environment": "Free implementation branch from main 7c8765f6; hi-wpessential companion branch from main bdd873a0; WordPress E2E Kit/demo fixtures",
+      "environment": "Free implementation PR #1614 from main 7c8765f6; paired WordPress E2E pins hi-wpessential repair merge e30e215d7de52f9930af6e573267ca842556fec6.",
       "dependencies": [
         "WP13 #1611 and closeout #1613 merged",
-        "WP10 source and companion demo payload changes complete"
+        "Companion theme #133 merged; separator repair #134 / PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6",
+        "Free PR #1614 fixture pin targets corrected theme merge; actual-demo projection E2E added"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
       "merge_blocking": true,
@@ -4224,9 +4225,11 @@
       "expected_minutes": 25,
       "dedup_key": "adr0239|wp10|free-and-theme|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "CAPTURED",
-      "evidence": [],
-      "note": "One WP10 merge-gate batch; local PHP is unavailable, so hosted PHP, browser, package, governance and paired theme checks are required."
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Companion theme PR #133 merged as d1f9f08c; repair PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI run 46252413242 PASS"
+      ],
+      "note": "Theme separator repair has passed exact-head CI and merged. Free workflow pins the corrected theme; only new exact-head paired actual-demo results count."
     }
   ],
   "last_reconciled_issue": "#1612",
