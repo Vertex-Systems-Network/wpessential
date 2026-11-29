@@ -1,27 +1,27 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: FEATURE_ACTIVE
-observed_main_sha: 7c8765f6cfd2b14d001bbdae27edf62eb3193d26
-observed_main_source: "WP13 #1611 merged as 11456b5f; WP13 closeout #1613 merged as 7c8765f6; issue #1610 closed."
-active_issue: "#1612"
-active_pr: "#1614"
-active_branch: implementation/adr-0239-wp10-kit-inheritance
+state_status: MILESTONE_COMPLETE
+observed_main_sha: 3eb3db938a2024d27ca0ba74550f29f840eb5d6e
+observed_main_source: "WP10 #1614 merged as 3eb3db93; issue #1612 closed; WP10 docs closeout #1615 queued."
+active_issue: null
+active_pr: null
+active_branch: null
 current_milestone: "P5-M14 WP10 Kit inheritance"
-milestone_status: IN_PROGRESS
-last_completed_milestone: "WP13 #1611 and docs closeout #1613 merged; source cd877606 passed exact-head 8/8, WordPress E2E 50/50 and packaged browser/accessibility."
-next_safe_action: "Theme repair #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS; Free #1614 now pins that corrected theme and runs actual-demo projection, then complete final exact-head gates."
+milestone_status: COMPLETE
+last_completed_milestone: "WP10 #1614 merged as 3eb3db93; exact head 7b9622b2 passed 8/8 required workflows including paired WordPress E2E and browser accessibility; theme repair #135 merged e30e215d."
+next_safe_action: "Open and scope WP12 editor/theme parity from the implementation roadmap after WP10 docs closeout #1615 merges."
 waiting_external: null
-next_planned_slot: adr-0239-wp10-kit-inheritance-v1
+next_planned_slot: adr-0239-wp12-editor-theme-parity-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending:
-    - RB-0138
+  immediate_pending: []
   terminal_pass:
+    - RB-0138
     - RB-0137
     - RB-0136
     - RB-0135

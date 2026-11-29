@@ -1,12 +1,10 @@
-# 2026-11-29 — WP10 Kit inheritance active
+# 2026-11-29 — WP10 Kit inheritance source complete
 
-- Free main and WP13 documentation closeout are reconciled at `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`; WP10 Issue #1612 / PR #1614 is active on `implementation/adr-0239-wp10-kit-inheritance`.
-- Companion theme Issue #132 / PR #133 merged as `d1f9f08c5dee31a2ed33d31756dc4cdbcac44cff`. Follow-up Issue #134 / PR #135 repairs duplicate commas in retained block attributes; exact-head theme CI passed (run 46252413242) and repair merged as e30e215d7de52f9930af6e573267ca842556fec6. Free paired E2E fixture now pins the corrected merge; the exact-head run is pending.
-- Audit removed only 1,075 presentation attrs exactly equal to current Free schema defaults from Essential demo JSON (925 `layout:flex`, 150 `contentWidth:boxed`). Base, Maison and Pulse had no matching values. 48 pages and 2,545 WPE block comments remain; JSON parses and all retained content/attributes are unchanged. Theme file shrank by 18,529 bytes. No existing WordPress content is migrated.
-- Free source connects `btn_padding` to responsive `--wpe-btn-padding`, with CSS fallback `0 22px`, and adds compiler, real paired-demo WordPress parsing/projection and browser computed-style/fallback coverage. The WP E2E workflow pins the merged theme commit. Local Node syntax, JSON, YAML and whitespace checks pass. PHP is unavailable locally; hosted PHP and WordPress runtime gates are pending.
-- RB-0137 is PASS from merged WP13 closeout #1613; RB-0138 is captured IMMEDIATE_REQUIRED for exact-head Free and paired-theme gates. No production import, release, P-006 claim, or WP12 parity claim.
-- Next action: run the final Free #1614 exact-head gates against the repaired theme pin, then merge only after all required checks pass and reconcile terminal evidence.
-
+- WP10 Free PR #1614 merged as `3eb3db938a2024d27ca0ba74550f29f840eb5d6e`; issue #1612 is closed. Theme repair PR #135 merged as `e30e215d7de52f9930af6e573267ca842556fec6`; issue #134 is closed.
+- Free exact source head `7b9622b266369852cd1e5c74fa9d736dd256b0b3` passed all 8/8 required workflows: WordPress E2E Audit `46253279607`, Browser E2E Accessibility `46253279572`, PHP Quality `46253279621`, Architecture `46253279547`, Compatibility `46253279573`, Distributable Package `46253279665`, Governance `46253279712`, CI Complete `46253279591`. Theme exact-head CI run `46252413242` passed.
+- The paired E2E pins the corrected theme and parses Essential demo block attributes, checks omitted `layout:flex` / `contentWidth:boxed`, then verifies WordPress projects schema defaults while preserving responsive direction and class. Responsive button padding uses `--wpe-btn-padding` with the previous `0 22px` fallback.
+- WP10 remains bounded: no content migration, schema/default change, Elementor or Pro scope, production import, release, P-006 certification or WP12 parity claim.
+- Documentation closeout PR #1616 / issue #1615 reconciles terminal evidence. Next planned work is WP12 editor/theme parity.
 # 2026-11-29 — WP13 merged; post-merge closeout active
 
 - Free main `11456b5f57a2c186973a62f474ee6a40a1c545c1`; WP13 PR #1611 merged and issue #1610 closed. Source `cd87760608c97a2aadd690e236446d994854a313` passed exact-head 8/8 workflows, including WordPress E2E 50/50, Architecture PHPUnit 354 / 7,633 / 1 skipped, Browser E2E Accessibility, and CI Complete.
