@@ -87,7 +87,7 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
 
       const saved = JSON.parse(wp(`eval 'echo wp_json_encode(get_post_meta(${postId}, "_wpessential_content_width", true));'`));
       expect(saved).toMatchObject({ mode: 'custom', value: 840, unit: 'px' });
-      const editorCanvas = page.frameLocator('iframe').locator('.editor-styles-wrapper');
+      const editorCanvas = page.frameLocator('iframe[name="editor-canvas"]').locator('.editor-styles-wrapper');
       await expect.poll(() => editorCanvas.evaluate((element) => getComputedStyle(element).getPropertyValue('--wp--style--global--content-size').trim())).toBe('840px');
       const invalid = await page.evaluate(async ({ type, id }) => Promise.all([
         { mode: 'custom', value: 0, unit: 'px' },
