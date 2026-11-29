@@ -2,8 +2,8 @@
   "schema_version": 1,
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
-  "source_issue": "#1620",
-  "anchor_main_sha": "47f612875f05d77567b7efdc32f488d0b48569b6",
+  "source_issue": "#1625",
+  "anchor_main_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4260,10 +4260,36 @@
       "note": "WP12 complete; docs closeout #1620 active. Next planned milestone is WP11 page/post content-width metadata.",
       "terminal_result": "PASS_ADR_0239_WP12_EDITOR_THEME_PARITY",
       "terminal_merge_sha": "47f612875f05d77567b7efdc32f488d0b48569b6"
+    },
+    {
+      "id": "RB-0140",
+      "source": "ADR-0239 WP11 / #1623 / PR #1624",
+      "category": "ADR_0239_CONTENT_WIDTH",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Page/Post content-width WordPress E2E plus Governance, PHP Quality, Compatibility, Architecture, Package, Browser and CI Complete workflows",
+      "environment": "WP11 exact source head 45f56ea76ae8151a6b0a1e3669db42db402765df, merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a",
+      "dependencies": [
+        "WP12 editor/theme parity and docs closeout merged",
+        "WP11 content-width implementation and Page/Post E2E"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp11|content-width|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df: Governance 46265932759 PASS; PHP Quality 46265932706 PASS; Platform Compatibility Matrix 46265932700 PASS (all three cells); Architecture Guards 46265932704 PASS; Distributable Package 46265932640 PASS; Browser E2E Accessibility 46265932684 PASS; WordPress E2E Audit 46265932753 PASS (54/54); CI Complete 46265932663 PASS.",
+        "Merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a. Acceptance verifies Page and Post custom width persistence, editor canvas and frontend computed width after reload, reset to Default (Kit), invalid value/unit rejection and REST metadata authorization."
+      ],
+      "note": "WP11 implementation complete; docs closeout #1625 active. Next planned milestone is WP14 accessibility controls.",
+      "terminal_result": "PASS_ADR_0239_WP11_CONTENT_WIDTH",
+      "terminal_merge_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a"
     }
   ],
-  "last_reconciled_issue": "#1620",
-  "last_reconciled_policy": "WP12 parity completion; WP11 next",
+  "last_reconciled_issue": "#1625",
+  "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
     "enabled": true,
