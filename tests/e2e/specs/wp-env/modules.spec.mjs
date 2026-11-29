@@ -647,6 +647,61 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   }
 });
 
+test('Site Tools Kit: token and button parity inside paired theme editor iframe', async ({ page }) => {
+  test.skip(process.env.WPE_E2E_THEME_PAIR !== '1', 'Requires the pinned companion theme fixture.');
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const originalTheme = run('echo get_stylesheet();');
+  const kitBackup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!wasOn) await setModule(page, 'site-kit', true);
+  let postId = 0;
+
+  try {
+    wp('theme activate hi-wpessential');
+    await page.goto(BASE + '/wp-admin/index.php', { waitUntil: 'load' });
+    if (new URL(page.url()).searchParams.get('page') === 'wpessential-demos') {
+      const close = page.locator('.wpe-ui-demowiz__close[aria-label="Close"]');
+      const unavailable = page.getByRole('heading', { name: 'The demo library is unreachable', exact: true });
+      await expect(close.or(unavailable).first()).toBeVisible();
+      if (await close.isVisible()) await close.click();
+    }
+    run('$store = new \\WPEssential\\Modules\\SiteKit\\SiteKitStore(); $store->update(["color_primary"=>"#123456","btn_variant_primary_bg"=>"#123456","btn_variant_primary_text"=>"#ffffff","btn_padding"=>["desktop"=>["top"=>10,"right"=>20,"bottom"=>10,"left"=>20,"unit"=>"px"]]]);');
+    const rawContent = '<!-- wp:wpessential/button ' + JSON.stringify({ text: 'WP12 parity button', variant: 'primary', size: 'sm', url: '#wp12' }) + ' /-->';
+    const encoded = Buffer.from(rawContent).toString('base64');
+    postId = Number(run('$content = base64_decode("' + encoded + '"); $id = wp_insert_post(["post_title"=>"WP12 editor parity","post_type"=>"page","post_status"=>"publish","post_content"=>$content], true); if (is_wp_error($id)) { throw new \\RuntimeException($id->get_error_message()); } echo $id;'));
+    expect(postId).toBeGreaterThan(0);
+
+    await page.goto(BASE + '/wp-admin/post.php?post=' + postId + '&action=edit', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.wp?.data && window.wp.blocks.getBlockType('wpessential/button'));
+    const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
+    if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+    const frame = page.frameLocator('iframe[name="editor-canvas"]');
+    const editorButton = frame.locator('.wpe-button__link').filter({ hasText: 'WP12 parity button' });
+    await expect(editorButton).toHaveCSS('padding', '10px 20px');
+    await expect(editorButton).toHaveCSS('background-color', 'rgb(18, 52, 86)');
+    const editorPrimary = await frame.locator('body').evaluate((body) => getComputedStyle(body).getPropertyValue('--wp--preset--color--primary').trim());
+    expect(editorPrimary).toBe('#123456');
+
+    const frontend = await page.context().newPage();
+    try {
+      await frontend.goto(BASE + '/?page_id=' + postId, { waitUntil: 'load' });
+      const frontendButton = frontend.locator('.wpe-button__link').filter({ hasText: 'WP12 parity button' });
+      await expect(frontendButton).toHaveCSS('padding', '10px 20px');
+      await expect(frontendButton).toHaveCSS('background-color', 'rgb(18, 52, 86)');
+      const frontendPrimary = await frontend.locator('body').evaluate((body) => getComputedStyle(body).getPropertyValue('--wp--preset--color--primary').trim());
+      expect(frontendPrimary).toBe(editorPrimary);
+    } finally {
+      await frontend.close();
+    }
+  } finally {
+    if (postId) run('wp_delete_post(' + postId + ', true);');
+    run('if (json_decode(base64_decode("' + kitBackup + '"), true) === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", json_decode(base64_decode("' + kitBackup + '"), true)); } wp_clean_theme_json_cache();');
+    if (originalTheme !== 'hi-wpessential') wp('theme activate ' + originalTheme);
+    if (!wasOn) await setModule(page, 'site-kit', false);
+  }
+});
+
 test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallback', async ({ page, audit }) => {
   test.skip(process.env.WPE_E2E_THEME_PAIR !== '1', 'Requires the pinned companion theme fixture.');
   await openAdmin(page, 'wpessential-module-site-kit');
