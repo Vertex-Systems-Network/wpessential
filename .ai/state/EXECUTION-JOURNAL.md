@@ -55,3 +55,8 @@ Previous journal preserved verbatim in `docs/CHECKPOINT-ARCHIVE/EXECUTION-JOURNA
 ## 2026-11-29 — WP13 scope frozen and implementation started
 
 Issue #1610 scopes inserter examples to enabled Free Kit blocks registered from `element.json`, plus a 360px viewport width on the language-switcher pattern. Queue slot `adr-0239-wp13-inserter-previews-v1` is active; runner RB-0136 records the immediate exact-head merge gate. Implementation is on `implementation/adr-0239-wp13-inserter-previews` from main `dde50fd2`.
+
+
+## 2026-11-29 — WP13 merged; closeout/next issue recorded
+
+WP13 Issue #1610 / PR #1611 merged as `11456b5f`; final source `cd877606` passed exact-head 8/8, WP E2E 50/50, PHP quality, architecture, compatibility, package, browser accessibility, governance, and CI Complete. RB-0136 terminal PASS. Created next work issue #1612 for WP10. Docs reconciliation is PR #1613 / RB-0137; after it merges, start WP10 from current main.

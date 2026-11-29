@@ -1,9 +1,9 @@
 {
   "schema_version": 215,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "dde50fd2c8b177f0280a0169dad924d769a83e0d",
+  "queue_anchor_main_sha": "11456b5f57a2c186973a62f474ee6a40a1c545c1",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1610",
+  "source_issue": "#1612",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -8819,11 +8819,11 @@
       "slot_id": "adr-0239-wp13-inserter-previews-v1",
       "title": "ADR-0239 WP13 Gutenberg inserter previews",
       "role": "ANY",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "work_mode": "ADR_0239_BLOCK_INSERTER_PREVIEWS",
       "source": "ADR-0239 / #1610",
       "dependencies": [
-        "WP9 #1608 and closeout #1609 merged; current Free main dde50fd2"
+        "WP9 #1608 and closeout #1609 merged; Free main dde50fd2 before WP13"
       ],
       "runtime_allowed": true,
       "claim_branch": "implementation/adr-0239-wp13-inserter-previews",
@@ -8843,7 +8843,40 @@
         "Production release or P-006 evidence promotion"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
-      "close_condition": "Issue #1610 acceptance, applicable local gate and exact-head GitHub CI PASS; merge and reconcile plan, README, checkpoint, queue and runner evidence."
+      "close_condition": "Issue #1610 closed by PR #1611; exact final head cd877606 passed 8/8 workflows including WordPress E2E 50/50, merged as 11456b5f; closeout evidence reconciled.",
+      "terminal_result": "PASS_ADR_0239_WP13",
+      "terminal_evidence": "PR #1611 source cd87760608c97a2aadd690e236446d994854a313; 8/8 exact-head workflows; WordPress E2E 50/50; merged main 11456b5f; issue #1610 closed.",
+      "terminal_merge_sha": "11456b5f57a2c186973a62f474ee6a40a1c545c1"
+    },
+    {
+      "priority": 1218,
+      "slot_id": "adr-0239-wp10-kit-inheritance-v1",
+      "title": "ADR-0239 WP10 blocks and demos inherit Site Tools Kit defaults",
+      "role": "ANY",
+      "status": "READY",
+      "work_mode": "ADR_0239_KIT_INHERITANCE",
+      "source": "ADR-0239 / #1612",
+      "dependencies": [
+        "WP13 #1611 merged as 11456b5f; post-merge shared-truth reconciliation"
+      ],
+      "runtime_allowed": true,
+      "claim_branch": "implementation/adr-0239-wp10-kit-inheritance",
+      "allowed_scope": [
+        "Remove redundant Kit-managed default style attributes from canonical Free/companion-theme Gutenberg demo content while preserving intentional overrides and content",
+        "Make audited Free Kit CSS declarations use existing Site Tools Kit variables with safe fallbacks where the token exists",
+        "Tests for omission/inheritance and changed Kit tokens across demo/block output"
+      ],
+      "forbidden_scope": [
+        "Persisted content migration",
+        "Block schema or element.json default changes",
+        "Elementor changes",
+        "Pro-only behavior",
+        "WP9 inspector or WP12 iframe/theme.json parity work",
+        "block.json registration migration",
+        "Production release or P-006 evidence promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "close_condition": "Issue #1612 acceptance, relevant local gate and exact-head Free/paired-theme checks PASS; merge and reconcile plan, README, checkpoint, queue and runner evidence."
     }
   ],
   "historical_closeout": {
