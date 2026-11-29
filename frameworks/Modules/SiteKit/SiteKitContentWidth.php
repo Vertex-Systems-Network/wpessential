@@ -26,18 +26,31 @@ final class SiteKitContentWidth {
 	}
 
 	public function registerMeta(): void {
-		$units = $this->allowedUnits();
+		$units  = $this->allowedUnits();
 		$schema = [
 			'type'                 => 'object',
 			'additionalProperties' => false,
 			'properties'           => [
-				'mode'  => [ 'type' => 'string', 'enum' => [ 'default', 'custom' ] ],
-				'value' => [ 'type' => 'number', 'minimum' => 1, 'maximum' => 10000 ],
-				'unit'  => [ 'type' => 'string', 'enum' => $units ],
+				'mode'  => [
+					'type' => 'string',
+					'enum' => [ 'default', 'custom' ],
+				],
+				'value' => [
+					'type'    => 'number',
+					'minimum' => 1,
+					'maximum' => 10000,
+				],
+				'unit'  => [
+					'type' => 'string',
+					'enum' => $units,
+				],
 			],
 		];
-		$sanitize = fn( mixed $value ): array => $this->sanitize( $value );
-		$authorize = static fn( bool $allowed, string $metaKey, int $postId ): bool => current_user_can( 'edit_post', $postId );
+		$sanitize  = fn( mixed $value ): array => $this->sanitize( $value );
+		$authorize = static fn( bool $allowed, string $metaKey, int $postId ): bool => current_user_can(
+			'edit_post',
+			$postId
+		);
 
 		foreach ( [ 'post', 'page' ] as $postType ) {
 			register_post_meta(
@@ -74,8 +87,8 @@ final class SiteKitContentWidth {
 			self::SCRIPT_HANDLE,
 			'wpessentialContentWidth',
 			[
-				'metaKey' => self::META_KEY,
-				'units'   => $this->allowedUnits(),
+				'metaKey'      => self::META_KEY,
+				'units'        => $this->allowedUnits(),
 				'defaultWidth' => $this->kitDefaultWidth(),
 			]
 		);
@@ -97,7 +110,8 @@ final class SiteKitContentWidth {
 		if ( $css === '' ) {
 			return;
 		}
-		wp_register_style( self::STYLE_HANDLE . '-editor', false, [], (string) ( defined( 'WPE_VERSION' ) ? WPE_VERSION : '1' ) );
+		$version = (string) ( defined( 'WPE_VERSION' ) ? WPE_VERSION : '1' );
+		wp_register_style( self::STYLE_HANDLE . '-editor', false, [], $version );
 		wp_enqueue_style( self::STYLE_HANDLE . '-editor' );
 		wp_add_inline_style( self::STYLE_HANDLE . '-editor', $css );
 	}
@@ -124,19 +138,27 @@ final class SiteKitContentWidth {
 	}
 
 	private function kitDefaultWidth(): string {
-		$values = $this->store->values();
-		$stored = $values['content_width'] ?? null;
+		$values   = $this->store->values();
+		$stored   = $values['content_width'] ?? null;
 		if ( is_array( $stored ) && is_numeric( $stored['size'] ?? null ) ) {
 			$units = is_array( $values['units'] ?? null ) ? $values['units'] : [];
-			return SiteKitUnits::css( (float) $stored['size'], (string) ( $stored['unit'] ?? 'px' ), $units );
+			return SiteKitUnits::css(
+				(float) $stored['size'],
+				(string) ( $stored['unit'] ?? 'px' ),
+				$units
+			);
 		}
 		if ( is_numeric( $stored ) ) {
 			return ( 0 + $stored ) . 'px';
 		}
-		if ( class_exists( '\\WP_Theme_JSON_Resolver' ) ) {
-			$theme = \\WP_Theme_JSON_Resolver::get_merged_data();
-			$layout = is_object( $theme ) && method_exists( $theme, 'get_settings' ) ? ( $theme->get_settings()['layout'] ?? [] ) : [];
-			$width = is_array( $layout ) ? ( $layout['contentSize'] ?? '' ) : '';
+		if ( class_exists( '\WP_Theme_JSON_Resolver' ) ) {
+			$theme  = \WP_Theme_JSON_Resolver::get_merged_data();
+			$layout = [];
+			if ( is_object( $theme ) && method_exists( $theme, 'get_settings' ) ) {
+				$settings = $theme->get_settings();
+				$layout = is_array( $settings ) ? ( $settings['layout'] ?? [] ) : [];
+			}
+			$width  = is_array( $layout ) ? ( $layout['contentSize'] ?? '' ) : '';
 			return is_string( $width ) ? $width : '';
 		}
 
@@ -150,7 +172,11 @@ final class SiteKitContentWidth {
 		}
 		$width = $value['value'] ?? null;
 		$unit  = is_string( $value['unit'] ?? null ) ? $value['unit'] : '';
-		if ( ! is_numeric( $width ) || ! is_finite( (float) $width ) || (float) $width < 1 || (float) $width > 10000 || ! in_array( $unit, $this->allowedUnits(), true ) ) {
+		if (
+			! is_numeric( $width ) || ! is_finite( (float) $width ) ||
+			(float) $width < 1 || (float) $width > 10000 ||
+			! in_array( $unit, $this->allowedUnits(), true )
+		) {
 			return [ 'mode' => 'default' ];
 		}
 
@@ -170,10 +196,11 @@ final class SiteKitContentWidth {
 		if ( $setting['mode'] !== 'custom' ) {
 			return '';
 		}
-		$units = $this->store->values()['units'] ?? [];
+		$units  = $this->store->values()['units'] ?? [];
 		$length = SiteKitUnits::css( $setting['value'], $setting['unit'], is_array( $units ) ? $units : [] );
 
-		return $selector . '{--wp--style--global--content-size:' . $length . ';}' . $selector . ' .wp-site-blocks{--wp--style--global--content-size:' . $length . ';}';
+		return $selector . '{--wp--style--global--content-size:' . $length . ';}' .
+			$selector . ' .wp-site-blocks{--wp--style--global--content-size:' . $length . ';}';
 	}
 
 	private function currentPostId(): int {
@@ -187,11 +214,6 @@ final class SiteKitContentWidth {
 		if ( is_object( $post ) && isset( $post->ID ) ) {
 			return (int) $post->ID;
 		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Post ID selects editor styling only; no state changes occur here.
-		if ( isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) && function_exists( 'absint' ) ) {
-			return absint( wp_unslash( $_GET['post'] ) );
-		}
-
 		return 0;
 	}
 }
