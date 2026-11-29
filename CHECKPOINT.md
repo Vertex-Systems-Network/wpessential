@@ -4,7 +4,7 @@
 
 - Free main anchor `47ce06c1417d7172558e0c22ba6bd63424d223a0`; issue #1607; branch `implementation/adr-0239-wp9-inspector-tabs`.
 - Shared Gutenberg inspector now maps definition panels into Content / Style / Advanced and exposes “Reset to default” for Kit-owned attributes. Editor defaults are projected with object/array shapes matching block attribute schemas; `anchor`, block content, and nested blocks are kept outside the reset payload.
-- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Two exact-head WordPress E2E runs passed 48/49 tests. The WP9 test setup failures were the editor welcome-tour overlay / nested-block insertion signature, then a click that collapsed the initially open Advanced section. Corrections are in the latest candidate; fresh exact-head CI pending. This workspace has no Docker binary. No full parity or release claim.
+- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Three exact-head WordPress E2E runs passed 48/49 tests. WP9 tabs, panel mapping, reset defaults and anchor preservation passed; the remaining failure showed the test paragraph had not actually been inserted as an inner block. The fixture now uses `replaceInnerBlocks` and asserts the child before reset. Fresh exact-head CI pending. This workspace has no Docker binary. No full parity or release claim.
 
 # 2026-11-27 — Bounded WP7 integrated / WP8 active
 
