@@ -125,7 +125,11 @@ final class SiteKitContentWidth {
 		if ( $css === '' ) {
 			return;
 		}
-		wp_print_inline_style_tag( $css, [ 'id' => self::STYLE_HANDLE . '-inline-css' ] );
+		$version = (string) ( defined( 'WPE_VERSION' ) ? WPE_VERSION : '1' );
+		wp_register_style( self::STYLE_HANDLE, false, [], $version );
+		wp_enqueue_style( self::STYLE_HANDLE );
+		wp_add_inline_style( self::STYLE_HANDLE, $css );
+		wp_print_styles( [ self::STYLE_HANDLE ] );
 	}
 
 	/** @return list<string> */
