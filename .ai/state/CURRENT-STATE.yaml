@@ -5,7 +5,7 @@ state_status: FEATURE_ACTIVE
 observed_main_sha: 47ce06c1417d7172558e0c22ba6bd63424d223a0
 observed_main_source: "WP8 #1603 merged as 6762227d; documentation closeout #1606 merged as 47ce06c."
 active_issue: "#1607"
-active_pr: null
+active_pr: "#1608"
 active_branch: implementation/adr-0239-wp9-inspector-tabs
 active_issue: "#1607"
 current_milestone: "P5-M14 WP9 Gutenberg Inspector tabs and defaults reset"

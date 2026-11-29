@@ -1521,8 +1521,9 @@
       "wp9": {
         "issue": 1607,
         "branch": "implementation/adr-0239-wp9-inspector-tabs",
-        "status": "IN_PROGRESS",
-        "base_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0"
+        "status": "IN_PROGRESS_E2E_REMEDIATION",
+        "base_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0",
+        "active_pr": 1608
       }
     }
   },

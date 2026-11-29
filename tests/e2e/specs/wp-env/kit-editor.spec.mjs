@@ -8,6 +8,10 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
     await page.waitForFunction(() => window.wp?.data && window.wp.blocks.getBlockType('wpessential/container'));
+    const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
+    if (await welcome.count()) {
+      await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+    }
     const containerId = await page.evaluate(() => {
       const block = window.wp.blocks.createBlock('wpessential/container', {
         anchor: 'wp9-anchor',
@@ -17,7 +21,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       const paragraph = window.wp.blocks.createBlock('core/paragraph', { content: 'Nested content survives reset.' });
       const editor = window.wp.data.dispatch('core/block-editor');
       editor.insertBlock(block);
-      editor.insertBlock(paragraph, block.clientId);
+      editor.insertBlock(paragraph, 0, block.clientId);
       editor.selectBlock(block.clientId);
       return block.clientId;
     });
