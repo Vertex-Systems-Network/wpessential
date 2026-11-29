@@ -166,9 +166,10 @@ function wpessential_ml_pattern() {
 	register_block_pattern(
 		'wpessential/language-switcher',
 		array(
-			'title'      => __( 'Language switcher', 'wpessential' ),
-			'categories' => array( 'wpessential' ),
-			'content'    => '<!-- wp:shortcode -->[wpe_language_switcher]<!-- /wp:shortcode -->',
+			'title'         => __( 'Language switcher', 'wpessential' ),
+			'categories'    => array( 'wpessential' ),
+			'viewportWidth' => 360,
+			'content'       => '<!-- wp:shortcode -->[wpe_language_switcher]<!-- /wp:shortcode -->',
 		)
 	);
 }

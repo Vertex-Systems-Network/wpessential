@@ -19,7 +19,7 @@ Work ID root: `P5-M14`
 
 ## Current execution handoff (2026-11-29)
 
-WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 are merged. WP8 exact source head `f576430b` merged as `6762227d`; its exact-head workflows passed 8/8, including paired WordPress E2E 48/48 (run `46235385537`) against theme source `4503cf05`. Packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 passed exact-head CI and merged as `bdd873a0`. Unsupported legacy breakpoint/device representations remain preserved and deferred. PHP architecture remains separate #1601, planning only. WP9 #1607 is now in progress from Free main `47ce06c`; no production migration, full-product certification or release.
+WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 are merged. WP8 exact source head `f576430b` merged as `6762227d`; its exact-head workflows passed 8/8, including paired WordPress E2E 48/48 (run `46235385537`) against theme source `4503cf05`. Packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 passed exact-head CI and merged as `bdd873a0`. Unsupported legacy breakpoint/device representations remain preserved and deferred. PHP architecture remains separate #1601, planning only. WP9 #1607/#1608 and closeout #1609 are merged; WP13 #1610 is now active from Free main `dde50fd2`; no production migration, full-product certification or release.
 
 ## Work packages
 
@@ -37,7 +37,7 @@ WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 a
 | WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | TODO |
 | WP11 | 2 | Page/post meta "Content width": Default (kit) / Custom (value + unit) | Free | TODO |
 | WP12 | 5 | Editor parity: editor styles, kit vars in iframe, theme.json alignment, patterns render identically | Free, theme | TODO |
-| WP13 | 6 | Block inserter previews: `example` in every block.json + pattern viewport width | Free | TODO |
+| WP13 | 6 | Block inserter previews: `example` in every enabled Free Kit block registration + pattern viewport width | Free | IN PROGRESS — #1610; use canonical `element.json` definitions and existing dynamic registration |
 | WP14 | 11 | A11y module toggle (skip link, focus ring, reduced motion, link underline, contrast mode) + W3C/axe CI on demo pages | Free, theme | TODO |
 
 Order: WP1 → WP2 → WP3/WP4 → WP5/WP6/WP7 → WP8 → WP9 → WP13 → WP10/WP12 → WP11 → WP14.

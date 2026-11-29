@@ -2,8 +2,8 @@
   "schema_version": 1,
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
-  "source_issue": "#1325",
-  "anchor_main_sha": "f3d873e8a40c1472e40ff9057168e50663ef1157",
+  "source_issue": "#1610",
+  "anchor_main_sha": "dde50fd2c8b177f0280a0169dad924d769a83e0d",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4151,9 +4151,35 @@
         "Final exact source head 183abc9e3f64878d23f47ac71efef9187d64c06a passed all 8 required workflows before squash merge as f3d873e8a40c1472e40ff9057168e50663ef1157. WordPress E2E Audit run 46245916341 passed 49/49; Browser E2E Accessibility run 46245916340 passed; CI Complete run 46245916484 passed. Governance 46245916353, Platform Compatibility 46245916328, PHP Quality 46245916419, Architecture Guards 46245916361, and Distributable Package 46245916377 passed. PR #1608 mergeable, zero review threads/reviews; issue #1607 closed."
       ],
       "note": "WP9 bounded inspector UI only; reset Kit-owned attrs and preserve support attrs/inner blocks. No release or full product parity claim."
+    },
+    {
+      "id": "RB-0136",
+      "source": "ADR-0239 WP13 / #1610",
+      "category": "ADR_0239_BLOCK_INSERTER_PREVIEWS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP13 exact-head PHP quality, architecture, compatibility and WordPress Gutenberg editor E2E for every registered Free Kit example and pattern viewport width",
+      "environment": "WP13 branch implementation/adr-0239-wp13-inserter-previews from Free main dde50fd2c8b177f0280a0169dad924d769a83e0d",
+      "dependencies": [
+        "WP9 #1608 merged",
+        "WP13 implementation and tests"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp13|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Local node --check for kit/editor/editor.js and tests/e2e/specs/wp-env/kit-editor.spec.mjs passed; git diff --check and coordination JSON validation passed.",
+        "Local gate attempted on clean commit b15721661d35b6076395bad9c211ad185aabf242 but could not execute because the workspace has no php executable. Hosted exact-head checks remain mandatory and immediate.",
+        "PR #1611 opened at exact source head 427a33b1fa8fa70ca7e02eb965f66fa2f953c368. Consolidated workflow observation: 8 required workflows queued/in progress (WordPress E2E Audit 46248446238, PHP Quality 46248446341, Governance 46248446331, Architecture 46248446256, Platform Compatibility 46248446265, Distributable Package 46248446222, Browser E2E Accessibility 46248446292, CI Complete 46248446304).",
+        "First candidate head 68cbcd584769172abbb83fa200264bdaab48f058: PHP Quality and Platform Compatibility passed; Architecture Guards failed only the ai-timeout-resilient-state-contract smoke because active_issue/active_pr lacked required quoted #number form. Artifact smoke-results-46248546920 confirms all other listed smoke scripts passed. Compact-state values corrected; new exact-head run required."
+      ],
+      "note": "One exact-head merge gate; Free Kit blocks only. No Pro behavior, production runtime, release, or P-006 promotion."
     }
   ],
-  "last_reconciled_issue": "#1607",
+  "last_reconciled_issue": "#1610",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",

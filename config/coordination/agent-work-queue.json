@@ -1,9 +1,9 @@
 {
   "schema_version": 215,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "f3d873e8a40c1472e40ff9057168e50663ef1157",
+  "queue_anchor_main_sha": "dde50fd2c8b177f0280a0169dad924d769a83e0d",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1607",
+  "source_issue": "#1610",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -8813,6 +8813,37 @@
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / BEP-STK-V1",
       "close_condition": "Issue #1607 acceptance, applicable local gate and exact-head GitHub CI PASS; merge. Update plan, README, checkpoint, queue and runner evidence."
+    },
+    {
+      "priority": 1217,
+      "slot_id": "adr-0239-wp13-inserter-previews-v1",
+      "title": "ADR-0239 WP13 Gutenberg inserter previews",
+      "role": "ANY",
+      "status": "IN_PROGRESS",
+      "work_mode": "ADR_0239_BLOCK_INSERTER_PREVIEWS",
+      "source": "ADR-0239 / #1610",
+      "dependencies": [
+        "WP9 #1608 and closeout #1609 merged; current Free main dde50fd2"
+      ],
+      "runtime_allowed": true,
+      "claim_branch": "implementation/adr-0239-wp13-inserter-previews",
+      "allowed_scope": [
+        "Inserter example metadata for all enabled Free Kit Gutenberg blocks, derived from canonical element.json defaults with optional overrides",
+        "Nested preview inner blocks for container-like Free Kit blocks",
+        "Explicit viewportWidth for existing language-switcher pattern",
+        "Tests and docs for this bounded registration change"
+      ],
+      "forbidden_scope": [
+        "Pro-only block preview changes",
+        "Elementor behavior",
+        "WP10 kit inheritance",
+        "WP12 editor/frontend parity",
+        "Persisted attribute/schema migration",
+        "block.json registration migration",
+        "Production release or P-006 evidence promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "close_condition": "Issue #1610 acceptance, applicable local gate and exact-head GitHub CI PASS; merge and reconcile plan, README, checkpoint, queue and runner evidence."
     }
   ],
   "historical_closeout": {
