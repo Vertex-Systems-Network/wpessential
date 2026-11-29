@@ -1,9 +1,9 @@
 {
-  "schema_version": 215,
+  "schema_version": 216,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
+  "queue_anchor_main_sha": "47f612875f05d77567b7efdc32f488d0b48569b6",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1612",
+  "source_issue": "#1620",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -8880,6 +8880,37 @@
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
       "close_condition": "WP10 acceptance, corrected theme payload, Free exact-head 8/8 gates and merge as 3eb3db938a2024d27ca0ba74550f29f840eb5d6e complete; documentation reconciliation PR #1615 is the remaining administrative closeout."
+    },
+    {
+      "priority": 1219,
+      "slot_id": "adr-0239-wp12-editor-theme-parity-v1",
+      "title": "ADR-0239 WP12 editor iframe and theme pattern parity",
+      "role": "ANY",
+      "status": "COMPLETE",
+      "work_mode": "ADR_0239_EDITOR_THEME_PARITY",
+      "source": "ADR-0239 / #1617 / PRs #1618 and #1619",
+      "dependencies": [
+        "WP10 #1614 merged as 3eb3db93",
+        "WP12 PR #1618 merged as ddd01b92; exact head 085149c65901b991a1fce6e41237314b85e1f1d6 passed 4/4 workflows and WordPress E2E 53/53",
+        "WP12 PR #1619 merged as 47f612875f05d77567b7efdc32f488d0b48569b6; exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f passed 4/4 workflows and WordPress E2E 53/53"
+      ],
+      "runtime_allowed": true,
+      "claim_branch": "implementation/adr-0239-wp12-pattern-parity",
+      "allowed_scope": [
+        "Editor iframe Site Kit tokens and frontend parity",
+        "Companion theme theme.json and editor style behavior",
+        "Actual companion-theme pattern computed-style parity at matched viewport"
+      ],
+      "forbidden_scope": [
+        "Production content migration",
+        "Elementor or Pro changes",
+        "Production release or P-006 evidence promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "close_condition": "Actual wpessential/blog-hero pattern parity passed in WordPress E2E at exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f; all four required workflows passed; PR #1619 merged as 47f612875f05d77567b7efdc32f488d0b48569b6; issue #1617 closed.",
+      "terminal_result": "PASS_ADR_0239_WP12_EDITOR_THEME_PARITY",
+      "terminal_evidence": "PR #1618 exact head 085149c65901b991a1fce6e41237314b85e1f1d6 passed 4/4 workflows incl. WordPress E2E 46255598465 (53/53), merged ddd01b92. PR #1619 exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f passed 4/4 workflows incl. WordPress E2E 46257745901 (53/53), Browser E2E 46257745902, merged 47f612875f05d77567b7efdc32f488d0b48569b6. Actual blog-hero pattern computed styles matched at equal viewport. Theme #136 closed without code changes.",
+      "terminal_merge_sha": "47f612875f05d77567b7efdc32f488d0b48569b6"
     }
   ],
   "historical_closeout": {
