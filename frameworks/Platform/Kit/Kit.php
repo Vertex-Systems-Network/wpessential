@@ -384,6 +384,27 @@ class Kit {
 	}
 
 	/**
+	 * Defaults projected for the Gutenberg editor, with JSON shapes matching the registered schema.
+	 *
+	 * @param array $def Element definition.
+	 * @return array
+	 */
+	public static function editor_defaults( array $def ) {
+		$defaults = self::defaults( $def );
+		$attrs    = self::attributes( $def );
+		foreach ( self::groups( $def ) as $key => $group ) {
+			$defaults[ $key ] = (object) $defaults[ $key ];
+		}
+		foreach ( $attrs as $key => $attribute ) {
+			$is_object = ! empty( $attribute['responsive'] ) || in_array( $attribute['type'], array( 'breakpoints', 'image', 'icon' ), true );
+			if ( $is_object ) {
+				$defaults[ $key ] = (object) ( is_array( $defaults[ $key ] ) ? $defaults[ $key ] : array() );
+			}
+		}
+		return $defaults;
+	}
+
+	/**
 	 * Element options plus the common Advanced options.
 	 *
 	 * @param array $def Definition.
@@ -508,10 +529,12 @@ class Kit {
 			if ( ! empty( $def['innerBlocks'] ) ) {
 				unset( $editor_attrs['content'] ); // Elementor-only fallback; the block editor uses inner blocks.
 			}
+			$editor_defaults = array_intersect_key( self::editor_defaults( $def ), $editor_attrs + self::groups( $def ) );
 			$editor[ $name ] = array_merge(
 				array_intersect_key( $def, array_flip( array( 'name', 'title', 'icon', 'innerBlocks' ) ) ),
 				array(
 					'attributes' => $editor_attrs,
+					'defaults'   => $editor_defaults,
 					'groups'     => self::groups( $def ),
 					'panels'     => ( $def['panels'] ?? array( 'content' => __( 'Content', 'wpessential' ) ) ) + array( 'advanced' => __( 'Layout & effects', 'wpessential' ) ),
 				)

@@ -293,6 +293,12 @@
 		}
 	}
 
+	function InspectorTabs( p ) {
+		return el( c.TabPanel, { className: 'wpek-inspector-tabs', activeClass: 'is-active', tabs: p.tabs }, function ( tab ) {
+			return el( Fragment, null, p.sections[ tab.name ], p.sections[ tab.name ].length ? null : el( 'p', { className: 'wpek-inspector-tabs__empty' }, __( 'No settings in this tab.', 'wpessential' ) ) );
+		} );
+	}
+
 	Object.keys( kit.elements ).forEach( function ( name ) {
 		var def = kit.elements[ name ];
 		var panels = def.panels || { content: __( 'Content', 'wpessential' ) };
@@ -351,8 +357,9 @@
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );
 				};
-				var sections = [];
-				Object.keys( panels ).forEach( function ( panel, i ) {
+				var sections = { content: [], style: [], advanced: [] };
+				Object.keys( panels ).forEach( function ( panel ) {
+					var tab = 'content' === panel ? 'content' : ( 'advanced' === panel ? 'advanced' : 'style' );
 					var rows = [];
 					var hasResponsive = false;
 					Object.keys( def.attributes ).forEach( function ( key ) {
@@ -366,7 +373,7 @@
 						} ) );
 					} );
 					if ( rows.length ) {
-						sections.push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === i }, hasResponsive ? el( 'div', { style: { marginBottom: 16 } }, picker ) : null, rows ) );
+						sections[ tab ].push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === sections[ tab ].length }, hasResponsive ? el( 'div', { style: { marginBottom: 16 } }, picker ) : null, rows ) );
 					}
 					// Each group of this panel gets its own collapsible panel.
 					Object.keys( def.groups || {} ).forEach( function ( gkey ) {
@@ -379,7 +386,7 @@
 						var anyResponsive = Object.keys( fields ).some( function ( f ) {
 							return fields[ f ].responsive;
 						} );
-						sections.push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
+						sections[ tab ].push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
 							anyResponsive ? el( 'div', { style: { marginBottom: 16 } }, picker ) : null,
 							Object.keys( fields ).map( function ( f ) {
 								return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
@@ -405,8 +412,27 @@
 					'--wpek-gap': getLayoutValue( 'gap', 24 ) + ( 'number' === typeof getLayoutValue( 'gap', 24 ) ? 'px' : '' ),
 					'--wpek-row-gap': getLayoutValue( 'rowGap', 24 ) + ( 'number' === typeof getLayoutValue( 'rowGap', 24 ) ? 'px' : '' )
 				};
+				var inspectorTabs = [
+					{ name: 'content', title: __( 'Content', 'wpessential' ) },
+					{ name: 'style', title: __( 'Style', 'wpessential' ) },
+					{ name: 'advanced', title: __( 'Advanced', 'wpessential' ) },
+				];
 				return el( Fragment, null,
-					el( be.InspectorControls, null, sections ),
+					el( be.BlockControls, null,
+						el( c.ToolbarGroup, null,
+							el( c.ToolbarButton, {
+								icon: 'image-rotate',
+								label: __( 'Reset to default', 'wpessential' ),
+								showTooltip: true,
+								onClick: function () {
+									props.setAttributes( def.defaults || {} );
+								},
+							} )
+						)
+					),
+					el( be.InspectorControls, null,
+						el( InspectorTabs, { tabs: inspectorTabs, sections: sections } )
+					),
 					isContainer ?
 						el( 'div', blockProps,
 							el( 'div', { className: 'wpe-container__inner', style: containerPreview },

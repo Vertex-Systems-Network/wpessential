@@ -1,5 +1,11 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-11-29 — WP9 Inspector tabs and reset in progress
+
+- Free main anchor `47ce06c1417d7172558e0c22ba6bd63424d223a0`; issue #1607; branch `implementation/adr-0239-wp9-inspector-tabs`.
+- Shared Gutenberg inspector now maps definition panels into Content / Style / Advanced and exposes “Reset to default” for Kit-owned attributes. Editor defaults are projected with object/array shapes matching block attribute schemas; `anchor`, block content, and nested blocks are kept outside the reset payload.
+- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions. JavaScript syntax and `git diff --check` PASS. Full local gate and real WordPress editor E2E still pending; this workspace has no Docker binary. Exact-head hosted CI required before merge. No full parity or release claim.
+
 # 2026-11-27 — Bounded WP7 integrated / WP8 active
 
 - Free #1600 exact head 8a3ea579 passed 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; zero behind and no review blockers. Merged ab80f77de428f95a530ddc6cc3ec7356179786a3; #1599 closed. PHP #1601 planning-only, no PHP runtime.

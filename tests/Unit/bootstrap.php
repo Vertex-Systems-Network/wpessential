@@ -6,6 +6,13 @@ if (!defined('ABSPATH')) {
     define('ABSPATH', __DIR__ . '/wordpress-stub/');
 }
 
+if (!function_exists('__')) {
+    function __(string $text, string $domain = 'default'): string
+    {
+        return $text;
+    }
+}
+
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 
 if (!function_exists('wp_strip_all_tags')) {

@@ -2,16 +2,17 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: 6762227dd8d858c7d708831105373710e9e4fde2
-observed_main_source: "WP8 bounded Customizer synchronization merged as #1603 after exact-head 8/8 workflows and paired WordPress E2E 48/48; theme companion #129 merged first."
-active_issue: null
+observed_main_sha: 47ce06c1417d7172558e0c22ba6bd63424d223a0
+observed_main_source: "WP8 #1603 merged as 6762227d; documentation closeout #1606 merged as 47ce06c."
+active_issue: "#1607"
 active_pr: null
-active_branch: null
-current_milestone: "P5-M14 WP8 canonical Customizer synchronization"
-milestone_status: BOUNDED_COMPLETE_MERGED
-last_completed_milestone: "WP8 #1603 merged as 6762227d; exact-head 8/8 workflows and WordPress E2E 48/48. Theme #129 merged as bdd873a0. Unsupported legacy responsive formats remain deferred; PHP #1601 remains planning-only."
-next_safe_action: "WP8 bounded scope is complete. Start WP9 only as the next separately scoped work package in the approved sequence; preserve WP8 legacy responsive deferrals and do not infer full parity or release authority."
-waiting_external: "No WP8 integration gate remains. #1601 PHP architecture stays planning-only; unsupported legacy responsive formats stay deferred."
+active_branch: implementation/adr-0239-wp9-inspector-tabs
+active_issue: "#1607"
+current_milestone: "P5-M14 WP9 Gutenberg Inspector tabs and defaults reset"
+milestone_status: IN_PROGRESS
+last_completed_milestone: "WP8 bounded Customizer synchronization #1603 merged as 6762227d; exact-head 8/8 workflows and WordPress E2E 48/48. Theme #129 merged as bdd873a0."
+next_safe_action: "Complete WP9 tabs/reset implementation, run the local gate and WordPress editor E2E, then require exact-head GitHub checks before merge."
+waiting_external: "Exact-head GitHub workflows and WordPress wp-env E2E are required after the implementation candidate is ready."
 next_planned_slot: adr-0239-wp9-inspector-tabs-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
@@ -19,7 +20,8 @@ readme_progress_contract:
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending: []
+  immediate_pending:
+    - RB-0135
   terminal_pass:
     - RB-0134
     - RB-0133

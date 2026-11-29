@@ -4122,6 +4122,30 @@
         "Theme PR #129 exact source 4503cf05f4db21bdd6d46217221302ff5e731dd6 passed theme CI run 46234828134 and merged as bdd873a06478d2435809adff6348a03ee1e6b100. Free PR #1603 merged as 6762227dd8d858c7d708831105373710e9e4fde2; issue #1602 and theme issue #128 closed."
       ],
       "note": "PASS_ADR_0239_WP8_BOUNDED_CUSTOMIZER_SYNC only. Unsupported legacy responsive formats remain preserved/deferred; no full legacy parity, production migration, release, P-006 promotion or PHP execution claim."
+    },
+    {
+      "id": "RB-0135",
+      "source": "ADR-0239 WP9 / #1607",
+      "category": "ADR_0239_BLOCK_INSPECTOR",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP9 exact-head PHP quality, architecture, compatibility and WordPress Gutenberg editor E2E for tabs/reset preservation",
+      "environment": "WP9 branch implementation/adr-0239-wp9-inspector-tabs from Free main 47ce06c1417d7172558e0c22ba6bd63424d223a0",
+      "dependencies": [
+        "WP8 merged",
+        "WP9 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp9|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Issue #1607 scoped and branch created from exact main 47ce06c1417d7172558e0c22ba6bd63424d223a0.",
+        "Targeted Kit PHPUnit: 5 tests / 2,380 assertions PASS; JS syntax and diff whitespace checks PASS. WordPress editor E2E and exact-head hosted workflows pending."
+      ],
+      "note": "WP9 bounded inspector UI only; reset Kit-owned attrs and preserve support attrs/inner blocks. No release or full product parity claim."
     }
   ],
   "last_reconciled_issue": "#1602",
