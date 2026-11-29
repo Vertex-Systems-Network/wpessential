@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: 47ce06c1417d7172558e0c22ba6bd63424d223a0
-observed_main_source: "WP8 #1603 merged as 6762227d; documentation closeout #1606 merged as 47ce06c."
-active_issue: "#1607"
-active_pr: "#1608"
-active_branch: implementation/adr-0239-wp9-inspector-tabs
-active_issue: "#1607"
+observed_main_sha: f3d873e8a40c1472e40ff9057168e50663ef1157
+observed_main_source: "WP9 #1608 source 183abc9e merged as f3d873e8; issue #1607 closed."
+active_issue: null
+active_pr: null
+active_branch: null
+active_issue: null
 current_milestone: "P5-M14 WP9 Gutenberg Inspector tabs and defaults reset"
-milestone_status: IN_PROGRESS
-last_completed_milestone: "WP8 bounded Customizer synchronization #1603 merged as 6762227d; exact-head 8/8 workflows and WordPress E2E 48/48. Theme #129 merged as bdd873a0."
-next_safe_action: "Commit the nested-content iframe assertion and refreshed evidence; run fresh exact-head CI, then merge only if every required check passes."
-waiting_external: "Fifth exact-head candidate 85e096b9e06152bd649dc887a640e178fb3346ce failed WP E2E run 46244946727 at a data-store wait while the artifact showed the paragraph rendered; other six workflows plus packaged browser/accessibility passed. Corrected DOM-based fixture/evidence is local and awaits push."
-next_planned_slot: adr-0239-wp9-inspector-tabs-v1
+milestone_status: BOUNDED_COMPLETE_MERGED
+last_completed_milestone: "WP9 bounded Gutenberg inspector tabs and defaults reset #1608 merged as f3d873e8; source 183abc9e passed exact-head 8/8 workflows, WordPress E2E 49/49 and packaged browser/accessibility. WP8 #1603 merged as 6762227d; theme #129 merged as bdd873a0."
+next_safe_action: "Begin WP13 block inserter previews from merged main f3d873e8; keep scope bounded to registered block examples and inserter presentation."
+waiting_external: null
+next_planned_slot: adr-0239-wp13-inserter-previews-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,8 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0135
   terminal_pass:
+    - RB-0135
     - RB-0134
     - RB-0133
     - RB-0132
