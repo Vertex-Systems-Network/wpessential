@@ -40,7 +40,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await advancedTab.click();
     const advancedPanel = inspector.getByRole('button', { name: 'Layout & effects', exact: true });
     await expect(advancedPanel).toBeVisible();
-    await advancedPanel.click();
+    await expect(advancedPanel).toHaveAttribute('aria-expanded', 'true');
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Reset to default', exact: true }).click();
