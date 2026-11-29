@@ -75,4 +75,22 @@ final class KitTest extends TestCase
             self::assertIsArray( $def['attributes'] );
         }
     }
+
+    public function testEditorDefaultsMatchRegisteredKitAttributeShapesForEveryBlock(): void
+    {
+        foreach ( Kit::enabled_defs( 'gutenberg' ) as $name => $def ) {
+            $defaults = Kit::editor_defaults( $def );
+            foreach ( Kit::groups( $def ) as $key => $group ) {
+                self::assertIsObject( $defaults[ $key ], $name . '.' . $key . ' is an object attribute.' );
+            }
+            foreach ( Kit::attributes( $def ) as $key => $attribute ) {
+                if ( ! empty( $attribute['responsive'] ) || in_array( $attribute['type'], array( 'breakpoints', 'image', 'icon' ), true ) ) {
+                    self::assertIsObject( $defaults[ $key ], $name . '.' . $key . ' is an object attribute.' );
+                }
+                if ( 'repeater' === $attribute['type'] ) {
+                    self::assertIsArray( $defaults[ $key ], $name . '.' . $key . ' is an array attribute.' );
+                }
+            }
+        }
+    }
 }

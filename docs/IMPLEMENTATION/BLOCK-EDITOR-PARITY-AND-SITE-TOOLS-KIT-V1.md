@@ -19,7 +19,7 @@ Work ID root: `P5-M14`
 
 ## Current execution handoff (2026-11-29)
 
-WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 are merged. WP8 exact source head `f576430b` merged as `6762227d`; its exact-head workflows passed 8/8, including paired WordPress E2E 48/48 (run `46235385537`) against theme source `4503cf05`. Packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 passed exact-head CI and merged as `bdd873a0`. Unsupported legacy breakpoint/device representations remain preserved and deferred. PHP architecture remains separate #1601, planning only. No production migration, full-product certification or release.
+WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 are merged. WP8 exact source head `f576430b` merged as `6762227d`; its exact-head workflows passed 8/8, including paired WordPress E2E 48/48 (run `46235385537`) against theme source `4503cf05`. Packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 passed exact-head CI and merged as `bdd873a0`. Unsupported legacy breakpoint/device representations remain preserved and deferred. PHP architecture remains separate #1601, planning only. WP9 #1607 is now in progress from Free main `47ce06c`; no production migration, full-product certification or release.
 
 ## Work packages
 
@@ -33,7 +33,7 @@ WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 a
 | WP6 | 13 | Expand groups: images, forms (labels, inputs, focus, placeholder, errors), buttons (states, sizes, variants), background, links (states, underline), shadows (named presets) — every sub-element + full CSS props | Free | MERGED — #1598; 44/44 E2E |
 | WP7 | 12 | Custom code: repeater of snippets — language (CSS, SCSS-lite, JS, HTML, PHP-off-by-default), location (head, body open, footer, before/after content, admin, login), conditions (all/front/page ids), priority, enable | Free (PHP exec Pro) | MERGED — bounded browser-language #1600; PHP design deferred #1601 |
 | WP8 | 14 | Customizer panels generated from the same schema/option keys | Free | MERGED — #1603; exact-head 8/8 workflows, paired WordPress E2E 48/48 and packaged browser/accessibility pass; guarded handoffs; unsupported legacy responsive formats preserved/deferred |
-| WP9 | 1, 3 | `InspectorTabs` + "Reset to default" toolbar button (clears attributes to block.json defaults/example) on every block | Free | TODO |
+| WP9 | 1, 3 | `InspectorTabs` + "Reset to default" toolbar button (clears attributes to block.json defaults/example) on every block | Free | IN PROGRESS — #1607 / #1608; schema-derived defaults, Content / Style / Advanced panels; exact-head E2E remediation awaits fresh CI |
 | WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | TODO |
 | WP11 | 2 | Page/post meta "Content width": Default (kit) / Custom (value + unit) | Free | TODO |
 | WP12 | 5 | Editor parity: editor styles, kit vars in iframe, theme.json alignment, patterns render identically | Free, theme | TODO |

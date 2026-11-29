@@ -1,5 +1,11 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-11-29 — WP9 Inspector tabs and reset in progress
+
+- Free main anchor `47ce06c1417d7172558e0c22ba6bd63424d223a0`; issue #1607; branch `implementation/adr-0239-wp9-inspector-tabs`.
+- Shared Gutenberg inspector now maps definition panels into Content / Style / Advanced and exposes “Reset to default” for Kit-owned attributes. Editor defaults are projected with object/array shapes matching block attribute schemas; `anchor`, block content, and nested blocks are kept outside the reset payload.
+- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Fourth run `46241111025` failed at an immediate nested-block assertion; the artifact snapshot showed the paragraph rendered, identifying a Gutenberg store timing mismatch. Fifth run `46244946727` timed out waiting for that selector despite the artifact again showing rendered nested content. The fixture now asserts the actual nested paragraph in the editor iframe before and after reset, while checking reset attributes in the store. On the fifth head, six workflows plus packaged browser/accessibility passed; WordPress E2E Audit and CI Complete failed. Local JS syntax/diff checks pass; Docker is unavailable locally. Fresh exact-head CI is required. No full parity or release claim.
+
 # 2026-11-27 — Bounded WP7 integrated / WP8 active
 
 - Free #1600 exact head 8a3ea579 passed 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; zero behind and no review blockers. Merged ab80f77de428f95a530ddc6cc3ec7356179786a3; #1599 closed. PHP #1601 planning-only, no PHP runtime.

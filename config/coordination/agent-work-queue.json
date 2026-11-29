@@ -1,9 +1,9 @@
 {
-  "schema_version": 214,
-  "snapshot_date": "2026-11-27",
-  "queue_anchor_main_sha": "ab80f77de428f95a530ddc6cc3ec7356179786a3",
+  "schema_version": 215,
+  "snapshot_date": "2026-11-29",
+  "queue_anchor_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1595",
+  "source_issue": "#1607",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -1516,7 +1516,16 @@
       "required_status_context": "governance",
       "broader_required_ci_residual": "#858"
     },
-    "surface_28_media_bank": "Merged via PR #1459 (2c9120bbbf7a0a5136e3472b63a5cd09cb130ece), 232 classified entries, zero unresolved native/market/review items, no contract/UX/runtime promotion."
+    "surface_28_media_bank": "Merged via PR #1459 (2c9120bbbf7a0a5136e3472b63a5cd09cb130ece), 232 classified entries, zero unresolved native/market/review items, no contract/UX/runtime promotion.",
+    "adr_0239": {
+      "wp9": {
+        "issue": 1607,
+        "branch": "implementation/adr-0239-wp9-inspector-tabs",
+        "status": "IN_PROGRESS_E2E_REMEDIATION",
+        "base_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0",
+        "active_pr": 1608
+      }
+    }
   },
   "slots": [
     {
@@ -8751,7 +8760,7 @@
       "slot_id": "adr-0239-wp8-customizer-v1",
       "title": "ADR-0239 WP8 canonical Customizer synchronization",
       "role": "ANY",
-      "status": "OPEN",
+      "status": "COMPLETED",
       "work_mode": "ADR_0239_CUSTOMIZER",
       "source": "ADR-0239 / #1602 / PR #1603",
       "dependencies": [
@@ -8769,7 +8778,39 @@
         "P-006 evidence promotion"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / BEP-STK-V1",
-      "close_condition": "WP8 schema, shared control and bidirectional runtime acceptance; exact-head CI PASS; merge."
+      "close_condition": "WP8 schema, shared control and bidirectional runtime acceptance; exact-head CI PASS; merge.",
+      "terminal_result": "PASS_ADR_0239_WP8_BOUNDED_CUSTOMIZER_SYNC",
+      "terminal_evidence": "WP8 source f576430b; Free main 6762227d and docs closeout main 47ce06c; exact-head 8/8 workflows, WordPress paired E2E 48/48; theme #129 merged bdd873a0. Unsupported legacy responsive forms remain deferred.",
+      "terminal_merge_sha": "6762227dd8d858c7d708831105373710e9e4fde2"
+    },
+    {
+      "priority": 1216,
+      "slot_id": "adr-0239-wp9-inspector-tabs-v1",
+      "title": "ADR-0239 WP9 Gutenberg Inspector tabs and defaults reset",
+      "role": "ANY",
+      "status": "OPEN",
+      "work_mode": "ADR_0239_BLOCK_INSPECTOR",
+      "source": "ADR-0239 / #1607",
+      "dependencies": [
+        "WP8 #1603 merged as 6762227d; shared truth closeout 47ce06c"
+      ],
+      "runtime_allowed": true,
+      "claim_branch": "implementation/adr-0239-wp9-inspector-tabs",
+      "allowed_scope": [
+        "Accessible Content / Style / Advanced tabs for all enabled Free Kit Gutenberg blocks",
+        "Reset Kit-owned block attributes to registered defaults while preserving WordPress support attributes and inner blocks",
+        "Tests for editor default schema projection, tabs, panel mapping and reset behavior"
+      ],
+      "forbidden_scope": [
+        "Elementor behavior",
+        "Pro-only block editor changes",
+        "Persisted attribute/schema migration",
+        "WP2 broad React SelectControl migration",
+        "WP10 inheritance and WP12 editor/frontend parity",
+        "Production release or P-006 evidence promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / BEP-STK-V1",
+      "close_condition": "Issue #1607 acceptance, applicable local gate and exact-head GitHub CI PASS; merge. Update plan, README, checkpoint, queue and runner evidence."
     }
   ],
   "historical_closeout": {
