@@ -1,3 +1,10 @@
+# 2026-11-29 — WP13 merged; post-merge closeout active
+
+- Free main `11456b5f57a2c186973a62f474ee6a40a1c545c1`; WP13 PR #1611 merged and issue #1610 closed. Source `cd87760608c97a2aadd690e236446d994854a313` passed exact-head 8/8 workflows, including WordPress E2E 50/50, Architecture PHPUnit 354 / 7,633 / 1 skipped, Browser E2E Accessibility, and CI Complete.
+- RB-0136 is terminal PASS. A first candidate failed only the timeout-resilience smoke because compact-state issue/PR refs were unquoted; corrected head passed. Local PHP gate could not run because no PHP executable is installed in the workspace.
+- WP13 delivers dynamic Free block examples from `element.json` defaults, nested container/off-canvas preview content, and 360px language-switcher pattern viewport width. No block.json conversion, Pro change, release, or P-006 claim.
+- WP10 issue #1612 is the next ready work package. Docs closeout PR #1613 is active on `docs/wp13-closeout-reconciliation`; after its required docs checks, start WP10 from its exact merged main.
+
 # 2026-11-29 — WP13 implementation started
 
 - Free main is `dde50fd2c8b177f0280a0169dad924d769a83e0d`; WP9 #1608 and shared-truth closeout #1609 are merged.

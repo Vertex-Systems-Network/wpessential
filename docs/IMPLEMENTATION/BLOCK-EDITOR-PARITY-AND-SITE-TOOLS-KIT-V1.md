@@ -19,7 +19,7 @@ Work ID root: `P5-M14`
 
 ## Current execution handoff (2026-11-29)
 
-WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 are merged. WP8 exact source head `f576430b` merged as `6762227d`; its exact-head workflows passed 8/8, including paired WordPress E2E 48/48 (run `46235385537`) against theme source `4503cf05`. Packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 passed exact-head CI and merged as `bdd873a0`. Unsupported legacy breakpoint/device representations remain preserved and deferred. PHP architecture remains separate #1601, planning only. WP9 #1607/#1608 and closeout #1609 are merged; WP13 #1610 is now active from Free main `dde50fd2`; no production migration, full-product certification or release.
+WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600, WP8 #1603, WP9 #1608 and WP13 #1611 are merged. WP13 source `cd877606` merged as `11456b5f`; exact-head workflows passed 8/8, including WordPress E2E `46248920175` (50/50), Browser E2E Accessibility `46248920189`, and CI Complete `46248920149`. Its block examples use the existing `element.json`-based PHP/client registration path; no `block.json` conversion. Language-switcher pattern preview width is 360px. Issue #1610 is closed. PHP architecture remains separate #1601, planning only. WP10 #1612 is the next ready item; no production import, full-product certification or release.
 
 ## Work packages
 
@@ -33,11 +33,11 @@ WP5 #1596, WP6 #1598, bounded browser-language WP7 #1600 and bounded WP8 #1603 a
 | WP6 | 13 | Expand groups: images, forms (labels, inputs, focus, placeholder, errors), buttons (states, sizes, variants), background, links (states, underline), shadows (named presets) — every sub-element + full CSS props | Free | MERGED — #1598; 44/44 E2E |
 | WP7 | 12 | Custom code: repeater of snippets — language (CSS, SCSS-lite, JS, HTML, PHP-off-by-default), location (head, body open, footer, before/after content, admin, login), conditions (all/front/page ids), priority, enable | Free (PHP exec Pro) | MERGED — bounded browser-language #1600; PHP design deferred #1601 |
 | WP8 | 14 | Customizer panels generated from the same schema/option keys | Free | MERGED — #1603; exact-head 8/8 workflows, paired WordPress E2E 48/48 and packaged browser/accessibility pass; guarded handoffs; unsupported legacy responsive formats preserved/deferred |
-| WP9 | 1, 3 | `InspectorTabs` + "Reset to default" toolbar button (clears attributes to block.json defaults/example) on every block | Free | MERGED — #1608 / #1607, source `183abc9e` merged as `f3d873e8`; exact-head 8/8 workflows, WordPress E2E 49/49, packaged browser/accessibility PASS. Next: WP13 |
-| WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | TODO |
+| WP9 | 1, 3 | `InspectorTabs` + "Reset to default" toolbar button (clears attributes to block.json defaults/example) on every block | Free | MERGED — #1608 / #1607, source `183abc9e` merged as `f3d873e8`; exact-head 8/8 workflows, WordPress E2E 49/49, packaged browser/accessibility PASS. Next: WP10/WP12 |
+| WP10 | 8 | Blocks/demos inherit kit: strip per-block defaults from demo content; block CSS uses kit vars | Free, theme | READY — #1612; audit canonical demo sources and Kit-managed CSS values |
 | WP11 | 2 | Page/post meta "Content width": Default (kit) / Custom (value + unit) | Free | TODO |
 | WP12 | 5 | Editor parity: editor styles, kit vars in iframe, theme.json alignment, patterns render identically | Free, theme | TODO |
-| WP13 | 6 | Block inserter previews: `example` in every enabled Free Kit block registration + pattern viewport width | Free | IN PROGRESS — #1610; use canonical `element.json` definitions and existing dynamic registration |
+| WP13 | 6 | Block inserter previews: `example` in every enabled Free Kit block registration + pattern viewport width | Free | MERGED — #1611 / #1610, source `cd877606` merged as `11456b5f`; 8/8 workflows and WordPress E2E 50/50. Examples derive from `element.json`; language pattern width 360px |
 | WP14 | 11 | A11y module toggle (skip link, focus ring, reduced motion, link underline, contrast mode) + W3C/axe CI on demo pages | Free, theme | TODO |
 
 Order: WP1 → WP2 → WP3/WP4 → WP5/WP6/WP7 → WP8 → WP9 → WP13 → WP10/WP12 → WP11 → WP14.

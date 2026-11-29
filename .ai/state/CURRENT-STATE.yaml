@@ -2,21 +2,17 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: dde50fd2c8b177f0280a0169dad924d769a83e0d
-observed_main_source: "WP9 docs closeout #1609 merged on main dde50fd2; issue #1607 closed."
-active_issue: "#1610"
-active_pr: "#1611"
-active_branch: implementation/adr-0239-wp13-inserter-previews
-current_milestone: "P5-M14 WP13 Gutenberg inserter previews"
-milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "WP9 #1608 and closeout #1609 merged; WP9 source passed exact-head 8/8, WordPress E2E 49/49 and packaged browser/accessibility."
-next_safe_action: "Rerun exact-head workflows after correcting the compact-state contract; repair any further confirmed failures and merge only after required checks pass."
-waiting_external:
-  lane: "WP13 #1611 exact-head CI"
-  source_sha: "68cbcd584769172abbb83fa200264bdaab48f058"
-  run_ids: [46248546984, 46248546945, 46248547067, 46248546909, 46248546958, 46248546948, 46248546920, 46248546933]
-  next_action: "Correct the compact-state reference format, then verify the corrected PR head with the required exact-head workflows."
-next_planned_slot: adr-0239-wp13-inserter-previews-v1
+observed_main_sha: 11456b5f57a2c186973a62f474ee6a40a1c545c1
+observed_main_source: "WP13 #1611 source cd877606 merged as 11456b5f; issue #1610 closed."
+active_issue: null
+active_pr: "#1613"
+active_branch: docs/wp13-closeout-reconciliation
+current_milestone: "P5-M14 WP13 post-merge closeout"
+milestone_status: IN_PROGRESS
+last_completed_milestone: "WP13 #1611 merged as 11456b5f; source cd877606 passed exact-head 8/8, WordPress E2E 50/50 and packaged browser/accessibility."
+next_safe_action: "Complete WP13 shared-truth closeout PR #1613 with exact-head documentation checks, then start ready WP10 issue #1612."
+waiting_external: null
+next_planned_slot: adr-0239-wp10-kit-inheritance-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -24,8 +20,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0136
+    - RB-0137
   terminal_pass:
+    - RB-0136
     - RB-0135
     - RB-0134
     - RB-0133
