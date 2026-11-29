@@ -50,6 +50,88 @@ test('Paired demo omits schema defaults and WordPress projects them on import', 
   expect(result.projected.cssClass).toBe(attrs.cssClass);
 });
 
+test('WP11 content width inherits the Kit or saves a per-page and per-post override', async ({ page }) => {
+  const entries = [
+    { type: 'page', title: 'WP11 page width acceptance' },
+    { type: 'post', title: 'WP11 post width acceptance' },
+  ];
+  const ids = entries.map(({ type, title }) => Number(wp(`post create --post_type=${type} --post_status=publish --post_title="${title}" --porcelain`)));
+  expect(ids.every((id) => id > 0)).toBe(true);
+
+  try {
+    for (let index = 0; index < entries.length; index += 1) {
+      const { type } = entries[index];
+      const postId = ids[index];
+      const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
+      expect(response?.status()).toBe(200);
+      await page.waitForFunction(() => window.wp?.plugins?.getPlugin('wpessential-content-width') && window.wp?.coreData?.useEntityProp);
+      if (!(await page.getByText('Width source', { exact: true }).count())) {
+        await page.getByRole('button', { name: 'Content width', exact: true }).click();
+      }
+      await expect(page.getByText('Width source', { exact: true })).toBeVisible();
+      const mode = page.getByRole('radio', { name: 'Custom', exact: true });
+      await mode.check();
+      const width = page.getByRole('textbox', { name: 'Custom content width', exact: true });
+      await width.fill('840px');
+      await width.press('Tab');
+      await page.evaluate(async () => {
+        await window.wp.data.dispatch('core/editor').savePost();
+      });
+      await page.waitForFunction(() => !window.wp.data.select('core/editor').isSavingPost());
+
+      const saved = JSON.parse(wp(`eval 'echo wp_json_encode(get_post_meta(${postId}, "_wpessential_content_width", true));'`));
+      expect(saved).toMatchObject({ mode: 'custom', value: 840, unit: 'px' });
+      const editorCanvas = page.frameLocator('iframe').locator('.editor-styles-wrapper');
+      await expect.poll(() => editorCanvas.evaluate((element) => getComputedStyle(element).getPropertyValue('--wp--style--global--content-size').trim())).toBe('840px');
+      const invalid = await page.evaluate(async ({ type, id }) => Promise.all([
+        { mode: 'custom', value: 0, unit: 'px' },
+        { mode: 'custom', value: 840, unit: 'bogus' },
+      ].map(async (setting) => {
+        try {
+          await window.wp.apiFetch({
+            path: `/wp/v2/${type === 'page' ? 'pages' : 'posts'}/${id}`,
+            method: 'POST',
+            data: { meta: { _wpessential_content_width: setting } },
+          });
+          return 200;
+        } catch (error) {
+          return error.data?.status ?? 0;
+        }
+      })), { type, id: postId });
+      expect(invalid).toEqual([400, 400]);
+      const frontend = await page.context().newPage();
+      try {
+        await frontend.goto(`${BASE}/?p=${postId}`, { waitUntil: 'load' });
+        await expect.poll(() => frontend.locator('#wpessential-post-content-width-inline-css').count()).toBe(1);
+        await expect.poll(() => frontend.evaluate(() => getComputedStyle(document.body).getPropertyValue('--wp--style--global--content-size').trim())).toBe('840px');
+      } finally {
+        await frontend.close();
+      }
+
+      await page.reload({ waitUntil: 'load' });
+      await expect(page.getByRole('radio', { name: 'Custom', exact: true })).toBeChecked();
+      await page.getByRole('radio', { name: 'Default (Kit)', exact: true }).check();
+      await page.evaluate(async () => {
+        await window.wp.data.dispatch('core/editor').savePost();
+      });
+      await page.waitForFunction(() => !window.wp.data.select('core/editor').isSavingPost());
+
+      const reset = JSON.parse(wp(`eval 'echo wp_json_encode(get_post_meta(${postId}, "_wpessential_content_width", true));'`));
+      expect(reset).toEqual({ mode: 'default' });
+      const defaultView = await page.context().newPage();
+      try {
+        await defaultView.goto(`${BASE}/?p=${postId}`, { waitUntil: 'load' });
+        await expect(defaultView.locator('#wpessential-post-content-width-inline-css')).toHaveCount(0);
+      } finally {
+        await defaultView.close();
+      }
+
+    }
+  } finally {
+    ids.forEach((postId) => wp(`post delete ${postId} --force`));
+  }
+});
+
 test('Free Kit blocks expose matching server and client inserter examples and the language pattern width', async ({ page }) => {
   const serverExamples = JSON.parse(wp('eval \'$types = WP_Block_Type_Registry::get_instance()->get_all_registered(); $out = array(); foreach ($types as $name => $type) { if (0 === strpos($name, "wpessential/")) { $out[$name] = $type->example; } } echo wp_json_encode($out);\''));
   const pattern = JSON.parse(wp('eval \'define("ICL_SITEPRESS_VERSION", "test"); add_filter("wpml_active_languages", "__return_empty_array"); \\WPEssential\\Platform\\SiteTools\\wpessential_ml_pattern(); echo wp_json_encode(WP_Block_Patterns_Registry::get_instance()->get_registered("wpessential/language-switcher"));\''));
