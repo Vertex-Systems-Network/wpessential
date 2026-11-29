@@ -11,8 +11,8 @@ active_issue: "#1607"
 current_milestone: "P5-M14 WP9 Gutenberg Inspector tabs and defaults reset"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "WP8 bounded Customizer synchronization #1603 merged as 6762227d; exact-head 8/8 workflows and WordPress E2E 48/48. Theme #129 merged as bdd873a0."
-next_safe_action: "Complete WP9 tabs/reset implementation, run the local gate and WordPress editor E2E, then require exact-head GitHub checks before merge."
-waiting_external: "Exact-head GitHub workflows and WordPress wp-env E2E are required after the implementation candidate is ready."
+next_safe_action: "Commit the Gutenberg store wait race fix and run fresh exact-head CI; merge WP9 only when every required check passes."
+waiting_external: "Corrected fixture and shared evidence updates are local; exact-head workflows will start after the candidate commit is pushed. Prior head c2093cab60026c9a873509b4a2207ca075489843: WP E2E run 46241111025 failed 48/49 on an async fixture assertion; Browser E2E Accessibility passed; six other hosted workflows passed, CI Complete failed due to WP E2E."
 next_planned_slot: adr-0239-wp9-inspector-tabs-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

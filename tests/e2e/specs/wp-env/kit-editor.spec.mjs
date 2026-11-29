@@ -22,13 +22,14 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       const editor = window.wp.data.dispatch('core/block-editor');
       editor.insertBlock(block);
       editor.replaceInnerBlocks(block.clientId, [ paragraph ], false);
-      const inserted = window.wp.data.select('core/block-editor').getBlock(block.clientId);
-      if (inserted.innerBlocks.length !== 1 || inserted.innerBlocks[ 0 ].attributes.content !== 'Nested content survives reset.') {
-        throw new Error('The nested paragraph fixture was not inserted into the container.');
-      }
       editor.selectBlock(block.clientId);
       return block.clientId;
     });
+    await page.waitForFunction((id) => {
+      const block = window.wp.data.select('core/block-editor').getBlock(id);
+      return block?.innerBlocks.length === 1
+        && block.innerBlocks[ 0 ].attributes.content === 'Nested content survives reset.';
+    }, containerId);
 
     const inspector = page.locator('.block-editor-block-inspector');
     await page.getByRole('tab', { name: 'Block', exact: true }).click();
