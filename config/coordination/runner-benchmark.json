@@ -4169,10 +4169,11 @@
       "expected_minutes": 20,
       "dedup_key": "adr0239|wp13|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "CAPTURED",
+      "status": "IN_PROGRESS",
       "evidence": [
         "Local node --check for kit/editor/editor.js and tests/e2e/specs/wp-env/kit-editor.spec.mjs passed; git diff --check and coordination JSON validation passed.",
-        "Local gate attempted on clean commit b15721661d35b6076395bad9c211ad185aabf242 but could not execute because the workspace has no php executable. Hosted exact-head checks remain mandatory and immediate."
+        "Local gate attempted on clean commit b15721661d35b6076395bad9c211ad185aabf242 but could not execute because the workspace has no php executable. Hosted exact-head checks remain mandatory and immediate.",
+        "PR #1611 opened at exact source head 427a33b1fa8fa70ca7e02eb965f66fa2f953c368. Consolidated workflow observation: 8 required workflows queued/in progress (WordPress E2E Audit 46248446238, PHP Quality 46248446341, Governance 46248446331, Architecture 46248446256, Platform Compatibility 46248446265, Distributable Package 46248446222, Browser E2E Accessibility 46248446292, CI Complete 46248446304)."
       ],
       "note": "One exact-head merge gate; Free Kit blocks only. No Pro behavior, production runtime, release, or P-006 promotion."
     }
