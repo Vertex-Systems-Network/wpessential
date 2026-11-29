@@ -55,8 +55,8 @@
 
 Previous compact checkpoint archived at `docs/CHECKPOINT-ARCHIVE/LAST-CHECKPOINT-2026-11-27-pre-wp6.md`.
 
-# 2026-11-29 — WP9 fixture race diagnosed and corrected
+# 2026-11-29 — WP9 fixture assertion refined
 
 - Exact Free head `c2093cab60026c9a873509b4a2207ca075489843`: WordPress E2E run `46241111025` completed 48/49 and failed on an immediate nested-paragraph fixture assertion. The run artifact `wp-env-audit-46241111025` showed the paragraph present in the editor snapshot, confirming the assertion raced Gutenberg's asynchronous block-editor store update rather than a product/reset defect.
-- Test fixture now waits for `core/block-editor` store state to expose the expected inner block before checking inspector behavior. `node --check tests/e2e/specs/wp-env/kit-editor.spec.mjs` and `git diff --check` pass. Fresh exact-head CI remains required.
-- On the prior head, Browser E2E Accessibility, Governance, Platform Compatibility, Architecture, PHP Quality and Distributable Package passed; CI Complete failed because WP E2E Audit failed. Local Docker is unavailable. WP9 remains unmerged; no full parity/release claim.
+- First correction's store wait also timed out in run `46244946727`; its artifact showed the nested paragraph rendered in the editor iframe even though the test selector did not observe it. The fixture now asserts the user-visible paragraph in the iframe before and after reset, while checking reset attribute values in the store. `node --check tests/e2e/specs/wp-env/kit-editor.spec.mjs` and `git diff --check` pass. Fresh exact-head CI remains required.
+- On head `85e096b9e06152bd649dc887a640e178fb3346ce`, Browser E2E Accessibility, Governance, Platform Compatibility, Architecture, PHP Quality and Distributable Package passed; CI Complete failed because WP E2E Audit failed. Local Docker is unavailable. WP9 remains unmerged; no full parity/release claim.

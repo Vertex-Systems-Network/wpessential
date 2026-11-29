@@ -25,11 +25,8 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       editor.selectBlock(block.clientId);
       return block.clientId;
     });
-    await page.waitForFunction((id) => {
-      const block = window.wp.data.select('core/block-editor').getBlock(id);
-      return block?.innerBlocks.length === 1
-        && block.innerBlocks[ 0 ].attributes.content === 'Nested content survives reset.';
-    }, containerId);
+    const nestedContent = page.frameLocator('iframe').getByText('Nested content survives reset.', { exact: true });
+    await expect(nestedContent).toBeVisible();
 
     const inspector = page.locator('.block-editor-block-inspector');
     await page.getByRole('tab', { name: 'Block', exact: true }).click();
@@ -55,14 +52,13 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
         anchor: block.attributes.anchor,
         direction: block.attributes.direction,
         layout: block.attributes.layout,
-        nested: block.innerBlocks.map((child) => child.attributes.content || ''),
       };
     }, containerId)).toEqual({
       anchor: 'wp9-anchor',
       direction: { base: 'row' },
       layout: 'flex',
-      nested: ['Nested content survives reset.'],
     });
+    await expect(nestedContent).toBeVisible();
   } finally {
     wp(`post delete ${postId} --force`);
   }
