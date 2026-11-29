@@ -1,3 +1,12 @@
+# 2026-11-29 — WP10 Kit inheritance active
+
+- Free main and WP13 documentation closeout are reconciled at `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`; WP10 Issue #1612 is active on `implementation/adr-0239-wp10-kit-inheritance`.
+- Companion theme Issue #132 tracks canonical Gutenberg demo cleanup from theme main `bdd873a06478d2435809adff6348a03ee1e6b100` on `implementation/wp10-default-demo-attrs`.
+- Audit removed only 1,075 presentation attrs exactly equal to current Free schema defaults from Essential demo JSON (925 `layout:flex`, 150 `contentWidth:boxed`). Base, Maison and Pulse had no matching values. 48 pages and 2,545 WPE block comments remain; JSON parses and all retained content/attributes are unchanged. Theme file shrank by 18,529 bytes. No existing WordPress content is migrated.
+- Free source connects `btn_padding` to responsive `--wpe-btn-padding`, with CSS fallback `0 22px`, and adds unit, import-projection and browser computed-style/fallback coverage. Local Node syntax, JSON, YAML and whitespace checks pass. PHP is unavailable locally; hosted PHP and WordPress runtime gates are pending.
+- RB-0137 is PASS from merged WP13 closeout #1613; RB-0138 is captured IMMEDIATE_REQUIRED for exact-head Free and paired-theme gates. No production import, release, P-006 claim, or WP12 parity claim.
+- Next action: open Free/theme PRs, run exact-head required gates, repair findings, merge both and reconcile terminal evidence.
+
 # 2026-11-29 — WP13 merged; post-merge closeout active
 
 - Free main `11456b5f57a2c186973a62f474ee6a40a1c545c1`; WP13 PR #1611 merged and issue #1610 closed. Source `cd87760608c97a2aadd690e236446d994854a313` passed exact-head 8/8 workflows, including WordPress E2E 50/50, Architecture PHPUnit 354 / 7,633 / 1 skipped, Browser E2E Accessibility, and CI Complete.

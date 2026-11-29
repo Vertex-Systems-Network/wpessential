@@ -591,12 +591,14 @@ final class SiteKitTest extends TestCase
         $store->update([
             'btn_variant_primary_bg' => '#123456',
             'btn_variant_outline_border' => '#234567',
+            'btn_padding' => ['desktop' => ['top' => 10, 'right' => 20, 'bottom' => 10, 'left' => 20, 'unit' => 'px']],
             'btn_scale_sm_height' => ['desktop' => ['size' => 40, 'unit' => 'px'], 'mobile' => ['size' => 32, 'unit' => 'px']],
             'site_bg' => ['color' => '#ffffff', 'origin' => 'content-box', 'clip' => 'padding-box', 'blend' => 'multiply'],
         ]);
         $css = SiteKitCompiler::css($store->values());
         self::assertStringContainsString('--wpe-btn-primary-bg:#123456;', $css);
         self::assertStringContainsString('--wpe-btn-outline-border:#234567;', $css);
+        self::assertStringContainsString('--wpe-btn-padding:10px 20px 10px 20px;', $css);
         self::assertStringContainsString('--wpe-btn-sm-height:40px;', $css);
         self::assertStringContainsString('@media (max-width: 767px){:root{--wpe-btn-sm-height:32px;}}', $css);
         self::assertStringContainsString('background-origin:content-box;background-clip:padding-box;background-blend-mode:multiply;', $css);

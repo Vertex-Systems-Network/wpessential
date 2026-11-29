@@ -1,5 +1,18 @@
 import { BASE, expect, test, wp } from '../support/audit.mjs';
 
+test('Default-free demo block content restores Kit presentation defaults during import parsing', async () => {
+  const result = JSON.parse(wp(`eval '$content = "<!-- wp:wpessential/container {\\"cssClass\\":\\"wp10-demo\\",\\"direction\\":{\\"base\\":\\"column\\"}} --><!-- wp:paragraph --><p>Demo text stays intact.</p><!-- /wp:paragraph --><!-- /wp:wpessential/container -->"; $blocks = parse_blocks($content); $saved = $blocks[0]["attrs"]; $type = WP_Block_Type_Registry::get_instance()->get_registered("wpessential/container"); echo wp_json_encode(["saved"=>$saved,"projected"=>$type->prepare_attributes_for_render($saved),"roundtrip"=>serialize_blocks($blocks)]);'`));
+
+  expect(result.saved).not.toHaveProperty('layout');
+  expect(result.saved).not.toHaveProperty('contentWidth');
+  expect(result.projected.layout).toBe('flex');
+  expect(result.projected.contentWidth).toBe('boxed');
+  expect(result.projected.direction).toEqual({ base: 'column' });
+  expect(result.projected.cssClass).toBe('wp10-demo');
+  expect(result.roundtrip).toContain('Demo text stays intact.');
+  expect(result.roundtrip).toContain('wp:wpessential/container');
+});
+
 test('Free Kit blocks expose matching server and client inserter examples and the language pattern width', async ({ page }) => {
   const serverExamples = JSON.parse(wp('eval \'$types = WP_Block_Type_Registry::get_instance()->get_all_registered(); $out = array(); foreach ($types as $name => $type) { if (0 === strpos($name, "wpessential/")) { $out[$name] = $type->example; } } echo wp_json_encode($out);\''));
   const pattern = JSON.parse(wp('eval \'define("ICL_SITEPRESS_VERSION", "test"); add_filter("wpml_active_languages", "__return_empty_array"); \\WPEssential\\Platform\\SiteTools\\wpessential_ml_pattern(); echo wp_json_encode(WP_Block_Patterns_Registry::get_instance()->get_registered("wpessential/language-switcher"));\''));

@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1612",
-  "anchor_main_sha": "11456b5f57a2c186973a62f474ee6a40a1c545c1",
+  "anchor_main_sha": "7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4198,9 +4198,35 @@
       "expected_minutes": 5,
       "dedup_key": "adr0239|wp13|post-merge-closeout|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1613 merged as 7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
+        "Governance Gate run 46250127504 PASS",
+        "Architecture Guards run 46250127467 PASS",
+        "CI Complete run 46250127520 PASS"
+      ],
+      "note": "WP13 shared-truth closeout merged after all three exact-head required workflows passed."
+    },
+    {
+      "id": "RB-0138",
+      "source": "WP10 Issue #1612 / companion theme Issue #132",
+      "category": "ADR_0239_WP10_KIT_INHERITANCE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required Free workflows plus paired companion-theme build and demo-default integrity checks",
+      "environment": "Free implementation branch from main 7c8765f6; hi-wpessential companion branch from main bdd873a0; WordPress E2E Kit/demo fixtures",
+      "dependencies": [
+        "WP13 #1611 and closeout #1613 merged",
+        "WP10 source and companion demo payload changes complete"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp10|free-and-theme|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
       "status": "CAPTURED",
       "evidence": [],
-      "note": "Documentation/state reconciliation only; next planned implementation issue is WP10 #1612."
+      "note": "One WP10 merge-gate batch; local PHP is unavailable, so hosted PHP, browser, package, governance and paired theme checks are required."
     }
   ],
   "last_reconciled_issue": "#1612",

@@ -1,3 +1,10 @@
+# 2026-11-29 — WP10 Kit inheritance implementation started
+
+- WP13 PR #1611 and closeout PR #1613 are merged; observed Free main is `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`. Active Free Issue #1612 and companion theme Issue #132.
+- Paired theme source audit found 1,075 exact schema-default presentation attrs in Essential Gutenberg demo JSON only. Removed `layout:flex` and `contentWidth:boxed`; retained responsive layout, content, classes and overrides. No persisted migration.
+- Free Site Tools Kit `btn_padding` now compiles to responsive `--wpe-btn-padding`; WPE custom buttons consume it with existing fallback. Added compiler, WordPress parsing/projection and computed frontend/fallback assertions.
+- Local syntax/format/JSON/YAML checks passed. PHP is not installed in the workspace; RB-0138 exact-head required workflow batch is captured and pending PR creation.
+
 # 2026-11-27 — WP8 shared Customizer and theme palette companion
 
 - WP8 #1602 / #1603 shared scalar, responsive and composite controls use native changesets and the canonical option. `27fa040f` PHPStan rejected inherited constructor arguments (PHP Quality and Architecture); `ba54a806` corrects the constructor. `5323b3be` adds capability/nonce-gated palette-only ownership transfer, keeps legacy values and existing canonical conflicts, and retains reset ownership. Theme companion hi-wpessential #129 (`0ccd33cd`, issue #128) consumes the owned-key contract, suppressing only owned palette controls/legacy compiler values and preserving standalone behavior. Actual combined browser, preview, save/reset and paired CI evidence pending; non-palette legacy formats remain unresolved.
