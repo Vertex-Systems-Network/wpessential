@@ -2,8 +2,8 @@
   "schema_version": 1,
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
-  "source_issue": "#1612",
-  "anchor_main_sha": "7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
+  "source_issue": "#1620",
+  "anchor_main_sha": "47f612875f05d77567b7efdc32f488d0b48569b6",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4232,10 +4232,38 @@
         "Free PR #1614 merged as 3eb3db938a2024d27ca0ba74550f29f840eb5d6e; issue #1612 closed"
       ],
       "note": "PASS_ADR_0239_WP10_KIT_INHERITANCE. The paired WordPress test pins the corrected theme, reads Essential demo block attributes and confirms render-time schema projection; no migration, production import, release or full parity claim."
+    },
+    {
+      "id": "RB-0139",
+      "source": "ADR-0239 WP12 / #1617 / PR #1619",
+      "category": "ADR_0239_EDITOR_THEME_PARITY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head WordPress editor iframe/theme pattern parity plus Governance, Browser E2E Accessibility and CI Complete workflows",
+      "environment": "WP12 first source 085149c65901b991a1fce6e41237314b85e1f1d6 merged ddd01b92e17c07731882436d828b10ed88d51498; actual-pattern source 4010ec20468a6f32c8aad8dcdf669be7c55e557f merged 47f612875f05d77567b7efdc32f488d0b48569b6; matched editor/frontend viewport",
+      "dependencies": [
+        "WP10 #1614 merged",
+        "WP12 token parity #1618 merged",
+        "WP12 actual theme pattern parity #1619 merged"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp12|editor-theme-pattern|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1618 exact head 085149c65901b991a1fce6e41237314b85e1f1d6: Governance 46255598437 PASS; Browser E2E Accessibility 46255598433 PASS; WordPress E2E Audit 46255598465 PASS (53/53); CI Complete 46255598504 PASS. Merged ddd01b92e17c07731882436d828b10ed88d51498.",
+        "PR #1619 exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f: Governance 46257745895 PASS; Browser E2E Accessibility 46257745902 PASS; WordPress E2E Audit 46257745901 PASS (53/53); CI Complete 46257745896 PASS. Merged 47f612875f05d77567b7efdc32f488d0b48569b6.",
+        "Actual wpessential/blog-hero theme pattern computed-style parity passed in editor iframe and frontend at equal viewport width; theme issue #136 closed with no theme code changes."
+      ],
+      "note": "WP12 complete; docs closeout #1620 active. Next planned milestone is WP11 page/post content-width metadata.",
+      "terminal_result": "PASS_ADR_0239_WP12_EDITOR_THEME_PARITY",
+      "terminal_merge_sha": "47f612875f05d77567b7efdc32f488d0b48569b6"
     }
   ],
-  "last_reconciled_issue": "#1612",
-  "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
+  "last_reconciled_issue": "#1620",
+  "last_reconciled_policy": "WP12 parity completion; WP11 next",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
     "enabled": true,

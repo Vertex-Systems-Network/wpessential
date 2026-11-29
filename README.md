@@ -9,6 +9,8 @@ Project website: **https://wpessential.org**
 > This repository holds the Free plugin only: Platform/Kernel, the Custom Post Types and Taxonomies modules, the Core admin UI and the WordPress.org package.
 > Pro development and CI use a Free checkout at `../wpessential`. The Free and Pro ZIPs built after the split are byte-for-byte identical to the ones built before it.
 
+
+**WP12 editor/theme parity (2026-11-29):** Free PRs #1618 and #1619 are merged as `ddd01b92` and `47f61287`. Both exact heads passed 4/4 required workflows, with WordPress E2E 53/53 each. Real `wpessential/blog-hero` pattern styles match between the editor iframe and front end at a matched viewport. Companion theme issue #136 closed without code changes. Documentation closeout #1620 is active; WP11 content-width metadata is next.
 ## Milestone Table of Contents & Overall Progress
 
 This roadmap is derived from repository evidence. **Progress is milestone-scoped and does not imply full product parity, production deployment or GA.**
