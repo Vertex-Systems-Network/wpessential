@@ -2,16 +2,15 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
-observed_main_sha: f3d873e8a40c1472e40ff9057168e50663ef1157
-observed_main_source: "WP9 #1608 source 183abc9e merged as f3d873e8; issue #1607 closed."
-active_issue: null
+observed_main_sha: dde50fd2c8b177f0280a0169dad924d769a83e0d
+observed_main_source: "WP9 docs closeout #1609 merged on main dde50fd2; issue #1607 closed."
+active_issue: 1610
 active_pr: null
-active_branch: null
-active_issue: null
-current_milestone: "P5-M14 WP9 Gutenberg Inspector tabs and defaults reset"
-milestone_status: BOUNDED_COMPLETE_MERGED
-last_completed_milestone: "WP9 bounded Gutenberg inspector tabs and defaults reset #1608 merged as f3d873e8; source 183abc9e passed exact-head 8/8 workflows, WordPress E2E 49/49 and packaged browser/accessibility. WP8 #1603 merged as 6762227d; theme #129 merged as bdd873a0."
-next_safe_action: "Begin WP13 block inserter previews from merged main f3d873e8; keep scope bounded to registered block examples and inserter presentation."
+active_branch: implementation/adr-0239-wp13-inserter-previews
+current_milestone: "P5-M14 WP13 Gutenberg inserter previews"
+milestone_status: IN_PROGRESS
+last_completed_milestone: "WP9 #1608 and closeout #1609 merged; WP9 source passed exact-head 8/8, WordPress E2E 49/49 and packaged browser/accessibility."
+next_safe_action: "Open the exact-head PR for commit b1572166 and run required hosted checks; local PHP gate is unavailable because this workspace has no php executable."
 waiting_external: null
 next_planned_slot: adr-0239-wp13-inserter-previews-v1
 readme_progress_contract:
@@ -21,6 +20,7 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
+    - RB-0136
   terminal_pass:
     - RB-0135
     - RB-0134

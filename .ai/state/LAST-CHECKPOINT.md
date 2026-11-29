@@ -1,3 +1,10 @@
+# 2026-11-29 — WP13 implementation started
+
+- Free main is `dde50fd2c8b177f0280a0169dad924d769a83e0d`; WP9 #1608 and shared-truth closeout #1609 are merged.
+- WP13 scope frozen in Issue #1610: add examples to enabled Free Kit Gutenberg blocks through the existing `element.json` registration path; add a 360px language-switcher pattern viewport width; preserve registration, attributes and Pro behavior.
+- Active branch: `implementation/adr-0239-wp13-inserter-previews`. Runner RB-0136 is captured as an immediate exact-head merge gate (20 expected minutes).
+- Next: complete implementation and tests, run applicable local checks, open PR, satisfy exact-head gates, and reconcile state after merge.
+
 # 2026-11-29 — WP8 bounded Customizer synchronization integrated
 
 - Free #1603 exact source head `f576430bc2da4356617dc427b0fe593f6e22b4e3` merged as `6762227dd8d858c7d708831105373710e9e4fde2`; issue #1602 closed. Exact-head GitHub workflows passed 8/8. WordPress E2E Audit run `46235385537` passed 48/48, including the paired Customizer/theme handoff against theme source `4503cf05f4db21bdd6d46217221302ff5e731dd6`; packaged browser/accessibility run `46235385524` passed. Exact matching source tree local gate: PHP 8.4.16, architecture/engineering guards, smoke, PHPCS (no errors), PHPStan, PHPUnit 352 tests / 5,552 assertions / 1 skipped; local commit `1d1f1ad6048892fb6d43e12da5ddb95b2ee65f60`, tree `931cb4a176bd4114fb6e0d89d477ce9513cb0846`.

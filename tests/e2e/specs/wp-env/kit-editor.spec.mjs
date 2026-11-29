@@ -1,5 +1,40 @@
 import { BASE, expect, test, wp } from '../support/audit.mjs';
 
+test('Free Kit blocks expose matching server and client inserter examples and the language pattern width', async ({ page }) => {
+  const serverExamples = JSON.parse(wp('eval \'$types = WP_Block_Type_Registry::get_instance()->get_all_registered(); $out = array(); foreach ($types as $name => $type) { if (0 === strpos($name, "wpessential/")) { $out[$name] = $type->example; } } echo wp_json_encode($out);\''));
+  const pattern = JSON.parse(wp('eval \'define("ICL_SITEPRESS_VERSION", "test"); add_filter("wpml_active_languages", "__return_empty_array"); \\WPEssential\\Platform\\SiteTools\\wpessential_ml_pattern(); echo wp_json_encode(WP_Block_Patterns_Registry::get_instance()->get_registered("wpessential/language-switcher"));\''));
+  const postId = Number(wp('post create --post_type=post --post_status=draft --post_title="WP13 inserter preview acceptance" --porcelain'));
+  expect(postId).toBeGreaterThan(0);
+
+  try {
+    const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
+    expect(response?.status()).toBe(200);
+    await page.waitForFunction(() => window.wp?.blocks && window.wpessentialKit?.elements);
+    const clientExamples = await page.evaluate(() => Object.keys(window.wpessentialKit.elements)
+      .filter((name) => Object.prototype.hasOwnProperty.call(window.wpessentialKit.elements[name], 'example'))
+      .map((name) => {
+        const type = window.wp.blocks.getBlockType(`wpessential/${name}`);
+        return { name: `wpessential/${name}`, example: type?.example, attributes: Object.keys(type?.attributes ?? {}) };
+      }));
+
+    expect(clientExamples.length).toBeGreaterThan(0);
+    expect(Object.keys(serverExamples).sort()).toEqual(clientExamples.map(({ name }) => name).sort());
+    for (const { name, example, attributes } of clientExamples) {
+      expect(example?.attributes, `${name} client example attributes`).toBeTruthy();
+      expect(Object.keys(example.attributes).length, `${name} client example is populated`).toBeGreaterThan(0);
+      expect(serverExamples[name]?.attributes, `${name} server example attributes`).toBeTruthy();
+      expect(Object.keys(example.attributes).every((key) => attributes.includes(key)), `${name} example attributes match the registered schema`).toBe(true);
+      expect(serverExamples[name]).toEqual(example);
+    }
+    expect(clientExamples.find(({ name }) => name === 'wpessential/container')?.example.innerBlocks).toHaveLength(2);
+    expect(clientExamples.find(({ name }) => name === 'wpessential/off-canvas')?.example.innerBlocks).toHaveLength(2);
+    expect(pattern.viewportWidth).toBe(360);
+    expect(pattern.content).toContain('[wpe_language_switcher]');
+  } finally {
+    wp(`post delete ${postId} --force`);
+  }
+});
+
 test('Kit block inspector tabs map settings and reset defaults without touching block support or inner blocks', async ({ page }) => {
   const postId = Number(wp('post create --post_type=post --post_status=draft --post_title="WP9 inspector acceptance" --porcelain'));
   expect(postId).toBeGreaterThan(0);

@@ -50,3 +50,8 @@
 ## Rolling journal archive
 
 Previous journal preserved verbatim in `docs/CHECKPOINT-ARCHIVE/EXECUTION-JOURNAL-2026-11-26-pre-adr-0239.md`. Continue recording newest meaningful state transitions first; keep this file under 32 KiB.
+
+
+## 2026-11-29 — WP13 scope frozen and implementation started
+
+Issue #1610 scopes inserter examples to enabled Free Kit blocks registered from `element.json`, plus a 360px viewport width on the language-switcher pattern. Queue slot `adr-0239-wp13-inserter-previews-v1` is active; runner RB-0136 records the immediate exact-head merge gate. Implementation is on `implementation/adr-0239-wp13-inserter-previews` from main `dde50fd2`.

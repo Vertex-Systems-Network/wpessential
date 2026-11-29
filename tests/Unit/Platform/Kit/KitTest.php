@@ -93,4 +93,27 @@ final class KitTest extends TestCase
             }
         }
     }
+
+    public function testEveryEnabledFreeBlockHasAValidInserterExample(): void
+    {
+        foreach ( Kit::enabled_defs( 'gutenberg' ) as $name => $def ) {
+            $example = Kit::editor_example( $def );
+            self::assertArrayHasKey( 'attributes', $example, $name );
+            self::assertNotEmpty( $example['attributes'], $name . ' has preview attributes.' );
+            self::assertSame(
+                [],
+                array_diff( array_keys( $example['attributes'] ), array_keys( Kit::attributes( $def ) + Kit::groups( $def ) ) ),
+                $name . ' preview uses registered attributes.'
+            );
+        }
+
+        self::assertCount( 2, Kit::editor_example( Kit::defs()['container'] )['innerBlocks'] );
+        self::assertCount( 2, Kit::editor_example( Kit::defs()['off-canvas'] )['innerBlocks'] );
+
+        $definition                       = Kit::defs()['heading'];
+        $definition['example']            = array( 'attributes' => array( 'text' => 'Curated preview', 'unsupported' => 'ignored' ) );
+        $curated                          = Kit::editor_example( $definition );
+        self::assertSame( 'Curated preview', $curated['attributes']['text'] );
+        self::assertArrayNotHasKey( 'unsupported', $curated['attributes'] );
+    }
 }

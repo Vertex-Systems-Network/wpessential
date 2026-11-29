@@ -405,6 +405,47 @@ class Kit {
 	}
 
 	/**
+	 * Gutenberg inserter preview projected from an element definition.
+	 *
+	 * @param array $def Element definition.
+	 * @return array
+	 */
+	public static function editor_example( array $def ) {
+		$allowed    = self::attributes( $def ) + self::groups( $def );
+		$attributes = array_intersect_key( self::editor_defaults( $def ), $allowed );
+		$override   = is_array( $def['example'] ?? null ) ? $def['example'] : array();
+		$overrides  = is_array( $override['attributes'] ?? null ) ? array_intersect_key( $override['attributes'], $allowed ) : array();
+		$attributes = array_merge( $attributes, $overrides );
+		$example    = array( 'attributes' => $attributes );
+
+		if ( is_array( $override['innerBlocks'] ?? null ) ) {
+			$example['innerBlocks'] = $override['innerBlocks'];
+		} elseif ( 'container' === ( $def['name'] ?? '' ) || ! empty( $def['innerBlocks'] ) ) {
+			$example['innerBlocks'] = array(
+				array(
+					'name'       => 'core/heading',
+					'attributes' => array(
+						'level'   => 2,
+						'content' => __( 'Build a better WordPress site', 'wpessential' ),
+					),
+				),
+				array(
+					'name'       => 'core/paragraph',
+					'attributes' => array(
+						'content' => __( 'Add your content here and make it your own.', 'wpessential' ),
+					),
+				),
+			);
+		}
+
+		if ( isset( $override['viewportWidth'] ) && is_numeric( $override['viewportWidth'] ) ) {
+			$example['viewportWidth'] = max( 1, (int) $override['viewportWidth'] );
+		}
+
+		return $example;
+	}
+
+	/**
 	 * Element options plus the common Advanced options.
 	 *
 	 * @param array $def Definition.
@@ -505,26 +546,27 @@ class Kit {
 			foreach ( self::groups( $def ) as $key => $g ) {
 				$attrs[ $key ] = array( 'type' => 'object' );
 			}
-			register_block_type(
-				'wpessential/' . $name,
-				array(
-					'api_version'     => '3',
-					'title'           => $def['title'],
-					'category'        => 'wpessential',
-					'icon'            => $def['icon'] ?? 'star-filled',
-					'keywords'        => $def['keywords'] ?? array(),
-					'attributes'      => $attrs,
-					'supports'        => array(
-						'anchor' => true,
-						'html'   => false,
-					),
-					'style_handles'   => array( $handle ),
-					'editor_script'   => 'wpessential-kit-editor',
-					'render_callback' => static function ( $attributes, $content = '' ) use ( $name ) {
-						return self::render( $name, (array) $attributes, (string) $content );
-					},
-				)
+			$block_args = array(
+				'api_version'     => '3',
+				'title'           => $def['title'],
+				'category'        => 'wpessential',
+				'icon'            => $def['icon'] ?? 'star-filled',
+				'keywords'        => $def['keywords'] ?? array(),
+				'attributes'      => $attrs,
+				'supports'        => array(
+					'anchor' => true,
+					'html'   => false,
+				),
+				'style_handles'   => array( $handle ),
+				'editor_script'   => 'wpessential-kit-editor',
+				'render_callback' => static function ( $attributes, $content = '' ) use ( $name ) {
+					return self::render( $name, (array) $attributes, (string) $content );
+				},
 			);
+			if ( 'free' === $def['edition'] ) {
+				$block_args['example'] = self::editor_example( $def );
+			}
+			register_block_type( 'wpessential/' . $name, $block_args );
 			$editor_attrs = self::attributes( $def );
 			if ( ! empty( $def['innerBlocks'] ) ) {
 				unset( $editor_attrs['content'] ); // Elementor-only fallback; the block editor uses inner blocks.
@@ -539,6 +581,9 @@ class Kit {
 					'panels'     => ( $def['panels'] ?? array( 'content' => __( 'Content', 'wpessential' ) ) ) + array( 'advanced' => __( 'Layout & effects', 'wpessential' ) ),
 				)
 			);
+			if ( 'free' === $def['edition'] ) {
+				$editor[ $name ]['example'] = self::editor_example( $def );
+			}
 		}
 		wp_add_inline_script(
 			'wpessential-kit-editor',

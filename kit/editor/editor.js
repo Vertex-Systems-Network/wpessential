@@ -304,7 +304,7 @@
 		var panels = def.panels || { content: __( 'Content', 'wpessential' ) };
 		var isContainer = 'container' === name;
 		var hasInner = isContainer || !! def.innerBlocks;
-		wp.blocks.registerBlockType( 'wpessential/' + name, {
+		var blockSettings = {
 			apiVersion: 3,
 			title: def.title,
 			icon: def.icon || 'star-filled',
@@ -447,6 +447,10 @@
 			save: function () {
 				return hasInner ? el( be.InnerBlocks.Content ) : null;
 			},
-		} );
+		};
+		if ( def.example ) {
+			blockSettings.example = def.example;
+		}
+		wp.blocks.registerBlockType( 'wpessential/' + name, blockSettings );
 	} );
 }( window.wp ) );
