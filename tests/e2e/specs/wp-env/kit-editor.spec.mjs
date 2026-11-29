@@ -75,9 +75,11 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
       await expect(page.getByText('Width source', { exact: true })).toBeVisible();
       const mode = page.getByRole('radio', { name: 'Custom', exact: true });
       await mode.check();
-      const width = page.getByRole('textbox', { name: 'Custom content width', exact: true });
-      await width.fill('840px');
+      const width = page.locator('.wpessential-content-width-panel').getByRole('spinbutton');
+      await width.fill('840');
       await width.press('Tab');
+      const unit = page.locator('.wpessential-content-width-panel').getByRole('combobox');
+      await unit.selectOption('px');
       await page.evaluate(async () => {
         await window.wp.data.dispatch('core/editor').savePost();
       });
