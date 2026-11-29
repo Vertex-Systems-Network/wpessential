@@ -2,17 +2,17 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: DOCUMENTATION_CLOSEOUT
-observed_main_sha: 47f612875f05d77567b7efdc32f488d0b48569b6
-observed_main_source: "WP12 PR #1619 merged as 47f61287 after #1618; WP12 source complete; docs closeout issue #1620 active."
-active_issue: "#1620"
+observed_main_sha: 69c2fd22438161f16faf9b05defb1274d7ed2b7a
+observed_main_source: "WP11 PR #1624 merged as 69c2fd22; exact head 45f56ea7 passed 8/8 required workflows including WordPress E2E 54/54."
+active_issue: "#1625"
 active_pr: null
-active_branch: "docs/wp12-closeout-reconciliation"
-current_milestone: "P5-M14 WP12 editor and theme parity closeout"
+active_branch: "docs/wp11-closeout-reconciliation"
+current_milestone: "P5-M14 WP11 content width closeout"
 milestone_status: DOCUMENTATION_CLOSEOUT
-last_completed_milestone: "WP12 #1617 source complete: #1618 merged ddd01b92 and #1619 merged 47f61287. Exact heads passed 4/4 workflows each; real WordPress E2E passed 53/53 on both. Pattern parity verified at matched viewport; theme issue #136 closed without code changes."
-next_safe_action: "Finish WP12 docs closeout #1620, then start WP11 page/post content-width meta implementation."
+last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
+next_safe_action: "Finish WP11 docs closeout #1625, then start WP14 accessibility controls from the approved roadmap."
 waiting_external: null
-next_planned_slot: adr-0239-wp11-content-width-v1
+next_planned_slot: adr-0239-wp14-accessibility-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
