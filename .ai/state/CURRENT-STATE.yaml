@@ -10,7 +10,7 @@ active_branch: implementation/adr-0239-wp10-kit-inheritance
 current_milestone: "P5-M14 WP10 Kit inheritance"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "WP13 #1611 and docs closeout #1613 merged; source cd877606 passed exact-head 8/8, WordPress E2E 50/50 and packaged browser/accessibility."
-next_safe_action: "Finish the bounded WP10 Free/theme demo-default audit and Kit button-token inheritance, then run exact-head paired merge gates for Free #1614 and theme #133."
+next_safe_action: "Theme repair #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS; Free #1614 now pins that corrected theme and runs actual-demo projection, then complete final exact-head gates."
 waiting_external: null
 next_planned_slot: adr-0239-wp10-kit-inheritance-v1
 readme_progress_contract:
