@@ -70,7 +70,7 @@ The MCP server is off by default. It exposes AI-channel abilities, and write too
 
 ## Current AI-Native Development Progress
 
-**2026-11-29 — WP8 paired integration in progress:** Free #1603 head `f773a5ab` passed 8/8 workflows; local `composer gate:local` also passed (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 was reconciled with current theme main in merge commit `4503cf05`; PHP lint, WPCS (61 files), JS syntax, JSON and prefix checks passed locally. Free paired audit is being retargeted to exact theme commit `4503cf05`; fresh paired CI is still required. Unsupported legacy responsive values remain preserved/deferred. No merge or release yet.
+**2026-11-29 — WP8 bounded Customizer synchronization complete:** Free #1603 exact head `f576430b` merged as `6762227d` after 8/8 hosted workflows passed; paired WordPress E2E run `46235385537` passed 48/48 against theme source `4503cf05`, and packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 exact-head CI passed and merged as `bdd873a0`. Unsupported legacy responsive formats remain preserved/deferred; no production migration, full legacy parity claim or release.
 
 **2026-11-28 — WP8 responsive menu candidate:** Theme #129 alignment warnings corrected and compatible menu size/gap ownership added to Free #1603; conflicting canonical or unrepresentable legacy fields stay untouched. Exact paired gates pending, no release or full legacy parity claim.
 
