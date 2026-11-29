@@ -8853,13 +8853,14 @@
       "slot_id": "adr-0239-wp10-kit-inheritance-v1",
       "title": "ADR-0239 WP10 blocks and demos inherit Site Tools Kit defaults",
       "role": "ANY",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "ADR_0239_KIT_INHERITANCE",
-      "source": "ADR-0239 / #1612",
+      "source": "ADR-0239 / #1612 / PR #1614",
       "dependencies": [
         "WP13 #1611 and closeout #1613 merged as 7c8765f6",
         "Theme demo cleanup PR #133 merged as d1f9f08c; separator repair PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6",
-        "Theme separator repair #134 / PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS"
+        "Theme separator repair #134 / PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6 after exact-head CI PASS",
+        "Free PR #1614 merged as 3eb3db938a2024d27ca0ba74550f29f840eb5d6e; exact source 7b9622b266369852cd1e5c74fa9d736dd256b0b3 passed 8/8 required workflows incl. WP E2E 46253279607 and Browser E2E 46253279572; issue #1612 closed"
       ],
       "runtime_allowed": true,
       "claim_branch": "implementation/adr-0239-wp10-kit-inheritance",
@@ -8878,7 +8879,7 @@
         "Production release or P-006 evidence promotion"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
-      "close_condition": "WP10 #1612 acceptance, corrected theme payload and Free exact-head checks PASS against the corrected pinned theme; merge Free PR #1614 and reconcile plan, README, checkpoint, queue and runner evidence."
+      "close_condition": "WP10 acceptance, corrected theme payload, Free exact-head 8/8 gates and merge as 3eb3db938a2024d27ca0ba74550f29f840eb5d6e complete; documentation reconciliation PR #1615 is the remaining administrative closeout."
     }
   ],
   "historical_closeout": {
