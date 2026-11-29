@@ -50,6 +50,7 @@ final class SiteKitModule implements ModuleInterface {
 			return;
 		}
 		( new SiteKitFrontend( $store ) )->register();
+		( new SiteKitContentWidth( $store ) )->register();
 		$snippets->register();
 		( new SiteKitSeo( $store ) )->register();
 		if ( SiteKitElementor::enabled() ) {
