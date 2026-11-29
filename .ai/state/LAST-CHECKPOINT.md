@@ -1,3 +1,9 @@
+# 2026-11-29 — WP8 exact-head gates and paired theme reconciliation
+
+- Free #1603 source head `f773a5abd8521eec099a88fe938984a1e068b011`: local `composer gate:local` PASS with PHP 8.4.16, architecture/engineering guards, smoke suite, PHPCS (no errors), PHPStan, and PHPUnit 352 tests / 5,552 assertions / 1 skipped. GitHub exact-head workflows 8/8 PASS; paired E2E job checked out theme `0036bf9c` and passed.
+- Theme #129 candidate `0036bf9c` was locally merged with current theme main `6c4a8235`; docs from main are retained and runtime diff remains the same four Customizer files. New merge commit `4503cf05` has local PHP lint, WPCS 61 files, JS syntax, JSON, and prefix checks PASS. Updated Free E2E fixture pin to `4503cf05`; new exact-head Free CI is pending.
+- WP8 boundary: canonical Customizer synchronization and explicit guarded handoffs only. Unrepresentable legacy responsive formats remain untouched/deferred. No production migration or release. Next: run exact paired Free CI, then complete integration gates and reconcile WP8 status/runner evidence.
+
 # 2026-11-28 — WP8 responsive menu handoff / companion lint correction
 
 - Theme `dc7a8f4f` strict WPCS failed on seven alignment warnings. Successor `0036bf9c` corrects alignment and accepts the separate responsive menu handshake. Free `5b30589c` adds guarded menu size/gap transfer through the stable numeric mapping, retaining legacy source and rejecting differing canonical values; fresh exact paired fixture pinned. Unit/browser regression and README/plan included. RB-0134 remains open, no merge/release or full legacy parity claim.

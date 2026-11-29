@@ -59,7 +59,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: Vertex-Systems-Network/hi-wpessential
-          ref: 0036bf9c0623eb0ceacfe02126e054665ab22124
+          ref: 4503cf05f4db21bdd6d46217221302ff5e731dd6
           path: tests/e2e/theme-fixtures/hi-wpessential
           persist-credentials: false
 
