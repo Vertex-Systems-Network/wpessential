@@ -702,6 +702,80 @@ test('Site Tools Kit: token and button parity inside paired theme editor iframe'
   }
 });
 
+test('WP12: companion theme pattern styles match in editor iframe and frontend', async ({ page }) => {
+  test.skip(process.env.WPE_E2E_THEME_PAIR !== '1', 'Requires the pinned companion theme fixture.');
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const originalTheme = run('echo get_stylesheet();');
+  const kitBackup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!wasOn) await setModule(page, 'site-kit', true);
+  let postId = 0;
+
+  try {
+    wp('theme activate hi-wpessential');
+    expect(run('echo get_stylesheet();')).toBe('hi-wpessential');
+    await page.goto(BASE + '/wp-admin/index.php', { waitUntil: 'load' });
+    if (new URL(page.url()).searchParams.get('page') === 'wpessential-demos') {
+      const close = page.locator('.wpe-ui-demowiz__close[aria-label="Close"]');
+      const unavailable = page.getByRole('heading', { name: 'The demo library is unreachable', exact: true });
+      await expect(close.or(unavailable).first()).toBeVisible();
+      if (await close.isVisible()) await close.click();
+    }
+    run('$store = new \\WPEssential\\Modules\\SiteKit\\SiteKitStore(); $store->update(["color_primary"=>"#123456"]);');
+    const pattern = run('$pattern = WP_Block_Patterns_Registry::get_instance()->get_registered("wpessential/blog-hero"); if (!is_array($pattern) || empty($pattern["content"])) { throw new \\RuntimeException("Paired blog hero pattern is not registered"); } echo base64_encode($pattern["content"]);');
+    const patternContent = Buffer.from(pattern, 'base64').toString('utf8');
+    expect(patternContent).toContain('wpe-page-hero');
+    postId = Number(run('$id = wp_insert_post(["post_title"=>"WP12 pattern parity","post_type"=>"page","post_status"=>"publish","post_content"=>base64_decode("' + Buffer.from(patternContent).toString('base64') + '")], true); if (is_wp_error($id)) { throw new \\RuntimeException($id->get_error_message()); } echo $id;'));
+    expect(postId).toBeGreaterThan(0);
+
+    await page.goto(BASE + '/wp-admin/post.php?post=' + postId + '&action=edit', { waitUntil: 'load' });
+    await page.waitForFunction(() => window.wp?.data && window.wp.blocks.getBlockType('wpessential/container'));
+    const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
+    if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+    const editor = page.frameLocator('iframe[name="editor-canvas"]');
+    await expect(editor.locator('.wpe-page-hero h1')).toHaveText('Blog');
+    const readPatternStyles = async (scope) => scope.locator('.wpe-page-hero').evaluate((hero) => {
+      const heading = hero.querySelector('h1');
+      const lead = hero.querySelector('.is-style-wpe-lead');
+      const heroStyle = getComputedStyle(hero);
+      const headingStyle = getComputedStyle(heading);
+      const leadStyle = getComputedStyle(lead);
+      return {
+        heroBackground: heroStyle.backgroundColor,
+        heroPaddingTop: heroStyle.paddingTop,
+        heroPaddingBottom: heroStyle.paddingBottom,
+        headingFont: headingStyle.fontFamily,
+        headingSize: headingStyle.fontSize,
+        headingLineHeight: headingStyle.lineHeight,
+        headingColor: headingStyle.color,
+        leadFont: leadStyle.fontFamily,
+        leadSize: leadStyle.fontSize,
+        leadLineHeight: leadStyle.lineHeight,
+        leadColor: leadStyle.color,
+        primary: getComputedStyle(document.body).getPropertyValue('--wp--preset--color--primary').trim(),
+      };
+    });
+    const editorStyles = await readPatternStyles(editor);
+
+    const frontend = await page.context().newPage();
+    try {
+      await frontend.goto(BASE + '/?page_id=' + postId, { waitUntil: 'load' });
+      await expect(frontend.locator('.wpe-page-hero h1')).toHaveText('Blog');
+      const frontendStyles = await readPatternStyles(frontend);
+      expect(frontendStyles).toEqual(editorStyles);
+      expect(editorStyles.primary).toBe('#123456');
+    } finally {
+      await frontend.close();
+    }
+  } finally {
+    if (postId) run('wp_delete_post(' + postId + ', true);');
+    run('if (json_decode(base64_decode("' + kitBackup + '"), true) === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", json_decode(base64_decode("' + kitBackup + '"), true)); } wp_clean_theme_json_cache();');
+    if (originalTheme !== 'hi-wpessential') wp('theme activate ' + originalTheme);
+    if (!wasOn) await setModule(page, 'site-kit', false);
+  }
+});
+
 test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallback', async ({ page, audit }) => {
   test.skip(process.env.WPE_E2E_THEME_PAIR !== '1', 'Requires the pinned companion theme fixture.');
   await openAdmin(page, 'wpessential-module-site-kit');
