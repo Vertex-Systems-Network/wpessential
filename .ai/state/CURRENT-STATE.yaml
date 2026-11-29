@@ -4,18 +4,18 @@ state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: FEATURE_ACTIVE
 observed_main_sha: dde50fd2c8b177f0280a0169dad924d769a83e0d
 observed_main_source: "WP9 docs closeout #1609 merged on main dde50fd2; issue #1607 closed."
-active_issue: 1610
-active_pr: 1611
+active_issue: "#1610"
+active_pr: "#1611"
 active_branch: implementation/adr-0239-wp13-inserter-previews
 current_milestone: "P5-M14 WP13 Gutenberg inserter previews"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP9 #1608 and closeout #1609 merged; WP9 source passed exact-head 8/8, WordPress E2E 49/49 and packaged browser/accessibility."
-next_safe_action: "Observe WP13 PR #1611 exact-head workflows once, repair any confirmed failures, and merge only after required checks pass; local PHP gate is unavailable in this workspace."
+next_safe_action: "Rerun exact-head workflows after correcting the compact-state contract; repair any further confirmed failures and merge only after required checks pass."
 waiting_external:
   lane: "WP13 #1611 exact-head CI"
-  source_sha: "427a33b1fa8fa70ca7e02eb965f66fa2f953c368"
-  run_ids: [46248446292, 46248446304, 46248446265, 46248446222, 46248446238, 46248446341, 46248446331, 46248446256]
-  next_action: "Collect one consolidated exact-head workflow result and diagnose any failures."
+  source_sha: "68cbcd584769172abbb83fa200264bdaab48f058"
+  run_ids: [46248546984, 46248546945, 46248547067, 46248546909, 46248546958, 46248546948, 46248546920, 46248546933]
+  next_action: "Correct the compact-state reference format, then verify the corrected PR head with the required exact-head workflows."
 next_planned_slot: adr-0239-wp13-inserter-previews-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
