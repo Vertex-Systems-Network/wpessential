@@ -1,10 +1,10 @@
 # WPEssential — Engineering Checkpoint
 
-# 2026-11-29 — WP9 Inspector tabs and reset in progress
+# 2026-11-29 — WP9 Inspector tabs and reset merged
 
-- Free main anchor `47ce06c1417d7172558e0c22ba6bd63424d223a0`; issue #1607; branch `implementation/adr-0239-wp9-inspector-tabs`.
+- Free main merge `f3d873e8a40c1472e40ff9057168e50663ef1157`; PR #1608 / issue #1607 merged/closed. Source head `183abc9e3f64878d23f47ac71efef9187d64c06a`; branch `implementation/adr-0239-wp9-inspector-tabs`.
 - Shared Gutenberg inspector now maps definition panels into Content / Style / Advanced and exposes “Reset to default” for Kit-owned attributes. Editor defaults are projected with object/array shapes matching block attribute schemas; `anchor`, block content, and nested blocks are kept outside the reset payload.
-- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Fourth run `46241111025` failed at an immediate nested-block assertion; the artifact snapshot showed the paragraph rendered, identifying a Gutenberg store timing mismatch. Fifth run `46244946727` timed out waiting for that selector despite the artifact again showing rendered nested content. The fixture now asserts the actual nested paragraph in the editor iframe before and after reset, while checking reset attributes in the store. On the fifth head, six workflows plus packaged browser/accessibility passed; WordPress E2E Audit and CI Complete failed. Local JS syntax/diff checks pass; Docker is unavailable locally. Fresh exact-head CI is required. No full parity or release claim.
+- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; local `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Final exact-head run on source `183abc9e` passed all 8 workflows; WordPress E2E Audit `46245916341` passed 49/49, packaged browser/accessibility `46245916340` passed, and CI Complete `46245916484` passed. Earlier fixture timing failures were resolved by checking visible nested content in the editor iframe before and after reset, with reset attributes verified in the block-editor store. WP9 is complete for its bounded scope; no full parity or release claim. Next roadmap item: WP13 inserter previews.
 
 # 2026-11-27 — Bounded WP7 integrated / WP8 active
 

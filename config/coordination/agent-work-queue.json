@@ -1,7 +1,7 @@
 {
   "schema_version": 215,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0",
+  "queue_anchor_main_sha": "f3d873e8a40c1472e40ff9057168e50663ef1157",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "#1607",
   "approval": {
@@ -1521,9 +1521,11 @@
       "wp9": {
         "issue": 1607,
         "branch": "implementation/adr-0239-wp9-inspector-tabs",
-        "status": "IN_PROGRESS_E2E_REMEDIATION",
+        "status": "MERGED",
         "base_main_sha": "47ce06c1417d7172558e0c22ba6bd63424d223a0",
-        "active_pr": 1608
+        "active_pr": null,
+        "merge_sha": "f3d873e8a40c1472e40ff9057168e50663ef1157",
+        "exact_head": "183abc9e3f64878d23f47ac71efef9187d64c06a"
       }
     }
   },
@@ -8788,7 +8790,7 @@
       "slot_id": "adr-0239-wp9-inspector-tabs-v1",
       "title": "ADR-0239 WP9 Gutenberg Inspector tabs and defaults reset",
       "role": "ANY",
-      "status": "OPEN",
+      "status": "COMPLETED",
       "work_mode": "ADR_0239_BLOCK_INSPECTOR",
       "source": "ADR-0239 / #1607",
       "dependencies": [
