@@ -1,9 +1,10 @@
 # 2026-11-29 — WP10 Kit inheritance implementation started
 
 - WP13 PR #1611 and closeout PR #1613 are merged; observed Free main is `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`. Active Free Issue #1612 / PR #1614 and companion theme Issue #132 / PR #133.
-- Paired theme source audit found 1,075 exact schema-default presentation attrs in Essential Gutenberg demo JSON only. Removed `layout:flex` and `contentWidth:boxed`; retained responsive layout, content, classes and overrides. No persisted migration.
-- Free Site Tools Kit `btn_padding` now compiles to responsive `--wpe-btn-padding`; WPE custom buttons consume it with existing fallback. Added compiler, WordPress parsing/projection and computed frontend/fallback assertions.
-- Local syntax/format/JSON/YAML checks passed. PHP is not installed in the workspace; RB-0138 exact-head required workflow batch is captured and running on Free #1614 and theme #133.
+- Paired theme source audit found 1,075 exact schema-default presentation attrs in Essential Gutenberg demo JSON only. Removed `layout:flex` and `contentWidth:boxed`; retained responsive layout, content, classes and overrides. Theme PR #133 / issue #132 merged as `d1f9f08c`; theme CI 46251602085 passed. No persisted migration.
+- Post-merge source inspection found duplicate commas in retained block attrs, making some Gutenberg comment JSON invalid. Created theme repair #134 / PR #135, regenerated the payload with valid separators, and confirmed JSON-parseable block comment count did not decrease/increase unexpectedly (62 placeholder-bearing comments remain as before). Repair CI passed and PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6. Free actual-demo test/workflow pin will target the corrected theme merge.
+- Free Site Tools Kit `btn_padding` now compiles to responsive `--wpe-btn-padding`; WPE custom buttons consume it with existing fallback. Added compiler, actual paired-demo WordPress parsing/projection and computed frontend/fallback assertions. WP E2E now pins the merged theme commit.
+- Local syntax/format/JSON/YAML and demo-serialization checks passed. PHP is not installed in the workspace; RB-0138 final exact-head Free checks follow the merged theme repair.
 
 # 2026-11-27 — WP8 shared Customizer and theme palette companion
 
