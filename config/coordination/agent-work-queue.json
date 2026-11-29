@@ -1,9 +1,9 @@
 {
-  "schema_version": 216,
+  "schema_version": 217,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "47f612875f05d77567b7efdc32f488d0b48569b6",
+  "queue_anchor_main_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1620",
+  "source_issue": "#1625",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -8911,6 +8911,37 @@
       "terminal_result": "PASS_ADR_0239_WP12_EDITOR_THEME_PARITY",
       "terminal_evidence": "PR #1618 exact head 085149c65901b991a1fce6e41237314b85e1f1d6 passed 4/4 workflows incl. WordPress E2E 46255598465 (53/53), merged ddd01b92. PR #1619 exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f passed 4/4 workflows incl. WordPress E2E 46257745901 (53/53), Browser E2E 46257745902, merged 47f612875f05d77567b7efdc32f488d0b48569b6. Actual blog-hero pattern computed styles matched at equal viewport. Theme #136 closed without code changes.",
       "terminal_merge_sha": "47f612875f05d77567b7efdc32f488d0b48569b6"
+    },
+    {
+      "priority": 1220,
+      "slot_id": "adr-0239-wp11-content-width-v1",
+      "title": "ADR-0239 WP11 per-entry content width",
+      "role": "ANY",
+      "status": "COMPLETE",
+      "work_mode": "ADR_0239_CONTENT_WIDTH",
+      "source": "ADR-0239 / #1623 / PR #1624",
+      "dependencies": [
+        "WP12 #1619 and closeout #1622 merged",
+        "WP11 PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df passed 8/8 required workflows and WordPress E2E 54/54",
+        "PR #1624 merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a; WP11 issue #1623 closed"
+      ],
+      "runtime_allowed": true,
+      "claim_branch": "implementation/adr-0239-wp11-content-width-v1",
+      "allowed_scope": [
+        "Standard Page and Post document setting for Default (Kit) or Custom content width",
+        "Capability-protected REST metadata with width/unit validation",
+        "Apply saved custom width to editor canvas and frontend; reset to Kit/theme inheritance",
+        "WordPress E2E for persistence, computed width, reset, invalid values and units"
+      ],
+      "forbidden_scope": [
+        "Elementor or Pro changes",
+        "Production content migration, production release or P-006 evidence promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "close_condition": "WP11 acceptance passed with all exact-head required workflows and merged PR #1624; issue #1623 closed. Docs reconciliation #1625 remains the administrative closeout.",
+      "terminal_result": "PASS_ADR_0239_WP11_CONTENT_WIDTH",
+      "terminal_evidence": "PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df: Governance 46265932759, PHP Quality 46265932706, Compatibility Matrix 46265932700, Architecture Guards 46265932704, Distributable 46265932640, Browser E2E 46265932684, WordPress E2E 46265932753 (54/54), CI Complete 46265932663 all PASS; merged 69c2fd22438161f16faf9b05defb1274d7ed2b7a.",
+      "terminal_merge_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a"
     }
   ],
   "historical_closeout": {

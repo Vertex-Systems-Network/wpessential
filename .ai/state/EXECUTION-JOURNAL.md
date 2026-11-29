@@ -1,9 +1,15 @@
+# 2026-11-29 — WP11 page/post content width complete; documentation closeout active
+
+- WP11 issue #1623 shipped in PR #1624, merged as `69c2fd22438161f16faf9b05defb1274d7ed2b7a`. Exact source head `45f56ea76ae8151a6b0a1e3669db42db402765df` passed Governance 46265932759, PHP Quality 46265932706, Platform Compatibility Matrix 46265932700 (all three matrix cells), Architecture Guards 46265932704, Distributable Package 46265932640, Browser E2E Accessibility 46265932684, WordPress E2E Audit 46265932753 (54/54), and CI Complete 46265932663.
+- Standard Posts and Pages now offer Default (Kit) or Custom content width. Protected REST metadata validates custom value/unit; editor canvas and frontend consume the override, and reset returns to Kit/theme inheritance. Invalid values/units are rejected.
+- WP11 docs reconciliation issue #1625 is active on `docs/wp11-closeout-reconciliation`. Next planned implementation is WP14 accessibility controls. No production import, release, or P-006 evidence promotion.
+
 # 2026-11-29 — WP12 editor/theme parity complete; documentation closeout active
 
 - WP12 Free issue #1617 completed through PR #1618 and PR #1619. The first exact source head `085149c65901b991a1fce6e41237314b85e1f1d6` passed 4/4 required workflows, including WordPress E2E Audit `46255598465` (53/53) and Browser E2E Accessibility `46255598433`; merged as `ddd01b92e17c07731882436d828b10ed88d51498`.
 - Actual theme pattern parity was then added. At exact source head `4010ec20468a6f32c8aad8dcdf669be7c55e557f`, all 4/4 required workflows passed, including WordPress E2E Audit `46257745901` (53/53) and Browser E2E Accessibility `46257745902`; merged as `47f612875f05d77567b7efdc32f488d0b48569b6`. Frontend viewport is matched to the editor iframe before computed-style comparison.
 - Companion theme issue #136 closed without changes after confirming theme editor styles and theme.json/user-layer paths satisfy the audited parity behavior.
-- Documentation closeout #1620 is active on `docs/wp12-closeout-reconciliation`; WP12 duplicate closeout issue #1621 will be closed as duplicate. Next sequence is WP11 content-width metadata. No release, production import or P-006 evidence promotion.
+- WP12 documentation closeout #1620 merged as PR #1622; issue #1621 was closed as a duplicate. WP11 content-width implementation is now complete; docs closeout #1625 is active. Next sequence: WP14 accessibility controls. No release, production import or P-006 evidence promotion.
 
 # 2026-11-29 — WP10 Kit inheritance implementation started
 

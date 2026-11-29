@@ -1,9 +1,15 @@
+# 2026-11-29 — WP11 content width source complete
+
+- WP11 issue #1623 is complete. PR #1624 merged as `69c2fd22438161f16faf9b05defb1274d7ed2b7a`; exact source head `45f56ea76ae8151a6b0a1e3669db42db402765df` passed Governance 46265932759, PHP Quality 46265932706, Platform Compatibility Matrix 46265932700 (three cells), Architecture Guards 46265932704, Distributable Package 46265932640, Browser E2E Accessibility 46265932684, WordPress E2E Audit 46265932753 (54/54), and CI Complete 46265932663.
+- Acceptance covers standard Page and Post, custom metadata persistence, editor canvas/frontend width after reload, reset to Default (Kit), invalid width/unit rejection, and capability-protected REST metadata.
+- WP12 documentation closeout #1620 / PR #1622 is merged. WP11 docs closeout #1625 is active; next planned work after closeout is WP14 accessibility controls. No production import, release, or P-006 promotion.
+
 # 2026-11-29 — WP12 editor and theme parity complete
 
 - WP12 Issue #1617 is complete. Free PR #1618 merged as `ddd01b92e17c07731882436d828b10ed88d51498`; exact source head `085149c65901b991a1fce6e41237314b85e1f1d6` passed Governance `46255598437`, Browser E2E Accessibility `46255598433`, WordPress E2E Audit `46255598465` (53/53), and CI Complete `46255598504`.
 - Free PR #1619 merged as `47f612875f05d77567b7efdc32f488d0b48569b6`; exact source head `4010ec20468a6f32c8aad8dcdf669be7c55e557f` passed Governance `46257745895`, Browser E2E Accessibility `46257745902`, WordPress E2E Audit `46257745901` (53/53), and CI Complete `46257745896`. The actual paired `wpessential/blog-hero` pattern matched editor iframe and frontend computed styles at the same viewport, including effective color, background, spacing and typography.
 - Companion theme audit confirmed existing `add_editor_style()`, theme.json and user-layer behavior were sufficient; theme issue #136 closed without a theme source change.
-- WP12 implementation is complete. Documentation reconciliation issue #1620 / branch `docs/wp12-closeout-reconciliation` is the active closeout. Next planned work after docs merge is WP11 content-width metadata. No production import, release or P-006 promotion.
+- WP12 documentation closeout #1620 merged through PR #1622; issue #1621 was closed as a duplicate. WP11 source is now complete and documentation reconciliation #1625 is active. Next planned work after docs merge is WP14 accessibility controls. No production import, release or P-006 promotion.
 
 # 2026-11-29 — WP10 Kit inheritance source complete
 

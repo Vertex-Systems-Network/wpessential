@@ -10,7 +10,7 @@ Project website: **https://wpessential.org**
 > Pro development and CI use a Free checkout at `../wpessential`. The Free and Pro ZIPs built after the split are byte-for-byte identical to the ones built before it.
 
 
-**WP12 editor/theme parity (2026-11-29):** Free PRs #1618 and #1619 are merged as `ddd01b92` and `47f61287`. Both exact heads passed 4/4 required workflows, with WordPress E2E 53/53 each. Real `wpessential/blog-hero` pattern styles match between the editor iframe and front end at a matched viewport. Companion theme issue #136 closed without code changes. Documentation closeout #1620 is active; WP11 content-width metadata is next.
+**WP11 content width (2026-11-29):** PR #1624 merged as `69c2fd22`. Exact head `45f56ea7` passed all 8 required workflows including WordPress E2E 54/54. Posts and Pages support Default (Kit) or validated Custom width; editor canvas and frontend apply the saved override, and reset restores Kit/theme inheritance. Docs closeout #1625 is active; WP14 accessibility controls are next.\n\n**WP12 editor/theme parity (2026-11-29):** Free PRs #1618 and #1619 are merged as `ddd01b92` and `47f61287`. Both exact heads passed 4/4 required workflows, with WordPress E2E 53/53 each. Real `wpessential/blog-hero` pattern styles match between the editor iframe and front end at a matched viewport. Companion theme issue #136 closed without code changes; docs closeout #1620 merged as PR #1622.
 ## Milestone Table of Contents & Overall Progress
 
 This roadmap is derived from repository evidence. **Progress is milestone-scoped and does not imply full product parity, production deployment or GA.**
