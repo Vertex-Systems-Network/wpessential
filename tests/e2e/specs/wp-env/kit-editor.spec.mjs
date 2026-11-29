@@ -65,8 +65,12 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
       const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
       expect(response?.status()).toBe(200);
       await page.waitForFunction(() => window.wp?.plugins?.getPlugin('wpessential-content-width') && window.wp?.coreData?.useEntityProp);
+      const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
+      if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+      const patternPicker = page.getByRole('dialog', { name: 'Choose a pattern' });
+      if (await patternPicker.count()) await patternPicker.getByRole('button', { name: 'Close', exact: true }).click();
       if (!(await page.getByText('Width source', { exact: true }).count())) {
-        await page.getByRole('button', { name: 'Content width', exact: true }).click();
+        await page.getByRole('heading', { name: 'Content width', exact: true }).click();
       }
       await expect(page.getByText('Width source', { exact: true })).toBeVisible();
       const mode = page.getByRole('radio', { name: 'Custom', exact: true });
