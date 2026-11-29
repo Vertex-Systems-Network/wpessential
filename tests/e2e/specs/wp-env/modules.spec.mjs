@@ -1,6 +1,3 @@
-Warning: truncated output (original token count: 15934)
-Total output lines: 914
-
 import { BASE, expect, notBuilt, openAdmin, test, wp } from '../support/audit.mjs';
 
 // Must match frameworks/Platform/Admin/Core/ModuleCatalog.php.
@@ -390,7 +387,230 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
       } finally {
         await front.close();
       }
-…3934 tokens truncated…cus_bg).toBe('#654321');
+    });
+  } finally {
+    run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
+    if (!wasOn) await setModule(page, 'site-kit', false);
+  }
+});
+
+test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async ({ page, anon, audit }) => {
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!wasOn) await setModule(page, 'site-kit', true);
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
+  let postId = 0;
+  try {
+    await audit('site-kit', 'priority, scoped browser output and inert unsupported rows', async () => {
+      postId = Number(run([
+        '$id = wp_insert_post(["post_title"=>"WP7 scope audit","post_type"=>"page","post_status"=>"publish","post_content"=>"<p id=\'wp7-content\'>Scope audit</p>"], true);',
+        'if (is_wp_error($id)) { throw new RuntimeException($id->get_error_message()); }',
+        '$base = ["title"=>"WP7 test","scope"=>"all","enabled"=>true,"condition"=>"pages","page_ids"=>[$id],"location"=>"head","priority"=>10];',
+        '$rows = [',
+        'array_replace($base, ["id"=>"wp7late","type"=>"js","priority"=>20,"code"=>"document.documentElement.dataset.wp7Order += \'b\';"]),',
+        'array_replace($base, ["id"=>"wp7early","type"=>"js","priority"=>1,"code"=>"document.documentElement.dataset.wp7Order = \'a\';"]),',
+        'array_replace($base, ["id"=>"wp7before","type"=>"html","location"=>"before_content","code"=>"<span id=\'wp7-before\'>Before</span>"]),',
+        'array_replace($base, ["id"=>"wp7after","type"=>"html","location"=>"after_content","code"=>"<span id=\'wp7-after\'>After</span>"]),',
+        'array_replace($base, ["id"=>"wp7admin","type"=>"html","condition"=>"all","location"=>"admin","code"=>"<span id=\'wp7-admin\'>Admin only</span>"]),',
+        'array_replace($base, ["id"=>"wp7login","type"=>"html","condition"=>"all","location"=>"login","code"=>"<span id=\'wp7-login\'>Login only</span>"]),',
+        'array_replace($base, ["id"=>"wp7opaque","title"=>"WP7 opaque PHP","type"=>"php","code"=>"opaque-wp7-marker"]),',
+        ']; update_option("wpessential_site_kit_snippets", $rows); echo $id;',
+      ].join('\n')));
+      expect(postId).toBeGreaterThan(0);
+      const front = await page.context().newPage();
+      try {
+        await front.goto(BASE + '/?page_id=' + postId, { waitUntil: 'load' });
+        await expect(front.locator('html')).toHaveAttribute('data-wp7-order', 'ab');
+        await expect(front.locator('#wp7-before')).toBeVisible();
+        await expect(front.locator('#wp7-after')).toBeVisible();
+        await expect(front.locator('#wp7-admin, #wp7-login')).toHaveCount(0);
+        expect(await front.content()).not.toContain('opaque-wp7-marker');
+        await front.goto(BASE + '/', { waitUntil: 'load' });
+        await expect(front.locator('html')).not.toHaveAttribute('data-wp7-order', 'ab');
+        await expect(front.locator('#wp7-before, #wp7-after')).toHaveCount(0);
+        await front.goto(BASE + '/?page_id=' + postId + '&wpe-safe-mode=1', { waitUntil: 'load' });
+        await expect(front.locator('#wp7-before, #wp7-after, #wpe-snippet-wp7early, #wpe-snippet-wp7late')).toHaveCount(0);
+        await openAdmin(page, 'wpessential-site-kit&group=snippets');
+        await expect(page.locator('#wp7-admin')).toHaveCount(1);
+        await expect(page.locator('#wp7-login')).toHaveCount(0);
+        await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
+        const login = await anon.get(BASE + '/wp-login.php');
+        expect(await login.text()).toContain('wp7-login');
+        const nav = page.waitForEvent('load');
+        await page.locator('#wpe-sk-snippets').getByRole('button', { name: 'Save snippets', exact: true }).click();
+        await nav;
+        expect(run('$rows = get_option("wpessential_site_kit_snippets", []); foreach ($rows as $row) { if ($row["id"] === "wp7opaque") { echo $row["type"] . ":" . $row["code"]; } }')).toBe('php:opaque-wp7-marker');
+      } finally {
+        await front.close();
+      }
+    });
+  } finally {
+    run('if (' + postId + ' > 0) { wp_delete_post(' + postId + ', true); } $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
+    if (!wasOn) await setModule(page, 'site-kit', false);
+  }
+});
+
+test('Site Tools Kit: Customizer and admin share one published option', async ({ page, audit }) => {
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!wasOn) await setModule(page, 'site-kit', true);
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
+  const legacy = run('echo base64_encode(wp_json_encode(get_theme_mod("wpessential_site", null)));');
+  const setting = (key) => 'wpessential_site_kit[values][' + key + ']';
+  const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
+  const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
+  const expandSection = async (section, key) => {
+    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_kit_' + section);
+    const field = control(key);
+    await expect(field).toBeVisible();
+    // Wait for the native sliding panel to reach the sidebar, not merely exist in the DOM.
+    await expect.poll(async () => {
+      const box = await field.boundingBox();
+      const sidebar = await page.locator('#customize-controls').boundingBox();
+      return Boolean(box && sidebar && box.x >= sidebar.x - 1 && box.x + box.width <= sidebar.x + sidebar.width + 1);
+    }).toBe(true);
+  };
+  const openCustomizer = async (section) => {
+    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_kit_' + section);
+    const response = await page.goto(url, { waitUntil: 'load' });
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('#customize-controls')).toBeVisible();
+  };
+  try {
+    await audit('site-kit', 'Customizer reads admin changes and publishes scalar and responsive settings', async () => {
+      run('update_option("wpessential_site_kit", ["version"=>1,"values"=>["color_primary"=>"#123456","color_secondary"=>"#789abc"]]); wp_clean_theme_json_cache(); echo "ready";');
+      await openAdmin(page, 'wpessential-site-kit&group=colors');
+      const adminField = page.locator('.wpec').filter({ has: page.locator('input[name="values[color_primary]"]') });
+      await adminField.locator('.wpec-color__hex').fill('#234567');
+      await adminField.locator('.wpec-color__hex').blur();
+      await page.locator('#wpe-sk-colors').getByRole('button', { name: 'Save changes', exact: true }).click();
+      await expect.poll(() => stored().values.color_primary, { timeout: 15000 }).toBe('#234567');
+      await openCustomizer('colors');
+      const hex = control('color_primary').locator('.wpec-color__hex');
+      await expect(hex).toHaveValue('#234567');
+      await hex.fill('#345678');
+      await hex.blur();
+      expect(stored().values.color_primary).toBe('#234567');
+      await expandSection('type', 'size_body');
+      const size = control('size_body').locator('.wpec-range__num');
+      await expect(size).toBeVisible();
+      // An unpublished custom breakpoint must immediately appear in the shared device menu.
+      await expandSection('layout', 'breakpoints');
+      const breakpoint = control('breakpoints');
+      await expect(breakpoint.getByRole('switch', { name: 'Small phone', exact: true })).toBeVisible();
+      await breakpoint.getByRole('switch', { name: 'Small phone', exact: true }).check();
+      await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).fill('420');
+      await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).blur();
+      expect(stored().values.breakpoints).toBeUndefined();
+      await expandSection('type', 'size_body');
+      const device = control('size_body').locator('.wpec-devices__trigger');
+      await device.click();
+      await control('size_body').locator('[data-device="mobile_small"]').click();
+      await expect(page.locator('#customize-preview')).toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
+      await expect.poll(async () => Math.round((await page.locator('#customize-preview').boundingBox())?.width ?? 0)).toBe(420);
+      await size.fill('15');
+      await size.blur();
+      await expandSection('layout', 'breakpoints');
+      const smallWidth = breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true });
+      const smallEnabled = breakpoint.getByRole('switch', { name: 'Small phone', exact: true });
+      await smallWidth.fill('430');
+      await smallWidth.blur();
+      await expect.poll(async () => Math.round((await page.locator('#customize-preview').boundingBox())?.width ?? 0)).toBe(430);
+      await smallEnabled.uncheck();
+      await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
+      await smallEnabled.check();
+      await smallWidth.fill('420');
+      await smallWidth.blur();
+      const tinyEnabled = breakpoint.getByRole('switch', { name: 'Smallest phone', exact: true });
+      await expect(tinyEnabled).not.toBeChecked();
+      await tinyEnabled.check();
+      await expandSection('type', 'size_body');
+      await device.click();
+      await control('size_body').locator('[data-device="mobile_tiny"]').click();
+      await expect(page.locator('#customize-preview')).toHaveAttribute('data-wpe-kit-preview', 'mobile_tiny');
+      await expect.poll(async () => Math.round((await page.locator('#customize-preview').boundingBox())?.width ?? 0)).toBe(359);
+      await size.fill('12');
+      await size.blur();
+      await device.click();
+      await control('size_body').locator('[data-device="mobile_small"]').click();
+      await expect(size).toHaveValue('15');
+      expect(stored().values.breakpoints).toBeUndefined();
+      // Native Desktop is already selected internally while a custom width is
+      // displayed. Its click must still restore the shared desktop device.
+      await page.locator('.wp-full-overlay-footer .devices button[data-device="desktop"]').click();
+      await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
+      await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('desktop');
+      await device.click();
+      await control('size_body').locator('[data-device="mobile_small"]').click();
+      await expect(size).toHaveValue('15');
+      await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
+      await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
+      await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
+      await page.locator('.wp-full-overlay-footer .devices button[data-device="desktop"]').click();
+      await expandSection('layout', 'breakpoints');
+      const phoneEnabled = breakpoint.getByRole('switch', { name: 'Phone', exact: true });
+      await expect(phoneEnabled).toBeChecked();
+      await expect.poll(async () => {
+        const box = await phoneEnabled.boundingBox();
+        const sidebar = await page.locator('#customize-controls').boundingBox();
+        return Boolean(box && sidebar && box.x >= sidebar.x && box.x + box.width <= sidebar.x + sidebar.width);
+      }).toBe(true);
+      await phoneEnabled.uncheck();
+      await expect(phoneEnabled).not.toBeChecked();
+      await expect.poll(() => page.evaluate((id) => {
+        const value = window.wp.customize(id).get();
+        return (typeof value === 'string' ? JSON.parse(value) : value).mobile.on;
+      }, setting('breakpoints'))).toBe(false);
+      await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
+      await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('desktop');
+      await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile');
+      // Keep Phone explicitly disabled through publish and reload.
+      await expect(phoneEnabled).not.toBeChecked();
+      await expandSection('type', 'size_body');
+      await size.fill('19');
+      await expect.poll(() => page.evaluate((id) => window.wp.customize(id).get(), setting('size_body'))).toMatch(/19/);
+      await page.evaluate(() => window.wp.customize.section('wpessential_site_kit_button').expand());
+      const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
+      const normal = states.getByRole('tab', { name: 'Normal', exact: true });
+      await expect(normal).toBeVisible();
+      await expect(normal).toHaveAttribute('aria-selected', 'true');
+      const controlledIds = (await normal.getAttribute('aria-controls')).split(' ');
+      expect(controlledIds).toContain(await control('btn_bg').locator('xpath=ancestor::li[contains(@class,"customize-control")]').getAttribute('id'));
+      expect(await states.evaluate((bar) => bar.scrollWidth <= bar.clientWidth)).toBe(true);
+      await expect(control('btn_bg')).toBeVisible();
+      await expect(control('btn_hover_bg')).toBeHidden();
+      await normal.focus();
+      await normal.press('ArrowRight');
+      await expect(states.getByRole('tab', { name: 'Hover', exact: true })).toBeFocused();
+      await expect(control('btn_bg')).toBeHidden();
+      const hover = control('btn_hover_bg').locator('.wpec-color__hex');
+      await expect(hover).toBeVisible();
+      await hover.fill('#567890');
+      await hover.blur();
+      await states.getByRole('tab', { name: 'Focus', exact: true }).click();
+      const focus = control('btn_focus_bg').locator('.wpec-color__hex');
+      await expect(focus).toBeVisible();
+      await focus.fill('#654321');
+      await focus.blur();
+      await states.getByRole('tab', { name: 'Disabled', exact: true }).click();
+      await expect(control('btn_disabled_bg')).toBeVisible();
+      await expect(control('btn_focus_bg')).toBeHidden();
+      expect(stored().values.btn_hover_bg).toBeUndefined();
+      await expect(page.locator('#save')).toBeEnabled();
+      await page.locator('#save').click();
+      await expect.poll(() => stored().values.color_primary, { timeout: 30000 }).toBe('#345678');
+      const values = stored().values;
+      expect(values.color_secondary).toBe('#789abc');
+      expect(JSON.stringify(values.size_body)).toContain('19');
+      expect(JSON.stringify(values.size_body.mobile_small)).toContain('15');
+      expect(values.breakpoints.mobile_small).toEqual({ on: true, w: 420 });
+      expect(values.breakpoints.mobile_tiny.on).toBe(true);
+      expect(JSON.stringify(values.size_body.mobile_tiny)).toContain('12');
+      expect(values.breakpoints.mobile.on).toBe(false);
+      expect(values.btn_hover_bg).toBe('#567890');
+      expect(values.btn_focus_bg).toBe('#654321');
       expect(run('echo base64_encode(wp_json_encode(get_theme_mod("wpessential_site", null)));')).toBe(legacy);
       await openAdmin(page, 'wpessential-site-kit&group=colors');
       await expect(adminField.locator('.wpec-color__hex')).toHaveValue('#345678');
@@ -447,8 +667,8 @@ test('Site Tools Kit: token and button parity inside paired theme editor iframe'
       if (await close.isVisible()) await close.click();
     }
     run('$store = new \\WPEssential\\Modules\\SiteKit\\SiteKitStore(); $store->update(["color_primary"=>"#123456","btn_variant_primary_bg"=>"#123456","btn_variant_primary_text"=>"#ffffff","btn_padding"=>["desktop"=>["top"=>10,"right"=>20,"bottom"=>10,"left"=>20,"unit"=>"px"]]]);');
-    const content = '<!-- wp:wpessential/button ' + JSON.stringify({ text: 'WP12 parity button', variant: 'primary', size: 'sm', url: '#wp12' }) + ' /-->';
-    const encoded = Buffer.from(content).toString('base64');
+    const rawContent = '<!-- wp:wpessential/button ' + JSON.stringify({ text: 'WP12 parity button', variant: 'primary', size: 'sm', url: '#wp12' }) + ' /-->';
+    const encoded = Buffer.from(rawContent).toString('base64');
     postId = Number(run('$content = base64_decode("' + encoded + '"); $id = wp_insert_post(["post_title"=>"WP12 editor parity","post_type"=>"page","post_status"=>"publish","post_content"=>$content], true); if (is_wp_error($id)) { throw new \\RuntimeException($id->get_error_message()); } echo $id;'));
     expect(postId).toBeGreaterThan(0);
 
