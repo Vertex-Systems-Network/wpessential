@@ -8,6 +8,8 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 # 2026-11-30 — WP15 custom viewport acceptance batch
 
-- Updated Draft PR #1628 to head `8e9263d1b18f4b8ff081c2438e082ede8689a0fd` with a focused WordPress E2E covering custom viewport persistence, WordPress Media Library icon selection, responsive CSS compilation, and Gutenberg breakpoint selector/badge parity.
+- Updated Draft PR #1628 to head `15a3f59d5204b4de2864970a7a2652ea4983da64` with a focused WordPress E2E covering custom viewport persistence, WordPress Media Library icon selection, responsive CSS compilation, and Gutenberg breakpoint selector/badge parity.
 - Exact-head RB-0142 workflows are running on this source head. The previous exact head `4ddd990f0003b7bde61c359f52367c0dac4cd1f8` had five required gates pass while WordPress E2E and Browser E2E were still running; the new commit supersedes that batch.
 - Local checks: `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` passed. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
+
+- A large documentation payload was truncated during the first Git contents transfer; the complete README and Runner Benchmark are restored and verified in commit `15a3f59d5204b4de2864970a7a2652ea4983da64`. That repair commit is now the exact-head validation candidate.

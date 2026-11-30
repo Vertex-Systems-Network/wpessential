@@ -11,7 +11,7 @@ active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
 current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
-next_safe_action: "Review exact-head workflows for 8e9263d1b18f4b8ff081c2438e082ede8689a0fd; repair any failures and keep WP14 #1627 pending."
+next_safe_action: "Review exact-head workflows for 15a3f59d5204b4de2864970a7a2652ea4983da64; repair any failures and keep WP14 #1627 pending."
 waiting_external: "Exact head 9cdfcc1b passed six required gates but WordPress E2E 46360480304 failed 3/54; Browser E2E 46360480277 passed. Responsive control now refreshes on device selection and the two UI assertions are updated for WP15. Fresh exact-head RB-0142 is required after this fix."
 next_planned_slot: site-tools-kit-ui-refinement-v1
 readme_progress_contract:
