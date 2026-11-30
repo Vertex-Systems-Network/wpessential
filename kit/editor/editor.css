@@ -2,6 +2,24 @@
 .wpek-label { display: block; margin-bottom: 8px; font-size: 11px; font-weight: 600; line-height: 1.4; text-transform: uppercase; }
 .wpek-muted { color: #757575; font-size: 12px; }
 
+/* Responsive controls use the same enabled viewport list as Site Tools Kit. */
+.wpek-responsive-field { margin-bottom: 16px; }
+.wpek-breakpoint-picker { position: relative; margin-bottom: 8px; }
+.wpek-breakpoint-picker__trigger { display: flex; align-items: center; gap: 8px; min-height: 32px; padding: 4px 8px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; cursor: pointer; list-style: none; }
+.wpek-breakpoint-picker__trigger::-webkit-details-marker { display: none; }
+.wpek-breakpoint-picker__trigger:focus-visible { outline: 2px solid var(--wp-admin-theme-color, #3858e9); outline-offset: 1px; }
+.wpek-breakpoint-picker__icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.wpek-breakpoint-picker__icon-image { flex: none; width: 16px; height: 16px; object-fit: contain; }
+.wpek-breakpoint-picker__current { flex: 1; min-width: 0; font-size: 12px; text-align: start; }
+.wpek-breakpoint-picker__total, .wpek-breakpoint-picker__count { display: inline-grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border-radius: 9px; background: #e7efff; color: var(--wp-admin-theme-color, #3858e9); font-size: 10px; font-weight: 700; line-height: 1; }
+.wpek-breakpoint-picker__chevron { color: #757575; }
+.wpek-breakpoint-picker__menu { position: absolute; z-index: 1001; inset: calc(100% + 4px) 0 auto; display: grid; max-height: 260px; overflow-y: auto; padding: 4px; border: 1px solid #c3c4c7; border-radius: 4px; background: #fff; box-shadow: 0 4px 14px rgb(0 0 0 / 14%); }
+.wpek-breakpoint-picker__menu.is-above { inset: auto 0 calc(100% + 4px); }
+.wpek-breakpoint-picker__option { display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 3px; background: transparent; color: #1e1e1e; font-size: 12px; text-align: start; cursor: pointer; }
+.wpek-breakpoint-picker__option:hover, .wpek-breakpoint-picker__option:focus-visible { background: #f0f0f0; outline: none; }
+.wpek-breakpoint-picker__option.is-active { background: #e7efff; color: var(--wp-admin-theme-color, #3858e9); font-weight: 600; }
+.wpek-breakpoint-picker__option > span:nth-child(2) { flex: 1; }
+
 /* Range with units */
 .wpek-range__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
 .wpek-range__head .wpek-label { margin: 0; }

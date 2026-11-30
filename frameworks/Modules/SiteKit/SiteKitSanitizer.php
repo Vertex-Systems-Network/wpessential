@@ -41,7 +41,78 @@ final class SiteKitSanitizer {
 			return $tokens === [] ? [] : [ 'tokens' => $tokens ];
 		}
 
-		if ( in_array( $type, [ 'dimensions', 'typography', 'background', 'gradient', 'shadow', 'breakpoints', 'units' ], true ) || ( $type === 'range' && is_array( $value ) ) ) {
+		if ( $type === 'breakpoints' && is_array( $value ) ) {
+			$out = [];
+			foreach ( array_slice( $value, 0, 32, true ) as $key => $row ) {
+				$key = (string) $key;
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				if ( $key === 'desktop' ) {
+					$out[ $key ] = [];
+					continue;
+				}
+				if ( isset( SiteKitBreakpoints::ALL[ $key ] ) ) {
+					$clean = [];
+					if ( array_key_exists( 'on', $row ) ) {
+						$clean['on'] = ! empty( $row['on'] );
+					}
+					if ( array_key_exists( 'w', $row ) ) {
+						$width = filter_var(
+							$row['w'],
+							FILTER_VALIDATE_INT,
+							[
+								'options' => [
+									'min_range' => 240,
+									'max_range' => 3840,
+								],
+							]
+						);
+						if ( $width !== false ) {
+							$clean['w'] = $width;
+						}
+					}
+					$out[ $key ] = $clean;
+					continue;
+				}
+				if ( preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) {
+					continue;
+				}
+				$name = self::text( $row['label'] ?? '' );
+				$width = filter_var(
+					$row['w'] ?? null,
+					FILTER_VALIDATE_INT,
+					[
+						'options' => [
+							'min_range' => 240,
+							'max_range' => 3840,
+						],
+					]
+				);
+				if ( $name === '' || strlen( $name ) > 48 || $width === false ) {
+					continue;
+				}
+				$iconId = max( 0, (int) ( $row['icon']['id'] ?? 0 ) );
+				$iconUrl = '';
+				if ( $iconId && function_exists( 'wp_get_attachment_url' ) && function_exists( 'get_post_mime_type' ) && str_starts_with( (string) get_post_mime_type( $iconId ), 'image/' ) ) {
+					$iconUrl = (string) wp_get_attachment_url( $iconId );
+				}
+				$out[ $key ] = [
+					'custom' => true,
+					'label' => $name,
+					'w' => $width,
+					'on' => ! empty( $row['on'] ),
+					'dir' => in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? $row['dir'] : 'max',
+					'icon' => [
+						'id'  => $iconUrl !== '' ? $iconId : 0,
+						'url' => $iconUrl,
+					],
+				];
+			}
+			return $out;
+		}
+
+		if ( in_array( $type, [ 'dimensions', 'typography', 'background', 'gradient', 'shadow', 'units' ], true ) || ( $type === 'range' && is_array( $value ) ) || ( $type === 'shadow' && is_array( $value ) ) ) {
 			return is_array( $value ) ? self::tree( $value ) : [];
 		}
 

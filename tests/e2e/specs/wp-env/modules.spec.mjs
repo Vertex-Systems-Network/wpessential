@@ -105,7 +105,11 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
       const added = field().getByRole('group', { name: /^Custom colour [0-9]+$/ }).last();
       await added.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E brand');
       await added.getByRole('textbox', { name: 'Stable slug' }).fill(slug);
+      await added.getByRole('button', { name: 'Light', exact: true }).click();
+      await expect(added.getByRole('textbox', { name: 'Dark colour (optional)' })).toBeHidden();
       await added.getByRole('textbox', { name: 'Light colour' }).fill('#3458c9');
+      await added.getByRole('button', { name: 'Dark', exact: true }).click();
+      await expect(added.getByRole('textbox', { name: 'Light colour' })).toBeHidden();
       await added.getByRole('textbox', { name: 'Dark colour (optional)' }).fill('#99aaff');
       await added.getByRole('textbox', { name: 'Dark colour (optional)' }).blur();
       await save();
@@ -117,6 +121,7 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
       const index = await rows.evaluateAll((items, key) => items.findIndex((el) => el.querySelector('input[aria-label="Stable slug"]')?.value === key), 'wpe-custom-' + slug);
       expect(index).toBeGreaterThanOrEqual(0);
       const saved = rows.nth(index);
+      await saved.getByRole('button', { name: 'Light', exact: true }).click();
       await saved.getByRole('textbox', { name: 'Light colour' }).fill('#123456');
       await saved.getByRole('textbox', { name: 'Light colour' }).blur();
       await save();
@@ -324,6 +329,97 @@ test('Site Tools Kit: named shadow admin lifecycle and Elementor picker', async 
   }
 });
 
+test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ page, audit }) => {
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!wasOn) await setModule(page, 'site-kit', true);
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
+  const created = JSON.parse(run(`require_once ABSPATH . "wp-admin/includes/image.php"; $source = WP_PLUGIN_DIR . "/wpessential/wordpress-org/assets/icon-128x128.png"; $bits = wp_upload_bits("wp15-viewport-icon.png", null, file_get_contents($source)); if (!empty($bits["error"])) { echo wp_json_encode(["error" => $bits["error"]]); return; } $id = wp_insert_attachment(["post_mime_type" => "image/png", "post_title" => "WP15 viewport icon", "post_status" => "inherit"], $bits["file"]); wp_update_attachment_metadata($id, wp_generate_attachment_metadata($id, $bits["file"])); echo wp_json_encode(["id" => $id, "url" => wp_get_attachment_url($id)]);`));
+  expect(created.id).toBeGreaterThan(0);
+  const save = async (selector, button, persisted) => {
+    await page.locator(selector).getByRole('button', { name: button, exact: true }).click();
+    await expect.poll(persisted, { timeout: 15000 }).toBe(true);
+  };
+  try {
+    await audit('site-kit', 'custom viewport media icon persists and drives responsive CSS', async () => {
+      await openAdmin(page, 'wpessential-site-kit&group=layout');
+      const field = page.locator('#wpe-sk-layout .wpec--breakpoints');
+      await field.getByRole('button', { name: /Add custom screen size/ }).click();
+      const row = field.locator('.wpec-bps__row.is-custom').last();
+      await row.locator('.wpec-bps__name').fill('WP15 viewport');
+      await row.locator('.wpec-bps__name').blur();
+      await row.locator('.wpec-bps__w').fill('840');
+      await row.locator('.wpec-bps__w').blur();
+      await row.locator('.wpec-media__drop').click();
+      const modal = page.locator('.media-modal');
+      await expect(modal).toBeVisible();
+      const libraryTab = modal.getByRole('tab', { name: 'Media Library', exact: true });
+      if (await libraryTab.count()) await libraryTab.click();
+      await modal.locator(`.attachment[data-id="${created.id}"]`).click();
+      await modal.locator('.media-button-select').click();
+      await expect(field.locator('.wpec__value')).toHaveValue(new RegExp(created.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      await expect(row.locator('.wpec-media__thumb img')).toHaveAttribute('src', created.url);
+      const key = await field.locator('.wpec__value').evaluate((input) => Object.keys(JSON.parse(input.value)).find((name) => name.startsWith('custom_')));
+      expect(key).toBeTruthy();
+      await row.getByRole('switch', { name: 'WP15 viewport', exact: true }).check();
+      await save('#wpe-sk-layout', 'Save changes', () => {
+        const stored = JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
+        return stored.values?.breakpoints?.[key]?.icon?.id === created.id && stored.values?.breakpoints?.[key]?.w === 840 && stored.values?.breakpoints?.[key]?.on === true;
+      });
+      await openAdmin(page, 'wpessential-site-kit&group=layout');
+      const savedField = page.locator('#wpe-sk-layout .wpec--breakpoints');
+      const saved = JSON.parse(await savedField.locator('.wpec__value').inputValue());
+      expect(saved[key]).toMatchObject({ custom: true, label: 'WP15 viewport', w: 840, on: true, icon: { id: created.id, url: created.url } });
+
+      await openAdmin(page, 'wpessential-site-kit&group=type');
+      const size = page.locator('#wpe-sk-type .wpec').filter({ has: page.locator('input[name="values[size_body]"]') });
+      await size.locator('.wpec-devices__trigger').click();
+      await size.locator(`[data-device="${key}"]`).click();
+      await size.locator('.wpec-range__num').fill('18');
+      await size.locator('.wpec-range__num').blur();
+      await save('#wpe-sk-type', 'Save changes', () => run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);').includes('@media (max-width: 840px)') && run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);').includes('font-size:18px'));
+      const css = run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);');
+      expect(css).toContain('@media (max-width: 840px)');
+      expect(css).toContain('font-size:18px');
+
+      const postId = Number(wp('post create --post_type=post --post_status=draft --post_title="WP15 custom breakpoint editor acceptance" --porcelain'));
+      expect(postId).toBeGreaterThan(0);
+      try {
+        const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
+        expect(response?.status()).toBe(200);
+        await page.waitForFunction((breakpointKey) => window.wp?.blocks?.getBlockType('wpessential/container') && window.wpessentialKit?.breakpoints?.some((item) => item.key === breakpointKey), key);
+        const blockId = await page.evaluate((breakpointKey) => {
+          const block = window.wp.blocks.createBlock('wpessential/container', { direction: { [breakpointKey]: 'column' } });
+          const editor = window.wp.data.dispatch('core/block-editor');
+          editor.insertBlock(block);
+          editor.selectBlock(block.clientId);
+          return block.clientId;
+        }, key);
+        expect(blockId).toBeTruthy();
+        await page.getByRole('tab', { name: 'Block', exact: true }).click();
+        const inspector = page.locator('.block-editor-block-inspector');
+        await inspector.getByRole('tab', { name: 'Style', exact: true }).click();
+        const direction = inspector.locator('.wpek-responsive-field').filter({ hasText: 'Flex direction' });
+        const picker = direction.locator('.wpek-breakpoint-picker');
+        await expect(picker).toBeVisible();
+        await expect(picker.locator('.wpek-breakpoint-picker__total')).toHaveText('1');
+        await picker.locator('.wpek-breakpoint-picker__trigger').click();
+        const customOption = picker.getByRole('button', { name: /WP15 viewport.*1 customized value/ });
+        await expect(customOption).toBeVisible();
+        await expect(customOption.locator('.wpek-breakpoint-picker__icon-image')).toHaveAttribute('src', created.url);
+        await customOption.click();
+        await expect(picker.locator('.wpek-breakpoint-picker__current')).toContainText('WP15 viewport');
+      } finally {
+        wp(`post delete ${postId} --force`);
+      }
+    });
+  } finally {
+    run('if (' + created.id + ' > 0) { wp_delete_attachment(' + created.id + ', true); } $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } echo "restored";');
+    if (!wasOn) await setModule(page, 'site-kit', false);
+  }
+});
+
 test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', async ({ page, audit }) => {
   await openAdmin(page, 'wpessential-module-site-kit');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
@@ -370,7 +466,8 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
         await expect(row()).toBeVisible();
         await front.goto(BASE + '/', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().getByRole('checkbox', { name: 'Remove on save' }).check();
+        await row().getByRole('button', { name: 'Remove snippet', exact: true }).click();
+        await expect(row().getByRole('button', { name: 'Undo removal', exact: true })).toBeVisible();
         await save();
         await expect(row()).toHaveCount(0);
         const remaining = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });

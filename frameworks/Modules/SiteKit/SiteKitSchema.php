@@ -156,7 +156,7 @@ final class SiteKitSchema {
 				'help'  => self::t( 'Google Fonts listed here (separated by |) can be picked in any block and Elementor widget.' ),
 			],
 			'size_body'       => self::range( self::t( 'Body text size' ), 12, 22, 1, 'px', true ),
-			'line_body'       => self::range( self::t( 'Body line height' ), 1, 2.2, 0.05, '' ),
+			'line_body'       => self::range( self::t( 'Body line height' ), 1, 2.2, 0.05, '', true ),
 			'body_weight'     => self::select(
 				self::t( 'Body text weight' ),
 				[
@@ -167,10 +167,10 @@ final class SiteKitSchema {
 					'600' => '600 · Semibold',
 				]
 			),
-			'paragraph_space' => self::range( self::t( 'Space between paragraphs (em)' ), 0, 3, 0.05, 'em' ),
+			'paragraph_space' => self::range( self::t( 'Space between paragraphs (em)' ), 0, 3, 0.05, 'em', true ),
 			'heading_weight'  => self::select( self::t( 'Heading weight' ), $weights ),
-			'heading_spacing' => self::range( self::t( 'Heading letter spacing (em)' ), -0.08, 0.1, 0.005, 'em' ),
-			'heading_line'    => self::range( self::t( 'Heading line height' ), 0.9, 1.6, 0.05, '' ),
+			'heading_spacing' => self::range( self::t( 'Heading letter spacing (em)' ), -0.08, 0.1, 0.005, 'em', true ),
+			'heading_line'    => self::range( self::t( 'Heading line height' ), 0.9, 1.6, 0.05, '', true ),
 			'heading_case'    => [
 				'type'    => 'choose',
 				'label'   => self::t( 'Heading letter case' ),
@@ -180,6 +180,8 @@ final class SiteKitSchema {
 			'selection_bg'    => self::colour( self::t( 'Selected text background' ) ),
 			'selection_text'  => self::colour( self::t( 'Selected text colour' ) ),
 		];
+		$type['line_body']['units'] = [ '', 'px', 'em' ];
+		$type['heading_line']['units'] = [ '', 'px', 'em' ];
 		foreach ( [
 			'display' => [ 'Display', 40, 64 ],
 			'h1'      => [ 'H1', 34, 48 ],
@@ -210,9 +212,13 @@ final class SiteKitSchema {
 			'typo_menu'   => self::t( 'Menu' ),
 			'typo_small'  => self::t( 'Small text and captions' ),
 		] as $key => $label ) {
+			if ( $key === 'typo_h1' ) {
+				$globalType['h_heading_styles'] = self::heading( self::t( 'Individual heading styles (H1–H6)' ) );
+			}
 			$globalType[ $key ] = [
 				'type'  => 'typography',
 				'label' => $label,
+				'help' => self::t( 'Includes a font family selector for this text style.' ),
 			];
 		}
 
@@ -340,7 +346,7 @@ final class SiteKitSchema {
 				'',
 				'form',
 				[
-					'field_radius'  => self::range( self::t( 'Corner radius' ), 0, 30 ),
+					'field_radius'  => self::range( self::t( 'Corner radius' ), 0, 30, 1, 'px' ),
 					'field_height'  => self::range( self::t( 'Height' ), 32, 64, 1, 'px', true ),
 					'field_padding' => self::dimensions( self::t( 'Padding' ) ),
 					'field_border'  => self::colour( self::t( 'Border colour' ) ),
@@ -358,7 +364,11 @@ final class SiteKitSchema {
 					'field_focus_text' => self::colour( self::t( 'Focus text colour' ) ),
 					'field_text_size' => self::range( self::t( 'Field text size' ), 10, 32, 1, 'px', true ),
 					'field_label_size' => self::range( self::t( 'Label text size' ), 10, 32, 1, 'px', true ),
-					'field_border_width' => self::range( self::t( 'Border width' ), 0, 8 ),
+					'field_border_width' => self::range( self::t( 'Border width' ), 0, 8, 1, 'px', true ),
+					'field_shadow' => [
+						'type' => 'shadow',
+						'label' => self::t( 'Box shadow' ),
+					],
 				]
 			),
 			'shape'     => self::section(
@@ -366,14 +376,14 @@ final class SiteKitSchema {
 				self::t( 'The radius scale cards, images and elements use.' ),
 				'columns',
 				[
-					'radius_sm'   => self::range( self::t( 'Small radius' ), 0, 24 ),
-					'radius_md'   => self::range( self::t( 'Medium radius' ), 0, 32 ),
-					'radius_lg'   => self::range( self::t( 'Large radius' ), 0, 48 ),
-					'radius_xl'   => self::range( self::t( 'Extra large radius' ), 0, 64 ),
-					'image_zoom'  => self::range( self::t( 'Image zoom on hover' ), 1, 1.2, 0.01, '' ),
+					'radius_sm'   => self::range( self::t( 'Small radius' ), 0, 24, 1, 'px' ),
+					'radius_md'   => self::range( self::t( 'Medium radius' ), 0, 32, 1, 'px' ),
+					'radius_lg'   => self::range( self::t( 'Large radius' ), 0, 48, 1, 'px' ),
+					'radius_xl'   => self::range( self::t( 'Extra large radius' ), 0, 64, 1, 'px' ),
+					'image_zoom'  => self::range( self::t( 'Image zoom on hover' ), 1, 1.2, 0.01, '', true ),
 					'image_round' => self::toggle( self::t( 'Round the corners of images in content' ) ),
 					'image_radius' => self::range( self::t( 'Image radius' ), 0, 100, 1, 'px', true ),
-					'image_border_width' => self::range( self::t( 'Image border width' ), 0, 12 ),
+					'image_border_width' => self::range( self::t( 'Image border width' ), 0, 12, 1, 'px', true ),
 					'image_border_color' => self::colour( self::t( 'Image border colour' ) ),
 					'image_fit' => self::select(
 						self::t( 'Image object fit' ),
@@ -638,6 +648,7 @@ final class SiteKitSchema {
 
 	/** @return array<string,mixed> */
 	private static function range( string $label, float $min, float $max, float $step = 1, string $unit = 'px', bool $responsive = false ): array {
+		$units = $unit === '' ? [] : ( $unit === '%' || $unit === 'em' ? [ $unit, 'px', 'rem', 'vw', 'vh' ] : [ $unit, 'em', 'rem', '%', 'vw', 'vh' ] );
 		return [
 			'type'       => 'range',
 			'label'      => $label,
@@ -645,6 +656,7 @@ final class SiteKitSchema {
 			'max'        => $max,
 			'step'       => $step,
 			'unit'       => $unit,
+			'units'      => $units,
 			'responsive' => $responsive,
 		];
 	}

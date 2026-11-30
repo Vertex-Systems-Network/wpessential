@@ -394,14 +394,15 @@ final class SiteKitAdmin {
 			$typography[ $token['slug'] ] = $token['name'];
 		}
 		$enabled = SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? [] ) );
-		$labels  = SiteKitBreakpoints::labels();
 		$all     = [];
-		foreach ( SiteKitBreakpoints::ALL as $key => [ , $width, $on, $dir ] ) {
+		foreach ( SiteKitBreakpoints::all( (array) ( $stored['breakpoints'] ?? [] ) ) as $key => $breakpoint ) {
 			$all[ $key ] = [
-				'label' => $labels[ $key ],
-				'width' => $width,
-				'on'    => $on,
-				'dir'   => $dir,
+				'label'  => $breakpoint['label'],
+				'width'  => $breakpoint['width'],
+				'on'     => $breakpoint['on'],
+				'dir'    => $breakpoint['dir'],
+				'custom' => $breakpoint['custom'],
+				'icon'   => $breakpoint['icon'],
 			];
 		}
 		$config = [
@@ -411,9 +412,10 @@ final class SiteKitAdmin {
 			'breakpoints'    => array_map(
 				static fn ( string $key, array $b ): array => [
 					'key'   => $key,
-					'label' => $labels[ $key ],
+					'label' => $b['label'],
 					'width' => $b['width'],
 					'dir'   => $b['dir'],
+					'icon'  => $b['icon'],
 				],
 				array_keys( $enabled ),
 				$enabled
@@ -447,7 +449,7 @@ final class SiteKitAdmin {
 		$html  .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
 		$html  .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
 		$html  .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
-		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript that survive theme changes. SCSS-lite supports literal variables and flat CSS rules only; no nesting, imports or mixins. Public styles use an enqueued stylesheet. Admin and login require All pages. To delete an existing snippet, mark Remove on save. Open any page with ?wpe-safe-mode=1 to load it without snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p></div></div>';
+		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript that survive theme changes. SCSS-lite supports literal variables and flat CSS rules only; no nesting, imports or mixins. Public styles use an enqueued stylesheet. Admin and login require All pages. Use Remove snippet, then Save snippets, to delete a saved row. Open any page with ?wpe-safe-mode=1 to load it without snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p></div></div>';
 		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'PHP is not executable in Free. Stored unsupported-language snippets are preserved and cannot be edited here. Server-side extensions require the separately reviewed developer-code path.', 'wpessential' ) . '</p>';
 		$template = '';
 		foreach ( $rows as $index => $row ) {

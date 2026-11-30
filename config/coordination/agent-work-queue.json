@@ -1,9 +1,9 @@
 {
   "schema_version": 217,
   "snapshot_date": "2026-11-29",
-  "queue_anchor_main_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a",
+  "queue_anchor_main_sha": "c7220abfcf414b483991fb3fb29005fc075a587c",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "#1625",
+  "source_issue": "Owner request 2026-11-29 (P5-M15); WP14 #1627 explicitly pending",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -8938,10 +8938,89 @@
         "Production content migration, production release or P-006 evidence promotion"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
-      "close_condition": "WP11 acceptance passed with all exact-head required workflows and merged PR #1624; issue #1623 closed. Docs reconciliation #1625 remains the administrative closeout.",
+      "close_condition": "WP11 acceptance passed with all exact-head required workflows, PR #1624 merged, issue #1623 closed, and documentation closeout #1625 / PR #1626 merged.",
       "terminal_result": "PASS_ADR_0239_WP11_CONTENT_WIDTH",
       "terminal_evidence": "PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df: Governance 46265932759, PHP Quality 46265932706, Compatibility Matrix 46265932700, Architecture Guards 46265932704, Distributable 46265932640, Browser E2E 46265932684, WordPress E2E 46265932753 (54/54), CI Complete 46265932663 all PASS; merged 69c2fd22438161f16faf9b05defb1274d7ed2b7a.",
       "terminal_merge_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a"
+    },
+    {
+      "priority": 1221,
+      "slot_id": "adr-0239-wp14-accessibility-v1",
+      "title": "ADR-0239 WP14 accessibility preferences and demo-page audit",
+      "role": "SUPERVISOR",
+      "status": "PENDING",
+      "work_mode": "ADR_0239_WP14_ACCESSIBILITY",
+      "source": "ADR-0239 / Issue #1627",
+      "work_id": "P5-M14-WP14-T1",
+      "dependencies": [
+        "WP11 PR #1624 merged as 69c2fd22",
+        "WP11 documentation closeout PR #1626 merged as c7220abf",
+        "Existing Site Tools Kit Accessibility section and canonical site-kit option remain owner",
+        "Owner deferred WP14 until after WP15; retain Issue #1627 and RB-0141 references"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Existing Site Tools Kit Accessibility controls for skip link, visible focus, reduced motion, link underlining and contrast mode",
+        "Site Kit frontend CSS behavior and WordPress preference handling",
+        "Focused Site Kit unit tests and WordPress demo-page E2E/axe checks",
+        "README, ADR-0239 roadmap, CHECKPOINT.md, .ai compact state, work queue and Runner Benchmark"
+      ],
+      "forbidden_scope": [
+        "New standalone module identity or duplicate settings store",
+        "Pro, Elementor, content migration or unneeded companion-theme changes",
+        "Production deployment/release or P-006 evidence promotion",
+        "Claims of site-wide WCAG conformance based solely on axe"
+      ],
+      "claim_branch": "implementation/adr-0239-wp14-accessibility-v1",
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "runner_benchmark": [
+        "RB-0141"
+      ],
+      "close_condition": "Resume only after WP15 closeout; then satisfy Issue #1627 acceptance and RB-0141 exact-head CI.",
+      "terminal_result": null
+    },
+    {
+      "priority": 1222,
+      "slot_id": "site-tools-kit-ui-refinement-v1",
+      "title": "ADR-0239 WP15 Site Tools Kit and Block Editor UI refinement",
+      "role": "SUPERVISOR",
+      "status": "ACTIVE",
+      "work_mode": "ADR_0239_WP15_SITEKIT_UI_REFINEMENT",
+      "source": "Owner request 2026-11-29 / docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md",
+      "work_id": "P5-M15-SITEKIT-UI",
+      "dependencies": [
+        "WP3/WP4 built-in breakpoint and unit controls from ADR-0239",
+        "WP5/WP6/WP7 shared Site Tools Kit schema and controls",
+        "WP9 shared block inspector foundation",
+        "WP14 Issue #1627 deferred/pending; do not continue WP14 until WP15 closes"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Site Tools Kit responsive controls and breakpoint UI",
+        "Shared adaptive device dropdown and customized-value counters",
+        "Typography, CSS unit, custom colour, form shadow, image/corner responsive and snippet removal UI refinements",
+        "Minimum compatibility changes needed for custom breakpoint persistence/rendering through existing Site Tools Kit settings",
+        "Focused local checks, README, roadmap, compact state and Runner Benchmark reconciliation"
+      ],
+      "forbidden_scope": [
+        "Pro or Elementor feature work",
+        "Content migration, production release or P-006 evidence promotion",
+        "New runtime dependency or duplicate settings store",
+        "Custom viewport UI that saves values the renderer/compiler ignores"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1 plus direct owner request 2026-11-29",
+      "claim_branch": "implementation/adr-0239-wp15-sitekit-ui-refinement",
+      "runner_benchmark": [
+        "RB-0142"
+      ],
+      "close_condition": "All 11 findings are implemented or explicitly resolved; custom breakpoints and icons persist and affect the canonical responsive path; customized counts match in Site Tools Kit and block editor; shared controls pass applicable checks and exact-head required workflows; no unrelated regressions.",
+      "terminal_result": null
     }
   ],
   "historical_closeout": {

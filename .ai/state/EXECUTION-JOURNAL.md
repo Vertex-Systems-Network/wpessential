@@ -1,5 +1,11 @@
 # 2026-11-29 — WP11 page/post content width complete; documentation closeout active
 
+# 2026-11-29 — WP15 Site Tools Kit UI refinements in progress
+
+- Owner P5-M15 findings 1–11 are recorded in `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md` and reconciled with the ADR-0239 roadmap, queue slot and runner RB-0142. WP15 source is isolated on `implementation/adr-0239-wp15-sitekit-ui-refinement`, based on main `c7220abf`; WP14 #1627 / RB-0141 remains pending and separate.
+- Shared controls now include custom viewport records, media-library icon selection, responsive badges, adaptive menu placement, expanded unit choices, in-flow typography controls, Light/Dark custom colour row switching, responsive form/image settings and clear snippet removal. Schema/compiler/editor alignment is in progress, including custom breakpoint CSS and legacy `base` mapping.
+- Local syntax/JSON/YAML checks pass for the available JS and coordination artifacts. `npm run typecheck` cannot run because `tsc6`/node_modules are absent; PHP/wp-env checks cannot run because PHP, Composer and Docker are absent. RB-0142 is pending exact-head CI and browser acceptance; the available GitHub connector is read-only for workflow execution and local PHP/TypeScript toolchains are absent, so WP15 is not yet complete. WP14 is pending by owner instruction; Issue #1627 and RB-0141 remain preserved references for later resumption.
+
 - WP11 issue #1623 shipped in PR #1624, merged as `69c2fd22438161f16faf9b05defb1274d7ed2b7a`. Exact source head `45f56ea76ae8151a6b0a1e3669db42db402765df` passed Governance 46265932759, PHP Quality 46265932706, Platform Compatibility Matrix 46265932700 (all three matrix cells), Architecture Guards 46265932704, Distributable Package 46265932640, Browser E2E Accessibility 46265932684, WordPress E2E Audit 46265932753 (54/54), and CI Complete 46265932663.
 - Standard Posts and Pages now offer Default (Kit) or Custom content width. Protected REST metadata validates custom value/unit; editor canvas and frontend consume the override, and reset returns to Kit/theme inheritance. Invalid values/units are rejected.
 - WP11 docs reconciliation issue #1625 is active on `docs/wp11-closeout-reconciliation`. Next planned implementation is WP14 accessibility controls. No production import, release, or P-006 evidence promotion.
@@ -81,3 +87,8 @@ Issue #1610 scopes inserter examples to enabled Free Kit blocks registered from 
 ## 2026-11-29 — WP13 merged; closeout/next issue recorded
 
 WP13 Issue #1610 / PR #1611 merged as `11456b5f`; final source `cd877606` passed exact-head 8/8, WP E2E 50/50, PHP quality, architecture, compatibility, package, browser accessibility, governance, and CI Complete. RB-0136 terminal PASS. Created next work issue #1612 for WP10. Docs reconciliation is PR #1613 / RB-0137; after it merges, start WP10 from current main.
+
+
+## 2026-11-29 — WP15 responsive compatibility review continued
+
+WP15 source now connects custom viewport definitions and Media Library icon IDs through Site Kit sanitation, canonical breakpoint sorting, responsive compilation, Customizer controls, and the Gutenberg inspector. Site Kit and block-editor menus show per-breakpoint and aggregate customized-value badges; Gutenberg counts compare against each control's defaults. The inspector also reads legacy `desktop` values when the shared selector is on `base`. Custom `min-width` breakpoints now cascade from smaller to larger thresholds, matching the shared picker and Layout list. `git diff --check`, `node --check kit/editor/editor.js`, TypeScript 5.9 syntax transpilation, and focused JSON parsing pass. Project TypeScript 6 typecheck, PHP, browser runtime, and exact-head RB-0142 execution are unavailable in this workspace; WP15 remains ACTIVE and WP14 #1627 / RB-0141 remains PENDING.

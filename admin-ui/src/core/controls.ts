@@ -31,6 +31,7 @@ export interface Control {
 	el: HTMLElement;
 	refresh: () => void;
 	devices?: HTMLElement;
+	refreshDevices?: () => void;
 }
 
 export interface ControlsConfig {
@@ -40,8 +41,8 @@ export interface ControlsConfig {
 	googleList?: string;
 	i18n?: Record< string, string >;
 	/** Enabled breakpoints in cascade order, from Site Tools Kit → Layout → Breakpoints. */
-	breakpoints?: Array< { key: string; label: string; width: number; dir: string } >;
-	allBreakpoints?: Record< string, { label: string; width: number; on: boolean; dir: string } >;
+	breakpoints?: Array< { key: string; label: string; width: number; dir: string; icon?: { id: number; url: string } } >;
+	allBreakpoints?: Record< string, { label: string; width: number; on: boolean; dir: string; custom?: boolean; icon?: { id: number; url: string } } >;
 	/** Site Tools Kit → Layout → Units: enabled built-in units and custom unit names. */
 	units?: { builtin: string[]; on: string[]; custom: string[] };
 }
@@ -69,11 +70,11 @@ function siteUnits( units: string[] ): string[] {
 	}
 	const kept = units.filter( ( u ) => u === '' || ! site.builtin.includes( u ) || site.on.includes( u ) );
 	const out = kept.length ? kept : units.slice( 0, 1 );
-	return units.includes( 'px' ) ? [ ...out, ...site.custom.filter( ( c ) => ! out.includes( c ) ) ] : out;
+	return units.some( ( u ) => site.builtin.includes( u ) ) ? [ ...out, ...site.custom.filter( ( c ) => ! out.includes( c ) ) ] : out;
 }
 
 /** Enabled devices: [key, tooltip label, icon]. Falls back to desktop/tablet/phone. */
-function devices(): Array< [ string, string, string ] > {
+function devices(): Array< [ string, string, string, string ] > {
 	const list = cfg.breakpoints?.length
 		? cfg.breakpoints
 		: [
@@ -85,6 +86,7 @@ function devices(): Array< [ string, string, string ] > {
 		b.key,
 		b.dir === '' ? t( b.label ) : `${ t( b.label ) } · ${ b.dir === 'min' ? '≥' : '≤' } ${ b.width }px`,
 		DEVICE_ICONS[ b.key ] ?? DEVICE_ICONS.desktop ?? '',
+		b.icon?.url ?? '',
 	] );
 }
 
@@ -131,6 +133,16 @@ export function h( tag: string, attrs: Attrs = {}, children: Array< Node | strin
 
 function svg( body: string, size = 14 ): string {
 	return `<svg viewBox="0 0 24 24" width="${ size }" height="${ size }" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ body }</svg>`;
+}
+
+function deviceIcon( body: string, size = 14, url = '' ): HTMLElement {
+	const icon = h( 'span', { class: 'wpec-devices__icon' } );
+	if ( url ) {
+		icon.append( h( 'img', { src: url, width: size, height: size, alt: '' } ) );
+	} else {
+		icon.innerHTML = svg( body, size );
+	}
+	return icon;
 }
 
 // Flat line icons (24×24, stroke) used by the controls; never text glyphs.
@@ -414,37 +426,65 @@ export function observeDevice( callback: ( device: string, width: number ) => vo
 }
 
 export function setDevice( device: string ): string {
-	currentDevice = devices().some( ( d ) => d[ 0 ] === device ) ? device : 'desktop';
-	listeners.forEach( ( fn ) => {
-		fn();
-	} );
+	currentDevice = devices().some( ( d ) => d[ 0 ] === device ) ? device : ( devices()[ 0 ]?.[ 0 ] ?? 'desktop' );
+	listeners.forEach( ( fn ) => { fn(); } );
 	deviceObserver?.( currentDevice, cfg.breakpoints?.find( ( b ) => b.key === currentDevice )?.width ?? 0 );
 	return currentDevice;
 }
 
 /** Recompute the menu from an unpublished breakpoint setting, preserving valid selection. */
 export function updateBreakpoints( value: string ): void {
-	const stored = parse( value ) as Record< string, { on?: boolean; w?: number } >;
-	if ( ! cfg.allBreakpoints ) {
-		return;
+	const stored = parse( value ) as Record< string, { on?: boolean; w?: number; label?: string; dir?: string; custom?: boolean; icon?: { id: number; url: string } } >;
+	const all = { ...( cfg.allBreakpoints ?? {} ) };
+	for ( const [ key, [ label, width, on, dir ] ] of Object.entries( {
+		widescreen: [ 'Widescreen', 1920, false, 'min' ], desktop: [ 'Desktop', 0, true, '' ], laptop: [ 'Laptop', 1366, false, 'max' ],
+		tablet_extra: [ 'Tablet landscape', 1200, false, 'max' ], tablet: [ 'Tablet', 1023, true, 'max' ], mobile_extra: [ 'Phone landscape', 880, false, 'max' ],
+		mobile: [ 'Phone', 767, true, 'max' ], mobile_small: [ 'Small phone', 480, false, 'max' ], mobile_tiny: [ 'Smallest phone', 359, false, 'max' ],
+	} as Record<string, [ string, number, boolean, string ]> ) ) {
+		if ( ! all[ key ] ) {
+			all[ key ] = { label, width, on, dir, custom: false, icon: { id: 0, url: '' } };
+		}
 	}
-	cfg.breakpoints = Object.entries( cfg.allBreakpoints ).flatMap( ( [ key, base ] ) => {
+	if ( stored.base && ! stored.desktop ) {
+		stored.desktop = stored.base;
+	}
+	for ( const [ key, row ] of Object.entries( stored ) ) {
+		if ( row.custom && /^custom_[a-z0-9][a-z0-9_-]{0,39}$/.test( key ) && ! all[ key ] ) {
+			const label = String( row.label ?? '' ).trim().slice( 0, 48 );
+			if ( label && Number.isInteger( Number( row.w ) ) && Number( row.w ) >= 240 && Number( row.w ) <= 3840 && Object.values( all ).filter( ( item ) => item.custom ).length < 12 ) {
+				all[ key ] = { label, width: Math.max( 240, Math.min( 3840, Math.trunc( Number( row.w ) ) ) ), on: Boolean( row.on ), dir: row.dir === 'min' ? 'min' : 'max', custom: true, icon: row.icon ?? { id: 0, url: '' } };
+			}
+		}
+	}
+	for ( const key of Object.keys( all ) ) {
+		if ( all[ key ]?.custom && ! stored[ key ] ) {
+			delete all[ key ];
+		}
+	}
+	cfg.allBreakpoints = all;
+	cfg.breakpoints = Object.entries( all ).flatMap( ( [ key, base ] ) => {
 		const row = stored[ key ] ?? {};
 		if ( key !== 'desktop' && ! ( row.on ?? base.on ) ) {
 			return [];
 		}
 		const n = Number( row.w ?? base.width );
 		const width = key === 'desktop' ? 0 : Number.isFinite( n ) ? Math.max( 240, Math.min( 3840, Math.trunc( n ) ) ) : base.width;
-		return [ { key, label: base.label, width, dir: base.dir } ];
+		const icon = ( row.icon as { id: number; url: string } | undefined ) ?? base.icon;
+		return [ { key, label: String( row.label ?? base.label ), width, dir: String( row.dir ?? base.dir ), ...( icon ? { icon } : {} ) } ];
 	} ).sort( ( a, b ) => {
 		const rank = ( dir: string ): number => dir === '' ? 0 : dir === 'min' ? 1 : 2;
-		return rank( a.dir ) - rank( b.dir ) || b.width - a.width;
+		const order = rank( a.dir ) - rank( b.dir );
+		if ( order !== 0 ) return order;
+		// For min-width breakpoints, higher thresholds cascade later; max-width
+		// breakpoints remain widest-first so smaller screens win last.
+		const widthOrder = a.dir === 'min' ? a.width - b.width : b.width - a.width;
+		return widthOrder || a.key.localeCompare( b.key );
 	} );
 	setDevice( currentDevice );
 }
 
 // One device button per field: it shows the current device and opens a menu of enabled breakpoints.
-function deviceSwitch( ctx: ControlContext ): HTMLElement {
+function deviceSwitch( ctx: ControlContext, refreshValue: () => void ): { el: HTMLElement; refresh: () => void } {
 	const box = h( 'span', { class: 'wpec-devices' } );
 	const menu = h( 'span', { class: 'wpec-devices__menu', role: 'menu', hidden: true } );
 	const trigger = h( 'button', {
@@ -459,8 +499,53 @@ function deviceSwitch( ctx: ControlContext ): HTMLElement {
 		menu.hidden = ! open;
 		trigger.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
 		if ( open ) {
+			placeMenu();
 			menu.querySelector< HTMLElement >( '.is-active' )?.focus();
 		}
+	};
+	const placeMenu = (): void => {
+		if ( menu.hidden ) {
+			return;
+		}
+		const anchor = box.getBoundingClientRect();
+		let clipLeft = 0;
+		let clipRight = window.innerWidth;
+		let clipTop = 0;
+		let clipBottom = window.innerHeight;
+		for ( let parent = box.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement ) {
+			const style = window.getComputedStyle( parent );
+			const clipsX = style.overflowX !== 'visible';
+			const clipsY = style.overflowY !== 'visible';
+			if ( clipsX || clipsY ) {
+				const rect = parent.getBoundingClientRect();
+				if ( clipsX ) {
+					clipLeft = Math.max( clipLeft, rect.left );
+					clipRight = Math.min( clipRight, rect.right );
+				}
+				if ( clipsY ) {
+					clipTop = Math.max( clipTop, rect.top );
+					clipBottom = Math.min( clipBottom, rect.bottom );
+				}
+			}
+		}
+		const maxWidth = Math.max( 120, Math.min( 280, window.innerWidth - 24, clipRight - clipLeft - 16 ) );
+		menu.style.maxWidth = `${ maxWidth }px`;
+		menu.style.minWidth = `${ Math.min( 210, maxWidth ) }px`;
+		const bounds = menu.getBoundingClientRect();
+		const below = Math.min( window.innerHeight - anchor.bottom, clipBottom - anchor.bottom );
+		const above = Math.min( anchor.top, anchor.top - clipTop );
+		const height = Math.min( 320, bounds.height );
+		menu.classList.toggle( 'is-above', height > below && above > below );
+		menu.classList.toggle( 'is-align-end', anchor.left + bounds.width > clipRight && anchor.right >= clipLeft + bounds.width );
+		menu.style.maxHeight = `${ Math.max( 96, Math.min( 320, Math.max( below, above ) - 12 ) ) }px`;
+	};
+	let onOutside: ( event: MouseEvent ) => void;
+	const removeListeners = (): void => {
+		window.removeEventListener( 'resize', placeMenu );
+		window.removeEventListener( 'scroll', placeMenu, true );
+		if ( onOutside ) document.removeEventListener( 'click', onOutside );
+		const index = listeners.indexOf( sync );
+		if ( index >= 0 ) listeners.splice( index, 1 );
 	};
 	let signature = '';
 	const rebuild = (): void => {
@@ -470,22 +555,23 @@ function deviceSwitch( ctx: ControlContext ): HTMLElement {
 		}
 		signature = next;
 		menu.replaceChildren();
-		for ( const [ key, label, icon ] of devices() ) {
-			menu.append(
-				h( 'button', {
-					type: 'button',
-					role: 'menuitemradio',
-					class: 'wpec-devices__item',
-					'data-device': key,
-					title: label,
-					html: `${ svg( icon, 14 ) }<span>${ label.replace( /[<>&]/g, '' ) }</span>`,
-					onclick: () => {
-						setDevice( key );
-						toggle( false );
-						trigger.focus();
-					},
-				} )
-			);
+		for ( const [ key, label, icon, iconUrl ] of devices() ) {
+			const item = h( 'button', {
+				type: 'button',
+				role: 'menuitemradio',
+				class: 'wpec-devices__item',
+				'data-device': key,
+				title: label,
+				'aria-label': label,
+				onclick: () => {
+					setDevice( key );
+					toggle( false );
+					trigger.focus();
+				},
+			} );
+			const count = h( 'span', { class: 'wpec-devices__count', hidden: true, 'aria-hidden': 'true' } );
+			item.append( deviceIcon( icon, 14, iconUrl ), h( 'span', { class: 'wpec-devices__label', text: label } ), count );
+			menu.append( item );
 		}
 	};
 	menu.addEventListener( 'keydown', ( event: KeyboardEvent ) => {
@@ -499,37 +585,89 @@ function deviceSwitch( ctx: ControlContext ): HTMLElement {
 			trigger.focus();
 		}
 	} );
-	document.addEventListener( 'click', ( event ) => {
+	onOutside = ( event: MouseEvent ): void => {
 		if ( ! box.contains( event.target as Node ) ) {
 			toggle( false );
 		}
-	} );
+	};
+	document.addEventListener( 'click', onOutside );
+	const hasValue = ( value: unknown ): boolean => {
+		if ( value === undefined || value === null || value === '' ) {
+			return false;
+		}
+		if ( typeof value !== 'object' ) return true;
+		if ( Array.isArray( value ) ) return value.length > 0;
+		const object = value as Json;
+		if ( 'size' in object && object.size !== '' && object.size !== null && object.size !== undefined ) return true;
+		if ( 'unit' in object && Object.keys( object ).every( ( key ) => key === 'size' || key === 'unit' ) ) return false;
+		return Object.values( object ).some( ( item ) => item !== undefined && item !== null && item !== '' && ( typeof item !== 'object' || Object.keys( item as Json ).length > 0 ) );
+	};
+	const valueFor = ( key: string ): unknown => {
+		const raw = ctx.get();
+		if ( ! raw.startsWith( '{' ) && ! raw.startsWith( '[' ) ) {
+			return key === 'desktop' ? raw : undefined;
+		}
+		const parsed = parse( raw );
+		return ( parsed[key] ?? ( key === 'desktop' ? parsed.base : undefined ) );
+	};
 	const sync = (): void => {
 		rebuild();
 		const current = ctx.device?.() ?? currentDevice;
 		const found = devices().find( ( d ) => d[ 0 ] === current ) ?? devices()[ 0 ];
 		if ( found ) {
-			trigger.innerHTML = svg( found[ 2 ], 13 );
+			trigger.replaceChildren( deviceIcon( found[ 2 ], 13, found[ 3 ] ) );
 			trigger.title = found[ 1 ];
 			trigger.setAttribute( 'aria-label', `${ t( 'Device' ) }: ${ found[ 1 ] }` );
 			trigger.classList.toggle( 'is-active', found[ 0 ] !== 'desktop' );
 		}
+		let total = 0;
 		menu.querySelectorAll< HTMLElement >( '.wpec-devices__item' ).forEach( ( b ) => {
 			const on = b.dataset.device === current;
 			b.classList.toggle( 'is-active', on );
 			b.setAttribute( 'aria-checked', on ? 'true' : 'false' );
+			const count = b.querySelector< HTMLElement >( '.wpec-devices__count' );
+			const changed = hasValue( valueFor( b.dataset.device ?? '' ) );
+			if ( changed ) {
+				total += 1;
+			}
+			if ( count ) {
+				count.hidden = ! changed;
+				count.textContent = changed ? '1' : '';
+			}
+			b.setAttribute( 'aria-label', changed ? `${ b.title }, 1 ${ t( 'customized value' ) }` : b.title );
 		} );
+		let badge = trigger.querySelector< HTMLElement >( '.wpec-devices__total' );
+		if ( total && ! badge ) {
+			badge = h( 'span', { class: 'wpec-devices__total', 'aria-label': `${ total } ${ t( 'customized sizes' ) }` } );
+			trigger.append( badge );
+		}
+		if ( badge ) {
+			badge.hidden = total === 0;
+			badge.textContent = total ? String( total ) : '';
+			badge.setAttribute( 'aria-label', `${ total } ${ t( 'customized sizes' ) }` );
+		}
+		refreshValue();
 	};
 	listeners.push( sync );
 	sync();
 	box.append( trigger, menu );
-	return box;
+	window.addEventListener( 'resize', placeMenu );
+	window.addEventListener( 'scroll', placeMenu, true );
+	const observer = new MutationObserver( () => {
+		if ( ! box.isConnected ) {
+			removeListeners();
+			observer.disconnect();
+		}
+	} );
+	observer.observe( document.documentElement, { childList: true, subtree: true } );
+	return { el: box, refresh: sync };
 }
 
 // Wrap any control so it stores one value per device: { desktop, tablet, mobile }.
 function responsive( type: string, ctx: ControlContext ): Control {
 	const device = (): string => ctx.device?.() ?? currentDevice;
 	const plain = (): boolean => ctx.get() !== '' && ! ctx.get().startsWith( '{' );
+	const normalizeDevice = ( key: string ): string => key === 'base' ? 'desktop' : key;
 	const inner: ControlContext = {
 		opt: { ...ctx.opt, responsive: false },
 		label: ctx.label,
@@ -539,17 +677,24 @@ function responsive( type: string, ctx: ControlContext ): Control {
 			if ( plain() ) {
 				return device() === 'desktop' ? ctx.get() : '';
 			}
-			return asString( parse( ctx.get() )[ device() ] );
+			const values = parse( ctx.get() );
+			return asString( values[ device() ] ?? ( device() === 'desktop' ? values.base : undefined ) );
 		},
 		set: ( value ) => {
 			const all = plain() ? { desktop: ctx.get() } : parse( ctx.get() );
-			all[ device() ] = value.startsWith( '{' ) ? parse( value ) : value;
+			const key = normalizeDevice( device() );
+			if ( key === 'desktop' && 'base' in all ) {
+				all.desktop = all.base;
+				delete all.base;
+			}
+			all[ key ] = value.startsWith( '{' ) ? parse( value ) : value;
 			ctx.set( stringify( all ) );
+			window.requestAnimationFrame( () => listeners.forEach( ( fn ) => { fn(); } ) );
 		},
 	};
 	const control = build( type, inner );
-	listeners.push( control.refresh );
-	return { el: control.el, refresh: control.refresh, devices: deviceSwitch( ctx ) };
+	const switcher = deviceSwitch( ctx, control.refresh );
+	return { el: control.el, refresh: control.refresh, devices: switcher.el, refreshDevices: switcher.refresh };
 }
 
 /* ------------------------------------------------------------------ types */
@@ -715,41 +860,148 @@ types.range = ( ctx ) => {
 // Site Tools Kit → Layout → Breakpoints: a switch and a width per screen size; desktop is always on.
 types.breakpoints = ( ctx ) => {
 	const all = cfg.allBreakpoints ?? {};
-	const rows: Array< () => void > = [];
-	const read = (): Record< string, { on?: boolean; w?: number } > => parse( ctx.get() ) as Record< string, { on?: boolean; w?: number } >;
+	const read = (): Record< string, { on?: boolean; w?: number; label?: string; dir?: string; custom?: boolean; icon?: { id: number; url: string } } > => parse( ctx.get() ) as Record< string, { on?: boolean; w?: number; label?: string; dir?: string; custom?: boolean; icon?: { id: number; url: string } } >;
 	const write = ( key: string, patch: { on?: boolean; w?: number } ): void => {
 		const value = read();
 		value[ key ] = { ...( value[ key ] ?? {} ), ...patch };
-		// Explicit false overrides a default-enabled breakpoint. The generic
-		// composite cleaner drops false values, so do not use it for this schema.
 		ctx.set( JSON.stringify( value ) );
+		updateBreakpoints( JSON.stringify( value ) );
 	};
 	const list = h( 'div', { class: 'wpec-bps' } );
-	for ( const [ key, b ] of Object.entries( all ) ) {
-		const fixed = key === 'desktop';
-		const sw = h( 'input', { type: 'checkbox', role: 'switch', class: 'wpec-switch__input', 'aria-label': t( b.label ), disabled: fixed, onchange: ( e: Event ) => write( key, { on: ( e.target as HTMLInputElement ).checked } ) } ) as HTMLInputElement;
-		const width = h( 'input', { type: 'number', class: 'wpec-input wpec-bps__w', min: 240, max: 3840, step: 1, 'aria-label': `${ t( b.label ) } ${ t( 'width' ) }`, disabled: fixed, onchange: ( e: Event ) => write( key, { w: Number( ( e.target as HTMLInputElement ).value ) || b.width } ) } ) as HTMLInputElement;
-		list.append(
-			h( 'div', { class: 'wpec-bps__row' }, [
-				h( 'span', { class: 'wpec-bps__icon', html: svg( DEVICE_ICONS[ key ] ?? '', 16 ) } ),
+	const add = h( 'button', { type: 'button', class: 'wpec-link', text: `+ ${ t( 'Add custom screen size' ) }` } );
+	const entries = (): Array< [ string, NonNullable< ControlsConfig['allBreakpoints'] >[string] ] > => Object.entries( cfg.allBreakpoints ?? all ).sort( ( a, b ) => {
+		const rank = ( dir: string ): number => dir === '' ? 0 : dir === 'min' ? 1 : 2;
+		const priority = rank( a[1].dir ) - rank( b[1].dir );
+		if ( priority !== 0 ) return priority;
+		const widthOrder = a[1].dir === 'min' ? a[1].width - b[1].width : b[1].width - a[1].width;
+		return widthOrder || a[0].localeCompare( b[0] );
+	} );
+	let idSeed = 0;
+	let drawQueued = false;
+	const queueDraw = (): void => {
+		if ( drawQueued ) return;
+		drawQueued = true;
+		window.requestAnimationFrame( () => {
+			drawQueued = false;
+			draw();
+		} );
+	};
+	const rows: Array< { key: string; sw: HTMLInputElement; width: HTMLInputElement; label?: HTMLInputElement; dir?: HTMLSelectElement; icon?: Control; iconHost?: HTMLElement; remove?: HTMLButtonElement; fixed: boolean; custom: boolean; base: NonNullable< ControlsConfig['allBreakpoints'] >[string] } > = [];
+	const draw = (): void => {
+		list.replaceChildren();
+		rows.length = 0;
+		for ( const [ key, b ] of entries() ) {
+			const fixed = key === 'desktop';
+			const custom = Boolean( b.custom );
+			const sw = h( 'input', { type: 'checkbox', role: 'switch', class: 'wpec-switch__input', 'aria-label': t( b.label ), disabled: fixed, onchange: ( e: Event ) => write( key, { on: ( e.target as HTMLInputElement ).checked } ) } ) as HTMLInputElement;
+			const width = h( 'input', { type: 'number', class: 'wpe-input wpec-bps__w', min: 240, max: 3840, step: 1, 'aria-label': `${ t( b.label ) } ${ t( 'width' ) }`, disabled: fixed, onchange: ( e: Event ) => { const input = e.target as HTMLInputElement; const patch = { w: Math.max( 240, Math.min( 3840, Math.trunc( Number( input.value ) || b.width ) ) ) }; input.value = String( patch.w ); write( key, patch ); } } ) as HTMLInputElement;
+			const icon = b.icon?.url ? deviceIcon( DEVICE_ICONS[key] ?? DEVICE_ICONS.desktop ?? '', 16, b.icon.url ) : deviceIcon( DEVICE_ICONS[key] ?? DEVICE_ICONS.desktop ?? '', 16 );
+			const row = h( 'div', { class: `wpec-bps__row${ custom ? ' is-custom' : '' }` }, [
+				icon,
 				h( 'span', { class: 'wpec-bps__label', text: t( b.label ) } ),
 				fixed ? h( 'span', { class: 'wpec-bps__note', text: t( 'Base' ) } ) : h( 'span', { class: 'wpec-bps__dir', text: b.dir === 'min' ? '≥' : '≤' } ),
 				fixed ? h( 'span' ) : width,
 				fixed ? h( 'span' ) : h( 'span', { text: 'px' } ),
 				fixed ? h( 'span' ) : h( 'label', { class: 'wpec-switch' }, [ sw, h( 'span', { class: 'wpec-switch__track', 'aria-hidden': 'true' } ) ] ),
-			] )
-		);
-		rows.push( () => {
-			const v = read()[ key ] ?? {};
-			sw.checked = fixed || ( v.on ?? b.on );
-			width.value = String( v.w ?? b.width );
-		} );
-	}
+			] );
+			const rowState: (typeof rows)[number] = { key, sw, width, fixed, custom, base: b };
+			if ( custom ) {
+				const label = h( 'input', { type: 'text', class: 'wpec-input wpec-bps__name', maxlength: 48, placeholder: t( 'Screen size name' ), 'aria-label': `${ t( b.label ) } ${ t( 'name' ) }`, onchange: ( e: Event ) => {
+					const nextLabel = ( e.target as HTMLInputElement ).value.trim().slice( 0, 48 ) || b.label;
+					const existing = read()[ key ] ?? {};
+					const value = read();
+					value[ key ] = { ...existing, custom: true, label: nextLabel };
+					if ( cfg.allBreakpoints?.[key] ) cfg.allBreakpoints[key].label = nextLabel;
+					ctx.set( JSON.stringify( value ) );
+					updateBreakpoints( JSON.stringify( value ) );
+					queueDraw();
+				} } ) as HTMLInputElement;
+				const dir = h( 'select', { class: 'wpec-input wpec-bps__direction', 'aria-label': `${ t( b.label ) } ${ t( 'range direction' ) }`, onchange: ( e: Event ) => {
+					const nextDir = ( e.target as HTMLSelectElement ).value;
+					const value = read();
+					value[ key ] = { ...( value[ key ] ?? {} ), custom: true, dir: nextDir };
+					if ( cfg.allBreakpoints?.[key] ) cfg.allBreakpoints[key].dir = nextDir;
+					ctx.set( JSON.stringify( value ) );
+					updateBreakpoints( JSON.stringify( value ) );
+					queueDraw();
+				} }, [ h( 'option', { value: 'max', text: t( 'Up to width' ) } ), h( 'option', { value: 'min', text: t( 'From width' ) } ) ] ) as HTMLSelectElement;
+				const iconContext: ControlContext = {
+					opt: {},
+					label: t( 'Viewport icon' ),
+					get: () => JSON.stringify( read()[ key ]?.icon ?? b.icon ?? {} ),
+					set: ( raw ) => {
+						const value = read();
+						const icon = parse( raw ) as { id: number; url: string };
+						value[ key ] = { ...( value[ key ] ?? {} ), custom: true, icon };
+						if ( cfg.allBreakpoints?.[key] ) cfg.allBreakpoints[key].icon = icon;
+						ctx.set( JSON.stringify( value ) );
+						updateBreakpoints( JSON.stringify( value ) );
+						queueDraw();
+					},
+				};
+				const iconControl = build( 'media', iconContext );
+				iconControl.refresh();
+				const iconHost = h( 'div', { class: 'wpec-bps__icon-picker' }, [ iconControl.el ] );
+				const remove = h( 'button', { type: 'button', class: 'wpec-link is-danger', text: t( 'Remove size' ), 'aria-label': `${ t( 'Remove' ) } ${ b.label }`, onclick: () => {
+					const value = read();
+					delete value[key];
+					if ( cfg.allBreakpoints ) delete cfg.allBreakpoints[key];
+					ctx.set( JSON.stringify( value ) );
+					updateBreakpoints( JSON.stringify( value ) );
+					queueDraw();
+				} } ) as HTMLButtonElement;
+				const meta = h( 'div', { class: 'wpec-bps__custom-meta' }, [
+					h( 'label', { class: 'wpec-bps__custom-field' }, [ h( 'span', { text: t( 'Name' ) } ), label ] ),
+					h( 'label', { class: 'wpec-bps__custom-field' }, [ h( 'span', { text: t( 'Media library icon' ) } ), iconHost ] ),
+					h( 'label', { class: 'wpec-bps__custom-field' }, [ h( 'span', { text: t( 'Apply to' ) } ), dir ] ),
+					remove,
+				] );
+				row.append( meta );
+				rowState.label = label;
+				rowState.dir = dir;
+				rowState.icon = iconControl;
+				rowState.iconHost = iconHost;
+				rowState.remove = remove;
+			}
+			rows.push( rowState );
+			list.append( row );
+		}
+	};
+	add.addEventListener( 'click', () => {
+		const current = cfg.allBreakpoints ?? {};
+		if ( Object.values( current ).filter( ( b ) => b.custom ).length >= 12 ) {
+			return;
+		}
+		idSeed += 1;
+		let key = `custom_${ Date.now().toString( 36 ) }${ idSeed.toString( 36 ) }`;
+		while ( current[ key ] ) {
+			idSeed += 1;
+			key = `custom_${ Date.now().toString( 36 ) }${ idSeed.toString( 36 ) }`;
+		}
+		const base = { label: `${ t( 'Custom size' ) } ${ idSeed }`, width: 800, on: true, dir: 'max', custom: true, icon: { id: 0, url: '' } };
+		cfg.allBreakpoints = { ...current, [key]: base };
+		const value = read();
+		value[key] = { custom: true, label: base.label, w: base.width, on: true, dir: base.dir, icon: base.icon };
+		ctx.set( JSON.stringify( value ) );
+		updateBreakpoints( JSON.stringify( value ) );
+		queueDraw();
+	} );
+	draw();
 	return {
-		el: list,
+		el: h( 'div', { class: 'wpec-bps-wrap' }, [ list, add ] ),
 		refresh: () => {
-			for ( const r of rows ) {
-				r();
+			const keys = entries().map( ( [ key ] ) => key );
+			if ( rows.length !== keys.length || rows.some( ( row, index ) => row.key !== keys[index] ) ) {
+				draw();
+			}
+			const values = read();
+			for ( const row of rows ) {
+				const current = values[ row.key ] ?? {};
+				row.sw.checked = row.fixed || ( current.on ?? row.base.on );
+				row.width.value = String( current.w ?? row.base.width );
+				if ( row.label ) row.label.value = String( current.label ?? row.base.label );
+				if ( row.dir ) row.dir.value = String( current.dir ?? row.base.dir );
+				row.icon?.refresh();
 			}
 		},
 	};
@@ -1058,7 +1310,7 @@ function popover( ctx: ControlContext, summary: () => string, makeBody: () => Co
 		},
 	} );
 	return {
-		el: h( 'div', { class: 'wpec-popover-wrap' }, [ h( 'div', { class: 'wpec-popover__bar' }, [ label, button ] ), panel ] ),
+		el: h( 'div', { class: 'wpec-popover-wrap is-flow' }, [ h( 'div', { class: 'wpec-popover__bar' }, [ label, button ] ), panel ] ),
 		refresh: () => {
 			label.textContent = summary();
 			if ( body && ! panel.hidden ) {
@@ -1282,7 +1534,7 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 					write( tokens );
 				},
 			};
-			const fields = [
+		const fields = [
 				part( row, 'name', 'text', { placeholder: t( shadow ? 'Card shadow' : typography ? 'Display heading' : 'Brand colour' ) }, t( 'Name' ) ),
 				part( row, 'slug', 'text', { placeholder: shadow ? 'card-shadow' : typography ? 'display-heading' : 'brand-colour' }, t( 'Stable slug' ) ),
 				...( shadow ? [ part( row, 'shadow', 'shadow', {}, t( 'Shadow' ) ) ] : typography ? [ part( row, 'typography', 'typography', { defineTypography: true }, t( 'Typography' ) ) ] : [
@@ -1290,8 +1542,29 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 					part( row, 'dark', 'color', { literalColour: true }, t( 'Dark colour (optional)' ) ),
 				] ),
 			];
-			rows.append( h( 'div', { class: 'wpec-field', role: 'group', 'aria-label': `${ t( shadow ? 'Custom shadow' : typography ? 'Custom typography' : 'Custom colour' ) } ${ index + 1 }` }, [
-				...fields.map( ( field ) => field.node ),
+			const rowChildren: Array< Node | string | null | undefined > = fields.map( ( field ) => field.node );
+			if ( ! shadow && ! typography ) {
+				let mode: 'light' | 'dark' = 'light';
+				const light = fields[ 2 ];
+				const dark = fields[ 3 ];
+				const lightButton = h( 'button', { type: 'button', class: 'wpec-seg__btn is-active', 'aria-pressed': 'true', text: t( 'Light' ) } );
+				const darkButton = h( 'button', { type: 'button', class: 'wpec-seg__btn', 'aria-pressed': 'false', text: t( 'Dark' ) } );
+				const selectMode = ( next: 'light' | 'dark' ): void => {
+					mode = next;
+					lightButton.classList.toggle( 'is-active', mode === 'light' );
+					lightButton.setAttribute( 'aria-pressed', mode === 'light' ? 'true' : 'false' );
+					darkButton.classList.toggle( 'is-active', mode === 'dark' );
+					darkButton.setAttribute( 'aria-pressed', mode === 'dark' ? 'true' : 'false' );
+					if ( light ) light.node.hidden = mode !== 'light';
+					if ( dark ) dark.node.hidden = mode !== 'dark';
+				};
+				lightButton.addEventListener( 'click', () => selectMode( 'light' ) );
+				darkButton.addEventListener( 'click', () => selectMode( 'dark' ) );
+				rowChildren.splice( 2, 0, h( 'div', { class: 'wpec-seg wpec-token__mode', role: 'group', 'aria-label': t( 'Colour mode' ) }, [ lightButton, darkButton ] ) );
+				selectMode( mode );
+			}
+			rows.append( h( 'div', { class: 'wpec-field wpec-token', role: 'group', 'aria-label': `${ t( shadow ? 'Custom shadow' : typography ? 'Custom typography' : 'Custom colour' ) } ${ index + 1 }` }, [
+				...rowChildren,
 				h( 'button', { type: 'button', class: 'wpec-link is-danger', text: t( 'Remove' ), 'aria-label': `${ t( shadow ? 'Remove custom shadow' : typography ? 'Remove custom typography' : 'Remove custom colour' ) } ${ index + 1 }`, onclick: () => write( read().filter( ( _row, i ) => i !== index ) ) } ),
 			] ) );
 			return fields;
