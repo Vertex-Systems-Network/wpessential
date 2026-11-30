@@ -37,7 +37,12 @@ final class SiteKitBreakpoints {
 			$valid_width = filter_var(
 				$row['w'] ?? null,
 				FILTER_VALIDATE_INT,
-				[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+				[
+					'options' => [
+						'min_range' => 240,
+						'max_range' => 3840,
+					],
+				]
 			);
 			$w = isset( $row['w'] ) && $valid_width !== false ? (int) $row['w'] : $width;
 			$out[ $key ] = [
@@ -65,7 +70,12 @@ final class SiteKitBreakpoints {
 			$valid_width = filter_var(
 				$raw_width,
 				FILTER_VALIDATE_INT,
-				[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+				[
+					'options' => [
+						'min_range' => 240,
+						'max_range' => 3840,
+					],
+				]
 			);
 			if ( $label === '' || strlen( $label ) > 48 || $valid_width === false ) {
 				continue;
@@ -90,9 +100,9 @@ final class SiteKitBreakpoints {
 				'dir' => $dir,
 				'custom' => true,
 				'icon' => [
-				'id'  => $url !== '' ? $icon_id : 0,
-				'url' => $url,
-			],
+					'id'  => $url !== '' ? $icon_id : 0,
+					'url' => $url,
+				],
 			];
 			++$custom_count;
 		}

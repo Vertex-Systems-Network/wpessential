@@ -61,7 +61,12 @@ final class SiteKitSanitizer {
 						$width = filter_var(
 							$row['w'],
 							FILTER_VALIDATE_INT,
-							[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+							[
+								'options' => [
+									'min_range' => 240,
+									'max_range' => 3840,
+								],
+							]
 						);
 						if ( $width !== false ) {
 							$clean['w'] = $width;
@@ -77,7 +82,12 @@ final class SiteKitSanitizer {
 				$width = filter_var(
 					$row['w'] ?? null,
 					FILTER_VALIDATE_INT,
-					[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+					[
+						'options' => [
+							'min_range' => 240,
+							'max_range' => 3840,
+						],
+					]
 				);
 				if ( $name === '' || strlen( $name ) > 48 || $width === false ) {
 					continue;

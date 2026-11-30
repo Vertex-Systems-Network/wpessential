@@ -545,7 +545,7 @@ final class SiteKitCompiler {
 							'spread' => is_numeric( $shadow['spread'] ?? null ) ? (float) $shadow['spread'] : 0,
 							'inset'  => ! empty( $shadow['inset'] ),
 							'color'  => SiteKitSanitizer::colour( $shadow['color'] ?? '' ) ?: 'rgba(0,0,0,.15)',
-						]
+						],
 					)
 				]
 			);
