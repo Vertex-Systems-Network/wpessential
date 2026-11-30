@@ -1524,16 +1524,17 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 		if ( ! shadow && ! typography ) {
 			const used = new Set( tokens.filter( ( token ) => token.slug ).map( ( token ) => token.slug!.replace( /^wpe-custom-/, '' ) ) );
 			for ( const token of tokens ) {
-				if ( token.slug || ! token.name?.trim() ) continue;
-				const base = token.name.normalize( 'NFKD' ).replace( /[\u0300-\u036f]/g, '' ).toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-+|-+$/g, '' ).slice( 0, 48 ).replace( /-+$/g, '' ) || 'custom-colour';
-				let slug = base;
-				let suffix = 2;
-				while ( used.has( slug ) ) {
-					const tail = `-${ suffix++ }`;
-					slug = `${ base.slice( 0, 48 - tail.length ).replace( /-+$/g, '' ) }${ tail }`;
+				if ( ! token.slug && token.name?.trim() ) {
+					const base = token.name.normalize( 'NFKD' ).replace( /[\u0300-\u036f]/g, '' ).toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-+|-+$/g, '' ).slice( 0, 48 ).replace( /-+$/g, '' ) || 'custom-colour';
+					let slug = base;
+					let suffix = 2;
+					while ( used.has( slug ) ) {
+						const tail = `-${ suffix++ }`;
+						slug = `${ base.slice( 0, 48 - tail.length ).replace( /-+$/g, '' ) }${ tail }`;
+					}
+					token.slug = slug;
+					used.add( slug );
 				}
-				token.slug = slug;
-				used.add( slug );
 				if ( colourMode === 'dark' && token.dark && ! token.color ) token.color = token.dark;
 			}
 		}
