@@ -4,3 +4,10 @@
 - Compact state was corrected and older evidence archived. Repaired head `56870630176c1bd1d73a9b29f025e9ce7bc70a11` passed its gates after the compact-state repair. Next exact head `9cdfcc1bfeac99387cdc329e61b995b10aac2f75` passed Governance, PHP Quality, Architecture, Compatibility, Package and Browser E2E; WordPress E2E `46360480304` failed 3/54. Two failures were stale tests for the new Light/Dark and Remove snippet controls; the third exposed a real responsive value refresh defect on breakpoint switching. Added device-change field refresh and updated assertions; fresh exact-head RB-0142 pending. WP14 #1627 / RB-0141 stays pending per owner instruction.
 
 Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAST-CHECKPOINT-2026-11-29-pre-wp15.md` and prior archives.
+
+
+# 2026-11-30 — WP15 custom viewport acceptance batch
+
+- Updated Draft PR #1628 to head `8e9263d1b18f4b8ff081c2438e082ede8689a0fd` with a focused WordPress E2E covering custom viewport persistence, WordPress Media Library icon selection, responsive CSS compilation, and Gutenberg breakpoint selector/badge parity.
+- Exact-head RB-0142 workflows are running on this source head. The previous exact head `4ddd990f0003b7bde61c359f52367c0dac4cd1f8` had five required gates pass while WordPress E2E and Browser E2E were still running; the new commit supersedes that batch.
+- Local checks: `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` passed. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
