@@ -58,7 +58,11 @@ final class SiteKitSanitizer {
 						$clean['on'] = ! empty( $row['on'] );
 					}
 					if ( array_key_exists( 'w', $row ) ) {
-						$width = filter_var( $row['w'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] );
+						$width = filter_var(
+							$row['w'],
+							FILTER_VALIDATE_INT,
+							[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+						);
 						if ( $width !== false ) {
 							$clean['w'] = $width;
 						}
@@ -66,9 +70,15 @@ final class SiteKitSanitizer {
 					$out[ $key ] = $clean;
 					continue;
 				}
-				if ( preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) continue;
+				if ( preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) {
+					continue;
+				}
 				$name = self::text( $row['label'] ?? '' );
-				$width = filter_var( $row['w'] ?? null, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] );
+				$width = filter_var(
+					$row['w'] ?? null,
+					FILTER_VALIDATE_INT,
+					[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+				);
 				if ( $name === '' || strlen( $name ) > 48 || $width === false ) {
 					continue;
 				}
@@ -83,7 +93,10 @@ final class SiteKitSanitizer {
 					'w' => $width,
 					'on' => ! empty( $row['on'] ),
 					'dir' => in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? $row['dir'] : 'max',
-					'icon' => [ 'id' => $iconUrl !== '' ? $iconId : 0, 'url' => $iconUrl ],
+					'icon' => [
+						'id'  => $iconUrl !== '' ? $iconId : 0,
+						'url' => $iconUrl,
+					],
 				];
 			}
 			return $out;

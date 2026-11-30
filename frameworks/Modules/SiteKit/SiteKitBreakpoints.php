@@ -34,14 +34,22 @@ final class SiteKitBreakpoints {
 		$out = [];
 		foreach ( self::ALL as $key => [ $label, $width, $on, $dir ] ) {
 			$row = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
-			$w = isset( $row['w'] ) && filter_var( $row['w'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] ) !== false ? (int) $row['w'] : $width;
+			$valid_width = filter_var(
+				$row['w'] ?? null,
+				FILTER_VALIDATE_INT,
+				[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+			);
+			$w = isset( $row['w'] ) && $valid_width !== false ? (int) $row['w'] : $width;
 			$out[ $key ] = [
 				'label' => $label,
 				'width' => $key === 'desktop' ? 0 : $w,
 				'on' => $key === 'desktop' || (bool) ( $row['on'] ?? $on ),
 				'dir'   => $dir,
 				'custom' => false,
-				'icon' => [ 'id' => 0, 'url' => '' ],
+				'icon' => [
+					'id'  => 0,
+					'url' => '',
+				],
 			];
 		}
 		$custom_count = 0;
@@ -54,7 +62,12 @@ final class SiteKitBreakpoints {
 			$label = is_scalar( $row['label'] ?? null ) ? trim( (string) $row['label'] ) : '';
 			$label = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $label ) : trim( wp_strip_all_tags( $label ) );
 			$raw_width = $row['w'] ?? null;
-			if ( $label === '' || strlen( $label ) > 48 || filter_var( $raw_width, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] ) === false ) {
+			$valid_width = filter_var(
+				$raw_width,
+				FILTER_VALIDATE_INT,
+				[ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ]
+			);
+			if ( $label === '' || strlen( $label ) > 48 || $valid_width === false ) {
 				continue;
 			}
 			if ( $custom_count >= 12 ) {
@@ -76,7 +89,10 @@ final class SiteKitBreakpoints {
 				'on' => (bool) ( $row['on'] ?? false ),
 				'dir' => $dir,
 				'custom' => true,
-				'icon' => [ 'id' => $url !== '' ? $icon_id : 0, 'url' => $url ],
+				'icon' => [
+				'id'  => $url !== '' ? $icon_id : 0,
+				'url' => $url,
+			],
 			];
 			++$custom_count;
 		}

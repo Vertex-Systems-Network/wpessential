@@ -195,7 +195,12 @@ final class SiteKitCompiler {
 			}
 		}
 		$legacyFonts = [];
-		foreach ( [ 'font_heading' => 'heading', 'font_body' => 'body' ] as $key => $element ) {
+		foreach (
+			[
+				'font_heading' => 'heading',
+				'font_body'    => 'body',
+			] as $key => $element
+		) {
 			$family = SiteKitSanitizer::font( $v[ $key ] ?? '' );
 			if ( $family === '' ) {
 				continue;
@@ -213,7 +218,17 @@ final class SiteKitCompiler {
 				}
 			}
 		}
-		foreach ( [ 'body' => 'typo_body', 'h1' => 'typo_h1', 'h2' => 'typo_h2', 'h3' => 'typo_h3', 'h4' => 'typo_h4', 'h5' => 'typo_h5', 'h6' => 'typo_h6' ] as $element => $key ) {
+		foreach (
+			[
+				'body' => 'typo_body',
+				'h1'   => 'typo_h1',
+				'h2'   => 'typo_h2',
+				'h3'   => 'typo_h3',
+				'h4'   => 'typo_h4',
+				'h5'   => 'typo_h5',
+				'h6'   => 'typo_h6',
+			] as $element => $key
+		) {
 			$value  = is_array( $v[ $key ] ?? null ) ? $v[ $key ] : [];
 			$family = SiteKitSanitizer::font( $value['family'] ?? '' );
 			if ( $family === '' ) {
@@ -519,14 +534,21 @@ final class SiteKitCompiler {
 		}
 		$shadow = is_array( $v['field_shadow'] ?? null ) ? $v['field_shadow'] : [];
 		if ( isset( $shadow['y'] ) ) {
-			$css .= $rule( self::FIELD, [ 'box-shadow' => self::namedShadow( [
-				'x' => is_numeric( $shadow['x'] ?? null ) ? (float) $shadow['x'] : 0,
-				'y' => is_numeric( $shadow['y'] ?? null ) ? (float) $shadow['y'] : 0,
-				'blur' => is_numeric( $shadow['blur'] ?? null ) ? (float) $shadow['blur'] : 0,
-				'spread' => is_numeric( $shadow['spread'] ?? null ) ? (float) $shadow['spread'] : 0,
-				'inset' => ! empty( $shadow['inset'] ),
-				'color' => SiteKitSanitizer::colour( $shadow['color'] ?? '' ) ?: 'rgba(0,0,0,.15)',
-			] ) ] );
+			$css .= $rule(
+				self::FIELD,
+				[
+					'box-shadow' => self::namedShadow(
+						[
+							'x'      => is_numeric( $shadow['x'] ?? null ) ? (float) $shadow['x'] : 0,
+							'y'      => is_numeric( $shadow['y'] ?? null ) ? (float) $shadow['y'] : 0,
+							'blur'   => is_numeric( $shadow['blur'] ?? null ) ? (float) $shadow['blur'] : 0,
+							'spread' => is_numeric( $shadow['spread'] ?? null ) ? (float) $shadow['spread'] : 0,
+							'inset'  => ! empty( $shadow['inset'] ),
+							'color'  => SiteKitSanitizer::colour( $shadow['color'] ?? '' ) ?: 'rgba(0,0,0,.15)',
+						]
+					)
+				]
+			);
 		}
 		if ( ! empty( $v['image_round'] ) && ! isset( $v['image_radius'] ) ) {
 			$css .= '.wp-block-post-content img,.entry-content img{border-radius:var(--wp--custom--radius--md,12px)}';

@@ -427,7 +427,7 @@ export function observeDevice( callback: ( device: string, width: number ) => vo
 
 export function setDevice( device: string ): string {
 	currentDevice = devices().some( ( d ) => d[ 0 ] === device ) ? device : ( devices()[ 0 ]?.[ 0 ] ?? 'desktop' );
-	listeners.forEach( ( fn ) => fn() );
+	listeners.forEach( ( fn ) => { fn(); } );
 	deviceObserver?.( currentDevice, cfg.breakpoints?.find( ( b ) => b.key === currentDevice )?.width ?? 0 );
 	return currentDevice;
 }
@@ -665,7 +665,7 @@ function responsive( type: string, ctx: ControlContext ): Control {
 			}
 			all[ key ] = value.startsWith( '{' ) ? parse( value ) : value;
 			ctx.set( stringify( all ) );
-			window.requestAnimationFrame( () => listeners.forEach( ( fn ) => fn() ) );
+			window.requestAnimationFrame( () => listeners.forEach( ( fn ) => { fn(); } ) );
 		},
 	};
 	const control = build( type, inner );
