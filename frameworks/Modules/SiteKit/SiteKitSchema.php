@@ -115,9 +115,10 @@ final class SiteKitSchema {
 		}
 
 		$light['custom_colours'] = [
-			'type'  => 'colour_tokens',
-			'label' => self::t( 'Custom global colours' ),
-			'help'  => self::t( 'Add named colours with stable slugs and optional dark-mode overrides. Custom slugs use the wpe-custom- prefix.' ),
+			'type'       => 'colour_tokens',
+			'label'      => self::t( 'Custom global colours' ),
+			'help'       => self::t( 'Add and manage named colours used across the site.' ),
+			'colourMode' => 'light',
 		];
 
 		$weights = [
@@ -261,6 +262,12 @@ final class SiteKitSchema {
 				self::t( 'The colours visitors see in dark mode, and how dark mode works.' ),
 				'moon',
 				[
+					'custom_colours' => [
+						'type'       => 'colour_tokens',
+						'label'      => self::t( 'Custom global colours' ),
+						'help'       => self::t( 'Set the dark-mode colour for each custom global colour.' ),
+						'colourMode' => 'dark',
+					],
 					'scheme_toggle' => self::select( self::t( 'Light / dark switch for visitors' ), $onOff( self::t( 'Show a floating switch' ), self::t( 'Hide, always use the default' ) ) ),
 					'scheme_follow' => self::select(
 						self::t( 'First visit' ),

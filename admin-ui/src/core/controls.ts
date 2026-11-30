@@ -14,6 +14,7 @@ export interface ControlOptions {
 	responsive?: boolean;
 	placeholder?: string;
 	tab?: string;
+	colourMode?: 'light' | 'dark';
 	literalColour?: boolean;
 	defineColour?: boolean;
 	defineTypography?: boolean;
@@ -1513,12 +1514,31 @@ types.background = ( ctx ) => {
 
 
 const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false ): Control => {
+	const colourMode = ctx.opt.colourMode ?? 'light';
 	type Token = { name?: string; slug?: string; color?: string; dark?: string; typography?: Json; shadow?: Json };
 	const read = (): Token[] => {
 		const value = parse( ctx.get() ).tokens;
 		return Array.isArray( value ) ? value as Token[] : Object.values( ( value ?? {} ) as Record< string, Token > );
 	};
-	const write = ( tokens: Token[] ): void => ctx.set( tokens.length ? JSON.stringify( { tokens } ) : '' );
+	const write = ( tokens: Token[] ): void => {
+		if ( ! shadow && ! typography ) {
+			const used = new Set( tokens.filter( ( token ) => token.slug ).map( ( token ) => token.slug!.replace( /^wpe-custom-/, '' ) ) );
+			for ( const token of tokens ) {
+				if ( token.slug || ! token.name?.trim() ) continue;
+				const base = token.name.normalize( 'NFKD' ).replace( /[\u0300-\u036f]/g, '' ).toLowerCase().replace( /[^a-z0-9]+/g, '-' ).replace( /^-+|-+$/g, '' ).slice( 0, 48 ).replace( /-+$/g, '' ) || 'custom-colour';
+				let slug = base;
+				let suffix = 2;
+				while ( used.has( slug ) ) {
+					const tail = `-${ suffix++ }`;
+					slug = `${ base.slice( 0, 48 - tail.length ).replace( /-+$/g, '' ) }${ tail }`;
+				}
+				token.slug = slug;
+				used.add( slug );
+				if ( colourMode === 'dark' && token.dark && ! token.color ) token.color = token.dark;
+			}
+		}
+		ctx.set( tokens.length ? JSON.stringify( { tokens } ) : '' );
+	};
 	const rows = h( 'div', { class: 'wpec-units__custom' } );
 	const add = h( 'button', { type: 'button', class: 'wpec-link', text: t( shadow ? 'Add custom shadow' : typography ? 'Add custom typography' : 'Add custom colour' ), onclick: () => write( [ ...read(), {} ] ) } ) as HTMLButtonElement;
 	let parts: Part[][] = [];
@@ -1534,35 +1554,15 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 					write( tokens );
 				},
 			};
-		const fields = [
-				part( row, 'name', 'text', { placeholder: t( shadow ? 'Card shadow' : typography ? 'Display heading' : 'Brand colour' ) }, t( 'Name' ) ),
-				part( row, 'slug', 'text', { placeholder: shadow ? 'card-shadow' : typography ? 'display-heading' : 'brand-colour' }, t( 'Stable slug' ) ),
-				...( shadow ? [ part( row, 'shadow', 'shadow', {}, t( 'Shadow' ) ) ] : typography ? [ part( row, 'typography', 'typography', { defineTypography: true }, t( 'Typography' ) ) ] : [
-					part( row, 'color', 'color', { literalColour: true }, t( 'Light colour' ) ),
-					part( row, 'dark', 'color', { literalColour: true }, t( 'Dark colour (optional)' ) ),
-				] ),
+			const fields = !shadow && !typography ? [
+				part( row, 'name', 'text', { placeholder: t( 'Brand colour' ) }, t( 'Label' ) ),
+				part( row, colourMode === 'dark' ? 'dark' : 'color', 'color', { literalColour: true }, t( 'Colour' ) ),
+			] : [
+				part( row, 'name', 'text', { placeholder: t( shadow ? 'Card shadow' : 'Display heading' ) }, t( 'Name' ) ),
+				part( row, 'slug', 'text', { placeholder: shadow ? 'card-shadow' : 'display-heading' }, t( 'Stable slug' ) ),
+				...( shadow ? [ part( row, 'shadow', 'shadow', {}, t( 'Shadow' ) ) ] : [ part( row, 'typography', 'typography', { defineTypography: true }, t( 'Typography' ) ) ] ),
 			];
 			const rowChildren: Array< Node | string | null | undefined > = fields.map( ( field ) => field.node );
-			if ( ! shadow && ! typography ) {
-				let mode: 'light' | 'dark' = 'light';
-				const light = fields[ 2 ];
-				const dark = fields[ 3 ];
-				const lightButton = h( 'button', { type: 'button', class: 'wpec-seg__btn is-active', 'aria-pressed': 'true', text: t( 'Light' ) } );
-				const darkButton = h( 'button', { type: 'button', class: 'wpec-seg__btn', 'aria-pressed': 'false', text: t( 'Dark' ) } );
-				const selectMode = ( next: 'light' | 'dark' ): void => {
-					mode = next;
-					lightButton.classList.toggle( 'is-active', mode === 'light' );
-					lightButton.setAttribute( 'aria-pressed', mode === 'light' ? 'true' : 'false' );
-					darkButton.classList.toggle( 'is-active', mode === 'dark' );
-					darkButton.setAttribute( 'aria-pressed', mode === 'dark' ? 'true' : 'false' );
-					if ( light ) light.node.hidden = mode !== 'light';
-					if ( dark ) dark.node.hidden = mode !== 'dark';
-				};
-				lightButton.addEventListener( 'click', () => selectMode( 'light' ) );
-				darkButton.addEventListener( 'click', () => selectMode( 'dark' ) );
-				rowChildren.splice( 2, 0, h( 'div', { class: 'wpec-seg wpec-token__mode', role: 'group', 'aria-label': t( 'Colour mode' ) }, [ lightButton, darkButton ] ) );
-				selectMode( mode );
-			}
 			rows.append( h( 'div', { class: 'wpec-field wpec-token', role: 'group', 'aria-label': `${ t( shadow ? 'Custom shadow' : typography ? 'Custom typography' : 'Custom colour' ) } ${ index + 1 }` }, [
 				...rowChildren,
 				h( 'button', { type: 'button', class: 'wpec-link is-danger', text: t( 'Remove' ), 'aria-label': `${ t( shadow ? 'Remove custom shadow' : typography ? 'Remove custom typography' : 'Remove custom colour' ) } ${ index + 1 }`, onclick: () => write( read().filter( ( _row, i ) => i !== index ) ) } ),
@@ -1571,7 +1571,7 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 		} );
 	};
 	return {
-		el: h( 'div', {}, [ rows, add ] ),
+		el: h( 'div', {}, [ add, rows ] ),
 		refresh: () => {
 			const count = read().length;
 			if ( count !== parts.length ) {
@@ -1586,7 +1586,6 @@ const tokenRepeater = ( ctx: ControlContext, typography: boolean, shadow = false
 		},
 	};
 };
-
 types.colour_tokens = ( ctx ) => tokenRepeater( ctx, false );
 types.typography_tokens = ( ctx ) => tokenRepeater( ctx, true );
 types.shadow_tokens = ( ctx ) => tokenRepeater( ctx, false, true );

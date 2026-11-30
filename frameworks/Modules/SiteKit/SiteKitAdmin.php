@@ -339,6 +339,7 @@ final class SiteKitAdmin {
 				'choices'    => $choices,
 				'responsive' => ! empty( $field['responsive'] ) ? true : null,
 				'tab'        => $field['tab'] ?? null,
+				'colourMode' => $field['colourMode'] ?? null,
 			],
 			static fn ( mixed $x ): bool => $x !== null
 		);
