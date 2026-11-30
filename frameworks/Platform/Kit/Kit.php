@@ -647,7 +647,7 @@ class Kit {
 				);
 			}
 		}
-		if ( isset( $rows[0]['key'] ) && in_array( $rows[0]['key'], array( 'desktop', 'base' ), true ) ) {
+		if ( in_array( $rows[0]['key'], array( 'desktop', 'base' ), true ) ) {
 			if ( $rows[0]['key'] === 'desktop' ) {
 				$rows[0]['key'] = 'base';
 			}
