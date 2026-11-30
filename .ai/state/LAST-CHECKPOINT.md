@@ -13,3 +13,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 - Local checks: `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` passed. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
 
 - A large documentation payload was truncated during the first Git contents transfer; the complete README and Runner Benchmark are restored and verified in commit `15a3f59d5204b4de2864970a7a2652ea4983da64`. That repair commit is now the exact-head validation candidate.
+
+
+# 2026-11-30 — WP15 E2E failure repair
+
+- Exact head `f270dafcfed970c0f3c9c68a13c9d8853b5c3e36`: Governance, PHP Quality, Architecture Guards, Platform Compatibility, Distributable Package, and Browser E2E passed. WordPress E2E failed two cases. The new viewport row constructed a Media control without rendering its initial state; the Customizer range unit selector caused narrow sidebar overflow.
+- Fix staged: refresh each newly constructed viewport media control immediately, and allow range sliders/value boxes to shrink within the fixed Customizer sidebar. Added an assertion that the selected Media Library URL is actually stored before checking its preview. Local `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` pass. Fresh exact-head RB-0142 required. WP14 #1627 / RB-0141 remains pending by owner instruction.

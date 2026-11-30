@@ -359,6 +359,7 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
       if (await libraryTab.count()) await libraryTab.click();
       await modal.locator(`.attachment[data-id="${created.id}"]`).click();
       await modal.locator('.media-button-select').click();
+      await expect(field.locator('.wpec__value')).toHaveValue(new RegExp(created.url.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
       await expect(row.locator('.wpec-media__thumb img')).toHaveAttribute('src', created.url);
       const key = await field.locator('.wpec__value').evaluate((input) => Object.keys(JSON.parse(input.value)).find((name) => name.startsWith('custom_')));
       expect(key).toBeTruthy();

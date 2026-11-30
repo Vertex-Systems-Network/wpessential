@@ -917,6 +917,7 @@ types.breakpoints = ( ctx ) => {
 					},
 				};
 				const iconControl = build( 'media', iconContext );
+				iconControl.refresh();
 				const iconHost = h( 'div', { class: 'wpec-bps__icon-picker' }, [ iconControl.el ] );
 				const remove = h( 'button', { type: 'button', class: 'wpec-link is-danger', text: t( 'Remove size' ), 'aria-label': `${ t( 'Remove' ) } ${ b.label }`, onclick: () => {
 					const value = read();
