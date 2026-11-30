@@ -1,28 +1,28 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: IMPLEMENTATION
-observed_main_sha: c7220abfcf414b483991fb3fb29005fc075a587c
-observed_main_source: "WP11 docs closeout #1625 / PR #1626 merged as c7220abf; owner deferred WP14 Issue #1627 until after WP15."
+state_status: COMPLETE
+observed_main_sha: 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a
+observed_main_source: "WP15 PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a after exact-head 8/8 CI and WordPress E2E 55/55; WP14 Issue #1627 / RB-0141 remains pending by owner instruction."
 active_issue: null
-active_work_item: "P5-M15 WP15 UI refinement; WP14 #1627 pending by owner instruction"
-active_pr: "#1628"
-active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
-current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
-milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
-next_safe_action: "Constrain each Site Kit Customizer control to its fixed sidebar width, then run a fresh exact-head RB-0142; keep WP14 #1627 pending."
-waiting_external: "Exact head 9ec2bd2ffa25c08b7c128ac14e1bcbaa82e61e59 passed Governance, PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package and Browser E2E. The corrected custom viewport test passed. WordPress E2E passed 54/55; the remaining Customizer geometry assertion is intermittent but its failure screenshot shows typography content shifted/clipped to the left inside the sidebar. Constrain the shared Customizer wrapper width and horizontal overflow, then rerun exact-head RB-0142. WP14 #1627 / RB-0141 stays pending."
-next_planned_slot: site-tools-kit-ui-refinement-v1
+active_work_item: "P5-M15 WP15 UI refinement complete; WP14 #1627 pending by owner instruction"
+active_pr: null
+active_branch: main
+current_milestone: "P5-M15 Site Tools Kit UI refinement complete; P5-M14 WP14 pending"
+milestone_status: COMPLETE
+last_completed_milestone: "WP15 P5-M15 complete: PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a. Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows; WordPress E2E 46375905541 passed 55/55. Custom viewport/icon persistence, responsive CSS/Gutenberg behavior, Customizer geometry and all 11 findings verified."
+next_safe_action: "Keep WP14 Issue #1627 / RB-0141 pending until the owner resumes that milestone."
+waiting_external: null
+next_planned_slot: adr-0239-wp14-accessibility-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending:
-    - RB-0142
+  immediate_pending: []
   terminal_pass:
+    - RB-0142
     - RB-0139
     - RB-0138
     - RB-0137

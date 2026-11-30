@@ -43,3 +43,10 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Exact head `9ec2bd2ffa25c08b7c128ac14e1bcbaa82e61e59` passed Governance, PHP Quality, Compatibility, Architecture, Package and Browser E2E. The custom viewport acceptance passed, but WordPress E2E again failed the Customizer geometry assertion. Its screenshot shows Typography controls shifted/clipped on the left of the fixed-width sidebar; the failure is intermittent, as the prior exact head passed that case.
 - The shared `.wpe-sitekit-customizer` wrapper now has `width/max-width:100%`, `min-width:0`, and clipped horizontal overflow, so child control widths cannot expand the native sidebar. Run a fresh exact-head RB-0142 and confirm the full 55/55 suite. WP14 #1627 / RB-0141 remains pending.
+
+
+# 2026-11-30 — WP15 complete; WP14 remains pending
+
+- WP15 PR #1628 merged to main as `2f9e5377cb6157c20e72edb02964e1e7bb5ba51a`. Exact source head `23e615998c138aa9e5433e84f125b3b318379d4c` passed 8/8 required workflows: Governance `46375905533`, PHP Quality `46375905599`, Compatibility `46375905561`, Architecture `46375905492`, Package `46375905523`, Browser E2E `46375905511`, WordPress E2E `46375905541` (55/55), and CI Complete `46375905704`.
+- All 11 owner findings are implemented. The custom viewport Media Library icon persists and renders; responsive CSS compilation and selected Gutenberg field picker/icon/badges pass; Customizer sidebar geometry passes after fixed-width containment.
+- WP14 Issue #1627 / RB-0141 remains PENDING by owner instruction; no WP14 implementation was started. No production release, import, or P-006 promotion.

@@ -1,6 +1,6 @@
 # Site Tools Kit & Block Editor UI Refinement — V1
 
-Status: **ACTIVE / implementation started**
+Status: **COMPLETE**
 Parent plan: [`BLOCK-EDITOR-PARITY-AND-SITE-TOOLS-KIT-V1.md`](./BLOCK-EDITOR-PARITY-AND-SITE-TOOLS-KIT-V1.md)
 Work ID: `P5-M15`
 Source: owner-provided UI findings (2026-11-29)
@@ -59,5 +59,5 @@ Reconcile the Site Tools Kit and block-editor responsive controls so their setti
 ## Status
 
 - Audit and plan reconciliation: **COMPLETE**.
-- Implementation: **SOURCE COMPLETE; EXACT-HEAD ACCEPTANCE IN PROGRESS** on Draft PR #1628. The responsive control/schema/sanitizer/compiler and block-editor paths implement findings 1–11. Exact head `680db91` passed Governance, PHP Quality, Architecture Guards, Platform Compatibility, Distributable Package, and Browser E2E; WordPress E2E exposed two test failures. The Gutenberg acceptance test queried a picker before selecting a responsive block; it now creates/selects `wpessential/container` and checks the custom icon and badge. The existing Customizer geometry assertion also remains failing, so the clip-ancestor dropdown placement must be verified and repaired from the next exact-head result. Fresh RB-0142 is required before closeout. WP14 Issue #1627 / RB-0141 stays pending by owner instruction.
-- WP14 is explicitly **PENDING by owner instruction**; GitHub Issue #1627 and runner RB-0141 remain linked in the roadmap, queue and runner registry. Resume WP14 after WP15 closeout.
+- Implementation and exact-head acceptance: **COMPLETE**. PR #1628 merged as `2f9e5377cb6157c20e72edb02964e1e7bb5ba51a`. Exact source head `23e615998c138aa9e5433e84f125b3b318379d4c` passed all 8 required workflows: Governance `46375905533`, PHP Quality `46375905599`, Platform Compatibility `46375905561`, Architecture Guards `46375905492`, Distributable Package `46375905523`, Browser E2E Accessibility `46375905511`, WordPress E2E Audit `46375905541` (55/55), and CI Complete `46375905704`. Acceptance includes custom viewport and Media Library icon persistence, responsive CSS compilation, Gutenberg picker/icon/badges, and Customizer sidebar geometry. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
+- WP14 is explicitly **PENDING by owner instruction**; GitHub Issue #1627 and runner RB-0141 remain linked in the roadmap, queue and runner registry. Resume WP14 only when the owner directs; WP15 is now closed.
