@@ -629,7 +629,10 @@ class Kit {
 				'label' => '1440 · desktop',
 				'width' => 1440,
 				'dir'   => '',
-				'icon'  => array( 'id' => 0, 'url' => '' ),
+				'icon'  => array(
+					'id'  => 0,
+					'url' => '',
+				),
 			);
 			foreach ( self::BREAKPOINTS as $key => $query ) {
 				$rows[] = array(
@@ -637,7 +640,10 @@ class Kit {
 					'label' => (string) $key,
 					'width' => (int) $key,
 					'dir'   => strpos( $query, 'min-width' ) !== false ? 'min' : 'max',
-					'icon'  => array( 'id' => 0, 'url' => '' ),
+					'icon'  => array(
+						'id'  => 0,
+						'url' => '',
+					),
 				);
 			}
 		}
