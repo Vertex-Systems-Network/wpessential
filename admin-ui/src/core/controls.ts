@@ -484,7 +484,7 @@ export function updateBreakpoints( value: string ): void {
 }
 
 // One device button per field: it shows the current device and opens a menu of enabled breakpoints.
-function deviceSwitch( ctx: ControlContext ): { el: HTMLElement; refresh: () => void } {
+function deviceSwitch( ctx: ControlContext, refreshValue: () => void ): { el: HTMLElement; refresh: () => void } {
 	const box = h( 'span', { class: 'wpec-devices' } );
 	const menu = h( 'span', { class: 'wpec-devices__menu', role: 'menu', hidden: true } );
 	const trigger = h( 'button', {
@@ -623,6 +623,7 @@ function deviceSwitch( ctx: ControlContext ): { el: HTMLElement; refresh: () => 
 			badge.textContent = total ? String( total ) : '';
 			badge.setAttribute( 'aria-label', `${ total } ${ t( 'customized sizes' ) }` );
 		}
+		refreshValue();
 	};
 	listeners.push( sync );
 	sync();
@@ -669,7 +670,7 @@ function responsive( type: string, ctx: ControlContext ): Control {
 		},
 	};
 	const control = build( type, inner );
-	const switcher = deviceSwitch( ctx );
+	const switcher = deviceSwitch( ctx, control.refresh );
 	return { el: control.el, refresh: control.refresh, devices: switcher.el, refreshDevices: switcher.refresh };
 }
 

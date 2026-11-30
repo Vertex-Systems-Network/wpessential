@@ -4325,7 +4325,7 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Exact-head b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27: Governance, PHP Quality, Platform Compatibility Matrix (3 cells), and Distributable Package PASS. Architecture Guards exposed compact-state contract failures; PHPStan, PHPCS, PHPUnit, and TypeScript typecheck passed. Repaired head 56870630176c1bd1d73a9b29f025e9ce7bc70a11 exact-head runs are in progress: Architecture 46360150982, Governance 46360150933, Package 46360150968, Compatibility 46360151009, PHP Quality 46360151017, Browser E2E 46360150942, WordPress E2E 46360151558, CI Complete 46360151080."
+        "Exact head 9cdfcc1bfeac99387cdc329e61b995b10aac2f75: Governance, PHP Quality, Architecture Guards, Compatibility Matrix (3 cells), Distributable Package and Browser E2E passed. WordPress E2E run 46360480304 failed 3/54: two old selectors were incompatible with intended Light/Dark and Remove snippet UI; one real responsive-control refresh defect on breakpoint selection. Fix and selector updates are staged for fresh exact-head RB-0142."
       ],
       "note": "Initial exact-head run on b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27 revealed compact-state contract defects; source gates passed and browser/WordPress E2E were still running. Compact state and README are reconciled; execute a fresh exact-head batch including custom viewport persistence/rendering, media-library icon selection, enabled breakpoint parity, responsive count badges, and affected Kit control regressions. Separate from deferred WP14 RB-0141."
     }

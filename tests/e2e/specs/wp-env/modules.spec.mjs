@@ -105,7 +105,11 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
       const added = field().getByRole('group', { name: /^Custom colour [0-9]+$/ }).last();
       await added.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E brand');
       await added.getByRole('textbox', { name: 'Stable slug' }).fill(slug);
+      await added.getByRole('button', { name: 'Light', exact: true }).click();
+      await expect(added.getByRole('textbox', { name: 'Dark colour (optional)' })).toBeHidden();
       await added.getByRole('textbox', { name: 'Light colour' }).fill('#3458c9');
+      await added.getByRole('button', { name: 'Dark', exact: true }).click();
+      await expect(added.getByRole('textbox', { name: 'Light colour' })).toBeHidden();
       await added.getByRole('textbox', { name: 'Dark colour (optional)' }).fill('#99aaff');
       await added.getByRole('textbox', { name: 'Dark colour (optional)' }).blur();
       await save();
@@ -117,6 +121,7 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
       const index = await rows.evaluateAll((items, key) => items.findIndex((el) => el.querySelector('input[aria-label="Stable slug"]')?.value === key), 'wpe-custom-' + slug);
       expect(index).toBeGreaterThanOrEqual(0);
       const saved = rows.nth(index);
+      await saved.getByRole('button', { name: 'Light', exact: true }).click();
       await saved.getByRole('textbox', { name: 'Light colour' }).fill('#123456');
       await saved.getByRole('textbox', { name: 'Light colour' }).blur();
       await save();
@@ -370,7 +375,8 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
         await expect(row()).toBeVisible();
         await front.goto(BASE + '/', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().getByRole('checkbox', { name: 'Remove on save' }).check();
+        await row().getByRole('button', { name: 'Remove snippet', exact: true }).click();
+        await expect(row().getByRole('button', { name: 'Undo removal', exact: true })).toBeVisible();
         await save();
         await expect(row()).toHaveCount(0);
         const remaining = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });
