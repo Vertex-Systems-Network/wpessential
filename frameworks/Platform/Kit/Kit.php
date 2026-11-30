@@ -604,9 +604,9 @@ class Kit {
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
 	private static function editor_breakpoints() {
 		$rows = array();
-		if ( class_exists( '\\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore' ) && ( new \\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore() )->isEnabled( 'site-kit' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitStore' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints' ) ) {
-			$stored = ( new \\WPEssential\\Modules\\SiteKit\\SiteKitStore() )->values();
-			foreach ( \\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? array() ) ) as $key => $breakpoint ) {
+		if ( class_exists( '\\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore' ) && ( new \WPEssential\Platform\Admin\Core\ModuleToggleStore() )->isEnabled( 'site-kit' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitStore' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints' ) ) {
+			$stored = ( new \WPEssential\Modules\SiteKit\SiteKitStore() )->values();
+			foreach ( \WPEssential\Modules\SiteKit\SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? array() ) ) as $key => $breakpoint ) {
 				$rows[] = array(
 					'key' => $key === 'desktop' ? 'base' : (string) $key,
 					'label' => (string) $breakpoint['label'],
