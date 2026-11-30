@@ -194,30 +194,6 @@ final class SiteKitCompiler {
 				}
 			}
 		}
-		$legacyFonts = [];
-		foreach (
-			[
-				'font_heading' => 'heading',
-				'font_body'    => 'body',
-			] as $key => $element
-		) {
-			$family = SiteKitSanitizer::font( $v[ $key ] ?? '' );
-			if ( $family === '' ) {
-				continue;
-			}
-			$font = str_starts_with( $family, 'google:' ) ? SiteKitFonts::stack( substr( $family, 7 ) ) : 'var(--wp--preset--font-family--' . preg_replace( '/[^a-z0-9-]/', '', substr( $family, 6 ) ) . ')';
-			$legacyFonts[ $element ] = $font;
-			if ( $element === 'body' ) {
-				$styles['typography']['fontFamily'] = $font;
-			} else {
-				foreach ( [ 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ] as $headingElement ) {
-					if ( $headingElement === 'heading' ) {
-						continue;
-					}
-					$styles['elements'][ $headingElement ]['typography']['fontFamily'] = $font;
-				}
-			}
-		}
 		foreach (
 			[
 				'body' => 'typo_body',

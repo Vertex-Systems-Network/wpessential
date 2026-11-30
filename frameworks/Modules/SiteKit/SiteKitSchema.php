@@ -346,7 +346,7 @@ final class SiteKitSchema {
 				'',
 				'form',
 				[
-					'field_radius'  => self::range( self::t( 'Corner radius' ), 0, 30, 1, 'px', true ),
+					'field_radius'  => self::range( self::t( 'Corner radius' ), 0, 30, 1, 'px' ),
 					'field_height'  => self::range( self::t( 'Height' ), 32, 64, 1, 'px', true ),
 					'field_padding' => self::dimensions( self::t( 'Padding' ) ),
 					'field_border'  => self::colour( self::t( 'Border colour' ) ),

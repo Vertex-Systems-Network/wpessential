@@ -526,7 +526,7 @@ final class SiteKitTest extends TestCase
             'link_decoration_style' => 'dotted',
         ]);
         $css = SiteKitCompiler::css($store->values());
-        self::assertStringContainsString(SiteKitCompiler::IMAGE . '{border-radius:0px;}', $css);
+        self::assertStringContainsString(SiteKitCompiler::IMAGE . '{border-width:2px;border-radius:0px;}', $css);
         self::assertStringContainsString(SiteKitCompiler::IMAGE . '{border-radius:8px;}', $css);
         self::assertStringContainsString('border-width:2px;border-style:solid;border-color:#123456;object-fit:cover;', $css);
         self::assertStringContainsString(SiteKitCompiler::CAPTION . '{color:#345678;}', $css);
