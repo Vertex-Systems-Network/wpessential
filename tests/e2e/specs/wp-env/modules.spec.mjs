@@ -84,7 +84,7 @@ for (const id of MODULES) {
   });
 }
 
-test('Site Tools Kit: named colour token persists, updates, and removes', async ({ page, audit }) => {
+test('Site Tools Kit: shared custom colours edit light and dark values in their tabs', async ({ page, audit }) => {
   await openAdmin(page, 'wpessential-module-site-kit');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'site-kit', true);
@@ -99,33 +99,43 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
     await expect(field().getByRole('button', { name: 'Add custom colour' })).toBeVisible();
   };
   try {
-    await audit('site-kit', 'create and edit a named light/dark token', async () => {
+    await audit('site-kit', 'create a custom colour in Colours and edit its dark value in Dark mode', async () => {
       await openColours();
       await field().getByRole('button', { name: 'Add custom colour' }).click();
       const added = field().getByRole('group', { name: /^Custom colour [0-9]+$/ }).last();
-      await added.getByRole('textbox', { name: 'Name', exact: true }).fill('E2E brand');
-      await added.getByRole('textbox', { name: 'Stable slug' }).fill(slug);
-      await added.getByRole('button', { name: 'Light', exact: true }).click();
-      await expect(added.getByRole('textbox', { name: 'Dark colour (optional)' })).toBeHidden();
-      await added.getByRole('textbox', { name: 'Light colour' }).fill('#3458c9');
-      await added.getByRole('button', { name: 'Dark', exact: true }).click();
-      await expect(added.getByRole('textbox', { name: 'Light colour' })).toBeHidden();
-      await added.getByRole('textbox', { name: 'Dark colour (optional)' }).fill('#99aaff');
-      await added.getByRole('textbox', { name: 'Dark colour (optional)' }).blur();
+      await added.getByRole('textbox', { name: 'Label', exact: true }).fill('WP5 E2E brand');
+      await added.getByRole('textbox', { name: 'Colour', exact: true }).fill('#3458c9');
+      await expect(added.getByRole('textbox', { name: 'Stable slug' })).toHaveCount(0);
+      await expect(added.getByRole('button', { name: 'Light', exact: true })).toHaveCount(0);
+      await expect(added.getByRole('button', { name: 'Dark', exact: true })).toHaveCount(0);
       await save();
       const stored = field().locator('.wpec__value');
       await expect(stored).toHaveValue(/wpe-custom-wp5-e2e-brand/);
-      await expect(stored).toHaveValue(/#99aaff/);
-      // Query by input value property rather than the static HTML attribute.
+      await expect(stored).toHaveValue(/#3458c9/);
+
+      await openAdmin(page, 'wpessential-site-kit&group=dark');
+      const darkPanel = () => page.locator('#wpe-sk-dark');
+      const darkField = () => darkPanel().locator('.wpec--colour_tokens');
+      const darkSave = async () => {
+        const navigation = page.waitForEvent('load');
+        await darkPanel().getByRole('button', { name: 'Save changes', exact: true }).click();
+        await navigation;
+        await expect(darkField().getByRole('button', { name: 'Add custom colour' })).toBeVisible();
+      };
+      const darkRows = darkField().getByRole('group', { name: /^Custom colour [0-9]+$/ });
+      await expect(darkRows).toHaveCount(1);
+      await darkRows.first().getByRole('textbox', { name: 'Colour', exact: true }).fill('#99aaff');
+      await darkSave();
+      await expect(darkField().locator('.wpec__value')).toHaveValue(/#99aaff/);
+
+      await openColours();
       const rows = field().getByRole('group', { name: /^Custom colour [0-9]+$/ });
-      const index = await rows.evaluateAll((items, key) => items.findIndex((el) => el.querySelector('input[aria-label="Stable slug"]')?.value === key), 'wpe-custom-' + slug);
-      expect(index).toBeGreaterThanOrEqual(0);
-      const saved = rows.nth(index);
-      await saved.getByRole('button', { name: 'Light', exact: true }).click();
-      await saved.getByRole('textbox', { name: 'Light colour' }).fill('#123456');
-      await saved.getByRole('textbox', { name: 'Light colour' }).blur();
+      await expect(rows).toHaveCount(1);
+      await rows.first().getByRole('textbox', { name: 'Colour', exact: true }).fill('#123456');
+      await rows.first().getByRole('textbox', { name: 'Colour', exact: true }).blur();
       await save();
       await expect(stored).toHaveValue(/#123456/);
+      await expect(stored).toHaveValue(/#99aaff/);
       const frontend = await page.context().newPage();
       try {
         await frontend.goto(BASE + '/', { waitUntil: 'load' });
@@ -142,7 +152,7 @@ test('Site Tools Kit: named colour token persists, updates, and removes', async 
   } finally {
     await openColours();
     const rows = field().getByRole('group', { name: /^Custom colour [0-9]+$/ });
-    const index = await rows.evaluateAll((items, key) => items.findIndex((el) => el.querySelector('input[aria-label="Stable slug"]')?.value === key), 'wpe-custom-' + slug);
+    const index = await rows.evaluateAll((items, key) => items.findIndex((el) => el.querySelector('input[aria-label="Label"]')?.value === key), 'WP5 E2E brand');
     if (index >= 0) {
       await rows.nth(index).getByRole('button', { name: /^Remove custom colour/ }).click();
       await save();
