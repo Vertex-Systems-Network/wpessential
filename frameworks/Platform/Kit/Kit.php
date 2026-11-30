@@ -17,6 +17,9 @@
 
 namespace WPEssential\Platform\Kit;
 
+use WPEssential\Platform\Admin\Core\ModuleToggleStore;
+use WPEssential\Modules\SiteKit\SiteKitBreakpoints;
+use WPEssential\Modules\SiteKit\SiteKitStore;
 use WPEssential\Platform\Admin\Elements\ElementRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -604,22 +607,38 @@ class Kit {
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
 	private static function editor_breakpoints() {
 		$rows = array();
-		if ( class_exists( '\\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore' ) && ( new \WPEssential\Platform\Admin\Core\ModuleToggleStore() )->isEnabled( 'site-kit' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitStore' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints' ) ) {
-			$stored = ( new \WPEssential\Modules\SiteKit\SiteKitStore() )->values();
-			foreach ( \WPEssential\Modules\SiteKit\SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? array() ) ) as $key => $breakpoint ) {
+		$site_kit_enabled = class_exists( ModuleToggleStore::class )
+			&& ( new ModuleToggleStore() )->isEnabled( 'site-kit' )
+			&& class_exists( SiteKitStore::class )
+			&& class_exists( SiteKitBreakpoints::class );
+		if ( $site_kit_enabled ) {
+			$stored = ( new SiteKitStore() )->values();
+			foreach ( SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? array() ) ) as $key => $breakpoint ) {
 				$rows[] = array(
-					'key' => $key === 'desktop' ? 'base' : (string) $key,
+					'key'   => $key === 'desktop' ? 'base' : (string) $key,
 					'label' => (string) $breakpoint['label'],
 					'width' => (int) $breakpoint['width'],
-					'dir' => (string) $breakpoint['dir'],
-					'icon' => $breakpoint['icon'],
+					'dir'   => (string) $breakpoint['dir'],
+					'icon'  => $breakpoint['icon'],
 				);
 			}
 		}
 		if ( empty( $rows ) ) {
-			$rows[] = array( 'key' => 'base', 'label' => '1440 · desktop', 'width' => 1440, 'dir' => '', 'icon' => array( 'id' => 0, 'url' => '' ) );
+			$rows[] = array(
+				'key'   => 'base',
+				'label' => '1440 · desktop',
+				'width' => 1440,
+				'dir'   => '',
+				'icon'  => array( 'id' => 0, 'url' => '' ),
+			);
 			foreach ( self::BREAKPOINTS as $key => $query ) {
-				$rows[] = array( 'key' => (string) $key, 'label' => (string) $key, 'width' => (int) $key, 'dir' => strpos( $query, 'min-width' ) !== false ? 'min' : 'max', 'icon' => array( 'id' => 0, 'url' => '' ) );
+				$rows[] = array(
+					'key'   => (string) $key,
+					'label' => (string) $key,
+					'width' => (int) $key,
+					'dir'   => strpos( $query, 'min-width' ) !== false ? 'min' : 'max',
+					'icon'  => array( 'id' => 0, 'url' => '' ),
+				);
 			}
 		}
 		if ( ! empty( $rows[0] ) && in_array( $rows[0]['key'], array( 'desktop', 'base' ), true ) ) {
