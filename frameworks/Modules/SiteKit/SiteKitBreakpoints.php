@@ -8,10 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/**
- * Responsive breakpoints (ADR-0239 WP3): desktop is the base, the others can be switched on or off
- * and given their own width in Site Tools Kit → Layout. Only enabled ones appear in device dropdowns.
- */
+/** Responsive breakpoints shared by Site Tools Kit, the Customizer and block/editor consumers. */
 final class SiteKitBreakpoints {
 
 	/** Map of key => [label, default width, default on, "min" for wider-than or "max" for narrower-than]. */
@@ -28,35 +25,101 @@ final class SiteKitBreakpoints {
 	];
 
 	/**
-	 * Enabled breakpoints in cascade order (desktop first, then wider, then narrower by width).
+	 * Built-in and user-defined breakpoints in cascade order.
 	 *
-	 * @param array<string,mixed> $stored The `breakpoints` value: key => {on?:bool, w?:int}.
-	 * @return array<string,array{label:string,width:int,media:string,dir:string}>
+	 * @param array<string,mixed> $stored The `breakpoints` option value.
+	 * @return array<string,array{label:string,width:int,on:bool,dir:string,custom:bool,icon:array{id:int,url:string}}>
 	 */
-	public static function enabled( array $stored = [] ): array {
+	public static function all( array $stored = [] ): array {
 		$out = [];
 		foreach ( self::ALL as $key => [ $label, $width, $on, $dir ] ) {
 			$row = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
-			if ( $key !== 'desktop' && ! (bool) ( $row['on'] ?? $on ) ) {
-				continue;
-			}
-			$w = isset( $row['w'] ) && is_numeric( $row['w'] ) ? max( 240, min( 3840, (int) $row['w'] ) ) : $width;
+			$w = isset( $row['w'] ) && filter_var( $row['w'], FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] ) !== false ? (int) $row['w'] : $width;
 			$out[ $key ] = [
 				'label' => $label,
 				'width' => $key === 'desktop' ? 0 : $w,
-				'media' => $dir === '' ? '' : sprintf( '@media (%s-width: %dpx)', $dir, $w ),
+				'on' => $key === 'desktop' || (bool) ( $row['on'] ?? $on ),
 				'dir'   => $dir,
+				'custom' => false,
+				'icon' => [ 'id' => 0, 'url' => '' ],
 			];
+		}
+		$custom_count = 0;
+		foreach ( $stored as $key => $row ) {
+			$key = (string) $key;
+			if ( isset( self::ALL[ $key ] ) || ! is_array( $row ) || ! in_array( $row['custom'] ?? false, [ true, 1, '1' ], true )
+				|| preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) {
+				continue;
+			}
+			$label = is_scalar( $row['label'] ?? null ) ? trim( (string) $row['label'] ) : '';
+			$label = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $label ) : trim( wp_strip_all_tags( $label ) );
+			$raw_width = $row['w'] ?? null;
+			if ( $label === '' || strlen( $label ) > 48 || filter_var( $raw_width, FILTER_VALIDATE_INT, [ 'options' => [ 'min_range' => 240, 'max_range' => 3840 ] ] ) === false ) {
+				continue;
+			}
+			if ( $custom_count >= 12 ) {
+				continue;
+			}
+			$width = (int) $raw_width;
+			$dir   = in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? (string) $row['dir'] : 'max';
+			$icon  = is_array( $row['icon'] ?? null ) ? $row['icon'] : [];
+			$icon_id = max( 0, (int) ( $icon['id'] ?? 0 ) );
+			$url = '';
+			if ( $icon_id > 0 && function_exists( 'wp_get_attachment_url' ) && function_exists( 'get_post_mime_type' ) ) {
+				$mime = (string) get_post_mime_type( $icon_id );
+				$url  = str_starts_with( $mime, 'image/' ) ? (string) wp_get_attachment_url( $icon_id ) : '';
+				$url  = function_exists( 'esc_url_raw' ) ? esc_url_raw( $url ) : $url;
+			}
+			$out[ $key ] = [
+				'label' => $label,
+				'width' => $width,
+				'on' => (bool) ( $row['on'] ?? false ),
+				'dir' => $dir,
+				'custom' => true,
+				'icon' => [ 'id' => $url !== '' ? $icon_id : 0, 'url' => $url ],
+			];
+			++$custom_count;
 		}
 		// Wider-than first, then narrower-than from widest to smallest, so smaller screens win.
 		uksort(
 			$out,
 			static function ( string $a, string $b ) use ( $out ): int {
 				$rank = static fn ( array $r ): int => $r['dir'] === '' ? 0 : ( $r['dir'] === 'min' ? 1 : 2 );
-
-				return [ $rank( $out[ $a ] ), -$out[ $a ]['width'] ] <=> [ $rank( $out[ $b ] ), -$out[ $b ]['width'] ];
+				$left  = $out[ $a ];
+				$right = $out[ $b ];
+				if ( $rank( $left ) !== $rank( $right ) ) {
+					return $rank( $left ) <=> $rank( $right );
+				}
+				// For min-width queries, larger thresholds must be emitted later so they
+				// override overlapping smaller thresholds. max-width stays wide-to-narrow.
+				$width_order = $left['dir'] === 'min' ? 1 : -1;
+				return ( $left['width'] <=> $right['width'] ) * $width_order ?: strcmp( $a, $b );
 			}
 		);
+
+		return $out;
+	}
+
+	/**
+	 * Enabled breakpoints in cascade order (desktop first, then wider, then narrower by width).
+	 *
+	 * @param array<string,mixed> $stored The `breakpoints` option value.
+	 * @return array<string,array{label:string,width:int,media:string,dir:string,icon:array{id:int,url:string}}>
+	 */
+	public static function enabled( array $stored = [] ): array {
+		$out = [];
+		foreach ( self::all( $stored ) as $key => $breakpoint ) {
+			if ( $key !== 'desktop' && ! $breakpoint['on'] ) {
+				continue;
+			}
+			$out[ $key ] = [
+				'label' => $breakpoint['label'],
+				'width' => $breakpoint['width'],
+				'media' => $breakpoint['dir'] === '' ? '' : sprintf( '@media (%s-width: %dpx)', $breakpoint['dir'], $breakpoint['width'] ),
+				'dir' => $breakpoint['dir'],
+				'icon' => $breakpoint['icon'],
+			];
+		}
 
 		return $out;
 	}

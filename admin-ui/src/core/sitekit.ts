@@ -16,6 +16,7 @@ function bindField( root: HTMLElement ): void {
 	const label = root.querySelector( '.wpec__label' )?.textContent ?? '';
 	const sync = (): void => {
 		control.refresh();
+		control.refreshDevices?.();
 		if ( reset ) {
 			reset.hidden = input.value === '';
 		}
@@ -225,6 +226,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 	if ( ! template || ! add ) {
 		return;
 	}
+	bindSnippetRemoveActions( root );
 	let next = Number( template.dataset.nextIndex ?? '0' );
 	add.hidden = false;
 	add.addEventListener( 'click', () => {
@@ -241,6 +243,43 @@ function bindSnippetManager( root: HTMLElement ): void {
 		const title = fragment.querySelector< HTMLInputElement >( 'input[name$="[title]"]' );
 		template.before( fragment );
 		title?.focus();
+	} );
+}
+
+/** Present the existing remove-on-save checkbox as a clear, reversible row action. */
+function bindSnippetRemoveActions( root: ParentNode ): void {
+	root.querySelectorAll< HTMLFieldSetElement >( '.wpe-ui-sitekit__snippet' ).forEach( ( row ) => {
+		const checkbox = row.querySelector< HTMLInputElement >( 'input[type="checkbox"][name$="[remove]"]' );
+		if ( ! checkbox || row.dataset.removeAction ) {
+			return;
+		}
+		row.dataset.removeAction = '1';
+		const oldLabel = checkbox.closest( 'label' );
+		if ( oldLabel ) {
+			oldLabel.hidden = true;
+		}
+		const notice = h( 'p', { class: 'wpe-ui-sitekit__snippet-remove-note', text: 'This snippet will be removed when you save.' } );
+		notice.hidden = ! checkbox.checked;
+		const action = h( 'button', {
+			type: 'button',
+			class: 'wpe-ui-sitekit__snippet-remove',
+			'aria-pressed': checkbox.checked ? 'true' : 'false',
+			text: checkbox.checked ? 'Undo removal' : 'Remove snippet',
+			onclick: () => {
+				checkbox.checked = ! checkbox.checked;
+				checkbox.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			},
+		} );
+		const sync = (): void => {
+			row.classList.toggle( 'is-removal-pending', checkbox.checked );
+			action.textContent = checkbox.checked ? 'Undo removal' : 'Remove snippet';
+			action.setAttribute( 'aria-pressed', checkbox.checked ? 'true' : 'false' );
+			notice.hidden = ! checkbox.checked;
+		};
+		checkbox.addEventListener( 'change', sync );
+		row.querySelector( '.wpe-ui-sitekit__row' )?.append( action );
+		row.append( notice );
+		sync();
 	} );
 }
 
@@ -391,6 +430,7 @@ export function initSiteKitCustomizer(): void {
 			wrapper.dataset.bound = '1';
 			api( wrapper.dataset.wpeSetting ?? '', ( setting ) => {
 				input.value = encode( setting.get() );
+				if ( ( wrapper.dataset.wpeSetting ?? '' ).endsWith( '[values][breakpoints]' ) ) updateBreakpoints( input.value );
 				bindField( root );
 				input.addEventListener( 'change', () => {
 					if ( input.value !== encode( setting.get() ) ) {

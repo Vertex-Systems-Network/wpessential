@@ -1,3 +1,16 @@
+# 2026-11-29 — WP15 Site Tools Kit UI refinement started
+
+- Owner findings 1–11 were audited against the approved ADR-0239 plan and current controls. The new WP15 plan records current implementation, dependencies and acceptance; the ADR-0239 roadmap and README now point to it.
+- WP15 tracks responsive viewport controls, adaptive device dropdowns, responsive value badges, typography/unit controls, custom colour mode separation, form-field shadow, responsive Corners & Images settings and clearer snippet removal. Custom viewport persistence/rendering must align through the canonical breakpoint path; no UI-only control may save ignored settings.
+- Owner deferred WP14 until WP15 closes. Issue #1627 and RB-0141 remain in the roadmap, queue and runner registry as pending references. WP15 remains the active local work item with RB-0142; no commit or remote mutation has been made.
+- WP15 implementation now spans shared controls, Site Kit schema/sanitizer/compiler and block-editor breakpoint serialization. Available Node/JSON/YAML checks pass; TypeScript typecheck is unavailable because `tsc6` dependencies are absent, and PHP/wp-env checks are unavailable because PHP/Composer/Docker are absent. RB-0142 and browser/runtime acceptance remain pending; WP15 remains active.
+
+# 2026-11-29 — WP14 accessibility implementation started
+
+- WP11 documentation closeout #1625 / PR #1626 merged as `c7220abfcf414b483991fb3fb29005fc075a587c`; approved WP14 Issue #1627 is active on `implementation/adr-0239-wp14-accessibility-v1` from that exact main.
+- WP14 remains pending by owner instruction until WP15 closes. Its existing implementation context, Issue #1627 and RB-0141 exact-head requirements are retained for later resumption. No WCAG conformance or release claim.
+- Workspace has Node but no PHP, Composer or Docker executables. Local PHP/wp-env tests cannot run here; record and use available fast static checks, then rely on exact-head CI for required runtime gates.
+
 # 2026-11-29 — WP11 content width source complete
 
 - WP11 issue #1623 is complete. PR #1624 merged as `69c2fd22438161f16faf9b05defb1274d7ed2b7a`; exact source head `45f56ea76ae8151a6b0a1e3669db42db402765df` passed Governance 46265932759, PHP Quality 46265932706, Platform Compatibility Matrix 46265932700 (three cells), Architecture Guards 46265932704, Distributable Package 46265932640, Browser E2E Accessibility 46265932684, WordPress E2E Audit 46265932753 (54/54), and CI Complete 46265932663.

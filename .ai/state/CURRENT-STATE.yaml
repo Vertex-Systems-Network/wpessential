@@ -1,25 +1,26 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: DOCUMENTATION_CLOSEOUT
-observed_main_sha: 69c2fd22438161f16faf9b05defb1274d7ed2b7a
-observed_main_source: "WP11 PR #1624 merged as 69c2fd22; exact head 45f56ea7 passed 8/8 required workflows including WordPress E2E 54/54."
-active_issue: "#1625"
+state_status: IMPLEMENTATION
+observed_main_sha: c7220abfcf414b483991fb3fb29005fc075a587c
+observed_main_source: "WP11 docs closeout #1625 / PR #1626 merged as c7220abf; owner deferred WP14 Issue #1627 until after WP15."
+active_issue: "Owner request P5-M15 (WP15 UI refinement); WP14 #1627 pending by owner instruction"
 active_pr: null
-active_branch: "docs/wp11-closeout-reconciliation"
-current_milestone: "P5-M14 WP11 content width closeout"
-milestone_status: DOCUMENTATION_CLOSEOUT
+active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
+current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
+milestone_status: ACTIVE_PENDING_EXACT_HEAD_GATES
 last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
-next_safe_action: "Finish WP11 docs closeout #1625, then start WP14 accessibility controls from the approved roadmap."
-waiting_external: null
-next_planned_slot: adr-0239-wp14-accessibility-v1
+next_safe_action: "Finish WP15 implementation and applicable exact-head RB-0142 gates; resume WP14 #1627 / RB-0141 only after WP15 closes."
+waiting_external: "RB-0142 exact-head GitHub CI and packaged browser/WordPress runtime evidence; current session has no workflow-dispatch operation. Project PHP and TypeScript 6 toolchains are absent; JS and TS syntax checks are available."
+next_planned_slot: site-tools-kit-ui-refinement-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending: []
+  immediate_pending:
+    - RB-0142
   terminal_pass:
     - RB-0139
     - RB-0138

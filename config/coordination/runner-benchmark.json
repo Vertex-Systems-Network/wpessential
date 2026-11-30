@@ -2,8 +2,8 @@
   "schema_version": 1,
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
-  "source_issue": "#1625",
-  "anchor_main_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a",
+  "source_issue": "#1627",
+  "anchor_main_sha": "c7220abfcf414b483991fb3fb29005fc075a587c",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4283,12 +4283,52 @@
         "PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df: Governance 46265932759 PASS; PHP Quality 46265932706 PASS; Platform Compatibility Matrix 46265932700 PASS (all three cells); Architecture Guards 46265932704 PASS; Distributable Package 46265932640 PASS; Browser E2E Accessibility 46265932684 PASS; WordPress E2E Audit 46265932753 PASS (54/54); CI Complete 46265932663 PASS.",
         "Merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a. Acceptance verifies Page and Post custom width persistence, editor canvas and frontend computed width after reload, reset to Default (Kit), invalid value/unit rejection and REST metadata authorization."
       ],
-      "note": "WP11 implementation complete; docs closeout #1625 active. Next planned milestone is WP14 accessibility controls.",
+      "note": "WP11 implementation and docs closeout #1625 / PR #1626 are merged. WP14 accessibility controls are now active under Issue #1627.",
       "terminal_result": "PASS_ADR_0239_WP11_CONTENT_WIDTH",
       "terminal_merge_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a"
+    },
+    {
+      "id": "RB-0141",
+      "source": "ADR-0239 WP14 / Issue #1627",
+      "category": "ADR_0239_ACCESSIBILITY_PREFERENCES",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Governance, PHP Quality, Platform Compatibility Matrix, Architecture Guards, Distributable Package, Browser E2E Accessibility, WordPress E2E Audit with demo-page axe and CI Complete",
+      "environment": "WP14 implementation branch implementation/adr-0239-wp14-accessibility-v1 from Free main c7220abf; WordPress 6.9 / PHP 8.3 wp-env, packaged browser Playwright with axe-core 4.13.0",
+      "dependencies": [
+        "WP14 Site Tools Kit accessibility preferences and demo-page regressions staged"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime, import, release or P-006 promotion",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp14|a11y-preferences-demo-axe|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PENDING",
+      "evidence": [],
+      "note": "Owner deferred WP14 until after WP15. Keep Issue #1627 and RB-0141 intact; execute exact-head gates after WP14 resumes and implementation settles."
+    },
+    {
+      "id": "RB-0142",
+      "source": "Owner request 2026-11-29 / ADR-0239 WP15",
+      "category": "ADR_0239_SITEKIT_UI_REFINEMENT",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Governance, PHP Quality, Platform Compatibility Matrix, Architecture Guards, Distributable Package, Browser E2E Accessibility, WordPress E2E Audit with responsive Site Kit/block-editor fixture, and CI Complete",
+      "environment": "WP15 implementation branch from Free main c7220abf; supported WordPress/PHP wp-env matrix and packaged browser Playwright",
+      "dependencies": [
+        "WP15 implementation and shared UI fixtures frozen at exact source SHA"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1 plus owner request; no production runtime/import/release/P-006 promotion",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp15|sitekit-responsive-ui-custom-breakpoints|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PENDING",
+      "evidence": [],
+      "note": "Execute once after WP15 implementation and responsive browser/runtime acceptance are ready. Must include custom viewport persistence/rendering, media-library icon selection, enabled breakpoint parity, responsive count badges, and regressions for affected Kit controls. Separate from deferred WP14 RB-0141."
     }
   ],
-  "last_reconciled_issue": "#1625",
+  "last_reconciled_issue": "#1627",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",

@@ -590,7 +590,7 @@ class Kit {
 			'window.wpessentialKit = ' . wp_json_encode(
 				array(
 					'elements'    => $editor,
-					'breakpoints' => array_merge( array( 'base' ), array_map( 'strval', array_keys( self::BREAKPOINTS ) ) ),
+					'breakpoints' => self::editor_breakpoints(),
 					'palette'     => self::palette(),
 					'groupFields' => Groups::fields(),
 					'icons'       => self::icons(),
@@ -599,6 +599,36 @@ class Kit {
 			) . ';',
 			'before'
 		);
+	}
+
+	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
+	private static function editor_breakpoints() {
+		$rows = array();
+		if ( class_exists( '\\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore' ) && ( new \\WPEssential\\Platform\\Admin\\Core\\ModuleToggleStore() )->isEnabled( 'site-kit' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitStore' ) && class_exists( '\\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints' ) ) {
+			$stored = ( new \\WPEssential\\Modules\\SiteKit\\SiteKitStore() )->values();
+			foreach ( \\WPEssential\\Modules\\SiteKit\\SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? array() ) ) as $key => $breakpoint ) {
+				$rows[] = array(
+					'key' => $key === 'desktop' ? 'base' : (string) $key,
+					'label' => (string) $breakpoint['label'],
+					'width' => (int) $breakpoint['width'],
+					'dir' => (string) $breakpoint['dir'],
+					'icon' => $breakpoint['icon'],
+				);
+			}
+		}
+		if ( empty( $rows ) ) {
+			$rows[] = array( 'key' => 'base', 'label' => '1440 · desktop', 'width' => 1440, 'dir' => '', 'icon' => array( 'id' => 0, 'url' => '' ) );
+			foreach ( self::BREAKPOINTS as $key => $query ) {
+				$rows[] = array( 'key' => (string) $key, 'label' => (string) $key, 'width' => (int) $key, 'dir' => strpos( $query, 'min-width' ) !== false ? 'min' : 'max', 'icon' => array( 'id' => 0, 'url' => '' ) );
+			}
+		}
+		if ( ! empty( $rows[0] ) && in_array( $rows[0]['key'], array( 'desktop', 'base' ), true ) ) {
+			if ( $rows[0]['key'] === 'desktop' ) {
+				$rows[0]['key'] = 'base';
+			}
+			$rows[0]['dir'] = '';
+		}
+		return $rows;
 	}
 
 	/**
@@ -987,11 +1017,31 @@ class Kit {
 	 */
 	private static function css( array $def, array $a, $id ) {
 		$root  = '#' . $id;
-		$rules = array( 'base' => array() );
+		$rules = array();
+		$breakpoints = self::editor_breakpoints();
+		$queries = array();
+		foreach ( $breakpoints as $breakpoint ) {
+			$key = (string) $breakpoint['key'];
+			$rules[ $key ] = array();
+			if ( $key === 'base' ) {
+				$queries[ $key ] = '';
+				continue;
+			}
+			$dir = (string) ( $breakpoint['dir'] ?? 'max' );
+			$width = (int) ( $breakpoint['width'] ?? 0 );
+			if ( $width > 0 && in_array( $dir, array( 'min', 'max' ), true ) ) {
+				$queries[ $key ] = '(' . $dir . '-width:' . $width . 'px)';
+			}
+		}
+		if ( ! isset( $rules['base'] ) ) {
+			$rules = array( 'base' => array() ) + $rules;
+			$queries = array( 'base' => '' ) + $queries;
+		}
+		$rules = array_merge( $rules, array_fill_keys( array_keys( $queries ), array() ) );
 		foreach ( self::attributes( $def ) as $key => $opt ) {
 			if ( 'breakpoints' === $opt['type'] ) {
 				foreach ( (array) ( $a[ $key ] ?? array() ) as $bp => $on ) {
-					if ( $on ) {
+					if ( $on && isset( $queries[ (string) $bp ] ) ) {
 						$rules[ (string) $bp ][ $root ][] = 'display:none';
 					}
 				}
@@ -1002,6 +1052,23 @@ class Kit {
 			}
 			$sel    = empty( $opt['state'] ) ? $root : $root . ':hover,' . $root . ':focus-within';
 			$values = ! empty( $opt['responsive'] ) ? (array) $a[ $key ] : array( 'base' => $a[ $key ] );
+			if ( ! empty( $opt['responsive'] ) ) {
+				if ( isset( $values['desktop'] ) && ! isset( $values['base'] ) ) {
+					$values['base'] = $values['desktop'];
+				}
+				foreach ( $breakpoints as $breakpoint ) {
+					$key = (string) $breakpoint['key'];
+					if ( $key === 'base' || $key === 'desktop' || ! isset( $values[ $key ] ) || isset( $rules[ $key ] ) ) {
+						continue;
+					}
+					$width = (int) ( $breakpoint['width'] ?? 0 );
+					$dir = (string) ( $breakpoint['dir'] ?? 'max' );
+					if ( $width > 0 && in_array( $dir, array( 'min', 'max' ), true ) ) {
+						$rules[ $key ] = array();
+						$queries[ $key ] = '(' . $dir . '-width:' . $width . 'px)';
+					}
+				}
+			}
 			foreach ( $values as $bp => $value ) {
 				if ( '' === $value || null === $value || false === $value ) {
 					continue;
@@ -1026,7 +1093,9 @@ class Kit {
 				// "map" turns one choice into several declarations, e.g. center => text-align + auto margins.
 				$wpe_decl = isset( $opt['map'][ $value ] ) ? preg_replace( '/[^a-z0-9:;%#.,() \\-]/i', '', $opt['map'][ $value ] ) : $opt['css'] . ':' . self::css_value( $opt, $value );
 
-				$rules[ (string) $bp ][ $sel ][] = $wpe_decl . ( ! empty( $opt['important'] ) ? '!important' : '' );
+				if ( isset( $rules[ (string) $bp ] ) ) {
+					$rules[ (string) $bp ][ $sel ][] = $wpe_decl . ( ! empty( $opt['important'] ) ? '!important' : '' );
+				}
 			}
 		}
 		foreach ( self::groups( $def ) as $key => $group ) {
@@ -1065,7 +1134,7 @@ class Kit {
 			$custom = str_ireplace( array( '</', '<', '@import', 'expression(', 'javascript:' ), '', wp_strip_all_tags( $custom ) );
 			$custom = preg_replace( '/\bselector\b/', $root, $custom );
 		}
-		foreach ( array( 'base' => '' ) + self::BREAKPOINTS as $bp => $query ) {
+		foreach ( $queries as $bp => $query ) {
 			if ( empty( $rules[ (string) $bp ] ) ) {
 				continue;
 			}
@@ -1073,7 +1142,7 @@ class Kit {
 			foreach ( $rules[ (string) $bp ] as $sel => $decls ) {
 				$block .= $sel . '{' . implode( ';', $decls ) . '}';
 			}
-			$out .= 'base' === $bp ? $block : '@media ' . $query . '{' . $block . '}';
+			$out .= '' === $query ? $block : '@media ' . $query . '{' . $block . '}';
 		}
 		// Container queries run against the nearest ancestor with container-type,
 		// not the viewport. Each optional threshold only hides this element.

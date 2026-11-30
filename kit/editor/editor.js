@@ -16,12 +16,150 @@
 	var ServerSideRender = wp.serverSideRender;
 	var kit = window.wpessentialKit || { elements: {}, breakpoints: [ 'base' ], palette: {} };
 
-	var BP_LABEL = { base: '1440 · desktop', 1920: '1920+', 1280: '1280', 1024: '1024', 768: '768', 560: '560', 480: '480', 360: '360', 320: '320' };
+	var BP_LABEL = {};
+	( kit.breakpoints || [] ).forEach( function ( breakpoint ) {
+		if ( breakpoint && 'object' === typeof breakpoint ) {
+			BP_LABEL[ breakpoint.key ] = breakpoint.label + ( breakpoint.dir ? ' · ' + ( 'min' === breakpoint.dir ? '≥ ' : '≤ ' ) + breakpoint.width + 'px' : '' );
+		}
+	} );
+	if ( ! BP_LABEL.base ) {
+		BP_LABEL = { base: '1440 · desktop', 1920: '1920+', 1280: '1280', 1024: '1024', 768: '768', 560: '560', 480: '480', 360: '360', 320: '320' };
+	}
 
 	function options( map ) {
 		return Object.keys( map || {} ).map( function ( k ) {
 			return { value: k, label: map[ k ] };
 		} );
+	}
+
+	function viewportIcon( breakpoint ) {
+		if ( breakpoint && breakpoint.icon && breakpoint.icon.url ) {
+			return el( 'img', { className: 'wpek-breakpoint-picker__icon-image', src: breakpoint.icon.url, alt: '' } );
+		}
+		var key = breakpoint && breakpoint.key ? breakpoint.key : 'base';
+		var mobile = /mobile|phone/.test( key );
+		var tablet = /tablet/.test( key );
+		return el( 'svg', { className: 'wpek-breakpoint-picker__icon', viewBox: '0 0 24 24', width: 16, height: 16, 'aria-hidden': 'true', focusable: 'false' }, mobile ? [
+			el( 'rect', { key: 'frame', x: 7, y: 2, width: 10, height: 20, rx: 2 } ),
+			el( 'path', { key: 'home', d: 'M11 18h2' } ),
+		] : tablet ? [
+			el( 'rect', { key: 'frame', x: 4, y: 2, width: 16, height: 20, rx: 2 } ),
+			el( 'path', { key: 'home', d: 'M11 18h2' } ),
+		] : [
+			el( 'rect', { key: 'screen', x: 2, y: 3, width: 20, height: 14, rx: 2 } ),
+			el( 'path', { key: 'stand', d: 'M8 21h8M12 17v4' } ),
+		] );
+	}
+
+	function breakpointPicker( selected, onChange, values, defaults ) {
+		var breakpoints = ( kit.breakpoints || [] ).map( function ( item ) {
+			if ( 'object' === typeof item ) {
+				return item;
+			}
+			return { key: item, label: BP_LABEL[ item ] || item, width: Number( item ) || 0, dir: '', icon: null };
+		} );
+		var current = breakpoints.find( function ( item ) { return item.key === selected; } ) || breakpoints[ 0 ] || { key: 'base', label: BP_LABEL.base, icon: null };
+		var hasValue = function ( value ) {
+			if ( undefined === value || null === value || '' === value ) return false;
+			if ( Array.isArray( value ) ) return value.length > 0;
+			if ( 'object' === typeof value ) {
+				if ( Object.prototype.hasOwnProperty.call( value, 'size' ) ) return hasValue( value.size );
+				return Object.keys( value ).some( function ( key ) { return 'unit' !== key && hasValue( value[ key ] ); } );
+			}
+			return true;
+		};
+		var sameValue = function ( left, right ) {
+			if ( left === right ) return true;
+			if ( null === left || null === right || 'object' !== typeof left || 'object' !== typeof right ) return false;
+			if ( Array.isArray( left ) || Array.isArray( right ) ) {
+				return Array.isArray( left ) && Array.isArray( right ) && left.length === right.length && left.every( function ( value, index ) { return sameValue( value, right[ index ] ); } );
+			}
+			var leftKeys = Object.keys( left ).sort();
+			var rightKeys = Object.keys( right ).sort();
+			return leftKeys.length === rightKeys.length && leftKeys.every( function ( key, index ) { return key === rightKeys[ index ] && sameValue( left[ key ], right[ key ] ); } );
+		};
+		var isCustomized = function ( key ) {
+			var value = values && values[ key ];
+			var fallback = defaults && defaults[ key ];
+			if ( 'base' === key ) {
+				if ( undefined === value && values ) value = values.desktop;
+				if ( undefined === fallback && defaults ) fallback = defaults.desktop;
+			}
+			return hasValue( value ) && ! sameValue( value, fallback );
+		};
+		var customizedCount = breakpoints.filter( function ( item ) { return isCustomized( item.key ); } ).length;
+		var positionMenu = function ( details ) {
+			if ( ! details || ! details.open ) return;
+			var trigger = details.querySelector( 'summary' );
+			var menu = details.querySelector( '.wpek-breakpoint-picker__menu' );
+			if ( ! trigger || ! menu ) return;
+			var anchor = trigger.getBoundingClientRect();
+			var bounds = menu.getBoundingClientRect();
+			var below = window.innerHeight - anchor.bottom;
+			var above = anchor.top;
+			menu.classList.toggle( 'is-above', bounds.height > below && above > below );
+			menu.style.maxHeight = Math.max( 96, Math.min( 260, Math.max( below, above ) - 12 ) ) + 'px';
+		};
+		var resizeHandler = null;
+		var outsideHandler = null;
+		return el( 'details', {
+			className: 'wpek-breakpoint-picker',
+			onToggle: function ( event ) {
+				var details = event.currentTarget;
+				if ( details.open ) {
+					positionMenu( details );
+					if ( ! resizeHandler ) {
+						resizeHandler = function () {
+							if ( details.open ) {
+								positionMenu( details );
+							} else {
+								window.removeEventListener( 'resize', resizeHandler );
+								window.removeEventListener( 'scroll', resizeHandler, true );
+								resizeHandler = null;
+							}
+						};
+						window.addEventListener( 'resize', resizeHandler );
+						window.addEventListener( 'scroll', resizeHandler, true );
+					}
+					if ( ! outsideHandler ) {
+						outsideHandler = function ( clickEvent ) {
+							if ( ! details.contains( clickEvent.target ) ) details.open = false;
+						};
+						document.addEventListener( 'click', outsideHandler, true );
+					}
+				} else if ( resizeHandler ) {
+					window.removeEventListener( 'resize', resizeHandler );
+					window.removeEventListener( 'scroll', resizeHandler, true );
+					resizeHandler = null;
+				}
+				if ( ! details.open && outsideHandler ) {
+					document.removeEventListener( 'click', outsideHandler, true );
+					outsideHandler = null;
+				}
+			},
+		},
+			el( 'summary', { className: 'wpek-breakpoint-picker__trigger', 'aria-label': __( 'Editing breakpoint', 'wpessential' ) },
+				viewportIcon( current ),
+				el( 'span', { className: 'wpek-breakpoint-picker__current' }, BP_LABEL[ current.key ] || current.label || current.key ),
+				customizedCount ? el( 'span', { className: 'wpek-breakpoint-picker__total', 'aria-label': customizedCount + ' ' + __( 'customized sizes', 'wpessential' ) }, String( customizedCount ) ) : null,
+				el( 'span', { className: 'wpek-breakpoint-picker__chevron', 'aria-hidden': 'true' }, '⌄' )
+			),
+			el( 'div', { className: 'wpek-breakpoint-picker__menu', role: 'group', 'aria-label': __( 'Screen sizes', 'wpessential' ) }, breakpoints.map( function ( item ) {
+				var changed = isCustomized( item.key );
+				return el( 'button', {
+					type: 'button',
+					key: item.key,
+					className: 'wpek-breakpoint-picker__option' + ( item.key === selected ? ' is-active' : '' ),
+					'aria-pressed': item.key === selected,
+					'aria-label': ( BP_LABEL[ item.key ] || item.label || item.key ) + ( changed ? ', 1 ' + __( 'customized value', 'wpessential' ) : '' ),
+					onClick: function ( event ) {
+						onChange( item.key );
+						var details = event.currentTarget.closest( 'details' );
+						if ( details ) details.open = false;
+					},
+				}, viewportIcon( item ), el( 'span', null, BP_LABEL[ item.key ] || item.label || item.key ), changed ? el( 'span', { className: 'wpek-breakpoint-picker__count', 'aria-hidden': 'true' }, '1' ) : null );
+			} ) )
+		);
 	}
 
 	var LENGTH = kit.lengthUnits || [ 'px', 'em', 'rem', '%', 'vw', 'vh' ];
@@ -313,20 +451,13 @@
 				var bp = useState( 'base' );
 				var device = bp[ 0 ];
 				var setDevice = bp[ 1 ];
+				var fieldBpsState = useState( {} );
+				var fieldBps = fieldBpsState[ 0 ];
+				var setFieldBps = fieldBpsState[ 1 ];
 				var a = props.attributes;
 				var blockProps = be.useBlockProps( isContainer ? {
 					className: 'wpe-container is-' + ( a.layout === 'grid' ? 'grid' : 'flex' ) + ( a.equalChildren ? ' is-equal' : '' ) + ( a.contentWidth === 'full' ? ' is-content-full' : '' )
 				} : {} );
-				var picker = el( c.SelectControl, {
-					label: __( 'Editing breakpoint', 'wpessential' ),
-					help: __( 'Responsive options below save a value for this screen width.', 'wpessential' ),
-					value: device,
-					options: kit.breakpoints.map( function ( b ) {
-						return { value: b, label: BP_LABEL[ b ] || b };
-					} ),
-					onChange: setDevice,
-					__nextHasNoMarginBottom: true,
-				} );
 				var set = function ( key, v ) {
 					var change = {};
 					change[ key ] = v;
@@ -338,7 +469,8 @@
 						var cur = value || {};
 						return el( 'fieldset', { key: key, style: { marginBottom: 16 } },
 							el( 'legend', { style: { fontWeight: 600, marginBottom: 8 } }, opt.label || key ),
-							kit.breakpoints.map( function ( b ) {
+							kit.breakpoints.map( function ( item ) {
+								var b = 'object' === typeof item ? item.key : item;
 								return el( c.CheckboxControl, { key: b, label: BP_LABEL[ b ] || b, checked: !! cur[ b ], onChange: function ( on ) {
 									var next = Object.assign( {}, cur );
 									next[ b ] = on;
@@ -348,12 +480,24 @@
 						);
 					}
 					if ( opt.responsive ) {
+						var fieldDevice = Object.prototype.hasOwnProperty.call( fieldBps, key ) ? fieldBps[ key ] : 'base';
 						var obj = value && 'object' === typeof value ? value : {};
-						return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, Object.assign( {}, opt, { label: ( opt.label || key ) + ' · ' + ( BP_LABEL[ device ] || device ) } ), obj[ device ], function ( v ) {
-							var next = Object.assign( {}, obj );
-							next[ device ] = v;
-							onChange( next );
-						} ) );
+						// Older Elementor and imported block values may still use `desktop`;
+						// the shared picker calls that same base viewport `base`.
+						var fieldValue = Object.prototype.hasOwnProperty.call( obj, fieldDevice ) ? obj[ fieldDevice ] : ( 'base' === fieldDevice ? obj.desktop : undefined );
+						return el( 'div', { key: key, className: 'wpek-responsive-field' },
+							breakpointPicker( fieldDevice, function ( nextDevice ) {
+								var nextBps = Object.assign( {}, fieldBps );
+								nextBps[ key ] = nextDevice;
+								setFieldBps( nextBps );
+								setDevice( nextDevice );
+							}, obj, def.defaults && def.defaults[ key ] ),
+							control( key, opt, fieldValue, function ( v ) {
+								var next = Object.assign( {}, obj );
+								next[ fieldDevice ] = v;
+								onChange( next );
+							} )
+						);
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );
 				};
@@ -361,19 +505,17 @@
 				Object.keys( panels ).forEach( function ( panel ) {
 					var tab = 'content' === panel ? 'content' : ( 'advanced' === panel ? 'advanced' : 'style' );
 					var rows = [];
-					var hasResponsive = false;
 					Object.keys( def.attributes ).forEach( function ( key ) {
 						var opt = def.attributes[ key ];
 						if ( ( opt.panel || 'content' ) !== panel || ( isContainer && 'content' === key ) ) {
 							return;
 						}
-						hasResponsive = hasResponsive || !! opt.responsive;
 						rows.push( field( key, opt, a[ key ], function ( v ) {
 							set( key, v );
 						} ) );
 					} );
 					if ( rows.length ) {
-						sections[ tab ].push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === sections[ tab ].length }, hasResponsive ? el( 'div', { style: { marginBottom: 16 } }, picker ) : null, rows ) );
+						sections[ tab ].push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === sections[ tab ].length }, rows ) );
 					}
 					// Each group of this panel gets its own collapsible panel.
 					Object.keys( def.groups || {} ).forEach( function ( gkey ) {
@@ -383,11 +525,7 @@
 						}
 						var fields = kit.groupFields[ g.type ] || {};
 						var val = a[ gkey ] && 'object' === typeof a[ gkey ] && ! Array.isArray( a[ gkey ] ) ? a[ gkey ] : {};
-						var anyResponsive = Object.keys( fields ).some( function ( f ) {
-							return fields[ f ].responsive;
-						} );
 						sections[ tab ].push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
-							anyResponsive ? el( 'div', { style: { marginBottom: 16 } }, picker ) : null,
 							Object.keys( fields ).map( function ( f ) {
 								return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
 									var next = Object.assign( {}, val );

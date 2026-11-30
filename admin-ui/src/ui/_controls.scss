@@ -263,6 +263,15 @@
 		flex: 1;
 	}
 
+	.wpec-token__mode {
+		max-width: 240px;
+		margin-bottom: var(--wpe-space-2);
+	}
+
+	.wpec-token > [hidden] {
+		display: none !important;
+	}
+
 	// Range.
 	.wpec-range__row {
 		display: flex;
@@ -466,6 +475,25 @@
 
 	.wpec-font__panel {
 		margin-top: var(--wpe-space-2);
+		position: static;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+		z-index: auto;
+	}
+
+	.wpec-popover-wrap.is-flow {
+		position: static;
+		min-width: 0;
+	}
+
+	.wpec-popover-wrap.is-flow .wpec-popover {
+		position: static;
+		inset: auto;
+		width: 100%;
+		max-width: 100%;
+		box-sizing: border-box;
+		margin-top: 6px;
 	}
 
 	.wpec-font__search {
@@ -594,14 +622,27 @@
 		position: absolute;
 		z-index: 1000;
 		top: calc(100% + 4px);
-		left: 0;
+		inset-inline-start: 0;
 		display: grid;
 		min-width: 210px;
+		max-width: min(280px, calc(100vw - 24px));
+		overflow-y: auto;
 		padding: 4px;
 		border: 1px solid var(--wpe-line);
 		border-radius: var(--wpe-radius);
 		background: var(--wpe-card);
 		box-shadow: var(--wpe-shadow-lg);
+		overscroll-behavior: contain;
+
+		&.is-above {
+			top: auto;
+			bottom: calc(100% + 4px);
+		}
+
+		&.is-align-end {
+			inset-inline-start: auto;
+			inset-inline-end: 0;
+		}
 
 		&[hidden] {
 			display: none;
@@ -612,6 +653,7 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
+		width: 100%;
 		padding: 7px 10px;
 		border: 0;
 		border-radius: var(--wpe-radius-sm);
@@ -626,6 +668,12 @@
 		&:focus-visible {
 			background: var(--wpe-surface);
 			outline: none;
+		}
+
+		.wpec-devices__label {
+			flex: 1;
+			min-width: 0;
+			text-align: start;
 		}
 
 		&.is-active {
@@ -660,7 +708,27 @@
 		font-size: 12px;
 	}
 
+	.wpec-bps__custom-meta {
+		grid-column: 1 / -1;
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 8px;
+		padding: 8px 0 12px 28px;
+		border-bottom: 1px solid var(--wpec-line);
+	}
+
+	.wpec-bps__custom-field {
+		display: grid;
+		gap: 4px;
+		color: var(--wpe-muted);
+		font-size: 11px;
+	}
+
+	.wpec-bps__custom-field > span { min-width: 0; }
+	.wpec-bps__icon-picker .wpec-media__thumb { width: 40px; height: 40px; }
+
 	.wpec-devices__btn {
+		position: relative;
 		display: inline-grid;
 		place-items: center;
 		width: 22px;
@@ -680,6 +748,45 @@
 			background: var(--wpe-blue-tint);
 			color: var(--wpe-indigo);
 		}
+	}
+
+	.wpec-devices__icon {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		line-height: 0;
+		img { display: block; width: 14px; height: 14px; object-fit: contain; }
+	}
+
+	.wpec-devices__count,
+	.wpec-devices__total {
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		min-width: 16px;
+		height: 16px;
+		padding: 0 3px;
+		border-radius: 99px;
+		background: var(--wpe-orange);
+		color: #151515;
+		font-size: 10px;
+		font-weight: 700;
+		line-height: 1;
+	}
+
+	.wpec-devices__count { margin-inline-start: auto; }
+
+	.wpec-devices__total {
+		position: absolute;
+		inset-block-start: -4px;
+		inset-inline-end: -5px;
+		border: 1px solid var(--wpe-card);
+	}
+
+	.wpec-devices__count[hidden],
+	.wpec-devices__total[hidden] {
+		display: none;
 	}
 
 	// Popover groups.
@@ -723,7 +830,12 @@
 	}
 
 	.wpec-popover {
+		position: static;
+		width: 100%;
+		min-width: 0;
+		max-width: 100%;
 		margin-top: 6px;
+		box-sizing: border-box;
 	}
 
 	.wpec-group {
@@ -1097,6 +1209,34 @@
 		place-items: center;
 		padding: 4px;
 		border-style: solid;
+	}
+
+	.wpe-ui-sitekit__snippet-remove {
+		min-height: 32px;
+		padding: 5px 10px;
+		border: 1px solid var(--wpe-danger);
+		border-radius: var(--wpe-radius-sm);
+		background: transparent;
+		color: var(--wpe-danger);
+		font-weight: 600;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			background: color-mix(in srgb, var(--wpe-danger) 10%, var(--wpe-card));
+		}
+	}
+
+	.wpe-ui-sitekit__snippet-remove-note {
+		margin: 8px 0 0;
+		color: var(--wpe-danger);
+		font-size: 12px;
+		font-weight: 600;
+	}
+
+	.wpe-ui-sitekit__snippet.is-removal-pending {
+		border-color: var(--wpe-danger);
+		background: color-mix(in srgb, var(--wpe-danger) 3%, var(--wpe-card));
 	}
 }
 

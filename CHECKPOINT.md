@@ -1,5 +1,18 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-11-29 — WP15 UI refinement plan aligned; implementation started
+
+- Added the 11 owner findings to `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md`, reconciled the ADR-0239 WP3/WP4/WP5/WP6/WP7 status and added WP15 to the roadmap and order.
+- Audit found existing foundations for fixed breakpoints, responsive field values, enabled-unit filtering, typography family pickers, custom colours, shadow editing and snippet deletion. WP15 now includes custom viewport/media icon persistence and compiler/editor alignment, adaptive responsive dropdowns and badges, responsive typography/form/image controls, explicit colour mode switching, and clearer snippet removal. All 11 findings are in local implementation; exact-head CI is pending.
+- Owner deferred WP14 until WP15 closes. Repo records WP14 as PENDING with Issue #1627 and RB-0141 references. WP15 is ACTIVE with separate RB-0142; source work remains local and uncommitted.
+- Available JS syntax, JSON, YAML, and `git diff --check` validations pass. `tsc6` is unavailable; PHP, Composer, and Docker are unavailable. RB-0142 must provide the required runtime/browser evidence before WP15 can close.
+
+# 2026-11-29 — WP14 accessibility implementation in progress
+
+- WP11 docs closeout #1625 / PR #1626 merged as `c7220abf`; WP14 Issue #1627 is now the active approved source lane on `implementation/adr-0239-wp14-accessibility-v1`.
+- Implementation extends the canonical Site Tools Kit accessibility settings with skip link, visible focus ring, reduced motion, link underline and contrast mode, plus unit and demo-page axe E2E coverage. Exact-head required CI RB-0141 remains the merge gate; no site-wide WCAG conformance or release claim.
+- Local environment has no PHP/Composer/Docker, so PHP/wp-env tests are unavailable locally. No merge or integration claim until exact-head CI passes.
+
 # 2026-11-29 — WP9 Inspector tabs and reset merged
 
 - Free main merge `f3d873e8a40c1472e40ff9057168e50663ef1157`; PR #1608 / issue #1607 merged/closed. Source head `183abc9e3f64878d23f47ac71efef9187d64c06a`; branch `implementation/adr-0239-wp9-inspector-tabs`.

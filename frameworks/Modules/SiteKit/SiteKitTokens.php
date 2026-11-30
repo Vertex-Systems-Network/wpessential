@@ -60,6 +60,12 @@ final class SiteKitTokens {
 	 * @return list<array{name:string,slug:string,typography:array<string,mixed>}>
 	 */
 	public static function typography( mixed $value ): array {
+		$enabled = [];
+		if ( function_exists( 'get_option' ) ) {
+			$stored = get_option( SiteKitStore::OPTION, [] );
+			$stored = is_array( $stored ) && is_array( $stored['values'] ?? null ) ? $stored['values'] : [];
+			$enabled = SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? [] ) );
+		}
 		$rows = is_array( $value ) && is_array( $value['tokens'] ?? null ) ? $value['tokens'] : [];
 		$out  = [];
 		$seen = [];
@@ -115,8 +121,19 @@ final class SiteKitTokens {
 		}
 		foreach ( [ 'size', 'lineHeight', 'letterSpacing' ] as $key ) {
 			$values = is_array( $raw[ $key ] ?? null ) ? $raw[ $key ] : [ 'desktop' => $raw[ $key ] ?? '' ];
-			foreach ( array_keys( SiteKitBreakpoints::ALL ) as $device ) {
-				$value = $values[ $device ] ?? '';
+			foreach ( $values as $device => $rawValue ) {
+				$device = (string) $device;
+				if ( $device === 'base' ) {
+					$device = 'desktop';
+				}
+				$allowed = isset( SiteKitBreakpoints::ALL[ $device ] ) || isset( $enabled[ $device ] ) || preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $device ) === 1;
+				if ( $device === 'desktop' ) {
+					$allowed = true;
+				}
+				if ( ! $allowed ) {
+					continue;
+				}
+				$value = $rawValue;
 				$unit  = $key === 'lineHeight' ? '' : ( $key === 'letterSpacing' ? 'em' : 'px' );
 				if ( is_array( $value ) ) {
 					$unit  = is_string( $value['unit'] ?? null ) ? $value['unit'] : $unit;
