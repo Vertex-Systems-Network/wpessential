@@ -11,8 +11,8 @@ active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
 current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
-next_safe_action: "Commit the Gutenberg responsive-block fixture correction, then review fresh exact-head RB-0142 results and repair any remaining Customizer issue; keep WP14 #1627 pending."
-waiting_external: "Exact head 680db914bd47f7c62ef60f0076ab6208d6a8d0b9 passed all required gates except WordPress E2E. The custom viewport test assumed a Gutenberg picker exists without selecting a block; it now creates/selects a responsive WPEssential Container and verifies its custom option, icon and badge. WordPress E2E also still reports the Customizer sidebar geometry assertion, so review its fresh result after this targeted fixture correction and clip-boundary menu placement. WP14 #1627 / RB-0141 stays pending."
+next_safe_action: "Correct the Gutenberg inspector test to open the Style tab containing the Layout panel, then run a fresh exact-head RB-0142; keep WP14 #1627 pending."
+waiting_external: "Exact head 9eb1071a90f2dfcb831c9ed976d758c8aa22c0f4 passed Governance, PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package and Browser E2E. WordPress E2E passed 54/55 cases, including the Customizer geometry flow; its only failure was the new test targeting a nonexistent Layout tab instead of the Style tab. Correct that selector and run fresh exact-head RB-0142. WP14 #1627 / RB-0141 stays pending."
 next_planned_slot: site-tools-kit-ui-refinement-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

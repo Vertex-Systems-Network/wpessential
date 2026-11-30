@@ -399,7 +399,7 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
         expect(blockId).toBeTruthy();
         await page.getByRole('tab', { name: 'Block', exact: true }).click();
         const inspector = page.locator('.block-editor-block-inspector');
-        await inspector.getByRole('tab', { name: 'Layout', exact: true }).click();
+        await inspector.getByRole('tab', { name: 'Style', exact: true }).click();
         const direction = inspector.locator('.wpek-responsive-field').filter({ hasText: 'Flex direction' });
         const picker = direction.locator('.wpek-breakpoint-picker');
         await expect(picker).toBeVisible();

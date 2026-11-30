@@ -31,3 +31,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Exact head `680db914bd47f7c62ef60f0076ab6208d6a8d0b9` passed Governance, PHP Quality, Architecture, Platform Compatibility, Distributable Package, and Browser E2E. WordPress E2E showed the Gutenberg picker is rendered only for a selected block responsive field; the acceptance test incorrectly queried it globally. The test now creates/selects `wpessential/container`, opens its Layout inspector, and checks the custom viewport icon, selection and customized count.
 - The Customizer sidebar geometry assertion also remained failing; clip-ancestor dropdown placement is included in this head and must be evaluated by the next exact-head batch. `node --check` and `git diff --check` pass. WP14 remains pending.
+
+
+# 2026-11-30 — WP15 inspector selector correction
+
+- Exact head `9eb1071a90f2dfcb831c9ed976d758c8aa22c0f4` passed Governance, PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, and Browser E2E. WordPress E2E passed 54/55, including the Customizer geometry case; the one failure was the new custom viewport test looking for a nonexistent `Layout` tab. The editor places its Layout panel inside the `Style` tab, so the test now selects Style before locating the responsive field.
+- The complete `runner-benchmark.json` was restored and Governance passed on this head. Run fresh exact-head RB-0142 after the selector correction; keep WP14 #1627 / RB-0141 pending.
