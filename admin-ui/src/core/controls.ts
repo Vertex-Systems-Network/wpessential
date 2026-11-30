@@ -508,12 +508,35 @@ function deviceSwitch( ctx: ControlContext, refreshValue: () => void ): { el: HT
 			return;
 		}
 		const anchor = box.getBoundingClientRect();
+		let clipLeft = 0;
+		let clipRight = window.innerWidth;
+		let clipTop = 0;
+		let clipBottom = window.innerHeight;
+		for ( let parent = box.parentElement; parent && parent !== document.documentElement; parent = parent.parentElement ) {
+			const style = window.getComputedStyle( parent );
+			const clipsX = style.overflowX !== 'visible';
+			const clipsY = style.overflowY !== 'visible';
+			if ( clipsX || clipsY ) {
+				const rect = parent.getBoundingClientRect();
+				if ( clipsX ) {
+					clipLeft = Math.max( clipLeft, rect.left );
+					clipRight = Math.min( clipRight, rect.right );
+				}
+				if ( clipsY ) {
+					clipTop = Math.max( clipTop, rect.top );
+					clipBottom = Math.min( clipBottom, rect.bottom );
+				}
+			}
+		}
+		const maxWidth = Math.max( 120, Math.min( 280, window.innerWidth - 24, clipRight - clipLeft - 16 ) );
+		menu.style.maxWidth = `${ maxWidth }px`;
+		menu.style.minWidth = `${ Math.min( 210, maxWidth ) }px`;
 		const bounds = menu.getBoundingClientRect();
-		const below = window.innerHeight - anchor.bottom;
-		const above = anchor.top;
+		const below = Math.min( window.innerHeight - anchor.bottom, clipBottom - anchor.bottom );
+		const above = Math.min( anchor.top, anchor.top - clipTop );
 		const height = Math.min( 320, bounds.height );
 		menu.classList.toggle( 'is-above', height > below && above > below );
-		menu.classList.toggle( 'is-align-end', anchor.left + bounds.width > window.innerWidth && anchor.right >= bounds.width );
+		menu.classList.toggle( 'is-align-end', anchor.left + bounds.width > clipRight && anchor.right >= clipLeft + bounds.width );
 		menu.style.maxHeight = `${ Math.max( 96, Math.min( 320, Math.max( below, above ) - 12 ) ) }px`;
 	};
 	let onOutside: ( event: MouseEvent ) => void;

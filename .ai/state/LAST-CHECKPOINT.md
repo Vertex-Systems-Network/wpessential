@@ -19,3 +19,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Exact head `f270dafcfed970c0f3c9c68a13c9d8853b5c3e36`: Governance, PHP Quality, Architecture Guards, Platform Compatibility, Distributable Package, and Browser E2E passed. WordPress E2E failed two cases. The new viewport row constructed a Media control without rendering its initial state; the Customizer range unit selector caused narrow sidebar overflow.
 - Fix staged: refresh each newly constructed viewport media control immediately, and allow range sliders/value boxes to shrink within the fixed Customizer sidebar. Added an assertion that the selected Media Library URL is actually stored before checking its preview. Local `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` pass. Fresh exact-head RB-0142 required. WP14 #1627 / RB-0141 remains pending by owner instruction.
+
+
+# 2026-11-30 — WP15 dropdown and persistence-test repair
+
+- Exact head `4bc99127e02ee66fae4e5bbbfafd85f83379cafb` passed Governance, PHP Quality, Architecture, Platform Compatibility, Package, and Browser E2E. WordPress E2E confirmed the new Media Library icon renders but timed out waiting for a page `load` after save; assert persisted option state instead. The Customizer responsive dropdown still aligned against the whole window, escaped the sidebar clip bounds, and caused horizontal scroll.
+- Fix staged: `deviceSwitch()` now computes the nearest clipping ancestor bounds for horizontal/vertical placement and constrains menu width; the custom viewport test waits on persisted option/CSS state instead of assuming navigation. Media control initialization and Customizer range sizing fixes remain included. `node --check` and `git diff --check` passed; fresh exact-head RB-0142 required. WP14 stays pending.

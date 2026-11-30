@@ -337,10 +337,9 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
   const created = JSON.parse(run(`require_once ABSPATH . "wp-admin/includes/image.php"; $source = WP_PLUGIN_DIR . "/wpessential/wordpress-org/assets/icon-128x128.png"; $bits = wp_upload_bits("wp15-viewport-icon.png", null, file_get_contents($source)); if (!empty($bits["error"])) { echo wp_json_encode(["error" => $bits["error"]]); return; } $id = wp_insert_attachment(["post_mime_type" => "image/png", "post_title" => "WP15 viewport icon", "post_status" => "inherit"], $bits["file"]); wp_update_attachment_metadata($id, wp_generate_attachment_metadata($id, $bits["file"])); echo wp_json_encode(["id" => $id, "url" => wp_get_attachment_url($id)]);`));
   expect(created.id).toBeGreaterThan(0);
-  const save = async (selector, button) => {
-    const navigation = page.waitForEvent('load');
+  const save = async (selector, button, persisted) => {
     await page.locator(selector).getByRole('button', { name: button, exact: true }).click();
-    await navigation;
+    await expect.poll(persisted, { timeout: 15000 }).toBe(true);
   };
   try {
     await audit('site-kit', 'custom viewport media icon persists and drives responsive CSS', async () => {
@@ -364,7 +363,10 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
       const key = await field.locator('.wpec__value').evaluate((input) => Object.keys(JSON.parse(input.value)).find((name) => name.startsWith('custom_')));
       expect(key).toBeTruthy();
       await row.getByRole('switch', { name: 'WP15 viewport', exact: true }).check();
-      await save('#wpe-sk-layout', 'Save changes');
+      await save('#wpe-sk-layout', 'Save changes', () => {
+        const stored = JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
+        return stored.values?.breakpoints?.[key]?.icon?.id === created.id && stored.values?.breakpoints?.[key]?.w === 840 && stored.values?.breakpoints?.[key]?.on === true;
+      });
       await openAdmin(page, 'wpessential-site-kit&group=layout');
       const savedField = page.locator('#wpe-sk-layout .wpec--breakpoints');
       const saved = JSON.parse(await savedField.locator('.wpec__value').inputValue());
@@ -376,7 +378,7 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
       await size.locator(`[data-device="${key}"]`).click();
       await size.locator('.wpec-range__num').fill('18');
       await size.locator('.wpec-range__num').blur();
-      await save('#wpe-sk-type', 'Save changes');
+      await save('#wpe-sk-type', 'Save changes', () => run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);').includes('@media (max-width: 840px)') && run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);').includes('font-size:18px'));
       const css = run('echo \\WPEssential\\Modules\\SiteKit\\SiteKitCompiler::css(get_option("wpessential_site_kit")["values"]);');
       expect(css).toContain('@media (max-width: 840px)');
       expect(css).toContain('font-size:18px');
