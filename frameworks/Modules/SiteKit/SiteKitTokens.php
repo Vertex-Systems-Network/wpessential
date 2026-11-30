@@ -103,7 +103,8 @@ final class SiteKitTokens {
 
 	/** @param array<mixed> $raw @return array<string,mixed> */
 	private static function typographyStyle( array $raw ): array {
-		$out    = [];
+		$out     = [];
+		$enabled = SiteKitBreakpoints::enabled();
 		$family = SiteKitSanitizer::font( $raw['family'] ?? '' );
 		if ( $family !== '' ) {
 			$out['family'] = $family;
