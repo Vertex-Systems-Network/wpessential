@@ -1242,6 +1242,11 @@
 
 /* Native Customizer has a narrow fixed-width sidebar, unlike the admin grid. */
 .wpe-sitekit-customizer {
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	overflow-x: clip;
+
 	.wpec-range__row,
 	.wpec-range__slider {
 		min-width: 0;

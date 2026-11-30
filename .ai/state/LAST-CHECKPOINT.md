@@ -37,3 +37,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Exact head `9eb1071a90f2dfcb831c9ed976d758c8aa22c0f4` passed Governance, PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, and Browser E2E. WordPress E2E passed 54/55, including the Customizer geometry case; the one failure was the new custom viewport test looking for a nonexistent `Layout` tab. The editor places its Layout panel inside the `Style` tab, so the test now selects Style before locating the responsive field.
 - The complete `runner-benchmark.json` was restored and Governance passed on this head. Run fresh exact-head RB-0142 after the selector correction; keep WP14 #1627 / RB-0141 pending.
+
+
+# 2026-11-30 — WP15 Customizer width containment
+
+- Exact head `9ec2bd2ffa25c08b7c128ac14e1bcbaa82e61e59` passed Governance, PHP Quality, Compatibility, Architecture, Package and Browser E2E. The custom viewport acceptance passed, but WordPress E2E again failed the Customizer geometry assertion. Its screenshot shows Typography controls shifted/clipped on the left of the fixed-width sidebar; the failure is intermittent, as the prior exact head passed that case.
+- The shared `.wpe-sitekit-customizer` wrapper now has `width/max-width:100%`, `min-width:0`, and clipped horizontal overflow, so child control widths cannot expand the native sidebar. Run a fresh exact-head RB-0142 and confirm the full 55/55 suite. WP14 #1627 / RB-0141 remains pending.
