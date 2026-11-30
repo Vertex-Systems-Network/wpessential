@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1627",
-  "anchor_main_sha": "c7220abfcf414b483991fb3fb29005fc075a587c",
+  "anchor_main_sha": "2f9e5377cb6157c20e72edb02964e1e7bb5ba51a",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4323,11 +4323,13 @@
       "expected_minutes": 25,
       "dedup_key": "adr0239|wp15|sitekit-responsive-ui-custom-breakpoints|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
-        "Exact head 9cdfcc1bfeac99387cdc329e61b995b10aac2f75: Governance, PHP Quality, Architecture Guards, Compatibility Matrix (3 cells), Distributable Package and Browser E2E passed. WordPress E2E run 46360480304 failed 3/54: two old selectors were incompatible with intended Light/Dark and Remove snippet UI; one real responsive-control refresh defect on breakpoint selection. Fixes landed in 4ddd990. Exact head f270dafcfed970c0f3c9c68a13c9d8853b5c3e36 passed six gates; WordPress E2E found an uninitialized new-row Media control and Customizer clipping overflow. Head 4bc99127e02ee66fae4e5bbbfafd85f83379cafb passed the same six gates; WP E2E confirmed icon rendering, then found an unreliable page-load wait and that the responsive dropdown positioned to the viewport instead of the clipping sidebar. Persistence-based test wait and clip-ancestor dropdown placement are staged. Exact head 680db914bd47f7c62ef60f0076ab6208d6a8d0b9 passed six gates; WordPress E2E showed the new Gutenberg test needs a selected responsive block before the picker exists and the Customizer geometry assertion remains failing. The fixture now selects a responsive Container; inspect the fresh exact-head RB-0142 result for the clip-boundary fix."
+        "Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed Governance 46375905533, PHP Quality 46375905599, Platform Compatibility Matrix 46375905561, Architecture Guards 46375905492, Distributable Package 46375905523, Browser E2E Accessibility 46375905511, WordPress E2E Audit 46375905541 (55/55), and CI Complete 46375905704.",
+        "WP15 PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a.",
+        "WordPress acceptance verified custom viewport and Media Library icon persistence, responsive CSS/Gutenberg breakpoint picker and badges, and Customizer sidebar geometry."
       ],
-      "note": "Initial exact-head run on b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27 revealed compact-state contract defects; source gates passed and browser/WordPress E2E were still running. Compact state and README are reconciled; execute a fresh exact-head batch including custom viewport persistence/rendering, media-library icon selection, enabled breakpoint parity, responsive count badges, and affected Kit control regressions. Separate from deferred WP14 RB-0141."
+      "note": "Terminal PASS for WP15. All 11 owner findings implemented and exact-head acceptance passed. WP14 #1627 / RB-0141 remains pending by owner instruction."
     }
   ],
   "last_reconciled_issue": "#1627",
