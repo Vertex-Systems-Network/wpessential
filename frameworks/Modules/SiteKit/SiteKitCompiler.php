@@ -546,7 +546,7 @@ final class SiteKitCompiler {
 							'inset'  => ! empty( $shadow['inset'] ),
 							'color'  => SiteKitSanitizer::colour( $shadow['color'] ?? '' ) ?: 'rgba(0,0,0,.15)',
 						],
-					)
+					),
 				]
 			);
 		}
