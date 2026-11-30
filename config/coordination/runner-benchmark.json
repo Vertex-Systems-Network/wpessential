@@ -4323,9 +4323,11 @@
       "expected_minutes": 25,
       "dedup_key": "adr0239|wp15|sitekit-responsive-ui-custom-breakpoints|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "PENDING",
-      "evidence": [],
-      "note": "Execute once after WP15 implementation and responsive browser/runtime acceptance are ready. Must include custom viewport persistence/rendering, media-library icon selection, enabled breakpoint parity, responsive count badges, and regressions for affected Kit controls. Separate from deferred WP14 RB-0141."
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Exact-head b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27: Governance, PHP Quality, Platform Compatibility Matrix (3 cells), and Distributable Package PASS. Architecture Guards exposed only timeout-resilient compact-state contract failures; PHPStan, PHPCS, PHPUnit, and TypeScript typecheck passed. Browser E2E Accessibility and WordPress E2E Audit were still running at checkpoint. Compact state repaired; rerun exact-head gates required."
+      ],
+      "note": "Initial exact-head run on b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27 revealed compact-state contract defects; source gates passed and browser/WordPress E2E were still running. Compact state and README are reconciled; execute a fresh exact-head batch including custom viewport persistence/rendering, media-library icon selection, enabled breakpoint parity, responsive count badges, and affected Kit control regressions. Separate from deferred WP14 RB-0141."
     }
   ],
   "last_reconciled_issue": "#1627",

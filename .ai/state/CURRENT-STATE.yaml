@@ -4,14 +4,15 @@ state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: IMPLEMENTATION
 observed_main_sha: c7220abfcf414b483991fb3fb29005fc075a587c
 observed_main_source: "WP11 docs closeout #1625 / PR #1626 merged as c7220abf; owner deferred WP14 Issue #1627 until after WP15."
-active_issue: "Owner request P5-M15 (WP15 UI refinement); WP14 #1627 pending by owner instruction"
-active_pr: null
+active_issue: null
+active_work_item: "P5-M15 WP15 UI refinement; WP14 #1627 pending by owner instruction"
+active_pr: "#1628"
 active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
 current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
 milestone_status: ACTIVE_PENDING_EXACT_HEAD_GATES
 last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
 next_safe_action: "Finish WP15 implementation and applicable exact-head RB-0142 gates; resume WP14 #1627 / RB-0141 only after WP15 closes."
-waiting_external: "RB-0142 exact-head GitHub CI and packaged browser/WordPress runtime evidence; current session has no workflow-dispatch operation. Project PHP and TypeScript 6 toolchains are absent; JS and TS syntax checks are available."
+waiting_external: "RB-0142 exact-head GitHub CI: compact-state repair required; browser and WordPress E2E currently running on prior head. Current workspace lacks PHP, Composer, Docker and project TypeScript 6 toolchains."
 next_planned_slot: site-tools-kit-ui-refinement-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
