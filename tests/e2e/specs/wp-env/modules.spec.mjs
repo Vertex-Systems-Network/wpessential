@@ -388,13 +388,28 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
       try {
         const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
         expect(response?.status()).toBe(200);
-        await page.waitForFunction((breakpointKey) => window.wpessentialKit?.breakpoints?.some((item) => item.key === breakpointKey), key);
-        const picker = page.locator('.wpek-breakpoint-picker');
+        await page.waitForFunction((breakpointKey) => window.wp?.blocks?.getBlockType('wpessential/container') && window.wpessentialKit?.breakpoints?.some((item) => item.key === breakpointKey), key);
+        const blockId = await page.evaluate((breakpointKey) => {
+          const block = window.wp.blocks.createBlock('wpessential/container', { direction: { [breakpointKey]: 'column' } });
+          const editor = window.wp.data.dispatch('core/block-editor');
+          editor.insertBlock(block);
+          editor.selectBlock(block.clientId);
+          return block.clientId;
+        }, key);
+        expect(blockId).toBeTruthy();
+        await page.getByRole('tab', { name: 'Block', exact: true }).click();
+        const inspector = page.locator('.block-editor-block-inspector');
+        await inspector.getByRole('tab', { name: 'Layout', exact: true }).click();
+        const direction = inspector.locator('.wpek-responsive-field').filter({ hasText: 'Flex direction' });
+        const picker = direction.locator('.wpek-breakpoint-picker');
+        await expect(picker).toBeVisible();
+        await expect(picker.locator('.wpek-breakpoint-picker__total')).toHaveText('1');
         await picker.locator('.wpek-breakpoint-picker__trigger').click();
-        const customOption = picker.getByRole('button', { name: /WP15 viewport, 1 customized value/ });
+        const customOption = picker.getByRole('button', { name: /WP15 viewport.*1 customized value/ });
         await expect(customOption).toBeVisible();
+        await expect(customOption.locator('.wpek-breakpoint-picker__icon-image')).toHaveAttribute('src', created.url);
         await customOption.click();
-        await expect(picker.locator('.wpek-breakpoint-picker__current')).toHaveText('WP15 viewport');
+        await expect(picker.locator('.wpek-breakpoint-picker__current')).toContainText('WP15 viewport');
       } finally {
         wp(`post delete ${postId} --force`);
       }

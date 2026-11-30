@@ -25,3 +25,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Exact head `4bc99127e02ee66fae4e5bbbfafd85f83379cafb` passed Governance, PHP Quality, Architecture, Platform Compatibility, Package, and Browser E2E. WordPress E2E confirmed the new Media Library icon renders but timed out waiting for a page `load` after save; assert persisted option state instead. The Customizer responsive dropdown still aligned against the whole window, escaped the sidebar clip bounds, and caused horizontal scroll.
 - Fix staged: `deviceSwitch()` now computes the nearest clipping ancestor bounds for horizontal/vertical placement and constrains menu width; the custom viewport test waits on persisted option/CSS state instead of assuming navigation. Media control initialization and Customizer range sizing fixes remain included. `node --check` and `git diff --check` passed; fresh exact-head RB-0142 required. WP14 stays pending.
+
+
+# 2026-11-30 — WP15 block inspector fixture correction
+
+- Exact head `680db914bd47f7c62ef60f0076ab6208d6a8d0b9` passed Governance, PHP Quality, Architecture, Platform Compatibility, Distributable Package, and Browser E2E. WordPress E2E showed the Gutenberg picker is rendered only for a selected block responsive field; the acceptance test incorrectly queried it globally. The test now creates/selects `wpessential/container`, opens its Layout inspector, and checks the custom viewport icon, selection and customized count.
+- The Customizer sidebar geometry assertion also remained failing; clip-ancestor dropdown placement is included in this head and must be evaluated by the next exact-head batch. `node --check` and `git diff --check` pass. WP14 remains pending.

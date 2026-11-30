@@ -11,8 +11,8 @@ active_branch: "implementation/adr-0239-wp15-sitekit-ui-refinement"
 current_milestone: "P5-M15 Site Tools Kit UI refinement; P5-M14 WP14 pending"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP11 #1623 source complete: PR #1624 merged 69c2fd22; exact head 45f56ea7 passed all 8 required workflows including WordPress E2E 54/54. Per-entry Post/Page content width with validated REST metadata, editor/frontend application, and Kit reset."
-next_safe_action: "Run fresh exact-head RB-0142 after customizer-clipped menu placement and persistence-test fixes; triage the result and keep WP14 #1627 pending."
-waiting_external: "Exact head 4bc99127e02ee66fae4e5bbbfafd85f83379cafb passed six gates. WordPress E2E confirmed the custom Media Library icon now renders and saves, then exposed a test waiting on a page load where option persistence is the stronger check, plus a real Customizer bug: the responsive dropdown aligned to the viewport rather than its clipped sidebar and scrolled the panel horizontally. Persistence-based E2E wait and clip-ancestor menu placement are staged; run fresh exact-head RB-0142. WP14 #1627 / RB-0141 stays pending."
+next_safe_action: "Commit the Gutenberg responsive-block fixture correction, then review fresh exact-head RB-0142 results and repair any remaining Customizer issue; keep WP14 #1627 pending."
+waiting_external: "Exact head 680db914bd47f7c62ef60f0076ab6208d6a8d0b9 passed all required gates except WordPress E2E. The custom viewport test assumed a Gutenberg picker exists without selecting a block; it now creates/selects a responsive WPEssential Container and verifies its custom option, icon and badge. WordPress E2E also still reports the Customizer sidebar geometry assertion, so review its fresh result after this targeted fixture correction and clip-boundary menu placement. WP14 #1627 / RB-0141 stays pending."
 next_planned_slot: site-tools-kit-ui-refinement-v1
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
