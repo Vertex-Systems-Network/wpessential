@@ -611,7 +611,8 @@ class Kit {
 			return self::LENGTH_UNITS;
 		}
 		$stored = ( new SiteKitStore() )->values();
-		return SiteKitUnits::enabled( (array) ( $stored['units'] ?? array() ) );
+		$units = (array) ( $stored['units'] ?? array() );
+		return array_merge( SiteKitUnits::enabled( $units ), array_keys( SiteKitUnits::custom( $units ) ) );
 	}
 
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
@@ -1209,6 +1210,14 @@ class Kit {
 		}
 		if ( is_numeric( $value ) ) {
 			return ( 0 + $value ) . ( $opt['unit'] ?? '' );
+		}
+		if ( is_string( $value ) && preg_match( '/^(-?\d+(?:\.\d+)?)\s*([a-z]{1,8})$/i', trim( $value ), $match ) === 1 && class_exists( SiteKitUnits::class ) && class_exists( SiteKitStore::class ) ) {
+			$stored = ( new SiteKitStore() )->values();
+			$units  = (array) ( $stored['units'] ?? array() );
+			$custom = SiteKitUnits::custom( $units );
+			if ( isset( $custom[ strtolower( $match[2] ) ] ) ) {
+				return SiteKitUnits::css( (float) $match[1], strtolower( $match[2] ), $units );
+			}
 		}
 		return preg_replace( '/[^a-z0-9#%.,()\/ \-]/i', '', (string) $value );
 	}
