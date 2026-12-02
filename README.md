@@ -1,8 +1,8 @@
 # WPEssential
 
-**2026-12-03 — Custom Code module migration in progress:** The snippet editor and runtime are moving from Site Tools Kit to an independently toggled Free module while preserving stored snippets. All planned editor, workflow and AI-Native stages are Free, as specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md). Exact-head CI is the next gate.
+**2026-12-03 — Custom Code is Free:** The independent Custom Code module preserves existing snippets. Its editor, workflow and AI-Native development plan is entirely Free, as specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md).
 
-**2026-12-02 — Gutenberg control alignment in progress:** Responsive breakpoint pickers sit beside field labels, and Gutenberg length units follow Site Tools Kit. Native spacing, border and Advanced panel follow-up is tracked in issue #1656.
+**2026-12-03 — Gutenberg control alignment in progress:** Responsive breakpoint pickers sit beside field labels, length units follow Site Tools Kit, and the native WordPress BoxControl edits responsive Kit padding and margin. Border and Advanced panel consolidation remain pending issue #1656.
 
 WPEssential is a modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.
 
