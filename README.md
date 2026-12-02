@@ -35,7 +35,7 @@ This roadmap is derived from repository evidence. **Progress is milestone-scoped
 - **AJAX:** switches and saves update in place.
 - **Spacing and motion:** a spacing scale, plus a motion layer that turns off under reduced motion.
 - **Account:** login-only licensing that connects the site automatically.
-- **AI Connect:** now a Premium module with its own on/off switch.
+- **AI Connect:** available in Free, with its own on/off switch and a separate switch for AI changes.
 
 Milestone progress bars remain unchanged.
 

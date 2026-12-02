@@ -43,7 +43,7 @@ final class AiConnect {
 	/** @var array<string,bool> Used when WordPress options are unavailable (unit tests, early boot). */
 	private array $memory = [];
 
-	/** @var Closure():bool AI Connect is a Premium module: unavailable when locked or switched off. */
+	/** @var Closure():bool AI Connect is available while its Free module is switched on. */
 	private readonly Closure $available;
 
 	/** @param (Closure():bool)|null $available */
