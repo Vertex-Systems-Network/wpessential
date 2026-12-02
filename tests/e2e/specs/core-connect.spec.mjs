@@ -124,7 +124,10 @@ test('AI client dropdown stays inside the viewport near its bottom edge', async 
   await visitCore(page, 'wpessential-ai');
   const power = page.getByRole('switch', { name: /AI Connect/ });
   if ((await power.getAttribute('aria-checked')) !== 'true') {
-    await power.click();
+    await Promise.all([
+      page.waitForNavigation({ waitUntil: 'load' }),
+      power.click(),
+    ]);
     await visitCore(page, 'wpessential-ai');
   }
   const dropdown = page.locator('select[name="client"]').locator('..');
