@@ -20,6 +20,7 @@ namespace WPEssential\Platform\Kit;
 use WPEssential\Platform\Admin\Core\ModuleToggleStore;
 use WPEssential\Modules\SiteKit\SiteKitBreakpoints;
 use WPEssential\Modules\SiteKit\SiteKitStore;
+use WPEssential\Modules\SiteKit\SiteKitUnits;
 use WPEssential\Platform\Admin\Elements\ElementRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -597,11 +598,20 @@ class Kit {
 					'palette'     => self::palette(),
 					'groupFields' => Groups::fields(),
 					'icons'       => self::icons(),
-					'lengthUnits' => self::LENGTH_UNITS,
+					'lengthUnits' => self::editor_length_units(),
 				)
 			) . ';',
 			'before'
 		);
+	}
+
+	/** Enabled Site Tools Kit units for Gutenberg size controls. */
+	private static function editor_length_units() {
+		if ( ! class_exists( SiteKitUnits::class ) || ! class_exists( SiteKitStore::class ) || ! ( new ModuleToggleStore() )->isEnabled( 'site-kit' ) ) {
+			return self::LENGTH_UNITS;
+		}
+		$stored = ( new SiteKitStore() )->values();
+		return SiteKitUnits::enabled( (array) ( $stored['units'] ?? array() ) );
 	}
 
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */

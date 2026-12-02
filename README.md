@@ -1,5 +1,7 @@
 # WPEssential
 
+**2026-12-02 — Gutenberg control alignment in progress:** Responsive breakpoint pickers now sit beside their field labels and Gutenberg length units follow the enabled Site Tools Kit units on branch `feat/kit-editor-control-parity`. Native WordPress spacing/border control migration and Advanced panel consolidation still require saved-value and front-end render parity before completion.
+
 WPEssential is a modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.
 
 Project website: **https://wpessential.org**
