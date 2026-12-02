@@ -50,6 +50,26 @@ export function refreshCptDefaults(): void {
 			input.placeholder = text;
 		}
 	}
+	const preview = document.querySelector< HTMLElement >( '[data-wpessential-cpt-url-preview]' );
+	if ( preview ) {
+		const rewrite = value( '[data-wpessential-cpt-opt="rewrite"]' );
+		const base = rewrite === 'custom' ? value( '#wpessential-cpt-rewrite-slug' ) || key : key;
+		const archive = checked( 'wpessential-cpt-archive' );
+		const archiveSlug = value( '#wpessential-cpt-archive-slug' ) || base;
+		const permalink = value( '[data-wpessential-cpt-opt="permalink"]' );
+		const pattern = value( '#wpessential-cpt-permalink-pattern' );
+		const single = rewrite === 'false'
+			? `?post_type=${ encodeURIComponent( key ) }&p=123`
+			: permalink === 'custom' && pattern
+				? `/${ pattern.replace( /^\/+|\/+$/g, '' ).replace( /%postname%/g, 'example' ) }/`
+				: permalink === 'hide_base' ? '/example/' : `/${ base.replace( /^\/+|\/+$/g, '' ) }/example/`;
+		const archivePath = rewrite === 'false'
+			? `?post_type=${ encodeURIComponent( key ) }`
+			: `/${ archiveSlug.replace( /^\/+|\/+$/g, '' ) }/`;
+		preview.textContent = archive
+			? `Archive: ${ archivePath } · Single: ${ single }`
+			: `Single: ${ single } · Archive disabled`;
+	}
 }
 
 export function bindCptDefaults( form: HTMLFormElement ): void {

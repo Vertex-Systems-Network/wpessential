@@ -461,6 +461,7 @@ final class CustomPostTypeAdminController {
 				__( 'End with the post name tag. Tags you can use:', 'wpessential' ) . ' %postname% %year% %monthnum% %day% %author% %your_taxonomy_key%'
 			)
 			. $boolText( 'query_var', __( 'Query variable', 'wpessential' ), __( 'Custom query variable', 'wpessential' ), 'book' )
+			. '<div class="wpe-ui-field" aria-live="polite"><strong>' . esc_html__( 'Example URL preview', 'wpessential' ) . '</strong><p class="wpe-ui-muted" data-wpessential-cpt-url-preview></p></div>'
 		);
 
 		$taxonomies = '';

@@ -82,6 +82,16 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
 
+  await page.getByLabel('Post type key').fill('book');
+  await page.getByLabel('Has archive').check();
+  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  const urlPreview = page.locator('[data-wpessential-cpt-url-preview]');
+  await expect(urlPreview).toContainText('Archive: /book/');
+  await expect(urlPreview).toContainText('Single: /book/example/');
+  await page.getByLabel('Pretty permalinks').selectOption('custom');
+  await page.getByLabel('Permalink slug').fill('library/books');
+  await expect(urlPreview).toContainText('Single: /library/books/example/');
+
   // The list is its own page, with a way to add a new post type.
   const listRoot = await visitCpts(page, 'wpessential-post-types');
   await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
