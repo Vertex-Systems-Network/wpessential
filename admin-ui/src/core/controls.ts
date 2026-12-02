@@ -36,6 +36,7 @@ export interface Control {
 }
 
 export interface ControlsConfig {
+	sync?: { url: string; action: string; nonce: string; revision: string };
 	palette?: Record< string, [ string, string ] >;
 	typographyTokens?: Record< string, string >;
 	themeFonts?: Array< { value: string; name: string; stack: string } >;

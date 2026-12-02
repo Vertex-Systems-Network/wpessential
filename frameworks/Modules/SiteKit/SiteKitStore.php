@@ -26,6 +26,11 @@ final class SiteKitStore {
 		return array_filter( $values, static fn ( mixed $v ): bool => $v !== '' && $v !== null && $v !== false && $v !== [] );
 	}
 
+	/** Changes whenever the canonical Kit values change, regardless of the editing screen. */
+	public function revision(): string {
+		return hash( 'sha256', serialize( $this->values() ) );
+	}
+
 	/**
 	 * Applies changes for known fields only. A value of "" (or null) resets that field.
 	 *
