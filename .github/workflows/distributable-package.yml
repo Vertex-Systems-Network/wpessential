@@ -148,6 +148,7 @@ jobs:
             wpessential/vendor/autoload.php \
             wpessential/frameworks/Bootstrap/Plugin.php \
             wpessential/frameworks/Modules/CustomPostTypes/CustomPostTypeModule.php \
+            wpessential/frameworks/Modules/CustomCode/CustomCodeModule.php \
             wpessential/frameworks/Modules/Taxonomies/TaxonomyModule.php \
             wpessential/assets/admin/main.js \
             wpessential/assets/admin/main.css \
@@ -168,7 +169,7 @@ jobs:
           fi
           unexpected_free_modules="$(
             grep -E '^wpessential/frameworks/Modules/' artifacts/wpessential-files.txt \
-              | grep -Ev '^wpessential/frameworks/Modules/(CustomPostTypes|Taxonomies|SiteKit)/' \
+              | grep -Ev '^wpessential/frameworks/Modules/(CustomPostTypes|CustomCode|Taxonomies|SiteKit)/' \
               || true
           )"
           if [ -n "${unexpected_free_modules}" ]; then
