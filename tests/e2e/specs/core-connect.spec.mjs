@@ -119,18 +119,22 @@ test('AI Connect is free: its switches show without Premium', async ({ page }) =
   await expect(card.getByRole('link', { name: 'Premium' })).toHaveCount(0);
 });
 
-test('AI client dropdown stays inside the viewport near its bottom edge', async ({ page }) => {
+test('shared dropdown stays inside the viewport near its bottom edge', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 480 });
   await visitCore(page, 'wpessential-ai');
-  const power = page.getByRole('switch', { name: /AI Connect/ });
-  if ((await power.getAttribute('aria-checked')) !== 'true') {
-    await Promise.all([
-      page.waitForNavigation({ waitUntil: 'load' }),
-      power.click(),
-    ]);
-    await visitCore(page, 'wpessential-ai');
-  }
-  const dropdown = page.locator('select[name="client"]').locator('..');
+  await page.evaluate(() => {
+    const fixture = document.createElement('div');
+    fixture.style.marginTop = '700px';
+    const select = document.createElement('select');
+    select.name = 'viewport-fixture';
+    for (const name of ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Gemini', 'Other']) {
+      select.add(new Option(name, name));
+    }
+    fixture.append(select);
+    document.querySelector('[data-wpessential-surface="core"]').append(fixture);
+  });
+  const dropdown = page.locator('select[name="viewport-fixture"]').locator('..');
+  await expect(dropdown.locator('.wpe-dd__button')).toBeVisible();
   await dropdown.evaluate((element) => element.scrollIntoView({ block: 'end' }));
   await dropdown.locator('.wpe-dd__button').click();
   const panel = dropdown.locator('.wpe-dd__panel');
