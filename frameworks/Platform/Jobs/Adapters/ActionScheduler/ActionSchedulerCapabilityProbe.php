@@ -1,4 +1,9 @@
 <?php
+/**
+ * Checks whether Action Scheduler is available and usable.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * Probes the Action Scheduler public API and reports whether it is absent, incompatible, not initialized or ready.
+ */
 final readonly class ActionSchedulerCapabilityProbe {
 
 	private const REQUIRED_FUNCTIONS = [
@@ -19,8 +27,18 @@ final readonly class ActionSchedulerCapabilityProbe {
 		'as_get_scheduled_actions',
 	];
 
+	/**
+	 * Creates the probe.
+	 *
+	 * @param ActionSchedulerEnvironmentInterface $environment Action Scheduler checks.
+	 */
 	public function __construct( private ActionSchedulerEnvironmentInterface $environment ) {}
 
+	/**
+	 * Runs the probe.
+	 *
+	 * @return ActionSchedulerProbeReport The state, missing functions and supported features.
+	 */
 	public function probe(): ActionSchedulerProbeReport {
 		$missing = [];
 		foreach ( self::REQUIRED_FUNCTIONS as $function ) {
