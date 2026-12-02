@@ -355,8 +355,15 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
     await audit('site-kit', 'custom viewport media icon persists and drives responsive CSS', async () => {
       await openAdmin(page, 'wpessential-site-kit&group=layout');
       const field = page.locator('#wpe-sk-layout .wpec--breakpoints');
+      const tabletWasOn = await field.getByRole('switch', { name: 'Tablet', exact: true }).isChecked();
+      const phoneWasOn = await field.getByRole('switch', { name: 'Phone', exact: true }).isChecked();
       await field.getByRole('button', { name: /Add custom screen size/ }).click();
       const row = field.locator('.wpec-bps__row.is-custom').last();
+      await expect.poll(() => field.getByRole('switch', { name: 'Tablet', exact: true }).isChecked()).toBe(tabletWasOn);
+      await expect.poll(() => field.getByRole('switch', { name: 'Phone', exact: true }).isChecked()).toBe(phoneWasOn);
+      await expect(row.getByRole('switch')).toBeChecked();
+      await expect(row.locator('.wpec-bps__w')).toHaveValue('800');
+      await expect(field.locator('.wpec-bps__row').last()).toHaveClass(/is-custom/);
       await row.locator('.wpec-bps__name').fill('WP15 viewport');
       await row.locator('.wpec-bps__name').blur();
       await row.locator('.wpec-bps__w').fill('840');
