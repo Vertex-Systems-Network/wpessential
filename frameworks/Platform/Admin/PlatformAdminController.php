@@ -86,7 +86,7 @@ final class PlatformAdminController {
 	public function render(): void {
 		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( self::CAPABILITY ) ) {
 			if ( function_exists( 'wp_die' ) ) {
-				wp_die( 'You are not allowed to view WPEssential diagnostics.', 'WPEssential', [ 'response' => 403 ] );
+				wp_die( esc_html__( 'You are not allowed to view WPEssential diagnostics.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
 			}
 			return;
 		}
