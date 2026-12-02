@@ -1,4 +1,9 @@
 <?php
+/**
+ * In-memory job service.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -15,17 +20,39 @@ use RuntimeException;
 use WPEssential\Contracts\JobServiceInterface;
 use WPEssential\Platform\Auth\ExecutionContext;
 
+/**
+ * Keeps job types and records in memory, for tests and development.
+ */
 final class InMemoryJobService implements JobServiceInterface {
 
-	/** @var array<string, JobType> */
+	/**
+	 * Registered job types by key.
+	 *
+	 * @var array<string, JobType>
+	 */
 	private array $types = [];
 
-	/** @var array<string, JobRecord> */
+	/**
+	 * Jobs by ID.
+	 *
+	 * @var array<string, JobRecord>
+	 */
 	private array $jobs = [];
 
-	/** @var array<string, string> dedupe key => job id */
+	/**
+	 * Job IDs by deduplication key.
+	 *
+	 * @var array<string, string>
+	 */
 	private array $idempotencyIndex = [];
 
+	/**
+	 * Registers a job type.
+	 *
+	 * @param JobType $type The job type.
+	 * @return void
+	 * @throws RuntimeException When the key is already registered.
+	 */
 	public function registerType( JobType $type ): void {
 		if ( isset( $this->types[ $type->key ] ) ) {
 			throw new RuntimeException( sprintf( 'Job type "%s" is already registered.', $type->key ) );
@@ -33,6 +60,17 @@ final class InMemoryJobService implements JobServiceInterface {
 		$this->types[ $type->key ] = $type;
 	}
 
+	/**
+	 * Creates a job. For stable-key types a repeated key returns the existing job.
+	 *
+	 * @param string           $typeKey        Job type key.
+	 * @param array            $payload        Job input.
+	 * @param ExecutionContext $context        Who runs the job, and on which site.
+	 * @param string|null      $idempotencyKey Key used to deduplicate stable-key jobs.
+	 * @return JobRecord The new or existing job.
+	 * @throws RuntimeException When the type is not registered.
+	 * @throws InvalidArgumentException When a stable-key type has a missing or too long key.
+	 */
 	public function enqueue( string $typeKey, array $payload, ExecutionContext $context, ?string $idempotencyKey = null ): JobRecord {
 		$type = $this->types[ $typeKey ] ?? null;
 		if ( ! $type instanceof JobType ) {
@@ -79,32 +117,76 @@ final class InMemoryJobService implements JobServiceInterface {
 		return $record;
 	}
 
+	/**
+	 * Finds a job.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return JobRecord|null The job, or null when unknown.
+	 */
 	public function get( string $jobId ): ?JobRecord {
 		return $this->jobs[ $jobId ] ?? null;
 	}
 
+	/**
+	 * Starts a job attempt.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return void
+	 */
 	public function start( string $jobId ): void {
 		$this->job( $jobId )->start();
 	}
 
+	/**
+	 * Marks a job as succeeded.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return void
+	 */
 	public function succeed( string $jobId ): void {
 		$this->job( $jobId )->succeed();
 	}
 
+	/**
+	 * Records a job failure using the retry policy of its type.
+	 *
+	 * @param string          $jobId   Job UUID.
+	 * @param JobFailureClass $failure Class of the failure.
+	 * @return void
+	 */
 	public function fail( string $jobId, JobFailureClass $failure ): void {
 		$record = $this->job( $jobId );
 		$record->fail( $failure, $this->type( $record->typeKey )->retryPolicy );
 	}
 
+	/**
+	 * Requests cancellation of a job.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return void
+	 */
 	public function cancel( string $jobId ): void {
 		$record = $this->job( $jobId );
 		$record->requestCancellation( $this->type( $record->typeKey )->supportsCancellation );
 	}
 
+	/**
+	 * Confirms a requested cancellation.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return void
+	 */
 	public function confirmCancellation( string $jobId ): void {
 		$this->job( $jobId )->confirmCancellation();
 	}
 
+	/**
+	 * Finds a job or fails.
+	 *
+	 * @param string $jobId Job UUID.
+	 * @return JobRecord The job.
+	 * @throws RuntimeException When the job is unknown.
+	 */
 	private function job( string $jobId ): JobRecord {
 		$job = $this->jobs[ $jobId ] ?? null;
 		if ( ! $job instanceof JobRecord ) {
@@ -113,6 +195,13 @@ final class InMemoryJobService implements JobServiceInterface {
 		return $job;
 	}
 
+	/**
+	 * Finds a job type or fails.
+	 *
+	 * @param string $typeKey Job type key.
+	 * @return JobType The type.
+	 * @throws RuntimeException When the type is not registered.
+	 */
 	private function type( string $typeKey ): JobType {
 		$type = $this->types[ $typeKey ] ?? null;
 		if ( ! $type instanceof JobType ) {
@@ -121,6 +210,11 @@ final class InMemoryJobService implements JobServiceInterface {
 		return $type;
 	}
 
+	/**
+	 * Generates a random version 4 UUID.
+	 *
+	 * @return string The UUID.
+	 */
 	private static function uuid(): string {
 		$bytes    = random_bytes( 16 );
 		$bytes[6] = chr( ( ord( $bytes[6] ) & 0x0f ) | 0x40 );

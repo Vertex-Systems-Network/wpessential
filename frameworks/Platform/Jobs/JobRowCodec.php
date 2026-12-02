@@ -1,4 +1,9 @@
 <?php
+/**
+ * Converts job records to and from database rows.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -15,9 +20,20 @@ use DateTimeZone;
 use JsonException;
 use RuntimeException;
 
+/**
+ * Encodes a job record as a database row, with UTC timestamps and a JSON payload, and decodes it back.
+ */
 final class JobRowCodec {
 
-	/** @return array<string, scalar|null> */
+	/**
+	 * Encodes a job as a database row.
+	 *
+	 * @param JobRecord   $record          The job record.
+	 * @param string|null $idempotencyHash Hash of the idempotency key, if any.
+	 * @param int         $revision        Revision number.
+	 * @return array<string, scalar|null> Column => value.
+	 * @throws RuntimeException When the payload cannot be encoded.
+	 */
 	public function encode( JobRecord $record, ?string $idempotencyHash, int $revision ): array {
 		try {
 			$payload = json_encode( $record->payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
@@ -39,7 +55,13 @@ final class JobRowCodec {
 		];
 	}
 
-	/** @param array<string, scalar|null> $row */
+	/**
+	 * Decodes a database row into a job snapshot.
+	 *
+	 * @param array<string, scalar|null> $row Column => value.
+	 * @return PersistentJobSnapshot The job and its revision.
+	 * @throws RuntimeException When the row cannot be decoded.
+	 */
 	public function decode( array $row ): PersistentJobSnapshot {
 		try {
 			$payload = json_decode( (string) ( $row['payload_json'] ?? '' ), true, 512, JSON_THROW_ON_ERROR );
