@@ -1,4 +1,9 @@
 <?php
+/**
+ * Job database access through the WordPress database adapter.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -11,14 +16,34 @@ if ( ! defined( 'ABSPATH' ) ) {
 use WPEssential\Contracts\JobPersistenceGatewayInterface;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 
+/**
+ * Reads and writes job rows with prepared queries, always within one network and site.
+ */
 final class WpdbJobPersistenceGateway implements JobPersistenceGatewayInterface {
 
+	/**
+	 * Job table names.
+	 *
+	 * @var JobTableNames
+	 */
 	private readonly JobTableNames $tables;
 
+	/**
+	 * Creates the gateway.
+	 *
+	 * @param DatabaseAdapterInterface $database Database adapter.
+	 */
 	public function __construct( private readonly DatabaseAdapterInterface $database ) {
 		$this->tables = new JobTableNames( $database );
 	}
 
+	/**
+	 * Finds a job row by ID.
+	 *
+	 * @param JobScope $scope Network and site.
+	 * @param string   $jobId Job UUID.
+	 * @return array<string,scalar|null>|null The row, or null when unknown.
+	 */
 	public function find( JobScope $scope, string $jobId ): ?array {
 		return $this->database->getRow(
 			$this->database->prepare(
@@ -30,6 +55,14 @@ final class WpdbJobPersistenceGateway implements JobPersistenceGatewayInterface 
 		);
 	}
 
+	/**
+	 * Finds a job row by type and idempotency hash.
+	 *
+	 * @param JobScope $scope           Network and site.
+	 * @param string   $typeKey         Job type key.
+	 * @param string   $idempotencyHash Hash of the idempotency key.
+	 * @return array<string,scalar|null>|null The row, or null when none.
+	 */
 	public function findByIdempotency( JobScope $scope, string $typeKey, string $idempotencyHash ): ?array {
 		return $this->database->getRow(
 			$this->database->prepare(
@@ -42,6 +75,13 @@ final class WpdbJobPersistenceGateway implements JobPersistenceGatewayInterface 
 		);
 	}
 
+	/**
+	 * Inserts a job row.
+	 *
+	 * @param JobScope                  $scope Network and site.
+	 * @param array<string,scalar|null> $row  Job row from JobRowCodec.
+	 * @return void
+	 */
 	public function insert( JobScope $scope, array $row ): void {
 		$now = gmdate( 'Y-m-d H:i:s.u' );
 		$this->database->insert(
@@ -65,6 +105,15 @@ final class WpdbJobPersistenceGateway implements JobPersistenceGatewayInterface 
 		);
 	}
 
+	/**
+	 * Updates a job row only if its revision still matches.
+	 *
+	 * @param JobScope                  $scope            Network and site.
+	 * @param string                    $jobId            Job UUID.
+	 * @param int                       $expectedRevision Revision the caller read.
+	 * @param array<string,scalar|null> $row              New job row.
+	 * @return bool True when exactly one row was updated.
+	 */
 	public function updateIfRevision( JobScope $scope, string $jobId, int $expectedRevision, array $row ): bool {
 		$affected = $this->database->query(
 			$this->database->prepare(

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Migration that creates the durable job tables.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -15,30 +20,69 @@ use WPEssential\Contracts\MigrationInterface;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 use WPEssential\Platform\Jobs\JobTableNames;
 
+/**
+ * Creates the jobs and job attempts tables, if they do not exist.
+ */
 final class CreateJobTablesMigration implements MigrationInterface {
 
+	/**
+	 * Job table names.
+	 *
+	 * @var JobTableNames
+	 */
 	private readonly JobTableNames $tables;
 
+	/**
+	 * Creates the migration.
+	 *
+	 * @param DatabaseAdapterInterface $database Database adapter.
+	 */
 	public function __construct( private readonly DatabaseAdapterInterface $database ) {
 		$this->tables = new JobTableNames( $database );
 	}
 
+	/**
+	 * Returns the migration ID.
+	 *
+	 * @return string The ID.
+	 */
 	public function id(): string {
 		return '009.create-job-persistence';
 	}
 
+	/**
+	 * Returns the order this migration runs in.
+	 *
+	 * @return int The sequence number.
+	 */
 	public function sequence(): int {
 		return 90;
 	}
 
+	/**
+	 * Tells whether the migration removes data.
+	 *
+	 * @return bool Always false; it only creates tables.
+	 */
 	public function isDestructive(): bool {
 		return false;
 	}
 
+	/**
+	 * Returns the recovery plan for a failed run.
+	 *
+	 * @return string|null Null, because creating tables needs no recovery.
+	 */
 	public function recoveryPlan(): ?string {
 		return null;
 	}
 
+	/**
+	 * Creates the jobs and job attempts tables.
+	 *
+	 * @return void
+	 * @throws RuntimeException When a table cannot be created.
+	 */
 	public function apply(): void {
 		$charset    = trim( $this->database->charsetCollate() );
 		$charsetSql = $charset === '' ? '' : ' ' . $charset;
