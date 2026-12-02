@@ -1,4 +1,9 @@
 <?php
+/**
+ * Checks and dispatches AJAX requests: route lookup, authentication, capability, nonce and payload.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -12,9 +17,19 @@ use InvalidArgumentException;
 use Throwable;
 use WPEssential\Platform\WordPress\Security\NonceManager;
 
+/**
+ * Turns a raw AJAX request into an AjaxResponse, running every security check before the handler.
+ */
 final class AjaxDispatcher {
 
-	/** @param callable(string):bool $capabilityChecker */
+	/**
+	 * Creates the dispatcher.
+	 *
+	 * @param AjaxRouteRegistry     $routes            Registered routes.
+	 * @param NonceManager          $nonces            Creates and verifies nonces.
+	 * @param callable(string):bool $capabilityChecker Tells whether the current user has a capability.
+	 * @param AjaxNonceScope        $nonceScope        Builds the nonce scope of a route.
+	 */
 	public function __construct(
 		private readonly AjaxRouteRegistry $routes,
 		private readonly NonceManager $nonces,
@@ -22,10 +37,21 @@ final class AjaxDispatcher {
 		private readonly AjaxNonceScope $nonceScope = new AjaxNonceScope(),
 	) {}
 
+	/**
+	 * Tells whether any route accepts signed-out visitors.
+	 *
+	 * @return bool True when a guest route exists.
+	 */
 	public function allowsGuestRequests(): bool {
 		return $this->routes->hasGuestRoutes();
 	}
 
+	/**
+	 * Creates a nonce for a route.
+	 *
+	 * @param string $type Request type.
+	 * @return string The nonce.
+	 */
 	public function createNonce( string $type ): string {
 		$route = $this->routes->get( trim( $type ) );
 		if ( $route === null ) {
@@ -38,7 +64,13 @@ final class AjaxDispatcher {
 		return $this->nonces->create( $route->operation, $this->nonceScope->forRoute( $route->type ) );
 	}
 
-	/** @param array<string,mixed> $request */
+	/**
+	 * Runs all checks for a request, then its handler.
+	 *
+	 * @param array<string,mixed> $request       Request with type, nonce and payload.
+	 * @param bool                $authenticated Whether the user is signed in.
+	 * @return AjaxResponse The response to send.
+	 */
 	public function dispatch( array $request, bool $authenticated ): AjaxResponse {
 		$type = isset( $request['type'] ) && is_string( $request['type'] ) ? trim( $request['type'] ) : '';
 		if ( $type === '' ) {
