@@ -36,6 +36,7 @@ export interface Control {
 }
 
 export interface ControlsConfig {
+	sync?: { url: string; action: string; nonce: string; revision: string };
 	palette?: Record< string, [ string, string ] >;
 	typographyTokens?: Record< string, string >;
 	themeFonts?: Array< { value: string; name: string; stack: string } >;
@@ -871,6 +872,7 @@ types.breakpoints = ( ctx ) => {
 	const list = h( 'div', { class: 'wpec-bps' } );
 	const add = h( 'button', { type: 'button', class: 'wpec-link', text: `+ ${ t( 'Add custom screen size' ) }` } );
 	const entries = (): Array< [ string, NonNullable< ControlsConfig['allBreakpoints'] >[string] ] > => Object.entries( cfg.allBreakpoints ?? all ).sort( ( a, b ) => {
+		if ( Boolean( a[1].custom ) !== Boolean( b[1].custom ) ) return a[1].custom ? 1 : -1;
 		const rank = ( dir: string ): number => dir === '' ? 0 : dir === 'min' ? 1 : 2;
 		const priority = rank( a[1].dir ) - rank( b[1].dir );
 		if ( priority !== 0 ) return priority;
@@ -885,6 +887,7 @@ types.breakpoints = ( ctx ) => {
 		window.requestAnimationFrame( () => {
 			drawQueued = false;
 			draw();
+			syncRows();
 		} );
 	};
 	const rows: Array< { key: string; sw: HTMLInputElement; width: HTMLInputElement; label?: HTMLInputElement; dir?: HTMLSelectElement; icon?: Control; iconHost?: HTMLElement; remove?: HTMLButtonElement; fixed: boolean; custom: boolean; base: NonNullable< ControlsConfig['allBreakpoints'] >[string] } > = [];
@@ -968,6 +971,17 @@ types.breakpoints = ( ctx ) => {
 			list.append( row );
 		}
 	};
+	const syncRows = (): void => {
+		const values = read();
+		for ( const row of rows ) {
+			const current = values[ row.key ] ?? {};
+			row.sw.checked = row.fixed || ( current.on ?? row.base.on );
+			row.width.value = String( current.w ?? row.base.width );
+			if ( row.label ) row.label.value = String( current.label ?? row.base.label );
+			if ( row.dir ) row.dir.value = String( current.dir ?? row.base.dir );
+			row.icon?.refresh();
+		}
+	};
 	add.addEventListener( 'click', () => {
 		const current = cfg.allBreakpoints ?? {};
 		if ( Object.values( current ).filter( ( b ) => b.custom ).length >= 12 ) {
@@ -995,15 +1009,7 @@ types.breakpoints = ( ctx ) => {
 			if ( rows.length !== keys.length || rows.some( ( row, index ) => row.key !== keys[index] ) ) {
 				draw();
 			}
-			const values = read();
-			for ( const row of rows ) {
-				const current = values[ row.key ] ?? {};
-				row.sw.checked = row.fixed || ( current.on ?? row.base.on );
-				row.width.value = String( current.w ?? row.base.width );
-				if ( row.label ) row.label.value = String( current.label ?? row.base.label );
-				if ( row.dir ) row.dir.value = String( current.dir ?? row.base.dir );
-				row.icon?.refresh();
-			}
+			syncRows();
 		},
 	};
 };

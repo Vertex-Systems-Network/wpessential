@@ -12,6 +12,20 @@ use WPEssential\Modules\SiteKit\SiteKitStore;
 
 final class SiteKitTest extends TestCase
 {
+    public function testCustomizerAndAdminShareEveryCanonicalFieldAndRevision(): void
+    {
+        foreach (SiteKitSchema::fields() as $key => $field) {
+            self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitCustomizer::supports($field), $key);
+            self::assertSame(SiteKitStore::OPTION . '[values][' . $key . ']', \WPEssential\Modules\SiteKit\SiteKitCustomizer::settingId($key));
+        }
+        $store = new SiteKitStore();
+        $before = $store->revision();
+        $store->update(['color_primary' => '#123abc']);
+        self::assertNotSame($before, $store->revision());
+        $store->resetSection('colors');
+        self::assertSame($before, $store->revision());
+    }
+
     public function testCustomizerUsesCanonicalOptionAndSanitizer(): void
     {
         $class = \WPEssential\Modules\SiteKit\SiteKitCustomizer::class;

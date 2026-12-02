@@ -29,6 +29,7 @@ final class SiteKitAdmin {
 	public const AJAX_SAVE       = 'site-kit.save';
 	public const AJAX_RESET      = 'site-kit.reset';
 	public const AJAX_SNIPPETS   = 'site-kit.snippets';
+	public const STATUS_ACTION   = 'wpessential_site_kit_status';
 	public const LEGACY_ACTION   = 'wpessential_site_kit_palette_handoff';
 
 	public function __construct( private readonly SiteKitStore $store, private readonly SiteKitSnippets $snippets ) {}
@@ -39,9 +40,19 @@ final class SiteKitAdmin {
 		add_action( 'admin_post_' . self::SAVE_ACTION, [ $this, 'handleSave' ] );
 		add_action( 'admin_post_' . self::SNIPPETS_ACTION, [ $this, 'handleSnippets' ] );
 		add_action( 'admin_post_' . self::LEGACY_ACTION, [ $this, 'handleLegacyPalette' ] );
+		add_action( 'admin_post_' . self::STATUS_ACTION, [ $this, 'status' ] );
 		CoreAjaxRoutes::expose( self::AJAX_SAVE );
 		CoreAjaxRoutes::expose( self::AJAX_RESET );
 		CoreAjaxRoutes::expose( self::AJAX_SNIPPETS );
+	}
+
+	/** Current canonical revision for an open Kit or Customizer screen. */
+	public function status(): void {
+		if ( ! current_user_can( SiteKitAbilities::CAPABILITY ) ) {
+			wp_send_json_error( [ 'message' => __( 'You are not allowed to view Site Kit settings.', 'wpessential' ) ], 403 );
+		}
+		check_ajax_referer( self::STATUS_ACTION, 'nonce' );
+		wp_send_json_success( [ 'revision' => $this->store->revision() ] );
 	}
 
 	public function menu(): void {
@@ -407,6 +418,12 @@ final class SiteKitAdmin {
 			];
 		}
 		$config = [
+			'sync'           => [
+				'url'      => admin_url( 'admin-post.php' ),
+				'action'   => self::STATUS_ACTION,
+				'nonce'    => wp_create_nonce( self::STATUS_ACTION ),
+				'revision' => ( new SiteKitStore() )->revision(),
+			],
 			'palette'        => (object) $palette,
 			'themeFonts'     => array_values( $fonts ),
 			'googleList'     => plugins_url( 'data/google-fonts.json', __FILE__ ),

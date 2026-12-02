@@ -3,6 +3,7 @@
 import { ajax, ajaxConfig, AjaxError } from './ajax';
 import { configure, create, h, observeDevice, setDevice, updateBreakpoints, type ControlOptions, type ControlsConfig } from './controls';
 import { toast } from './toast';
+import { refreshSavedKitRevision, savedKitRevision, startKitSync } from './sitekit-sync';
 
 function bindField( root: HTMLElement ): void {
 	const input = root.querySelector< HTMLInputElement >( '.wpec__value' );
@@ -205,8 +206,9 @@ function bindAjaxForm( form: HTMLFormElement ): void {
 		}
 		event.preventDefault();
 		form.classList.add( 'is-busy' );
-		ajax< { changed?: Record< string, unknown >; reload?: boolean } >( type, formPayload( form ) )
+		ajax< { changed?: Record< string, unknown >; reload?: boolean; revision?: string } >( type, formPayload( form ) )
 			.then( ( result ) => {
+			savedKitRevision( result?.revision );
 				if ( result?.reload ) {
 					window.location.reload();
 					return;
@@ -289,7 +291,9 @@ export function initSiteKit(): void {
 		return;
 	}
 	try {
-		configure( JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig );
+		const config = JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig;
+		configure( config );
+		startKitSync( config );
 	} catch {
 		configure( {} );
 	}
@@ -321,7 +325,10 @@ export function initSiteKitCustomizer(): void {
 		return;
 	}
 	try {
-		configure( JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig );
+		const config = JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig;
+		configure( config );
+		startKitSync( config );
+		api.bind( 'saved', () => { void refreshSavedKitRevision(); } );
 	} catch {
 		configure( {} );
 	}
