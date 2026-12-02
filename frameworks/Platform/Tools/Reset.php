@@ -1,4 +1,9 @@
 <?php
+/**
+ * Guarded reset of WPEssential's own settings, definitions and imported demo content.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -29,6 +34,8 @@ final class Reset {
 	];
 
 	/**
+	 * Creates the reset tool.
+	 *
 	 * @param Closure(string, array<string,mixed>): mixed $run        Runs an ability as the current user.
 	 * @param Closure(string): void                       $delete     Deletes an option.
 	 * @param Closure(): int                              $demoCount  Items the demo importer would remove.
@@ -66,7 +73,9 @@ final class Reset {
 	}
 
 	/**
-	 * @param list<string> $parts
+	 * Resets the chosen parts and logs what happened to each item.
+	 *
+	 * @param list<string> $parts Parts to reset: any of settings, definitions, demo.
 	 * @return list<array{part:string,item:string,ok:bool,message:string}>
 	 */
 	public function run( array $parts ): array {
@@ -112,7 +121,10 @@ final class Reset {
 	}
 
 	/**
-	 * @param array<string,mixed> $definition
+	 * Deletes one definition unless it is locked.
+	 *
+	 * @param string              $ability    Ability prefix, for example wpessential/cpt.
+	 * @param array<string,mixed> $definition The definition row, with slug and payload.
 	 * @return array{part:string,item:string,ok:bool,message:string}
 	 */
 	private function deleteDefinition( string $ability, array $definition ): array {
@@ -161,7 +173,12 @@ final class Reset {
 		}
 	}
 
-	/** @return list<array<string,mixed>> */
+	/**
+	 * Lists the definitions of one kind.
+	 *
+	 * @param string $ability Ability prefix, for example wpessential/cpt.
+	 * @return list<array<string,mixed>>
+	 */
 	private function definitions( string $ability ): array {
 		$list = ( $this->run )( $ability . '/list', [] );
 		$list = is_array( $list ) && is_array( $list['definitions'] ?? null ) ? $list['definitions'] : [];

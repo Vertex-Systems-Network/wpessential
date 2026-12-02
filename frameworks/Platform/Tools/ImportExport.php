@@ -1,4 +1,9 @@
 <?php
+/**
+ * Portable export and import of WPEssential definitions and settings.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -36,6 +41,8 @@ final class ImportExport {
 	];
 
 	/**
+	 * Creates the import and export tool.
+	 *
 	 * @param Closure(string, array<string,mixed>): mixed $run     Runs an ability (name, input) as the current user.
 	 * @param Closure(string): mixed                      $read    Reads an option.
 	 * @param Closure(string, mixed): void                $write   Writes an option.
@@ -47,8 +54,11 @@ final class ImportExport {
 	) {}
 
 	/**
+	 * Builds the export data.
+	 *
 	 * @param list<string> $parts Any of: post_types, taxonomies, settings.
-	 * @return array<string,mixed>
+	 * @param string       $site  Site URL recorded in the file.
+	 * @return array<string,mixed> Export data, ready for JSON encoding.
 	 */
 	public function export( array $parts, string $site = '' ): array {
 		$data = [
@@ -83,6 +93,7 @@ final class ImportExport {
 	/**
 	 * Parses and checks an export file.
 	 *
+	 * @param string $json Raw file contents.
 	 * @return array<string,mixed>|string The data, or an error message.
 	 */
 	public static function parse( string $json ): array|string {
@@ -100,7 +111,7 @@ final class ImportExport {
 	/**
 	 * What an import would do, without changing anything.
 	 *
-	 * @param array<string,mixed> $data
+	 * @param array<string,mixed> $data Parsed export data.
 	 * @return list<array{kind:string,slug:string,action:string}> action: create, update, unchanged, invalid.
 	 */
 	public function preview( array $data ): array {
@@ -147,7 +158,7 @@ final class ImportExport {
 	/**
 	 * Applies an import. Each item succeeds or fails on its own.
 	 *
-	 * @param array<string,mixed> $data
+	 * @param array<string,mixed> $data Parsed export data.
 	 * @return list<array{kind:string,slug:string,action:string,error:string}>
 	 */
 	public function import( array $data ): array {
@@ -213,7 +224,12 @@ final class ImportExport {
 		return $results;
 	}
 
-	/** @return list<array<string,mixed>> */
+	/**
+	 * Lists the live definitions of one kind, skipping trashed ones.
+	 *
+	 * @param string $ability Ability prefix, for example wpessential/cpt.
+	 * @return list<array<string,mixed>>
+	 */
 	private function definitions( string $ability ): array {
 		$list = ( $this->run )( $ability . '/list', [] );
 		$list = is_array( $list ) && is_array( $list['definitions'] ?? null ) ? $list['definitions'] : [];
@@ -221,7 +237,12 @@ final class ImportExport {
 		return array_values( array_filter( $list, static fn ( mixed $item ): bool => is_array( $item ) && is_string( $item['slug'] ?? null ) && ( $item['payload']['trashed'] ?? false ) !== true ) );
 	}
 
-	/** @return array<string,array<string,mixed>> */
+	/**
+	 * Indexes the live definitions of one kind by slug.
+	 *
+	 * @param string $ability Ability prefix, for example wpessential/cpt.
+	 * @return array<string,array<string,mixed>>
+	 */
 	private function bySlug( string $ability ): array {
 		$map = [];
 		foreach ( $this->definitions( $ability ) as $definition ) {

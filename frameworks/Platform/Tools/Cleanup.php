@@ -1,4 +1,9 @@
 <?php
+/**
+ * Database cleanup tools for the Reset screen: counting and bounded removal of transients, revisions, drafts and similar clutter.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -17,7 +22,11 @@ final class Cleanup {
 	/** Rows handled per run of a batch tool; run again to continue. */
 	public const BATCH = 500;
 
-	/** @return array<string,array{0:string,1:string}> Tool id => [label, what it does]. */
+	/**
+	 * Lists the cleanup tools.
+	 *
+	 * @return array<string,array{0:string,1:string}> Tool id => [label, what it does].
+	 */
 	public static function tools(): array {
 		return [
 			'expired_transients' => [ __( 'Expired transients', 'wpessential' ), __( 'Cached values that have already expired. Always safe.', 'wpessential' ) ],
@@ -32,7 +41,11 @@ final class Cleanup {
 		];
 	}
 
-	/** @return array<string,int> Items each tool would affect now. */
+	/**
+	 * Counts the items each tool would affect now.
+	 *
+	 * @return array<string,int> Tool id => item count.
+	 */
 	public function counts(): array {
 		$counts = [];
 		foreach ( array_keys( self::tools() ) as $tool ) {
@@ -42,6 +55,12 @@ final class Cleanup {
 		return $counts;
 	}
 
+	/**
+	 * Counts the items one tool would affect now.
+	 *
+	 * @param string $tool Tool id from tools().
+	 * @return int Number of affected items, 0 for an unknown tool.
+	 */
 	public function count( string $tool ): int {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Live counts for a maintenance tool.
@@ -62,7 +81,12 @@ final class Cleanup {
 		return $count;
 	}
 
-	/** Runs one tool; returns how many items it removed or moved. */
+	/**
+	 * Runs one tool in a bounded batch.
+	 *
+	 * @param string $tool Tool id from tools().
+	 * @return int Number of items removed or moved.
+	 */
 	public function run( string $tool ): int {
 		global $wpdb;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- Bounded maintenance queries.
@@ -112,7 +136,14 @@ final class Cleanup {
 		return 0;
 	}
 
-	/** @param callable(int): bool $delete */
+	/**
+	 * Deletes one batch of posts matched by type or status.
+	 *
+	 * @param string              $column Either 'post_type' or 'post_status'.
+	 * @param string              $value  Column value to match.
+	 * @param callable(int): bool $delete Deletes one post by ID and reports success.
+	 * @return int Number of posts deleted.
+	 */
 	private function eachPost( string $column, string $value, callable $delete ): int {
 		$column = 'post_type' === $column ? 'post_type' : 'post_status';
 		global $wpdb;
@@ -126,6 +157,11 @@ final class Cleanup {
 		return $done;
 	}
 
+	/**
+	 * Counts widgets placed in active sidebars.
+	 *
+	 * @return int Widget count, excluding inactive widgets.
+	 */
 	private function activeWidgetCount(): int {
 		$count = 0;
 		foreach ( (array) get_option( 'sidebars_widgets', [] ) as $sidebar => $widgets ) {
@@ -137,6 +173,11 @@ final class Cleanup {
 		return $count;
 	}
 
+	/**
+	 * Moves every active widget to Inactive Widgets.
+	 *
+	 * @return int Number of widgets moved.
+	 */
 	private function deactivateWidgets(): int {
 		$sidebars = (array) get_option( 'sidebars_widgets', [] );
 		$inactive = is_array( $sidebars['wp_inactive_widgets'] ?? null ) ? $sidebars['wp_inactive_widgets'] : [];

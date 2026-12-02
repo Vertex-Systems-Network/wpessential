@@ -1,4 +1,9 @@
 <?php
+/**
+ * Coming soon and maintenance mode: shows a holding page to visitors while staff keep the real site.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -28,10 +33,18 @@ final class ComingSoon {
 		'message'  => '',
 	];
 
-	/** @param Closure(): bool $enabled */
+	/**
+	 * Creates the coming soon tool.
+	 *
+	 * @param Closure(): bool $enabled Whether the module is switched on.
+	 */
 	public function __construct( private readonly Closure $enabled ) {}
 
-	/** @return array{mode:string,template:string,page_id:int,heading:string,message:string} */
+	/**
+	 * Reads the saved settings.
+	 *
+	 * @return array{mode:string,template:string,page_id:int,heading:string,message:string}
+	 */
 	public static function settings(): array {
 		$saved = function_exists( 'get_option' ) ? get_option( self::OPTION, [] ) : [];
 
@@ -39,7 +52,9 @@ final class ComingSoon {
 	}
 
 	/**
-	 * @param array<string,mixed> $input
+	 * Cleans raw input into a complete settings array.
+	 *
+	 * @param array<string,mixed> $input Raw settings.
 	 * @return array{mode:string,template:string,page_id:int,heading:string,message:string}
 	 */
 	public static function normalize( array $input ): array {
@@ -52,11 +67,20 @@ final class ComingSoon {
 		];
 	}
 
-	/** Staff keep the real site. */
+	/**
+	 * Tells whether the current user bypasses the holding page. Staff keep the real site.
+	 *
+	 * @return bool True for users who can edit posts.
+	 */
 	public static function bypass(): bool {
 		return function_exists( 'current_user_can' ) && current_user_can( 'edit_posts' );
 	}
 
+	/**
+	 * Hooks the gate and the admin bar notice into WordPress.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		if ( ! function_exists( 'add_action' ) ) {
 			return;
@@ -67,6 +91,11 @@ final class ComingSoon {
 		add_action( 'wp_head', [ $this, 'adminBarStyle' ] );
 	}
 
+	/**
+	 * Shows the holding page to visitors, or a staff-only preview, then stops the request.
+	 *
+	 * @return void
+	 */
 	public function gate(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only preview for staff.
 		if ( isset( $_GET['wpe-coming-soon-preview'] ) && self::bypass() ) {
@@ -100,7 +129,12 @@ final class ComingSoon {
 		exit;
 	}
 
-	/** @param array{mode:string,template:string,page_id:int,heading:string,message:string} $settings */
+	/**
+	 * Builds the holding page HTML.
+	 *
+	 * @param array{mode:string,template:string,page_id:int,heading:string,message:string} $settings Normalised settings.
+	 * @return string Escaped HTML for the whole page.
+	 */
 	public static function page( array $settings ): string {
 		$maintenance = $settings['mode'] === 'maintenance';
 		$heading     = $settings['heading'] !== '' ? $settings['heading'] : ( $maintenance ? __( 'We will be back soon', 'wpessential' ) : __( 'Something new is coming', 'wpessential' ) );
@@ -130,6 +164,12 @@ final class ComingSoon {
 			. '</main></body></html>';
 	}
 
+	/**
+	 * Adds a notice to the admin bar while the mode is on.
+	 *
+	 * @param WP_Admin_Bar $bar The admin bar.
+	 * @return void
+	 */
 	public function adminBar( WP_Admin_Bar $bar ): void {
 		if ( ! ( $this->enabled )() || ! self::bypass() ) {
 			return;
@@ -144,6 +184,11 @@ final class ComingSoon {
 		);
 	}
 
+	/**
+	 * Prints the style for the admin bar notice.
+	 *
+	 * @return void
+	 */
 	public function adminBarStyle(): void {
 		if ( ! ( $this->enabled )() || ! self::bypass() || ! is_admin_bar_showing() ) {
 			return;
