@@ -220,7 +220,8 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();
-    await expect(inspector.locator('.wpek-spacing-box .components-box-control')).toBeVisible();
+    const paddingControl = inspector.getByRole('group', { name: 'Padding', exact: true });
+    await expect(paddingControl.getByRole('textbox', { name: 'Top side' })).toHaveValue('12');
     await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advPadding, containerId)).toMatchObject({
       top: { base: '12px', mobile: '8px' }, right: { base: '16px' },
     });
