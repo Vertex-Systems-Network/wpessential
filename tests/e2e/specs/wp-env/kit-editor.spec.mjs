@@ -218,6 +218,12 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await expect(advancedPanel).toBeVisible();
     await expect(advancedPanel).toHaveAttribute('aria-expanded', 'true');
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
+    const offsetTop = inspector.getByRole('group', { name: 'Offset top', exact: true });
+    await expect(offsetTop.locator('.wpek-range__head .wpek-breakpoint-picker--compact')).toBeVisible();
+    const units = offsetTop.locator('.wpek-range__head .wpek-unit-picker');
+    await units.locator('summary').click();
+    await expect(units.getByRole('button', { name: 'rem', exact: true })).toBeVisible();
+    await units.getByRole('button', { name: 'rem', exact: true }).click();
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();
     const paddingControl = inspector.getByRole('group', { name: 'Padding', exact: true });
