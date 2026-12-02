@@ -266,6 +266,7 @@ function isFreeFrameworkFile(string $relative): bool
     }
 
     return str_starts_with($relative, 'Modules/CustomPostTypes/')
+        || str_starts_with($relative, 'Modules/CustomCode/')
         || str_starts_with($relative, 'Modules/Taxonomies/')
         || str_starts_with($relative, 'Modules/SiteKit/');
 }
@@ -273,6 +274,7 @@ function isFreeFrameworkFile(string $relative): bool
 function isProModuleFile(string $relative): bool
 {
     return !str_starts_with($relative, 'CustomPostTypes/')
+        && !str_starts_with($relative, 'CustomCode/')
         && !str_starts_with($relative, 'Taxonomies/')
         && !str_starts_with($relative, 'SiteKit/');
 }
@@ -336,6 +338,7 @@ function validateFreeStage(string $stageRoot, array $freeAssets): void
         'vendor/autoload.php',
         'frameworks/Bootstrap/Plugin.php',
         'frameworks/Modules/CustomPostTypes/CustomPostTypeModule.php',
+        'frameworks/Modules/CustomCode/CustomCodeModule.php',
         'frameworks/Modules/Taxonomies/TaxonomyModule.php',
         ...$freeAssets,
     ] as $relative) {
