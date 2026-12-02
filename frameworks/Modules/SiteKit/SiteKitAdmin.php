@@ -61,7 +61,7 @@ final class SiteKitAdmin {
 			wp_die( esc_html__( 'You are not allowed to manage custom code.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
 		}
 		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'CSS, SCSS-lite, HTML and JavaScript snippets for your site.', 'wpessential' ) );
-		$html .= '<div class="wpe-ui-sitekit"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
+		$html .= '<div class="wpe-ui-sitekit wpe-ui-sitekit--standalone"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
 		$html .= self::controlsConfig();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only saved notice.
 		$saved = isset( $_GET['wpe-notice'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) === 'saved';
