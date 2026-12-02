@@ -1,4 +1,9 @@
 <?php
+/**
+ * Classes of job failure.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -8,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+/**
+ * How a job failed, which decides whether it is retried or needs reconciliation.
+ */
 enum JobFailureClass: string {
 
 	case TransientLocal         = 'transient_local';
@@ -20,6 +28,11 @@ enum JobFailureClass: string {
 	case UnknownExternalOutcome = 'unknown_external_outcome';
 	case Poison                 = 'poison';
 
+	/**
+	 * Tells whether a failure of this class may be retried.
+	 *
+	 * @return bool True for transient local, provider, dependency and concurrency failures.
+	 */
 	public function isRetryable(): bool {
 		return in_array(
 			$this,
@@ -34,6 +47,11 @@ enum JobFailureClass: string {
 		);
 	}
 
+	/**
+	 * Tells whether the outcome must be checked against the external system before retrying.
+	 *
+	 * @return bool True when the external outcome is unknown.
+	 */
 	public function requiresReconciliation(): bool {
 		return $this === self::UnknownExternalOutcome;
 	}

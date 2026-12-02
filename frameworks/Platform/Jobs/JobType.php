@@ -1,4 +1,9 @@
 <?php
+/**
+ * Definition of a job type.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -10,9 +15,24 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use InvalidArgumentException;
 
+/**
+ * Describes a kind of job: its key, owner, handler ability, idempotency, retry policy and resource classes.
+ */
 final readonly class JobType {
 
-	/** @param list<string> $resourceClasses */
+	/**
+	 * Creates the job type.
+	 *
+	 * @param string             $key                  Type key, in the form wpessential/<domain>/<job>.
+	 * @param int                $ownerSurfaceId       Owning surface ID, 1 to 56.
+	 * @param string             $handlerAbility       Ability key that runs the job.
+	 * @param JobIdempotencyMode $idempotencyMode      How the job stays safe to repeat.
+	 * @param RetryPolicy        $retryPolicy          Retry settings.
+	 * @param bool               $supportsCancellation Whether a running job can be cancelled.
+	 * @param list<string>       $resourceClasses      Resource classes the job uses, each listed once.
+	 * @return void
+	 * @throws InvalidArgumentException When the key, owner, handler or resource classes are invalid.
+	 */
 	public function __construct(
 		public string $key,
 		public int $ownerSurfaceId,
