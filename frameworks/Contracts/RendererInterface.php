@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for the server renderer.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -17,5 +22,12 @@ interface RendererInterface {
 
 	public const CONTRACT_VERSION = 1;
 
+	/**
+	 * Renders the input to output.
+	 *
+	 * @param RenderInput      $input   What to render.
+	 * @param ExecutionContext $context Who asks.
+	 * @return RenderOutput The rendered output.
+	 */
 	public function render( RenderInput $input, ExecutionContext $context ): RenderOutput;
 }

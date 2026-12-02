@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for reading Relations through Query.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -26,6 +31,10 @@ interface RelationQueryConsumerInterface {
 	public const MAX_RESULT_LIMIT = 100;
 
 	/**
+	 * Describes a relation and what it supports.
+	 *
+	 * @param string           $relationDefinitionId Relation definition ID.
+	 * @param ExecutionContext $context              Who asks.
 	 * @return array{
 	 *   contract_version:int,
 	 *   relation_definition_id:string,
@@ -41,7 +50,16 @@ interface RelationQueryConsumerInterface {
 	 */
 	public function describe( string $relationDefinitionId, ExecutionContext $context ): array;
 
-	/** @return list<int> */
+	/**
+	 * Lists the objects related to an anchor object.
+	 *
+	 * @param string           $relationDefinitionId Relation definition ID.
+	 * @param string           $direction            Either DIRECTION_FROM or DIRECTION_TO.
+	 * @param int              $anchorObjectId       Object to start from.
+	 * @param int              $limit                Most IDs to return.
+	 * @param ExecutionContext $context              Who asks.
+	 * @return list<int> Related object IDs.
+	 */
 	public function relatedObjectIds(
 		string $relationDefinitionId,
 		string $direction,
@@ -54,9 +72,13 @@ interface RelationQueryConsumerInterface {
 	 * Return authorized-caller supplied anchor ids that have at least one matching
 	 * related object. relatedObjectIds=null means any related object.
 	 *
-	 * @param list<int> $anchorObjectIds
-	 * @param null|list<int> $relatedObjectIds
-	 * @return list<int>
+	 * @param string           $relationDefinitionId Relation definition ID.
+	 * @param string           $direction            Either DIRECTION_FROM or DIRECTION_TO.
+	 * @param list<int>        $anchorObjectIds      Objects to check.
+	 * @param null|list<int>   $relatedObjectIds     Related objects to match, or null for any.
+	 * @param int              $limit                Most IDs to return.
+	 * @param ExecutionContext $context              Who asks.
+	 * @return list<int> Matching anchor IDs.
 	 */
 	public function matchingAnchorObjectIds(
 		string $relationDefinitionId,
@@ -67,6 +89,15 @@ interface RelationQueryConsumerInterface {
 		ExecutionContext $context,
 	): array;
 
+	/**
+	 * Counts the objects related to an anchor object.
+	 *
+	 * @param string           $relationDefinitionId Relation definition ID.
+	 * @param string           $direction            Either DIRECTION_FROM or DIRECTION_TO.
+	 * @param int              $anchorObjectId       Object to start from.
+	 * @param ExecutionContext $context              Who asks.
+	 * @return int The number of related objects.
+	 */
 	public function countRelatedObjects(
 		string $relationDefinitionId,
 		string $direction,

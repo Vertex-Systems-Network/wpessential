@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for querying posts by a Fields-owned field.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -10,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Platform\Auth\ExecutionContext;
 
+/**
+ * Lets Query ask the Fields module which posts match a field filter.
+ */
 interface FieldQueryConsumerInterface {
 
 	public const CONTRACT_VERSION  = 1;
@@ -17,6 +25,10 @@ interface FieldQueryConsumerInterface {
 	public const MAX_RESULT_IDS    = 100;
 
 	/**
+	 * Describes what a field supports for querying.
+	 *
+	 * @param string           $fieldReference Field reference.
+	 * @param ExecutionContext $context        Who asks.
 	 * @return array{
 	 *     contract_version:int,
 	 *     field_ref:string,
@@ -32,8 +44,15 @@ interface FieldQueryConsumerInterface {
 	public function describe( string $fieldReference, ExecutionContext $context ): array;
 
 	/**
-	 * @param list<int> $candidatePostIds
-	 * @return list<int>
+	 * Finds which of the candidate posts match a filter on the field.
+	 *
+	 * @param string           $fieldReference   Field reference.
+	 * @param string           $operator         Filter operator.
+	 * @param mixed            $value            Value to compare with.
+	 * @param list<int>        $candidatePostIds Posts to check.
+	 * @param int              $limit            Most IDs to return.
+	 * @param ExecutionContext $context          Who asks.
+	 * @return list<int> Matching post IDs.
 	 */
 	public function matchingPostIds(
 		string $fieldReference,

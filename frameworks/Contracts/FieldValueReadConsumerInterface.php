@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for reading Fields-owned values.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -10,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Platform\Auth\ExecutionContext;
 
+/**
+ * Lets other modules read one Fields-owned value across several posts.
+ */
 interface FieldValueReadConsumerInterface {
 
 	public const CONTRACT_VERSION = 1;
@@ -20,7 +28,9 @@ interface FieldValueReadConsumerInterface {
 	 * of WordPress post ids. Implementations must fail the whole call when any
 	 * requested target is unauthorized or outside the certified Field contract.
 	 *
-	 * @param list<int> $postIds
+	 * @param string           $fieldReference Field reference.
+	 * @param list<int>        $postIds        Post IDs to read, in order.
+	 * @param ExecutionContext $context        Who asks.
 	 * @return array{
 	 *     contract_version:int,
 	 *     field_ref:string,

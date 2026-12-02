@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for reading data through Query.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -31,6 +36,10 @@ interface QueryReadConsumerInterface {
 	public const MAX_SEARCH_LENGTH     = 200;
 
 	/**
+	 * Describes what a query source supports.
+	 *
+	 * @param string           $sourceRef Source reference.
+	 * @param ExecutionContext $context   Who asks.
 	 * @return array{
 	 *   contract_version:int,
 	 *   source_ref:string,
@@ -52,8 +61,9 @@ interface QueryReadConsumerInterface {
 	 * V1 request keys are strictly limited to contract_version, source_ref,
 	 * projection, filters, search, order_by, page_size and offset.
 	 *
-	 * @param array<string,mixed> $request
-	 * @return array<string,mixed>
+	 * @param array<string,mixed> $request Request with the keys above.
+	 * @param ExecutionContext    $context Who asks.
+	 * @return array<string,mixed> The result.
 	 */
 	public function read( array $request, ExecutionContext $context ): array;
 }

@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for writing Fields-owned values.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -10,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Platform\Auth\ExecutionContext;
 
+/**
+ * Lets other modules change one Fields-owned value through the owning module.
+ */
 interface FieldValueWriteConsumerInterface {
 
 	public const CONTRACT_VERSION = 1;
@@ -19,6 +27,11 @@ interface FieldValueWriteConsumerInterface {
 	 * Implementations must preserve the owner authorization, target-resolution,
 	 * revision-conflict, normalization, persistence, and verification boundary.
 	 *
+	 * @param string           $fieldReference        Field reference.
+	 * @param int              $postId                Post to change.
+	 * @param int              $expectedGroupRevision Field group revision the caller read.
+	 * @param mixed            $value                 New value.
+	 * @param ExecutionContext $context               Who writes.
 	 * @return array{
 	 *     contract_version:int,
 	 *     field_ref:string,

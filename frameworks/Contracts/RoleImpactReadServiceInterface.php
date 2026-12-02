@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for reading role impact.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -21,6 +26,12 @@ interface RoleImpactReadServiceInterface {
 
 	public const SERVICE_ID = 'module.roles.read-service';
 
-	/** @return array<string,mixed> */
+	/**
+	 * Describes the impact of a capability across roles.
+	 *
+	 * @param string           $capability Capability name.
+	 * @param ExecutionContext $context    Who asks.
+	 * @return array<string,mixed> The impact details.
+	 */
 	public function capabilityImpact( string $capability, ExecutionContext $context ): array;
 }

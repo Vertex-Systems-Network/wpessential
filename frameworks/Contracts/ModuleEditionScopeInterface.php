@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for tracking the module edition being registered.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -14,7 +19,18 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 interface ModuleEditionScopeInterface {
 
+	/**
+	 * Starts recording registrations for an edition.
+	 *
+	 * @param string $edition Edition name: free or pro.
+	 * @return void
+	 */
 	public function enterEdition( string $edition ): void;
 
+	/**
+	 * Stops recording registrations for the current edition.
+	 *
+	 * @return void
+	 */
 	public function leaveEdition(): void;
 }
