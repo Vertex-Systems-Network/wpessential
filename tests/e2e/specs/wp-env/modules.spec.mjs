@@ -763,6 +763,23 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect.poll(() => stored().values.color_primary ?? '', { timeout: 30000 }).toBe('');
       expect(stored().values.color_secondary).toBe('#789abc');
     });
+    await audit('site-kit', 'other-screen edits prompt a refresh in Customizer and admin', async () => {
+      await openCustomizer('colors');
+      run(' $kit = get_option("wpessential_site_kit", []); $kit["values"]["color_primary"] = "#112233"; update_option("wpessential_site_kit", $kit); echo "changed";');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const notice = page.locator('.wpe-sitekit-sync-notice');
+      await expect(notice).toContainText('Refresh before saving');
+      await notice.getByRole('button', { name: 'Refresh now' }).click();
+      await expect(control('color_primary').locator('.wpec-color__hex')).toHaveValue('#112233');
+
+      await openAdmin(page, 'wpessential-site-kit&group=colors');
+      run(' $kit = get_option("wpessential_site_kit", []); $kit["values"]["color_primary"] = "#445566"; update_option("wpessential_site_kit", $kit); echo "changed";');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(notice).toContainText('Refresh before saving');
+      await notice.getByRole('button', { name: 'Refresh now' }).click();
+      const adminPrimary = page.locator('#wpe-sk-colors .wpec').filter({ has: page.locator('input[name="values[color_primary]"]') });
+      await expect(adminPrimary.locator('.wpec-color__hex')).toHaveValue('#445566');
+    });
   } finally {
     run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } wp_clean_theme_json_cache(); echo "restored";');
     if (!wasOn) await setModule(page, 'site-kit', false);

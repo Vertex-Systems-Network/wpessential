@@ -50,6 +50,7 @@ final class SiteKitAjaxHandler implements AjaxHandlerInterface {
 
 		return [
 			'changed' => $changed,
+			'revision' => $this->store->revision(),
 			'reload'  => isset( $changed['custom_colours'] ) || isset( $changed['custom_typography'] ) || isset( $changed['custom_shadows'] ),
 		];
 	}
