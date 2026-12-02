@@ -1,4 +1,9 @@
 <?php
+/**
+ * Converts definitions to and from database rows.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -11,9 +16,18 @@ if ( ! defined( 'ABSPATH' ) ) {
 use JsonException;
 use RuntimeException;
 
+/**
+ * Encodes a definition as a row and decodes it back, checking the payload checksum each way.
+ */
 final class DefinitionRowCodec {
 
-	/** @return array<string, scalar|null> */
+	/**
+	 * Encodes a definition as a database row.
+	 *
+	 * @param Definition $definition The definition.
+	 * @return array<string, scalar|null> Column => value.
+	 * @throws RuntimeException|JsonException When the checksum does not match the payload, or the payload cannot be encoded.
+	 */
 	public function encode( Definition $definition ): array {
 		$checksum = $definition->checksum ?? $definition->computedChecksum();
 		if ( ! hash_equals( $checksum, $definition->computedChecksum() ) ) {
@@ -34,9 +48,12 @@ final class DefinitionRowCodec {
 	}
 
 	/**
-	 * @param array<string, scalar|null> $row
-	 * @param list<string> $dependencies
-	 * @throws JsonException
+	 * Decodes a database row into a definition and verifies its checksum.
+	 *
+	 * @param array<string, scalar|null> $row          Column => value.
+	 * @param list<string>               $dependencies UUIDs of the definitions it depends on.
+	 * @return Definition The definition.
+	 * @throws JsonException|RuntimeException When the payload is not valid JSON, is missing or not an array, or the checksum does not match.
 	 */
 	public function decode( array $row, array $dependencies = [] ): Definition {
 		$payloadJson = $row['payload_json'] ?? null;

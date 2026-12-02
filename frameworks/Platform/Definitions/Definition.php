@@ -1,4 +1,9 @@
 <?php
+/**
+ * Value object for a stored definition.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -11,11 +16,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use JsonException;
 
+/**
+ * A definition: a typed, versioned payload with an owner, a status, dependencies and a checksum.
+ */
 final readonly class Definition {
 
 	/**
-	 * @param array<string, mixed> $payload
-	 * @param list<string> $dependencies
+	 * Creates a definition and validates every field.
+	 *
+	 * @param string               $id             Lowercase RFC 4122 UUID.
+	 * @param string               $slug           Lowercase slug.
+	 * @param string               $type           Stable lowercase type identifier.
+	 * @param int                  $schemaVersion  Payload schema version, at least 1.
+	 * @param int                  $ownerSurfaceId Owning surface ID, 1 to 56.
+	 * @param DefinitionStatus     $status         Lifecycle status.
+	 * @param array<string, mixed> $payload        Definition data.
+	 * @param int                  $revision       Revision number, at least 1.
+	 * @param list<string>         $dependencies   UUIDs of other definitions this one depends on.
+	 * @param string|null          $checksum       SHA-256 of the canonical payload, if known.
+	 * @return void
+	 * @throws InvalidArgumentException When a field is invalid, or a dependency repeats or points at the definition itself.
 	 */
 	public function __construct(
 		public string $id,
@@ -64,12 +84,23 @@ final readonly class Definition {
 		}
 	}
 
-	/** @throws JsonException */
+	/**
+	 * Computes the SHA-256 checksum of the payload, with keys sorted so the order does not matter.
+	 *
+	 * @return string The checksum.
+	 * @throws JsonException When the payload cannot be encoded.
+	 */
 	public function computedChecksum(): string {
 		$canonical = self::canonicalize( $this->payload );
 		return hash( 'sha256', json_encode( $canonical, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ) );
 	}
 
+	/**
+	 * Sorts the keys of every associative array, so equal payloads encode the same way.
+	 *
+	 * @param mixed $value Value to normalise.
+	 * @return mixed The normalised value.
+	 */
 	private static function canonicalize( mixed $value ): mixed {
 		if ( ! is_array( $value ) ) {
 			return $value;
