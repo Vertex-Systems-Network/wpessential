@@ -1,6 +1,6 @@
 # WPEssential
 
-**2026-12-02 — Custom Code module migration in progress:** The existing snippet editor and runtime are being moved from Site Tools Kit to an independently toggled Free Custom Code module while preserving stored snippets. The Free/Pro and AI-Native development stages are specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md). Exact-head CI and migration tests remain the next gate.
+**2026-12-02 — Custom Code module migration in progress:** The existing snippet editor and runtime are being moved from Site Tools Kit to an independently toggled Free Custom Code module while preserving stored snippets. All planned editor, workflow and AI-Native stages are Free, as specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md). Exact-head CI and migration tests remain the next gate.
 
 WPEssential is a modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.
 

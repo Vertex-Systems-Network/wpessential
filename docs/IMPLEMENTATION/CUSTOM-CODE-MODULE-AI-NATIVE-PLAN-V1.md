@@ -8,13 +8,13 @@ Custom Code is an independent Free module and admin screen. Site Tools Kit owns 
 
 The target combines the header/footer placement of Insert Headers and Footers, the snippet library and management workflow of Code Snippets, and the scoped code projects of WP Coder. These are product references, not imported code or a claim of current feature parity.
 
-| Stage | Free | Pro |
-|---|---|---|
-| Migrated baseline | Independent toggle and screen; existing snippets and storage; CSS, SCSS-lite, HTML and guarded JavaScript; site location, device/page conditions, priority, enable/disable and safe mode | Consumes the same Free storage and contracts; no duplicate snippet runtime |
-| Next editor | Dedicated snippet list/search, status and safe edit screen; syntax highlighting, validation, preview, version history, import/export | Reusable libraries, environment promotion, advanced rule groups, scheduled activation and team review |
-| AI-Native | Read/list/schema abilities; draft a change; static validation and preview of affected pages; explicit user approval before applying; audit trail and rollback | Bulk proposal/review, policy gates and advanced impact analysis, with entitlement checks |
+| Stage | Free scope |
+|---|---|
+| Migrated baseline | Independent toggle and screen; existing snippets and storage; CSS, SCSS-lite, HTML and guarded JavaScript; site location, device/page conditions, priority, enable/disable and safe mode |
+| Next editor | Dedicated snippet list/search, status and safe edit screen; syntax highlighting, validation, preview, version history, import/export, reusable libraries, environment promotion, advanced rule groups, scheduled activation and team review |
+| AI-Native | Read/list/schema abilities; draft and bulk proposals; static validation and advanced impact analysis; preview of affected pages; explicit user approval before applying; policy gates, audit trail and rollback |
 
-Server-side PHP execution is excluded from Free and Pro until a dedicated security ADR and recovery design resolve ADR-0004/ADR-0193. Stored unknown/PHP rows remain preserved but inert.
+Server-side PHP execution is excluded until a dedicated security ADR and recovery design resolve ADR-0004/ADR-0193. Stored unknown/PHP rows remain preserved but inert. All approved Custom Code product features belong to Free; no Pro edition or entitlement split is planned.
 
 ## Migration and acceptance
 
