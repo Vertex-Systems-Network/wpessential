@@ -434,6 +434,9 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
   await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const siteKitWasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!siteKitWasOn) await setModule(page, 'site-kit', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   const panel = () => page.locator('#wpe-sk-snippets');
@@ -448,6 +451,10 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
   try {
     await audit('site-kit', 'snippet admin lifecycle and frontend isolation', async () => {
       run('update_option("wpessential_site_kit_snippets", []); echo "ready";');
+      await openAdmin(page, 'wpessential-site-kit&group=snippets');
+      await expect(page).toHaveURL(/page=wpessential-custom-code/);
+      await openAdmin(page, 'wpessential-site-kit');
+      await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
       await openAdmin(page, 'wpessential-custom-code');
       const fresh = panel().getByRole('group', { name: 'New snippet', exact: true });
       await fresh.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 audit CSS');
@@ -497,6 +504,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
     });
   } finally {
     run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
+    if (!siteKitWasOn) await setModule(page, 'site-kit', false);
     if (!wasOn) await setModule(page, 'custom-code', false);
   }
 });
