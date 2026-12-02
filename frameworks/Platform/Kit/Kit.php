@@ -606,7 +606,7 @@ class Kit {
 
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
 	private static function editor_breakpoints() {
-		$rows = array();
+		$rows             = array();
 		$site_kit_enabled = class_exists( ModuleToggleStore::class )
 			&& ( new ModuleToggleStore() )->isEnabled( 'site-kit' )
 			&& class_exists( SiteKitStore::class )
@@ -743,8 +743,8 @@ class Kit {
 		// The block "HTML anchor" becomes the element id so in-page links (#anchor) and tabs can target it.
 		$anchor = sanitize_html_class( (string) ( $attributes['anchor'] ?? '' ) );
 		$id     = '' !== $anchor ? $anchor : 'wpe-' . $name . '-' . substr( md5( wp_json_encode( $a ) . wp_rand() ), 0, 8 );
-		$css  = self::css( $def, $a, $id );
-		$html = self::template( $def['dir'] . '/render.php', $a, $id, $content );
+		$css    = self::css( $def, $a, $id );
+		$html   = self::template( $def['dir'] . '/render.php', $a, $id, $content );
 		return ( $css ? '<style>' . $css . '</style>' : '' ) . self::root_extras( $html, $id, $a );
 	}
 
@@ -1041,25 +1041,25 @@ class Kit {
 	 * @return string
 	 */
 	private static function css( array $def, array $a, $id ) {
-		$root  = '#' . $id;
-		$rules = array();
+		$root        = '#' . $id;
+		$rules       = array();
 		$breakpoints = self::editor_breakpoints();
-		$queries = array();
+		$queries     = array();
 		foreach ( $breakpoints as $breakpoint ) {
-			$key = (string) $breakpoint['key'];
+			$key           = (string) $breakpoint['key'];
 			$rules[ $key ] = array();
 			if ( $key === 'base' ) {
 				$queries[ $key ] = '';
 				continue;
 			}
-			$dir = (string) ( $breakpoint['dir'] ?? 'max' );
+			$dir   = (string) ( $breakpoint['dir'] ?? 'max' );
 			$width = (int) ( $breakpoint['width'] ?? 0 );
 			if ( $width > 0 && in_array( $dir, array( 'min', 'max' ), true ) ) {
 				$queries[ $key ] = '(' . $dir . '-width:' . $width . 'px)';
 			}
 		}
 		if ( ! isset( $rules['base'] ) ) {
-			$rules = array( 'base' => array() ) + $rules;
+			$rules   = array( 'base' => array() ) + $rules;
 			$queries = array( 'base' => '' ) + $queries;
 		}
 		$rules = array_merge( $rules, array_fill_keys( array_keys( $queries ), array() ) );
@@ -1087,9 +1087,9 @@ class Kit {
 						continue;
 					}
 					$width = (int) ( $breakpoint['width'] ?? 0 );
-					$dir = (string) ( $breakpoint['dir'] ?? 'max' );
+					$dir   = (string) ( $breakpoint['dir'] ?? 'max' );
 					if ( $width > 0 && in_array( $dir, array( 'min', 'max' ), true ) ) {
-						$rules[ $key ] = array();
+						$rules[ $key ]   = array();
 						$queries[ $key ] = '(' . $dir . '-width:' . $width . 'px)';
 					}
 				}

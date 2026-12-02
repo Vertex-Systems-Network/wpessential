@@ -13,7 +13,7 @@ final class SiteKitContentWidth {
 
 	public const META_KEY = '_wpessential_content_width';
 
-	private const STYLE_HANDLE = 'wpessential-post-content-width';
+	private const STYLE_HANDLE  = 'wpessential-post-content-width';
 	private const SCRIPT_HANDLE = 'wpessential-post-content-width-editor';
 
 	public function __construct( private readonly SiteKitStore $store ) {}
@@ -26,8 +26,8 @@ final class SiteKitContentWidth {
 	}
 
 	public function registerMeta(): void {
-		$units  = $this->allowedUnits();
-		$schema = [
+		$units     = $this->allowedUnits();
+		$schema    = [
 			'type'                 => 'object',
 			'additionalProperties' => false,
 			'properties'           => [
@@ -134,16 +134,16 @@ final class SiteKitContentWidth {
 
 	/** @return list<string> */
 	private function allowedUnits(): array {
-		$units = $this->store->values()['units'] ?? [];
+		$units   = $this->store->values()['units'] ?? [];
 		$builtIn = SiteKitUnits::enabled( is_array( $units ) ? $units : [] );
-		$custom = array_keys( SiteKitUnits::custom( is_array( $units ) ? $units : [] ) );
+		$custom  = array_keys( SiteKitUnits::custom( is_array( $units ) ? $units : [] ) );
 
 		return array_values( array_unique( array_merge( $builtIn, $custom ) ) );
 	}
 
 	private function kitDefaultWidth(): string {
-		$values   = $this->store->values();
-		$stored   = $values['content_width'] ?? null;
+		$values = $this->store->values();
+		$stored = $values['content_width'] ?? null;
 		if ( is_array( $stored ) && is_numeric( $stored['size'] ?? null ) ) {
 			$units = is_array( $values['units'] ?? null ) ? $values['units'] : [];
 			return SiteKitUnits::css(
@@ -160,9 +160,9 @@ final class SiteKitContentWidth {
 			$layout = [];
 			if ( is_object( $theme ) && method_exists( $theme, 'get_settings' ) ) {
 				$settings = $theme->get_settings();
-				$layout = is_array( $settings ) ? ( $settings['layout'] ?? [] ) : [];
+				$layout   = is_array( $settings ) ? ( $settings['layout'] ?? [] ) : [];
 			}
-			$width  = is_array( $layout ) ? ( $layout['contentSize'] ?? '' ) : '';
+			$width = is_array( $layout ) ? ( $layout['contentSize'] ?? '' ) : '';
 			return is_string( $width ) ? $width : '';
 		}
 

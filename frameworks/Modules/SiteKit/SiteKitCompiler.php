@@ -19,56 +19,56 @@ final class SiteKitCompiler {
 	/** @var array<string,mixed> The `units` setting of the values being compiled (custom unit conversion). */
 	private static array $units = [];
 
-	public const BUTTON = '.wp-element-button,.wp-block-button__link,.wpe-btn,button.button,a.button';
-	public const LABEL = ':where(form,.wpe-form,.elementor-form) label';
-	public const FIELD  = 'input:is([type="text"],[type="email"],[type="url"],[type="password"],[type="search"],[type="number"],[type="tel"],[type="date"]),select,textarea,.wpe-input';
-	public const IMAGE = ':where(.wp-block-post-content,.entry-content) :where(.wp-block-image img,.wp-block-post-featured-image img,figure img)';
+	public const BUTTON  = '.wp-element-button,.wp-block-button__link,.wpe-btn,button.button,a.button';
+	public const LABEL   = ':where(form,.wpe-form,.elementor-form) label';
+	public const FIELD   = 'input:is([type="text"],[type="email"],[type="url"],[type="password"],[type="search"],[type="number"],[type="tel"],[type="date"]),select,textarea,.wpe-input';
+	public const IMAGE   = ':where(.wp-block-post-content,.entry-content) :where(.wp-block-image img,.wp-block-post-featured-image img,figure img)';
 	public const CAPTION = ':where(.wp-block-post-content,.entry-content) :where(.wp-block-image figcaption,.wp-block-post-featured-image figcaption)';
-	public const LINK = ':where(.wp-block-post-content,.entry-content) a';
-	public const HEADER = ':is(header.wp-block-template-part,.wp-site-blocks>header,.site-header,#masthead,.wpe-header)';
-	public const FOOTER = ':is(footer.wp-block-template-part,.wp-site-blocks>footer,.site-footer,#colophon,.wpe-footer)';
+	public const LINK    = ':where(.wp-block-post-content,.entry-content) a';
+	public const HEADER  = ':is(header.wp-block-template-part,.wp-site-blocks>header,.site-header,#masthead,.wpe-header)';
+	public const FOOTER  = ':is(footer.wp-block-template-part,.wp-site-blocks>footer,.site-footer,#colophon,.wpe-footer)';
 
 	/** Responsive and composite settings that write CSS directly: key => [selector, property]. */
 	private const TARGETS = [
-		'size_body'     => [ 'body', 'font-size' ],
-		'line_body'     => [ 'body', 'line-height' ],
-		'heading_line'  => [ 'h1,h2,h3,h4,h5,h6', 'line-height' ],
-		'heading_spacing' => [ 'h1,h2,h3,h4,h5,h6', 'letter-spacing' ],
-		'paragraph_space' => [ ':where(.wp-block-post-content,.entry-content) p', 'margin-block-end' ],
-		'field_radius'  => [ self::FIELD, 'border-radius' ],
+		'size_body'          => [ 'body', 'font-size' ],
+		'line_body'          => [ 'body', 'line-height' ],
+		'heading_line'       => [ 'h1,h2,h3,h4,h5,h6', 'line-height' ],
+		'heading_spacing'    => [ 'h1,h2,h3,h4,h5,h6', 'letter-spacing' ],
+		'paragraph_space'    => [ ':where(.wp-block-post-content,.entry-content) p', 'margin-block-end' ],
+		'field_radius'       => [ self::FIELD, 'border-radius' ],
 		'image_border_width' => [ self::IMAGE, 'border-width' ],
-		'section_space' => [ ':root', '--wpe-site-section-space' ],
-		'header_height' => [ ':root', '--wpe-site-header-height' ],
-		'menu_size'     => [ self::HEADER . ' .wp-block-navigation,' . self::HEADER . ' nav', 'font-size' ],
-		'menu_gap'      => [ self::HEADER . ' .wp-block-navigation', 'gap|--navigation-layout-gap' ],
-		'btn_size'      => [ self::BUTTON, 'font-size' ],
-		'btn_padding'   => [ self::BUTTON, 'padding' ],
-		'btn_min_height' => [ self::BUTTON, 'min-height' ],
-		'field_text_size' => [ self::FIELD, 'font-size' ],
-		'field_label_size' => [ self::LABEL, 'font-size' ],
-		'field_height'  => [ self::FIELD, 'min-height' ],
-		'field_padding' => [ self::FIELD, 'padding' ],
-		'field_shadow' => [ self::FIELD, 'box-shadow' ],
-		'image_radius' => [ self::IMAGE, 'border-radius' ],
-		'image_zoom' => [ ':where(.wp-block-image:hover img,.wp-block-post-featured-image:hover img)', 'transform' ],
+		'section_space'      => [ ':root', '--wpe-site-section-space' ],
+		'header_height'      => [ ':root', '--wpe-site-header-height' ],
+		'menu_size'          => [ self::HEADER . ' .wp-block-navigation,' . self::HEADER . ' nav', 'font-size' ],
+		'menu_gap'           => [ self::HEADER . ' .wp-block-navigation', 'gap|--navigation-layout-gap' ],
+		'btn_size'           => [ self::BUTTON, 'font-size' ],
+		'btn_padding'        => [ self::BUTTON, 'padding' ],
+		'btn_min_height'     => [ self::BUTTON, 'min-height' ],
+		'field_text_size'    => [ self::FIELD, 'font-size' ],
+		'field_label_size'   => [ self::LABEL, 'font-size' ],
+		'field_height'       => [ self::FIELD, 'min-height' ],
+		'field_padding'      => [ self::FIELD, 'padding' ],
+		'field_shadow'       => [ self::FIELD, 'box-shadow' ],
+		'image_radius'       => [ self::IMAGE, 'border-radius' ],
+		'image_zoom'         => [ ':where(.wp-block-image:hover img,.wp-block-post-featured-image:hover img)', 'transform' ],
 		'image_caption_size' => [ self::CAPTION, 'font-size' ],
-		'radius_sm' => [ ':root', '--wp--custom--radius--sm' ],
-		'radius_md' => [ ':root', '--wp--custom--radius--md' ],
-		'radius_lg' => [ ':root', '--wp--custom--radius--lg' ],
-		'radius_xl' => [ ':root', '--wp--custom--radius--xl' ],
-		'gutter'        => [ ':root', '--wp--style--root--padding-left|--wp--style--root--padding-right' ],
-		'typo_body'     => [ 'body', '' ],
-		'typo_h1'       => [ 'h1,.wp-block-post-title', '' ],
-		'typo_h2'       => [ 'h2', '' ],
-		'typo_h3'       => [ 'h3', '' ],
-		'typo_h4'       => [ 'h4', '' ],
-		'typo_h5'       => [ 'h5', '' ],
-		'typo_h6'       => [ 'h6', '' ],
-		'typo_button'   => [ self::BUTTON, '' ],
-		'typo_menu'     => [ self::HEADER . ' .wp-block-navigation-item__content,' . self::HEADER . ' nav a', '' ],
-		'typo_small'    => [ 'small,.has-small-font-size,figcaption', '' ],
-		'site_bg'       => [ 'body', '' ],
-		'site_bg_dark'  => [ ':root[data-wpe-scheme="dark"] body', '' ],
+		'radius_sm'          => [ ':root', '--wp--custom--radius--sm' ],
+		'radius_md'          => [ ':root', '--wp--custom--radius--md' ],
+		'radius_lg'          => [ ':root', '--wp--custom--radius--lg' ],
+		'radius_xl'          => [ ':root', '--wp--custom--radius--xl' ],
+		'gutter'             => [ ':root', '--wp--style--root--padding-left|--wp--style--root--padding-right' ],
+		'typo_body'          => [ 'body', '' ],
+		'typo_h1'            => [ 'h1,.wp-block-post-title', '' ],
+		'typo_h2'            => [ 'h2', '' ],
+		'typo_h3'            => [ 'h3', '' ],
+		'typo_h4'            => [ 'h4', '' ],
+		'typo_h5'            => [ 'h5', '' ],
+		'typo_h6'            => [ 'h6', '' ],
+		'typo_button'        => [ self::BUTTON, '' ],
+		'typo_menu'          => [ self::HEADER . ' .wp-block-navigation-item__content,' . self::HEADER . ' nav a', '' ],
+		'typo_small'         => [ 'small,.has-small-font-size,figcaption', '' ],
+		'site_bg'            => [ 'body', '' ],
+		'site_bg_dark'       => [ ':root[data-wpe-scheme="dark"] body', '' ],
 	];
 
 	/**
@@ -82,8 +82,8 @@ final class SiteKitCompiler {
 	public static function themeJson( array $data, array $v, Closure $preset ): array {
 		self::$units = is_array( $v['units'] ?? null ) ? $v['units'] : [];
 		$settings    = is_array( $data['settings'] ?? null ) ? $data['settings'] : [];
-		$styles   = is_array( $data['styles'] ?? null ) ? $data['styles'] : [];
-		$list     = static function ( array $path ) use ( $settings, $preset ): array {
+		$styles      = is_array( $data['styles'] ?? null ) ? $data['styles'] : [];
+		$list        = static function ( array $path ) use ( $settings, $preset ): array {
 			$own = $settings;
 			foreach ( $path as $step ) {
 				$own = is_array( $own ) ? ( $own[ $step ] ?? [] ) : [];
@@ -153,16 +153,16 @@ final class SiteKitCompiler {
 			if ( str_starts_with( $pick, 'google:' ) && SiteKitFonts::exists( substr( $pick, 7 ) ) ) {
 				$chosen[ $slug ] = SiteKitFonts::entry( $slug, substr( $pick, 7 ), $v );
 			} elseif ( str_starts_with( $pick, 'theme:' ) && isset( $sources[ substr( $pick, 6 ) ] ) ) {
-				$source = $sources[ substr( $pick, 6 ) ];
-				$source['slug'] = $slug;
+				$source          = $sources[ substr( $pick, 6 ) ];
+				$source['slug']  = $slug;
 				$chosen[ $slug ] = $source;
 			}
 		}
 		$families = [];
 		$present  = [];
 		foreach ( $original as $family ) {
-			$slug = (string) ( $family['slug'] ?? '' );
-			$families[] = $chosen[ $slug ] ?? $family;
+			$slug             = (string) ( $family['slug'] ?? '' );
+			$families[]       = $chosen[ $slug ] ?? $family;
 			$present[ $slug ] = true;
 		}
 		foreach ( $chosen as $slug => $family ) {
@@ -389,7 +389,7 @@ final class SiteKitCompiler {
 			$shadows[] = $shadow;
 		}
 		foreach ( SiteKitTokens::shadows( $v['custom_shadows'] ?? [] ) as $token ) {
-			$shadows = array_values( array_filter( $shadows, static fn ( array $p ): bool => ( $p['slug'] ?? '' ) !== $token['slug'] ) );
+			$shadows   = array_values( array_filter( $shadows, static fn ( array $p ): bool => ( $p['slug'] ?? '' ) !== $token['slug'] ) );
 			$shadows[] = [
 				'name'   => $token['name'],
 				'slug'   => $token['slug'],
@@ -435,7 +435,7 @@ final class SiteKitCompiler {
 	public static function css( array $v ): string {
 		self::$units = is_array( $v['units'] ?? null ) ? $v['units'] : [];
 		$css         = '';
-		$dark = '';
+		$dark        = '';
 		// Brand colours stay the same in dark mode unless a dark value is set.
 		foreach ( [ 'primary', 'primary-hover', 'secondary', 'accent', 'success', 'warning', 'danger' ] as $slug ) {
 			if ( ! empty( $v[ 'color_' . $slug ] ) && empty( $v[ 'dark_' . $slug ] ) ) {
@@ -478,7 +478,7 @@ final class SiteKitCompiler {
 		$css  .= $rule( self::FIELD, $field );
 		// Keep new defaults opt-in and low specificity so local styles win.
 		$input = ':where(' . self::FIELD . ')';
-		$css .= $rule(
+		$css  .= $rule(
 			$input,
 			[
 				'color'        => SiteKitSanitizer::colour( $v['field_text'] ?? '' ),
@@ -486,16 +486,16 @@ final class SiteKitCompiler {
 				'border-style' => self::len( $v, 'field_border_width' ) !== '' ? 'solid' : '',
 			]
 		);
-		$css .= $rule( $input . '::placeholder', [ 'color' => SiteKitSanitizer::colour( $v['field_placeholder'] ?? '' ) ] );
-		$css .= $rule( self::LABEL, [ 'color' => SiteKitSanitizer::colour( $v['field_label'] ?? '' ) ] );
-		$css .= $rule(
+		$css  .= $rule( $input . '::placeholder', [ 'color' => SiteKitSanitizer::colour( $v['field_placeholder'] ?? '' ) ] );
+		$css  .= $rule( self::LABEL, [ 'color' => SiteKitSanitizer::colour( $v['field_label'] ?? '' ) ] );
+		$css  .= $rule(
 			$input . ':focus',
 			[
 				'background-color' => SiteKitSanitizer::colour( $v['field_focus_bg'] ?? '' ),
 				'color'            => SiteKitSanitizer::colour( $v['field_focus_text'] ?? '' ),
 			]
 		);
-		$css .= $rule(
+		$css  .= $rule(
 			$input . ':is(:disabled,[aria-disabled="true"])',
 			[
 				'background-color' => SiteKitSanitizer::colour( $v['field_disabled_bg'] ?? '' ),
@@ -503,8 +503,8 @@ final class SiteKitCompiler {
 				'border-color'     => SiteKitSanitizer::colour( $v['field_disabled_border'] ?? '' ),
 			]
 		);
-		$css .= $rule( $input . '[aria-invalid="true"]', [ 'border-color' => SiteKitSanitizer::colour( $v['field_error'] ?? '' ) ] );
-		$css .= $rule( ':where(.wpcf7-not-valid-tip,.elementor-message-danger,.wpe-field-error)', [ 'color' => SiteKitSanitizer::colour( $v['field_error_text'] ?? '' ) ] );
+		$css  .= $rule( $input . '[aria-invalid="true"]', [ 'border-color' => SiteKitSanitizer::colour( $v['field_error'] ?? '' ) ] );
+		$css  .= $rule( ':where(.wpcf7-not-valid-tip,.elementor-message-danger,.wpe-field-error)', [ 'color' => SiteKitSanitizer::colour( $v['field_error_text'] ?? '' ) ] );
 		if ( ! empty( $v['field_focus'] ) ) {
 			$css .= 'input:focus,select:focus,textarea:focus,.wpe-input:focus{border-color:' . $v['field_focus'] . ';box-shadow:0 0 0 3px color-mix(in srgb,' . $v['field_focus'] . ' 25%,transparent);outline:2px solid ' . $v['field_focus'] . ';outline-offset:2px}';
 		}
@@ -535,7 +535,7 @@ final class SiteKitCompiler {
 				'border-width' => self::len( $v, 'image_border_width' ),
 				'border-style' => self::len( $v, 'image_border_width' ) !== '' ? 'solid' : '',
 				'border-color' => SiteKitSanitizer::colour( $v['image_border_color'] ?? '' ),
-				'object-fit' => in_array( $v['image_fit'] ?? '', [ 'cover', 'contain', 'fill', 'none', 'scale-down' ], true ) ? $v['image_fit'] : '',
+				'object-fit'   => in_array( $v['image_fit'] ?? '', [ 'cover', 'contain', 'fill', 'none', 'scale-down' ], true ) ? $v['image_fit'] : '',
 			]
 		);
 		$css .= $rule( self::CAPTION, [ 'color' => SiteKitSanitizer::colour( $v['image_caption_color'] ?? '' ) ] );
@@ -581,12 +581,12 @@ final class SiteKitCompiler {
 		}
 		$css .= $rule( self::hover( self::BUTTON ), [ 'border-color' => (string) ( $v['btn_hover_border'] ?? '' ) ] );
 		foreach ( [
-			'focus-visible'                     => 'focus',
-			'active'                            => 'active',
+			'focus-visible'                        => 'focus',
+			'active'                               => 'active',
 			'is(:disabled,[aria-disabled="true"])' => 'disabled',
 		] as $pseudo => $state ) {
 			$selector = ':is(' . self::BUTTON . '):' . $pseudo;
-			$css .= $rule(
+			$css     .= $rule(
 				$selector,
 				[
 					'background-color' => SiteKitSanitizer::colour( $v[ 'btn_' . $state . '_bg' ] ?? '' ),
@@ -595,7 +595,7 @@ final class SiteKitCompiler {
 				]
 			);
 		}
-		$ring = SiteKitSanitizer::colour( $v['btn_focus_ring'] ?? '' );
+		$ring  = SiteKitSanitizer::colour( $v['btn_focus_ring'] ?? '' );
 		$width = self::len( $v, 'btn_focus_width' );
 		if ( $ring !== '' || $width !== '' ) {
 			$css .= $rule(
@@ -656,7 +656,7 @@ final class SiteKitCompiler {
 		}
 		$css .= self::tokenCss( $v );
 		foreach ( [ 'sm', 'md', 'lg', 'xl' ] as $radius ) {
-			$key = 'radius_' . $radius;
+			$key   = 'radius_' . $radius;
 			$value = $v[ $key ] ?? '';
 			if ( is_array( $value ) ) {
 				$value = $value['desktop'] ?? ( $value['base'] ?? '' );
@@ -799,10 +799,10 @@ final class SiteKitCompiler {
 	 * @return array<string,array<string,string>>
 	 */
 	public static function typography( array $t, array $devices = [ 'desktop', 'tablet', 'mobile' ] ): array {
-		$out    = array_fill_keys( $devices, [] );
+		$out     = array_fill_keys( $devices, [] );
 		$devices = array_values( array_unique( array_merge( $devices, [ 'desktop' ] ) ) );
-		$out = array_merge( array_fill_keys( $devices, [] ), $out );
-		$family = (string) ( $t['family'] ?? '' );
+		$out     = array_merge( array_fill_keys( $devices, [] ), $out );
+		$family  = (string) ( $t['family'] ?? '' );
 		if ( str_starts_with( $family, 'google:' ) && SiteKitFonts::exists( substr( $family, 7 ) ) ) {
 			$out['desktop']['font-family'] = SiteKitFonts::stack( substr( $family, 7 ) );
 		} elseif ( str_starts_with( $family, 'theme:' ) ) {
@@ -879,9 +879,9 @@ final class SiteKitCompiler {
 	 */
 	public static function tokenCss( array $v ): string {
 		self::$units = is_array( $v['units'] ?? null ) ? $v['units'] : [];
-		$devices    = SiteKitBreakpoints::enabled( (array) ( $v['breakpoints'] ?? [] ) );
-		$css        = '';
-		$colours    = '';
+		$devices     = SiteKitBreakpoints::enabled( (array) ( $v['breakpoints'] ?? [] ) );
+		$css         = '';
+		$colours     = '';
 		foreach ( SiteKitTokens::colours( $v['custom_colours'] ?? [] ) as $token ) {
 			$colours .= '--wp--preset--color--' . $token['slug'] . ':' . $token['color'] . ';';
 		}
@@ -931,7 +931,7 @@ final class SiteKitCompiler {
 	/** @param array<string,mixed> $v */
 	public static function buttonVariantCss( array $v ): string {
 		self::$units = is_array( $v['units'] ?? null ) ? $v['units'] : [];
-		$vars = '';
+		$vars        = '';
 		foreach ( [ 'gradient', 'primary', 'dark', 'outline', 'ghost', 'link' ] as $variant ) {
 			foreach ( [ 'bg', 'text', 'border' ] as $prop ) {
 				$value = SiteKitSanitizer::colour( $v[ 'btn_variant_' . $variant . '_' . $prop ] ?? '' );
@@ -942,7 +942,7 @@ final class SiteKitCompiler {
 		}
 		$css = $vars !== '' ? ':root{' . $vars . '}' : '';
 		foreach ( SiteKitBreakpoints::enabled( (array) ( $v['breakpoints'] ?? [] ) ) as $device => $breakpoint ) {
-			$vars = '';
+			$vars    = '';
 			$padding = $v['btn_padding'] ?? [];
 			$padding = is_array( $padding ) ? ( $padding[ $device ] ?? ( $device === 'desktop' ? ( $padding['base'] ?? [] ) : [] ) ) : ( $device === 'desktop' ? $padding : [] );
 			$padding = is_array( $padding ) ? self::dims( $padding ) : '';
@@ -951,8 +951,8 @@ final class SiteKitCompiler {
 			}
 			foreach ( [ 'sm', 'md', 'lg' ] as $scale ) {
 				foreach ( [ 'height', 'size' ] as $prop ) {
-					$value = $v[ 'btn_scale_' . $scale . '_' . $prop ] ?? [];
-					$value = is_array( $value ) ? ( $value[ $device ] ?? ( $device === 'desktop' ? ( $value['base'] ?? '' ) : '' ) ) : ( $device === 'desktop' ? $value : '' );
+					$value  = $v[ 'btn_scale_' . $scale . '_' . $prop ] ?? [];
+					$value  = is_array( $value ) ? ( $value[ $device ] ?? ( $device === 'desktop' ? ( $value['base'] ?? '' ) : '' ) ) : ( $device === 'desktop' ? $value : '' );
 					$length = self::size( $value );
 					if ( $length !== '' ) {
 						$vars .= '--wpe-btn-' . $scale . '-' . $prop . ':' . $length . ';';
@@ -979,7 +979,7 @@ final class SiteKitCompiler {
 				$rules[ $device ][ $selector ][ $p ] = $value;
 			}
 		};
-		$presets = array_column( SiteKitTokens::typography( $v['custom_typography'] ?? [] ), 'typography', 'slug' );
+		$presets     = array_column( SiteKitTokens::typography( $v['custom_typography'] ?? [] ), 'typography', 'slug' );
 		foreach ( self::TARGETS as $key => [ $selector, $property ] ) {
 			if ( ! isset( $v[ $key ] ) || $v[ $key ] === '' || $v[ $key ] === [] || $v[ $key ] === false ) {
 				continue;
@@ -1017,7 +1017,7 @@ final class SiteKitCompiler {
 					$x = self::size( $value[ $device ], 'px' );
 				} elseif ( $key === 'image_zoom' ) {
 					$zoom = is_array( $value[ $device ] ) ? ( $value[ $device ]['size'] ?? null ) : $value[ $device ];
-					$x = is_numeric( $zoom ) && (float) $zoom >= 1 && (float) $zoom <= 1.2 ? 'scale(' . (float) $zoom . ')' : '';
+					$x    = is_numeric( $zoom ) && (float) $zoom >= 1 && (float) $zoom <= 1.2 ? 'scale(' . (float) $zoom . ')' : '';
 				} else {
 					$unit = match ( $key ) {
 						'line_body', 'heading_line' => '',

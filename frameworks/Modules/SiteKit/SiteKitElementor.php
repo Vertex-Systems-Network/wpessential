@@ -89,8 +89,8 @@ final class SiteKitElementor {
 	public static function customTypography( mixed $value ): array {
 		$out = [];
 		foreach ( SiteKitTokens::typography( $value ) as $token ) {
-			$style = $token['typography'];
-			$row   = [
+			$style  = $token['typography'];
+			$row    = [
 				'_id'                   => 'wpet' . substr( md5( $token['slug'] ), 0, 7 ),
 				'title'                 => $token['name'],
 				'typography_typography' => 'custom',

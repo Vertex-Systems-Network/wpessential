@@ -222,8 +222,8 @@ final readonly class CustomPostTypeValidationService {
 		}
 
 		return [
-			'valid'     => $valid,
-			'issues'    => $issues,
+			'valid'          => $valid,
+			'issues'         => $issues,
 			'candidate'      => [ 'post_type_key' => $key ],
 			'effective_args' => $effectiveArgs,
 		];

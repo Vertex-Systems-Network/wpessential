@@ -96,12 +96,12 @@ final class SiteKitLegacyFontPreview {
 		if ( ! empty( $uploads['error'] ) ) {
 			return [];
 		}
-		$slug = sanitize_title( $family );
-		$base = trailingslashit( $uploads['baseurl'] ) . 'wpessential-fonts/' . $slug . '/';
-		$dir  = trailingslashit( $uploads['basedir'] ) . 'wpessential-fonts/' . $slug . '/';
-		$cache = (array) get_option( SiteKitFonts::LOCAL_OPTION, [] );
+		$slug   = sanitize_title( $family );
+		$base   = trailingslashit( $uploads['baseurl'] ) . 'wpessential-fonts/' . $slug . '/';
+		$dir    = trailingslashit( $uploads['basedir'] ) . 'wpessential-fonts/' . $slug . '/';
+		$cache  = (array) get_option( SiteKitFonts::LOCAL_OPTION, [] );
 		$legacy = (array) get_option( 'wpessential_fonts_local', [] );
-		$faces = array_key_exists( $family, $cache ) ? $cache[ $family ] : ( $legacy[ $family ] ?? [] );
+		$faces  = array_key_exists( $family, $cache ) ? $cache[ $family ] : ( $legacy[ $family ] ?? [] );
 		return self::validatedFaces(
 			$family,
 			$faces,
@@ -132,7 +132,7 @@ final class SiteKitLegacyFontPreview {
 	 */
 	public static function cachedCandidates( array $candidates, array $canonical, callable $cached ): array {
 		foreach ( $candidates as $key => $value ) {
-			$winner = $canonical[ $key ] ?? $value;
+			$winner   = $canonical[ $key ] ?? $value;
 			$families = SiteKitFonts::used( [ $key => $winner ] );
 			foreach ( $families as $family ) {
 				if ( ! $cached( $family ) ) {
@@ -252,10 +252,10 @@ final class SiteKitLegacyFontPreview {
 	 * @return array{ready:array<string,string>,conflicts:list<string>,unchanged:list<string>,deferred:list<string>}
 	 */
 	public static function assess( array $legacy, array $canonical, array $bundled ): array {
-		$ready     = [];
-		$conflicts = [];
-		$unchanged = [];
-		$deferred  = [];
+		$ready        = [];
+		$conflicts    = [];
+		$unchanged    = [];
+		$deferred     = [];
 		$sameDelivery = SiteKitFonts::local( $legacy ) === SiteKitFonts::local( $canonical );
 		foreach ( [ 'font_body', 'font_heading', 'font_mono', 'fonts_extra' ] as $key ) {
 			$raw = $legacy[ $key ] ?? '';

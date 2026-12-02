@@ -31,13 +31,13 @@ class Groups {
 	public static function fields() {
 		$fonts   = array( '' => __( 'Default', 'wpessential' ) ) + self::fonts();
 		$presets = array( '' => __( 'Default / custom', 'wpessential' ) ) + array_column( Kit::typography_presets(), 'name', 'slug' );
-		$px    = array(
+		$px      = array(
 			'type' => 'range',
 			'unit' => 'px',
 			'min'  => 0,
 			'max'  => 200,
 		);
-		$side  = static fn( $prop, $label ) => array_merge(
+		$side    = static fn( $prop, $label ) => array_merge(
 			$px,
 			array(
 				'label'      => $label,

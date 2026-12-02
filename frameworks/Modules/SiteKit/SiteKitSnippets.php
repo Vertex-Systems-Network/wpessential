@@ -15,10 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 final class SiteKitSnippets {
 
-	public const OPTION = 'wpessential_site_kit_snippets';
+	public const OPTION     = 'wpessential_site_kit_snippets';
 	public const FREE_TYPES = [ 'css', 'scss', 'js', 'html' ];
-	public const LOCATIONS = [ 'head', 'footer', 'body_open', 'before_content', 'after_content', 'admin', 'login' ];
-	public const SCOPES = [
+	public const LOCATIONS  = [ 'head', 'footer', 'body_open', 'before_content', 'after_content', 'admin', 'login' ];
+	public const SCOPES     = [
 		'all'     => '',
 		'desktop' => '(min-width: 1025px)',
 		'tablet'  => '(min-width: 768px) and (max-width: 1024px)',
@@ -71,7 +71,7 @@ final class SiteKitSnippets {
 				$stored[ $row['id'] ] = $row;
 			}
 		}
-		$out = [];
+		$out  = [];
 		$seen = [];
 		foreach ( $submitted as $raw ) {
 			$id = self::id( $raw['id'] ?? '' );
@@ -136,7 +136,7 @@ final class SiteKitSnippets {
 		if ( $type === 'scss' && self::compileScssLite( $code ) === null ) {
 			return null;
 		}
-		$id = self::id( $snippet['id'] ?? '' );
+		$id    = self::id( $snippet['id'] ?? '' );
 		$title = is_scalar( $snippet['title'] ?? null ) ? trim( wp_strip_all_tags( (string) $snippet['title'] ) ) : '';
 
 		$location = $snippet['location'] ?? 'footer';
@@ -148,8 +148,8 @@ final class SiteKitSnippets {
 		if ( ! in_array( $condition, [ 'all', 'front', 'pages' ], true ) || ( in_array( $location, [ 'admin', 'login' ], true ) && $condition !== 'all' ) ) {
 			return null;
 		}
-		$ids = $snippet['page_ids'] ?? [];
-		$ids = is_string( $ids ) ? preg_split( '/[\s,]+/', $ids, -1, PREG_SPLIT_NO_EMPTY ) : $ids;
+		$ids     = $snippet['page_ids'] ?? [];
+		$ids     = is_string( $ids ) ? preg_split( '/[\s,]+/', $ids, -1, PREG_SPLIT_NO_EMPTY ) : $ids;
 		$pageIds = [];
 		foreach ( is_array( $ids ) ? $ids : [] as $value ) {
 			if ( ( is_int( $value ) || is_string( $value ) ) && preg_match( '/^[1-9][0-9]*$/D', (string) $value ) === 1 ) {
@@ -159,21 +159,21 @@ final class SiteKitSnippets {
 		if ( $condition === 'pages' && $pageIds === [] ) {
 			return null;
 		}
-		$scope = $snippet['scope'] ?? 'all';
+		$scope    = $snippet['scope'] ?? 'all';
 		$priority = is_numeric( $snippet['priority'] ?? null ) ? max( 0, min( 1000, (int) $snippet['priority'] ) ) : 10;
 
 		return [
-			'id'       => $id !== '' ? substr( $id, 0, 32 ) : substr( md5( uniqid( '', true ) ), 0, 8 ),
-			'title'    => $title !== '' ? substr( $title, 0, 120 ) : 'Untitled snippet',
-			'type'     => $type,
-			'scope'    => is_string( $scope ) && array_key_exists( $scope, self::SCOPES ) ? $scope : 'all',
-			'location' => $location,
-			'enabled'  => ! empty( $snippet['enabled'] ),
-			'code'     => $code,
-			'updated'  => time(),
+			'id'        => $id !== '' ? substr( $id, 0, 32 ) : substr( md5( uniqid( '', true ) ), 0, 8 ),
+			'title'     => $title !== '' ? substr( $title, 0, 120 ) : 'Untitled snippet',
+			'type'      => $type,
+			'scope'     => is_string( $scope ) && array_key_exists( $scope, self::SCOPES ) ? $scope : 'all',
+			'location'  => $location,
+			'enabled'   => ! empty( $snippet['enabled'] ),
+			'code'      => $code,
+			'updated'   => time(),
 			'condition' => $condition,
-			'page_ids' => array_values( array_unique( array_slice( $pageIds, 0, 100 ) ) ),
-			'priority' => $priority,
+			'page_ids'  => array_values( array_unique( array_slice( $pageIds, 0, 100 ) ) ),
+			'priority'  => $priority,
 		];
 	}
 
@@ -213,7 +213,7 @@ final class SiteKitSnippets {
 				return null;
 			}
 			$vars[ $match[1] ] = $match[2];
-			$rest = substr( $rest, strlen( $match[0] ) );
+			$rest              = substr( $rest, strlen( $match[0] ) );
 		}
 		$rules = [];
 		while ( $rest !== '' ) {
@@ -246,7 +246,7 @@ final class SiteKitSnippets {
 				return null;
 			}
 			$rules[] = $selector . ' { ' . implode( ' ', $declarations ) . ' }';
-			$rest = substr( $rest, strlen( $match[0] ) );
+			$rest    = substr( $rest, strlen( $match[0] ) );
 		}
 		return $rules === [] ? null : implode( "\n", $rules );
 	}

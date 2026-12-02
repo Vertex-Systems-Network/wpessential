@@ -87,14 +87,14 @@ final class SiteKitAdmin {
 		check_admin_referer( self::LEGACY_ACTION );
 		$legacy = get_theme_mod( 'wpessential_site', [] );
 		if ( is_array( $legacy ) ) {
-			$handed = get_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, [] );
-			$handed = is_array( $handed ) ? array_values( array_filter( $handed, 'is_string' ) ) : [];
-			$pending = array_diff_key( $legacy, array_fill_keys( $handed, true ) );
-			$before  = $this->store->values();
-			$review  = SiteKitLegacyPreview::assess( $pending, $before );
-			$scalar  = SiteKitLegacyScalarPreview::assess( $pending, $before );
-			$fonts   = SiteKitLegacyFontPreview::adoptLocalCache( SiteKitLegacyFontPreview::candidates( $pending, $before ), $before );
-			$changes = $review['ready'] + $scalar['ready'] + array_diff_key( $fonts, $before );
+			$handed     = get_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, [] );
+			$handed     = is_array( $handed ) ? array_values( array_filter( $handed, 'is_string' ) ) : [];
+			$pending    = array_diff_key( $legacy, array_fill_keys( $handed, true ) );
+			$before     = $this->store->values();
+			$review     = SiteKitLegacyPreview::assess( $pending, $before );
+			$scalar     = SiteKitLegacyScalarPreview::assess( $pending, $before );
+			$fonts      = SiteKitLegacyFontPreview::adoptLocalCache( SiteKitLegacyFontPreview::candidates( $pending, $before ), $before );
+			$changes    = $review['ready'] + $scalar['ready'] + array_diff_key( $fonts, $before );
 			$breakpoint = SiteKitLegacyBreakpointPreview::bridgeSupported() && ! in_array( 'breakpoints', $handed, true ) ? SiteKitLegacyBreakpointPreview::candidate( $legacy, $before ) : [];
 			if ( $breakpoint !== [] && ! array_key_exists( 'breakpoints', $before ) ) {
 				$changes['breakpoints'] = $breakpoint['values'];
@@ -108,17 +108,17 @@ final class SiteKitAdmin {
 					$keys[] = 'breakpoints';
 				}
 			}
-			$next     = array_values( array_unique( array_merge( $handed, $keys ) ) );
+			$next = array_values( array_unique( array_merge( $handed, $keys ) ) );
 			if ( $next !== $handed ) {
 				set_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, $next );
 			}
 			// Only transfer dependent fields after the breakpoint bridge is active.
-			$stored = $this->store->values();
+			$stored     = $this->store->values();
 			$responsive = SiteKitLegacyBreakpointPreview::activeResponsiveCandidates( $pending, $stored );
 			if ( $responsive !== [] && get_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, [] ) === $next ) {
 				$this->store->update( array_diff_key( $responsive, $stored ) );
 				$confirmed = SiteKitLegacyPreview::confirmedReadback( array_keys( $responsive ), $responsive, $this->store->values() );
-				$next = array_values( array_unique( array_merge( $next, $confirmed ) ) );
+				$next      = array_values( array_unique( array_merge( $next, $confirmed ) ) );
 				set_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, $next );
 			}
 			if ( $next !== $handed ) {
@@ -217,22 +217,22 @@ final class SiteKitAdmin {
 		if ( ! SiteKitLegacyPreview::supported() ) {
 			return Notice::render( 'info', __( 'Legacy settings transfer requires a compatible Hi WPEssential theme version. Original theme settings remain active.', 'wpessential' ) );
 		}
-		$handed = get_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, [] );
-		$handed = is_array( $handed ) ? array_values( array_filter( $handed, 'is_string' ) ) : [];
-		$pending = array_diff_key( $legacy, array_fill_keys( $handed, true ) );
-		$review  = SiteKitLegacyPreview::assess( $pending, $values );
-		$scalar  = SiteKitLegacyScalarPreview::assess( $pending, $values );
-		$fonts = SiteKitLegacyFontPreview::candidates( $pending, $values );
-		$fontReady = array_diff_key( $fonts, $values );
-		$fontConflicts = array_filter( array_intersect_key( $fonts, $values ), static fn ( string $value, string $key ): bool => $values[ $key ] !== $value, ARRAY_FILTER_USE_BOTH );
+		$handed              = get_theme_mod( SiteKitLegacyPreview::HANDOFF_MOD, [] );
+		$handed              = is_array( $handed ) ? array_values( array_filter( $handed, 'is_string' ) ) : [];
+		$pending             = array_diff_key( $legacy, array_fill_keys( $handed, true ) );
+		$review              = SiteKitLegacyPreview::assess( $pending, $values );
+		$scalar              = SiteKitLegacyScalarPreview::assess( $pending, $values );
+		$fonts               = SiteKitLegacyFontPreview::candidates( $pending, $values );
+		$fontReady           = array_diff_key( $fonts, $values );
+		$fontConflicts       = array_filter( array_intersect_key( $fonts, $values ), static fn ( string $value, string $key ): bool => $values[ $key ] !== $value, ARRAY_FILTER_USE_BOTH );
 		$breakpointCandidate = SiteKitLegacyBreakpointPreview::bridgeSupported() && ! in_array( 'breakpoints', $handed, true ) ? SiteKitLegacyBreakpointPreview::candidate( $legacy, $values ) : [];
-		$breakpointKeys = $breakpointCandidate === [] ? [] : [ 'breakpoints' ];
-		$responsive = SiteKitLegacyBreakpointPreview::activeResponsiveCandidates( $pending, $values );
+		$breakpointKeys      = $breakpointCandidate === [] ? [] : [ 'breakpoints' ];
+		$responsive          = SiteKitLegacyBreakpointPreview::activeResponsiveCandidates( $pending, $values );
 		if ( $breakpointCandidate !== [] && SiteKitLegacyBreakpointPreview::responsiveSupported() ) {
 			$responsive = SiteKitLegacyBreakpointPreview::responsiveCandidates( $pending, $values, $breakpointCandidate['mobile_key'] );
 		}
 		$deferred = array_diff( array_intersect( $review['deferred'], $scalar['deferred'] ), array_keys( $fonts ), $breakpointKeys, array_keys( $responsive ) );
-		$html    = Notice::render(
+		$html     = Notice::render(
 			'info',
 			sprintf(
 				/* translators: 1: import-ready settings, 2: conflicts, 3: deferred settings. */
@@ -244,7 +244,7 @@ final class SiteKitAdmin {
 		);
 		if ( array_key_exists( 'breakpoints', $legacy ) ) {
 			$breakpoint = SiteKitLegacyBreakpointPreview::assess( $legacy );
-			$message = match ( true ) {
+			$message    = match ( true ) {
 				SiteKitLegacyBreakpointPreview::model() !== [] => __( 'Breakpoints are now controlled by Site Tools Kit. Original theme responsive values remain stored.', 'wpessential' ),
 				$breakpointCandidate !== [] => __( 'Compatible breakpoints can transfer. Legacy responsive values retain their original device keys.', 'wpessential' ),
 				$breakpoint['status'] === 'unknown_format' => __( 'Legacy breakpoints need review: unsupported format. No values have been changed.', 'wpessential' ),
@@ -295,7 +295,7 @@ final class SiteKitAdmin {
 			__( 'Reset group', 'wpessential' ),
 			'ghost',
 			[
-				'type'       => 'submit',
+				'type'           => 'submit',
 				'name'           => 'reset',
 				'value'          => '1',
 				'data-wpe-reset' => true,
@@ -328,7 +328,7 @@ final class SiteKitAdmin {
 			];
 			$choices = array_combine( array_map( 'strval', array_keys( $choices ) ), array_map( static fn ( mixed $label, int|string $k ): array|string => isset( $icons[ (string) $k ] ) ? [ (string) $label, $icons[ (string) $k ] ] : (string) $label, $choices, array_keys( $choices ) ) );
 		}
-		$config     = array_filter(
+		$config = array_filter(
 			[
 				'type'       => $type,
 				'min'        => $field['min'] ?? null,
@@ -388,7 +388,7 @@ final class SiteKitAdmin {
 				];
 			}
 		}
-		$stored  = ( new SiteKitStore() )->values();
+		$stored = ( new SiteKitStore() )->values();
 
 		$typography = [];
 		foreach ( SiteKitTokens::typography( $stored['custom_typography'] ?? [] ) as $token ) {
@@ -435,9 +435,9 @@ final class SiteKitAdmin {
 	}
 
 	private function snippetsPanel( bool $active ): string {
-		$canJs  = current_user_can( 'unfiltered_html' );
-		$rows   = $this->snippets->all();
-		$rows[] = [
+		$canJs    = current_user_can( 'unfiltered_html' );
+		$rows     = $this->snippets->all();
+		$rows[]   = [
 			'id'       => '',
 			'title'    => '',
 			'type'     => 'css',
@@ -446,12 +446,12 @@ final class SiteKitAdmin {
 			'enabled'  => false,
 			'code'     => '',
 		];
-		$html   = '<section id="wpe-sk-snippets" class="wpe-ui-panel wpe-ui-sitekit__panel" role="tabpanel" aria-labelledby="wpe-sk-tab-snippets" data-wpe-panel' . ( $active ? '' : ' hidden' ) . '>';
-		$html  .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
-		$html  .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
-		$html  .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
-		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript that survive theme changes. SCSS-lite supports literal variables and flat CSS rules only; no nesting, imports or mixins. Public styles use an enqueued stylesheet. Admin and login require All pages. Use Remove snippet, then Save snippets, to delete a saved row. Open any page with ?wpe-safe-mode=1 to load it without snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p></div></div>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'PHP is not executable in Free. Stored unsupported-language snippets are preserved and cannot be edited here. Server-side extensions require the separately reviewed developer-code path.', 'wpessential' ) . '</p>';
+		$html     = '<section id="wpe-sk-snippets" class="wpe-ui-panel wpe-ui-sitekit__panel" role="tabpanel" aria-labelledby="wpe-sk-tab-snippets" data-wpe-panel' . ( $active ? '' : ' hidden' ) . '>';
+		$html    .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
+		$html    .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
+		$html    .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
+		$html    .= '<p class="wpe-ui-muted">' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript that survive theme changes. SCSS-lite supports literal variables and flat CSS rules only; no nesting, imports or mixins. Public styles use an enqueued stylesheet. Admin and login require All pages. Use Remove snippet, then Save snippets, to delete a saved row. Open any page with ?wpe-safe-mode=1 to load it without snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p></div></div>';
+		$html    .= '<p class="wpe-ui-muted">' . esc_html__( 'PHP is not executable in Free. Stored unsupported-language snippets are preserved and cannot be edited here. Server-side extensions require the separately reviewed developer-code path.', 'wpessential' ) . '</p>';
 		$template = '';
 		foreach ( $rows as $index => $row ) {
 			$prefix = 'snippets[' . $index . ']';
@@ -460,11 +460,11 @@ final class SiteKitAdmin {
 				continue;
 			}
 			$rowStart = strlen( $html );
-			$html  .= '<fieldset class="wpe-ui-sitekit__snippet"><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
-			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[id]' ) . '" value="' . esc_attr( (string) $row['id'] ) . '">';
-			$html  .= '<div class="wpe-ui-sitekit__row">';
-			$html  .= '<span class="wpe-ui-sitekit__mini wpe-ui-sitekit__grow"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Title', 'wpessential' ) . '</span><input type="text" name="' . esc_attr( $prefix . '[title]' ) . '" value="' . esc_attr( (string) $row['title'] ) . '" aria-label="' . esc_attr__( 'Snippet title', 'wpessential' ) . '"></span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Type', 'wpessential' ) . '</span>' . self::select(
+			$html    .= '<fieldset class="wpe-ui-sitekit__snippet"><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
+			$html    .= '<input type="hidden" name="' . esc_attr( $prefix . '[id]' ) . '" value="' . esc_attr( (string) $row['id'] ) . '">';
+			$html    .= '<div class="wpe-ui-sitekit__row">';
+			$html    .= '<span class="wpe-ui-sitekit__mini wpe-ui-sitekit__grow"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Title', 'wpessential' ) . '</span><input type="text" name="' . esc_attr( $prefix . '[title]' ) . '" value="' . esc_attr( (string) $row['title'] ) . '" aria-label="' . esc_attr__( 'Snippet title', 'wpessential' ) . '"></span>';
+			$html    .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Type', 'wpessential' ) . '</span>' . self::select(
 				'wpe-sk-snippet-' . $index . '-type',
 				$prefix . '[type]',
 				$canJs ? [
@@ -478,7 +478,7 @@ final class SiteKitAdmin {
 				],
 				(string) $row['type']
 			) . '</span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Devices', 'wpessential' ) . '</span>' . self::select(
+			$html    .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Devices', 'wpessential' ) . '</span>' . self::select(
 				'wpe-sk-snippet-' . $index . '-scope',
 				$prefix . '[scope]',
 				[
@@ -489,22 +489,22 @@ final class SiteKitAdmin {
 				],
 				(string) $row['scope']
 			) . '</span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Location', 'wpessential' ) . '</span>' . self::select(
+			$html    .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Location', 'wpessential' ) . '</span>' . self::select(
 				'wpe-sk-snippet-' . $index . '-location',
 				$prefix . '[location]',
 				[
-					'footer' => __( 'Footer', 'wpessential' ),
-					'head'   => __( 'Head', 'wpessential' ),
-					'body_open' => __( 'Body open', 'wpessential' ),
+					'footer'         => __( 'Footer', 'wpessential' ),
+					'head'           => __( 'Head', 'wpessential' ),
+					'body_open'      => __( 'Body open', 'wpessential' ),
 					'before_content' => __( 'Before content', 'wpessential' ),
-					'after_content' => __( 'After content', 'wpessential' ),
+					'after_content'  => __( 'After content', 'wpessential' ),
 				] + ( $canJs ? [
 					'admin' => __( 'Admin', 'wpessential' ),
 					'login' => __( 'Login', 'wpessential' ),
 				] : [] ),
 				(string) $row['location']
 			) . '</span>';
-			$html .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Condition', 'wpessential' ) . '</span>' . self::select(
+			$html    .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Condition', 'wpessential' ) . '</span>' . self::select(
 				'wpe-sk-snippet-' . $index . '-condition',
 				$prefix . '[condition]',
 				[
@@ -514,9 +514,9 @@ final class SiteKitAdmin {
 				],
 				(string) ( $row['condition'] ?? 'all' )
 			) . '</span>';
-			$html .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Page IDs (comma separated)', 'wpessential' ) . '<input type="text" name="' . esc_attr( $prefix . '[page_ids]' ) . '" value="' . esc_attr( implode( ',', (array) ( $row['page_ids'] ?? [] ) ) ) . '"></label>';
-			$html .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Priority', 'wpessential' ) . '<input type="number" min="0" max="1000" name="' . esc_attr( $prefix . '[priority]' ) . '" value="' . esc_attr( (string) ( $row['priority'] ?? 10 ) ) . '"></label>';
-			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[enabled]' ) . '" value="">' . Check::render(
+			$html    .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Page IDs (comma separated)', 'wpessential' ) . '<input type="text" name="' . esc_attr( $prefix . '[page_ids]' ) . '" value="' . esc_attr( implode( ',', (array) ( $row['page_ids'] ?? [] ) ) ) . '"></label>';
+			$html    .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Priority', 'wpessential' ) . '<input type="number" min="0" max="1000" name="' . esc_attr( $prefix . '[priority]' ) . '" value="' . esc_attr( (string) ( $row['priority'] ?? 10 ) ) . '"></label>';
+			$html    .= '<input type="hidden" name="' . esc_attr( $prefix . '[enabled]' ) . '" value="">' . Check::render(
 				__( 'Enabled', 'wpessential' ),
 				[
 					'name'  => $prefix . '[enabled]',
@@ -527,7 +527,7 @@ final class SiteKitAdmin {
 			if ( ! $isNew ) {
 				$html .= '<label class="wpe-ui-sitekit__mini"><input type="checkbox" name="' . esc_attr( $prefix . '[remove]' ) . '" value="1"> ' . esc_html__( 'Remove on save', 'wpessential' ) . '</label>';
 			}
-			$html  .= '</div><textarea class="wpe-ui-sitekit__code" name="' . esc_attr( $prefix . '[code]' ) . '" rows="6" spellcheck="false" aria-label="' . esc_attr__( 'Code', 'wpessential' ) . '">' . esc_textarea( (string) $row['code'] ) . '</textarea></fieldset>';
+			$html .= '</div><textarea class="wpe-ui-sitekit__code" name="' . esc_attr( $prefix . '[code]' ) . '" rows="6" spellcheck="false" aria-label="' . esc_attr__( 'Code', 'wpessential' ) . '">' . esc_textarea( (string) $row['code'] ) . '</textarea></fieldset>';
 			if ( $isNew ) {
 				$template = str_replace(
 					[ 'snippets[' . $index . ']', 'wpe-sk-snippet-' . $index . '-' ],

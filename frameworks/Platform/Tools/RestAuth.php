@@ -54,9 +54,9 @@ final class RestAuth {
 	 * @return array{key:string,id:string}
 	 */
 	public static function createKey( int $userId, string $name, string $scope, int $days ): array {
-		$id     = bin2hex( random_bytes( 6 ) );
-		$secret = self::random( 32 );
-		$keys   = self::keys( $userId );
+		$id          = bin2hex( random_bytes( 6 ) );
+		$secret      = self::random( 32 );
+		$keys        = self::keys( $userId );
 		$keys[ $id ] = [
 			'name'      => mb_substr( trim( wp_strip_all_tags( $name ) ), 0, 80 ) ?: __( 'API key', 'wpessential' ),
 			'hash'      => self::hash( $secret ),
@@ -106,7 +106,7 @@ final class RestAuth {
 			'typ' => 'JWT',
 		];
 		$head   = self::b64( (string) wp_json_encode( $header ) );
-		$body = self::b64( (string) wp_json_encode( $claims ) );
+		$body   = self::b64( (string) wp_json_encode( $claims ) );
 
 		return $head . '.' . $body . '.' . self::b64( hash_hmac( 'sha256', $head . '.' . $body, $secret, true ) );
 	}
@@ -118,7 +118,7 @@ final class RestAuth {
 			return null;
 		}
 		[ $head, $body, $sig ] = $parts;
-		$header = json_decode( (string) self::unb64( $head ), true );
+		$header                = json_decode( (string) self::unb64( $head ), true );
 		if ( ! is_array( $header ) || ( $header['alg'] ?? '' ) !== 'HS256' ) {
 			return null; // Never "none" or another algorithm.
 		}
@@ -271,10 +271,10 @@ final class RestAuth {
 			return null;
 		}
 		[ $id, $secret ] = $parts;
-		$index  = (array) get_option( self::KEY_INDEX, [] );
-		$userId = (int) ( $index[ $id ] ?? 0 );
-		$keys   = $userId > 0 ? self::keys( $userId ) : [];
-		$entry  = $keys[ $id ] ?? null;
+		$index           = (array) get_option( self::KEY_INDEX, [] );
+		$userId          = (int) ( $index[ $id ] ?? 0 );
+		$keys            = $userId > 0 ? self::keys( $userId ) : [];
+		$entry           = $keys[ $id ] ?? null;
 		if ( ! is_array( $entry ) || ! hash_equals( (string) $entry['hash'], self::hash( $secret ) ) || ( $entry['expires'] > 0 && $entry['expires'] < time() ) ) {
 			return null;
 		}

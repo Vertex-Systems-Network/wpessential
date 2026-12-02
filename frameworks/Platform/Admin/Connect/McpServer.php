@@ -255,13 +255,13 @@ final class McpServer {
 			return self::error( $id, -32602, 'Unknown tool' );
 		}
 
-		$context  = new ExecutionContext(
+		$context = new ExecutionContext(
 			principal: new Principal( ( $this->currentUser )() > 0 ? ( $this->currentUser )() : null ),
 			siteId: function_exists( 'get_current_blog_id' ) ? max( 1, (int) get_current_blog_id() ) : 1,
 			channel: ExecutionChannel::Ai,
 		);
-		$started  = microtime( true );
-		$meta     = [
+		$started = microtime( true );
+		$meta    = [
 			'client'    => $this->connect->clientFor( ( $this->currentUser )(), AiConnect::linkSession() ?? ( function_exists( 'rest_get_authenticated_app_password' ) ? rest_get_authenticated_app_password() : null ) ),
 			'arguments' => $arguments,
 		];

@@ -122,9 +122,9 @@ final class SiteKitCustomizer {
 
 	/** Only the shared UI bundle; never the dashboard app. */
 	public function enqueue(): void {
-		$root = dirname( __DIR__, 3 );
+		$root   = dirname( __DIR__, 3 );
 		$assets = new \WPEssential\Platform\Admin\AdminAssetManifest( $root, plugins_url( '', $root . '/wpessential.php' ) );
-		$entry = $assets->entry( 'ui' );
+		$entry  = $assets->entry( 'ui' );
 		if ( $entry === null ) {
 			return;
 		}

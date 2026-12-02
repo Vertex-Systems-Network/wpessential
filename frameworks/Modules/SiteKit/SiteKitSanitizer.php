@@ -78,7 +78,7 @@ final class SiteKitSanitizer {
 				if ( preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) {
 					continue;
 				}
-				$name = self::text( $row['label'] ?? '' );
+				$name  = self::text( $row['label'] ?? '' );
 				$width = filter_var(
 					$row['w'] ?? null,
 					FILTER_VALIDATE_INT,
@@ -92,18 +92,18 @@ final class SiteKitSanitizer {
 				if ( $name === '' || strlen( $name ) > 48 || $width === false ) {
 					continue;
 				}
-				$iconId = max( 0, (int) ( $row['icon']['id'] ?? 0 ) );
+				$iconId  = max( 0, (int) ( $row['icon']['id'] ?? 0 ) );
 				$iconUrl = '';
 				if ( $iconId && function_exists( 'wp_get_attachment_url' ) && function_exists( 'get_post_mime_type' ) && str_starts_with( (string) get_post_mime_type( $iconId ), 'image/' ) ) {
 					$iconUrl = (string) wp_get_attachment_url( $iconId );
 				}
 				$out[ $key ] = [
 					'custom' => true,
-					'label' => $name,
-					'w' => $width,
-					'on' => ! empty( $row['on'] ),
-					'dir' => in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? $row['dir'] : 'max',
-					'icon' => [
+					'label'  => $name,
+					'w'      => $width,
+					'on'     => ! empty( $row['on'] ),
+					'dir'    => in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? $row['dir'] : 'max',
+					'icon'   => [
 						'id'  => $iconUrl !== '' ? $iconId : 0,
 						'url' => $iconUrl,
 					],

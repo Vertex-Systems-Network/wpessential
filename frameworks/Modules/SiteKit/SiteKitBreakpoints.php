@@ -33,7 +33,7 @@ final class SiteKitBreakpoints {
 	public static function all( array $stored = [] ): array {
 		$out = [];
 		foreach ( self::ALL as $key => [ $label, $width, $on, $dir ] ) {
-			$row = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
+			$row         = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
 			$valid_width = filter_var(
 				$row['w'] ?? null,
 				FILTER_VALIDATE_INT,
@@ -44,14 +44,14 @@ final class SiteKitBreakpoints {
 					],
 				]
 			);
-			$w = isset( $row['w'] ) && $valid_width !== false ? (int) $row['w'] : $width;
+			$w           = isset( $row['w'] ) && $valid_width !== false ? (int) $row['w'] : $width;
 			$out[ $key ] = [
-				'label' => $label,
-				'width' => $key === 'desktop' ? 0 : $w,
-				'on' => $key === 'desktop' || (bool) ( $row['on'] ?? $on ),
-				'dir'   => $dir,
+				'label'  => $label,
+				'width'  => $key === 'desktop' ? 0 : $w,
+				'on'     => $key === 'desktop' || (bool) ( $row['on'] ?? $on ),
+				'dir'    => $dir,
 				'custom' => false,
-				'icon' => [
+				'icon'   => [
 					'id'  => 0,
 					'url' => '',
 				],
@@ -64,9 +64,9 @@ final class SiteKitBreakpoints {
 				|| preg_match( '/^custom_[a-z0-9][a-z0-9_-]{0,39}$/D', $key ) !== 1 ) {
 				continue;
 			}
-			$label = is_scalar( $row['label'] ?? null ) ? trim( (string) $row['label'] ) : '';
-			$label = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $label ) : trim( wp_strip_all_tags( $label ) );
-			$raw_width = $row['w'] ?? null;
+			$label       = is_scalar( $row['label'] ?? null ) ? trim( (string) $row['label'] ) : '';
+			$label       = function_exists( 'sanitize_text_field' ) ? sanitize_text_field( $label ) : trim( wp_strip_all_tags( $label ) );
+			$raw_width   = $row['w'] ?? null;
 			$valid_width = filter_var(
 				$raw_width,
 				FILTER_VALIDATE_INT,
@@ -83,23 +83,23 @@ final class SiteKitBreakpoints {
 			if ( $custom_count >= 12 ) {
 				continue;
 			}
-			$width = (int) $raw_width;
-			$dir   = in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? (string) $row['dir'] : 'max';
-			$icon  = is_array( $row['icon'] ?? null ) ? $row['icon'] : [];
+			$width   = (int) $raw_width;
+			$dir     = in_array( $row['dir'] ?? '', [ 'min', 'max' ], true ) ? (string) $row['dir'] : 'max';
+			$icon    = is_array( $row['icon'] ?? null ) ? $row['icon'] : [];
 			$icon_id = max( 0, (int) ( $icon['id'] ?? 0 ) );
-			$url = '';
+			$url     = '';
 			if ( $icon_id > 0 && function_exists( 'wp_get_attachment_url' ) && function_exists( 'get_post_mime_type' ) ) {
 				$mime = (string) get_post_mime_type( $icon_id );
 				$url  = str_starts_with( $mime, 'image/' ) ? (string) wp_get_attachment_url( $icon_id ) : '';
 				$url  = function_exists( 'esc_url_raw' ) ? esc_url_raw( $url ) : $url;
 			}
 			$out[ $key ] = [
-				'label' => $label,
-				'width' => $width,
-				'on' => (bool) ( $row['on'] ?? false ),
-				'dir' => $dir,
+				'label'  => $label,
+				'width'  => $width,
+				'on'     => (bool) ( $row['on'] ?? false ),
+				'dir'    => $dir,
 				'custom' => true,
-				'icon' => [
+				'icon'   => [
 					'id'  => $url !== '' ? $icon_id : 0,
 					'url' => $url,
 				],
@@ -110,7 +110,7 @@ final class SiteKitBreakpoints {
 		uksort(
 			$out,
 			static function ( string $a, string $b ) use ( $out ): int {
-				$rank = static fn ( array $r ): int => $r['dir'] === '' ? 0 : ( $r['dir'] === 'min' ? 1 : 2 );
+				$rank  = static fn ( array $r ): int => $r['dir'] === '' ? 0 : ( $r['dir'] === 'min' ? 1 : 2 );
 				$left  = $out[ $a ];
 				$right = $out[ $b ];
 				if ( $rank( $left ) !== $rank( $right ) ) {
@@ -142,8 +142,8 @@ final class SiteKitBreakpoints {
 				'label' => $breakpoint['label'],
 				'width' => $breakpoint['width'],
 				'media' => $breakpoint['dir'] === '' ? '' : sprintf( '@media (%s-width: %dpx)', $breakpoint['dir'], $breakpoint['width'] ),
-				'dir' => $breakpoint['dir'],
-				'icon' => $breakpoint['icon'],
+				'dir'   => $breakpoint['dir'],
+				'icon'  => $breakpoint['icon'],
 			];
 		}
 

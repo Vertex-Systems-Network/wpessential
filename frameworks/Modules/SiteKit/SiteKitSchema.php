@@ -140,7 +140,7 @@ final class SiteKitSchema {
 			'off' => $off,
 		];
 
-		$type = [
+		$type                          = [
 			'fonts_delivery'  => self::select(
 				self::t( 'Google Fonts are served' ),
 				[
@@ -181,7 +181,7 @@ final class SiteKitSchema {
 			'selection_bg'    => self::colour( self::t( 'Selected text background' ) ),
 			'selection_text'  => self::colour( self::t( 'Selected text colour' ) ),
 		];
-		$type['line_body']['units'] = [ '', 'px', 'em' ];
+		$type['line_body']['units']    = [ '', 'px', 'em' ];
 		$type['heading_line']['units'] = [ '', 'px', 'em' ];
 		foreach ( [
 			'display' => [ 'Display', 40, 64 ],
@@ -219,7 +219,7 @@ final class SiteKitSchema {
 			$globalType[ $key ] = [
 				'type'  => 'typography',
 				'label' => $label,
-				'help' => self::t( 'Includes a font family selector for this text style.' ),
+				'help'  => self::t( 'Includes a font family selector for this text style.' ),
 			];
 		}
 
@@ -238,26 +238,26 @@ final class SiteKitSchema {
 			'ghost'    => self::t( 'Ghost' ),
 			'link'     => self::t( 'Text link' ),
 		] as $slug => $label ) {
-			$prefix = 'btn_variant_' . $slug;
+			$prefix                                 = 'btn_variant_' . $slug;
 			$buttonVariants[ $prefix . '_heading' ] = self::heading( $label );
-			$buttonVariants[ $prefix . '_bg' ] = self::colour( self::t( 'Background colour' ) );
-			$buttonVariants[ $prefix . '_text' ] = self::colour( self::t( 'Text colour' ) );
-			$buttonVariants[ $prefix . '_border' ] = self::colour( self::t( 'Border colour' ) );
+			$buttonVariants[ $prefix . '_bg' ]      = self::colour( self::t( 'Background colour' ) );
+			$buttonVariants[ $prefix . '_text' ]    = self::colour( self::t( 'Text colour' ) );
+			$buttonVariants[ $prefix . '_border' ]  = self::colour( self::t( 'Border colour' ) );
 		}
 		foreach ( [
 			'sm' => self::t( 'Small' ),
 			'md' => self::t( 'Medium' ),
 			'lg' => self::t( 'Large' ),
 		] as $slug => $label ) {
-			$prefix = 'btn_scale_' . $slug;
+			$prefix                                 = 'btn_scale_' . $slug;
 			$buttonVariants[ $prefix . '_heading' ] = self::heading( $label );
-			$buttonVariants[ $prefix . '_height' ] = self::range( self::t( 'Minimum height' ), 24, 120, 1, 'px', true );
-			$buttonVariants[ $prefix . '_size' ] = self::range( self::t( 'Text size' ), 10, 40, 1, 'px', true );
+			$buttonVariants[ $prefix . '_height' ]  = self::range( self::t( 'Minimum height' ), 24, 120, 1, 'px', true );
+			$buttonVariants[ $prefix . '_size' ]    = self::range( self::t( 'Text size' ), 10, 40, 1, 'px', true );
 		}
 
 		return [
-			'colors'    => self::section( self::t( 'Global colours' ), self::t( 'The site palette used by every block and Elementor widget. Leave a colour empty to keep the theme\'s.' ), 'brush', $light ),
-			'dark'      => self::section(
+			'colors'          => self::section( self::t( 'Global colours' ), self::t( 'The site palette used by every block and Elementor widget. Leave a colour empty to keep the theme\'s.' ), 'brush', $light ),
+			'dark'            => self::section(
 				self::t( 'Dark mode' ),
 				self::t( 'The colours visitors see in dark mode, and how dark mode works.' ),
 				'moon',
@@ -268,8 +268,8 @@ final class SiteKitSchema {
 						'help'       => self::t( 'Set the dark-mode colour for each custom global colour.' ),
 						'colourMode' => 'dark',
 					],
-					'scheme_toggle' => self::select( self::t( 'Light / dark switch for visitors' ), $onOff( self::t( 'Show a floating switch' ), self::t( 'Hide, always use the default' ) ) ),
-					'scheme_follow' => self::select(
+					'scheme_toggle'  => self::select( self::t( 'Light / dark switch for visitors' ), $onOff( self::t( 'Show a floating switch' ), self::t( 'Hide, always use the default' ) ) ),
+					'scheme_follow'  => self::select(
 						self::t( 'First visit' ),
 						[
 							''      => self::t( 'Follow the visitor\'s device' ),
@@ -278,9 +278,9 @@ final class SiteKitSchema {
 					),
 				] + $dark
 			),
-			'type'      => self::section( self::t( 'Typography' ), self::t( 'Pick theme fonts or any Google Font. Google Fonts are saved on your site unless you choose Google\'s servers. Heading sizes scale smoothly between the phone and the desktop value.' ), 'file', $type ),
-			'gtype'     => self::section( self::t( 'Global typography' ), self::t( 'One typography set per text style: font, size per device, weight, case, style, decoration, line height and letter spacing.' ), 'layers', $globalType ),
-			'bg'        => self::section(
+			'type'            => self::section( self::t( 'Typography' ), self::t( 'Pick theme fonts or any Google Font. Google Fonts are saved on your site unless you choose Google\'s servers. Heading sizes scale smoothly between the phone and the desktop value.' ), 'file', $type ),
+			'gtype'           => self::section( self::t( 'Global typography' ), self::t( 'One typography set per text style: font, size per device, weight, case, style, decoration, line height and letter spacing.' ), 'layers', $globalType ),
+			'bg'              => self::section(
 				self::t( 'Site background' ),
 				'',
 				'image',
@@ -295,24 +295,24 @@ final class SiteKitSchema {
 					],
 				]
 			),
-			'button'    => self::section(
+			'button'          => self::section(
 				self::t( 'Buttons' ),
 				'',
 				'grid',
 				[
-					'btn_radius'       => self::range( self::t( 'Corner radius' ), 0, 60 ),
-					'btn_padding'      => self::dimensions( self::t( 'Padding' ) ),
-					'btn_size'         => self::range( self::t( 'Text size' ), 11, 22, 1, 'px', true ),
-					'btn_weight'       => self::select( self::t( 'Text weight' ), $weights ),
-					'btn_case'         => [
+					'btn_radius'          => self::range( self::t( 'Corner radius' ), 0, 60 ),
+					'btn_padding'         => self::dimensions( self::t( 'Padding' ) ),
+					'btn_size'            => self::range( self::t( 'Text size' ), 11, 22, 1, 'px', true ),
+					'btn_weight'          => self::select( self::t( 'Text weight' ), $weights ),
+					'btn_case'            => [
 						'type'    => 'choose',
 						'label'   => self::t( 'Letter case' ),
 						'choices' => array_slice( $case, 0, 3, true ),
 					],
-					'btn_lift'         => self::range( self::t( 'Lift on hover' ), 0, 8 ),
-					'btn_spacing'      => self::range( self::t( 'Letter spacing (em)' ), 0, 0.2, 0.01, 'em' ),
-					'btn_border_w'     => self::range( self::t( 'Border width' ), 0, 6 ),
-					'btn_shadow'       => self::select(
+					'btn_lift'            => self::range( self::t( 'Lift on hover' ), 0, 8 ),
+					'btn_spacing'         => self::range( self::t( 'Letter spacing (em)' ), 0, 0.2, 0.01, 'em' ),
+					'btn_border_w'        => self::range( self::t( 'Border width' ), 0, 6 ),
+					'btn_shadow'          => self::select(
 						self::t( 'Shadow' ),
 						[
 							''     => self::t( 'Theme default' ),
@@ -322,24 +322,24 @@ final class SiteKitSchema {
 							'lg'   => self::t( 'Large' ),
 						]
 					),
-					'btn_bg'           => [ 'tab' => 'normal' ] + self::colour( self::t( 'Background' ) ),
-					'btn_text'         => [ 'tab' => 'normal' ] + self::colour( self::t( 'Text colour' ) ),
-					'btn_border'       => [ 'tab' => 'normal' ] + self::colour( self::t( 'Border colour' ) ),
-					'btn_hover_bg'     => [ 'tab' => 'hover' ] + self::colour( self::t( 'Background on hover' ) ),
-					'btn_hover_text'   => [ 'tab' => 'hover' ] + self::colour( self::t( 'Text colour on hover' ) ),
-					'btn_hover_border' => [ 'tab' => 'hover' ] + self::colour( self::t( 'Border colour on hover' ) ),
-					'btn_focus_bg' => [ 'tab' => 'focus' ] + self::colour( self::t( 'Background (keyboard focus)' ) ),
-					'btn_focus_text' => [ 'tab' => 'focus' ] + self::colour( self::t( 'Text colour (keyboard focus)' ) ),
-					'btn_focus_border' => [ 'tab' => 'focus' ] + self::colour( self::t( 'Border colour (keyboard focus)' ) ),
-					'btn_active_bg' => [ 'tab' => 'active' ] + self::colour( self::t( 'Background (pressed)' ) ),
-					'btn_active_text' => [ 'tab' => 'active' ] + self::colour( self::t( 'Text colour (pressed)' ) ),
-					'btn_active_border' => [ 'tab' => 'active' ] + self::colour( self::t( 'Border colour (pressed)' ) ),
-					'btn_disabled_bg' => [ 'tab' => 'disabled' ] + self::colour( self::t( 'Background (disabled)' ) ),
-					'btn_disabled_text' => [ 'tab' => 'disabled' ] + self::colour( self::t( 'Text colour (disabled)' ) ),
+					'btn_bg'              => [ 'tab' => 'normal' ] + self::colour( self::t( 'Background' ) ),
+					'btn_text'            => [ 'tab' => 'normal' ] + self::colour( self::t( 'Text colour' ) ),
+					'btn_border'          => [ 'tab' => 'normal' ] + self::colour( self::t( 'Border colour' ) ),
+					'btn_hover_bg'        => [ 'tab' => 'hover' ] + self::colour( self::t( 'Background on hover' ) ),
+					'btn_hover_text'      => [ 'tab' => 'hover' ] + self::colour( self::t( 'Text colour on hover' ) ),
+					'btn_hover_border'    => [ 'tab' => 'hover' ] + self::colour( self::t( 'Border colour on hover' ) ),
+					'btn_focus_bg'        => [ 'tab' => 'focus' ] + self::colour( self::t( 'Background (keyboard focus)' ) ),
+					'btn_focus_text'      => [ 'tab' => 'focus' ] + self::colour( self::t( 'Text colour (keyboard focus)' ) ),
+					'btn_focus_border'    => [ 'tab' => 'focus' ] + self::colour( self::t( 'Border colour (keyboard focus)' ) ),
+					'btn_active_bg'       => [ 'tab' => 'active' ] + self::colour( self::t( 'Background (pressed)' ) ),
+					'btn_active_text'     => [ 'tab' => 'active' ] + self::colour( self::t( 'Text colour (pressed)' ) ),
+					'btn_active_border'   => [ 'tab' => 'active' ] + self::colour( self::t( 'Border colour (pressed)' ) ),
+					'btn_disabled_bg'     => [ 'tab' => 'disabled' ] + self::colour( self::t( 'Background (disabled)' ) ),
+					'btn_disabled_text'   => [ 'tab' => 'disabled' ] + self::colour( self::t( 'Text colour (disabled)' ) ),
 					'btn_disabled_border' => [ 'tab' => 'disabled' ] + self::colour( self::t( 'Border colour (disabled)' ) ),
-					'btn_min_height' => self::range( self::t( 'Minimum height' ), 24, 120, 1, 'px', true ),
-					'btn_focus_width' => self::range( self::t( 'Focus outline width' ), 1, 8 ),
-					'btn_focus_ring' => self::colour( self::t( 'Focus outline colour' ) ),
+					'btn_min_height'      => self::range( self::t( 'Minimum height' ), 24, 120, 1, 'px', true ),
+					'btn_focus_width'     => self::range( self::t( 'Focus outline width' ), 1, 8 ),
+					'btn_focus_ring'      => self::colour( self::t( 'Focus outline colour' ) ),
 				]
 			),
 			'button_variants' => self::section(
@@ -348,66 +348,66 @@ final class SiteKitSchema {
 				'grid',
 				$buttonVariants
 			),
-			'forms'     => self::section(
+			'forms'           => self::section(
 				self::t( 'Form fields' ),
 				'',
 				'form',
 				[
-					'field_radius'  => self::range( self::t( 'Corner radius' ), 0, 30, 1, 'px' ),
-					'field_height'  => self::range( self::t( 'Height' ), 32, 64, 1, 'px', true ),
-					'field_padding' => self::dimensions( self::t( 'Padding' ) ),
-					'field_border'  => self::colour( self::t( 'Border colour' ) ),
-					'field_bg'      => self::colour( self::t( 'Background' ) ),
-					'field_focus'   => self::colour( self::t( 'Focus ring colour' ) ),
-					'field_text' => self::colour( self::t( 'Field text colour' ) ),
-					'field_placeholder' => self::colour( self::t( 'Placeholder colour' ) ),
-					'field_label' => self::colour( self::t( 'Label colour' ) ),
-					'field_error' => self::colour( self::t( 'Error border colour' ) ),
-					'field_error_text' => self::colour( self::t( 'Error message colour' ) ),
-					'field_disabled_bg' => self::colour( self::t( 'Disabled background' ) ),
-					'field_disabled_text' => self::colour( self::t( 'Disabled text colour' ) ),
+					'field_radius'          => self::range( self::t( 'Corner radius' ), 0, 30, 1, 'px' ),
+					'field_height'          => self::range( self::t( 'Height' ), 32, 64, 1, 'px', true ),
+					'field_padding'         => self::dimensions( self::t( 'Padding' ) ),
+					'field_border'          => self::colour( self::t( 'Border colour' ) ),
+					'field_bg'              => self::colour( self::t( 'Background' ) ),
+					'field_focus'           => self::colour( self::t( 'Focus ring colour' ) ),
+					'field_text'            => self::colour( self::t( 'Field text colour' ) ),
+					'field_placeholder'     => self::colour( self::t( 'Placeholder colour' ) ),
+					'field_label'           => self::colour( self::t( 'Label colour' ) ),
+					'field_error'           => self::colour( self::t( 'Error border colour' ) ),
+					'field_error_text'      => self::colour( self::t( 'Error message colour' ) ),
+					'field_disabled_bg'     => self::colour( self::t( 'Disabled background' ) ),
+					'field_disabled_text'   => self::colour( self::t( 'Disabled text colour' ) ),
 					'field_disabled_border' => self::colour( self::t( 'Disabled border colour' ) ),
-					'field_focus_bg' => self::colour( self::t( 'Focus background' ) ),
-					'field_focus_text' => self::colour( self::t( 'Focus text colour' ) ),
-					'field_text_size' => self::range( self::t( 'Field text size' ), 10, 32, 1, 'px', true ),
-					'field_label_size' => self::range( self::t( 'Label text size' ), 10, 32, 1, 'px', true ),
-					'field_border_width' => self::range( self::t( 'Border width' ), 0, 8, 1, 'px', true ),
-					'field_shadow' => [
-						'type' => 'shadow',
+					'field_focus_bg'        => self::colour( self::t( 'Focus background' ) ),
+					'field_focus_text'      => self::colour( self::t( 'Focus text colour' ) ),
+					'field_text_size'       => self::range( self::t( 'Field text size' ), 10, 32, 1, 'px', true ),
+					'field_label_size'      => self::range( self::t( 'Label text size' ), 10, 32, 1, 'px', true ),
+					'field_border_width'    => self::range( self::t( 'Border width' ), 0, 8, 1, 'px', true ),
+					'field_shadow'          => [
+						'type'  => 'shadow',
 						'label' => self::t( 'Box shadow' ),
 					],
 				]
 			),
-			'shape'     => self::section(
+			'shape'           => self::section(
 				self::t( 'Corners & images' ),
 				self::t( 'The radius scale cards, images and elements use.' ),
 				'columns',
 				[
-					'radius_sm'   => self::range( self::t( 'Small radius' ), 0, 24, 1, 'px' ),
-					'radius_md'   => self::range( self::t( 'Medium radius' ), 0, 32, 1, 'px' ),
-					'radius_lg'   => self::range( self::t( 'Large radius' ), 0, 48, 1, 'px' ),
-					'radius_xl'   => self::range( self::t( 'Extra large radius' ), 0, 64, 1, 'px' ),
-					'image_zoom'  => self::range( self::t( 'Image zoom on hover' ), 1, 1.2, 0.01, '', true ),
-					'image_round' => self::toggle( self::t( 'Round the corners of images in content' ) ),
-					'image_radius' => self::range( self::t( 'Image radius' ), 0, 100, 1, 'px', true ),
-					'image_border_width' => self::range( self::t( 'Image border width' ), 0, 12, 1, 'px', true ),
-					'image_border_color' => self::colour( self::t( 'Image border colour' ) ),
-					'image_fit' => self::select(
+					'radius_sm'           => self::range( self::t( 'Small radius' ), 0, 24, 1, 'px' ),
+					'radius_md'           => self::range( self::t( 'Medium radius' ), 0, 32, 1, 'px' ),
+					'radius_lg'           => self::range( self::t( 'Large radius' ), 0, 48, 1, 'px' ),
+					'radius_xl'           => self::range( self::t( 'Extra large radius' ), 0, 64, 1, 'px' ),
+					'image_zoom'          => self::range( self::t( 'Image zoom on hover' ), 1, 1.2, 0.01, '', true ),
+					'image_round'         => self::toggle( self::t( 'Round the corners of images in content' ) ),
+					'image_radius'        => self::range( self::t( 'Image radius' ), 0, 100, 1, 'px', true ),
+					'image_border_width'  => self::range( self::t( 'Image border width' ), 0, 12, 1, 'px', true ),
+					'image_border_color'  => self::colour( self::t( 'Image border colour' ) ),
+					'image_fit'           => self::select(
 						self::t( 'Image object fit' ),
 						[
-							'' => self::t( 'Theme default' ),
-							'cover' => self::t( 'Cover' ),
-							'contain' => self::t( 'Contain' ),
-							'fill' => self::t( 'Fill' ),
-							'none' => self::t( 'None' ),
+							''           => self::t( 'Theme default' ),
+							'cover'      => self::t( 'Cover' ),
+							'contain'    => self::t( 'Contain' ),
+							'fill'       => self::t( 'Fill' ),
+							'none'       => self::t( 'None' ),
 							'scale-down' => self::t( 'Scale down' ),
 						]
 					),
 					'image_caption_color' => self::colour( self::t( 'Caption colour' ) ),
-					'image_caption_size' => self::range( self::t( 'Caption text size' ), 10, 32, 1, 'px', true ),
+					'image_caption_size'  => self::range( self::t( 'Caption text size' ), 10, 32, 1, 'px', true ),
 				]
 			),
-			'layout'    => self::section(
+			'layout'          => self::section(
 				self::t( 'Layout' ),
 				'',
 				'monitor',
@@ -438,7 +438,7 @@ final class SiteKitSchema {
 					),
 				]
 			),
-			'gradients' => self::section(
+			'gradients'       => self::section(
 				self::t( 'Gradients' ),
 				self::t( 'Brand gradient (gradient buttons, accent words), Night (dark sections) and the image fade.' ),
 				'brush',
@@ -456,14 +456,14 @@ final class SiteKitSchema {
 					'grad_fade_amount' => self::range( self::t( 'Image fade strength (%)' ), 0, 100, 5, '%' ),
 				]
 			),
-			'links'     => self::section(
+			'links'           => self::section(
 				self::t( 'Links' ),
 				'',
 				'link',
 				[
-					'link_color'     => self::colour( self::t( 'Link colour' ) ),
-					'link_hover'     => self::colour( self::t( 'Link hover colour' ) ),
-					'link_underline' => self::select(
+					'link_color'            => self::colour( self::t( 'Link colour' ) ),
+					'link_hover'            => self::colour( self::t( 'Link hover colour' ) ),
+					'link_underline'        => self::select(
 						self::t( 'Underline' ),
 						[
 							''       => self::t( 'Theme default' ),
@@ -472,31 +472,31 @@ final class SiteKitSchema {
 							'text'   => self::t( 'Always inside text, on hover elsewhere' ),
 						]
 					),
-					'link_thickness' => self::range( self::t( 'Underline thickness' ), 1, 4 ),
-					'link_offset'    => self::range( self::t( 'Underline distance' ), 0, 10 ),
-					'link_weight'    => self::select( self::t( 'Link weight' ), $weights ),
-					'link_focus' => self::colour( self::t( 'Keyboard focus colour' ) ),
-					'link_active' => self::colour( self::t( 'Active link colour' ) ),
-					'link_visited' => self::colour( self::t( 'Visited link colour' ) ),
+					'link_thickness'        => self::range( self::t( 'Underline thickness' ), 1, 4 ),
+					'link_offset'           => self::range( self::t( 'Underline distance' ), 0, 10 ),
+					'link_weight'           => self::select( self::t( 'Link weight' ), $weights ),
+					'link_focus'            => self::colour( self::t( 'Keyboard focus colour' ) ),
+					'link_active'           => self::colour( self::t( 'Active link colour' ) ),
+					'link_visited'          => self::colour( self::t( 'Visited link colour' ) ),
 					'link_decoration_style' => self::select(
 						self::t( 'Underline style' ),
 						[
-							'' => self::t( 'Theme default' ),
-							'solid' => self::t( 'Solid' ),
+							''       => self::t( 'Theme default' ),
+							'solid'  => self::t( 'Solid' ),
 							'double' => self::t( 'Double' ),
 							'dotted' => self::t( 'Dotted' ),
 							'dashed' => self::t( 'Dashed' ),
-							'wavy' => self::t( 'Wavy' ),
+							'wavy'   => self::t( 'Wavy' ),
 						]
 					),
 				]
 			),
-			'shadows'   => self::section(
+			'shadows'         => self::section(
 				self::t( 'Shadows' ),
 				self::t( 'The small, medium and large shadows cards and elements use.' ),
 				'layers',
 				[
-					'custom_shadows' => [
+					'custom_shadows'  => [
 						'type'  => 'shadow_tokens',
 						'label' => self::t( 'Custom global shadows' ),
 					],
@@ -516,7 +516,7 @@ final class SiteKitSchema {
 					],
 				]
 			),
-			'header'    => self::section(
+			'header'          => self::section(
 				self::t( 'Header & footer' ),
 				self::t( 'Applies to block-theme header and footer template parts and common theme header/footer markup.' ),
 				'menu',
@@ -537,7 +537,7 @@ final class SiteKitSchema {
 					'footer_link_hover' => self::colour( self::t( 'Footer links on hover' ) ),
 				]
 			),
-			'a11y'      => self::section(
+			'a11y'            => self::section(
 				self::t( 'Accessibility' ),
 				self::t( 'Keyboard focus and readability for every visitor.' ),
 				'users',
@@ -554,7 +554,7 @@ final class SiteKitSchema {
 					'min_text'    => self::range( self::t( 'Smallest text size allowed' ), 10, 16 ),
 				]
 			),
-			'motion'    => self::section(
+			'motion'          => self::section(
 				self::t( 'Hover & motion' ),
 				self::t( 'Visitors who ask their device for less motion always get less motion.' ),
 				'spark',
@@ -574,7 +574,7 @@ final class SiteKitSchema {
 					'motion_off'     => self::toggle( self::t( 'Turn off all animations' ) ),
 				]
 			),
-			'seo'       => self::section(
+			'seo'             => self::section(
 				self::t( 'SEO basics' ),
 				self::t( 'Meta description, Open Graph tags and schema.org data. Skipped automatically when Yoast, Rank Math, SEOPress, AIOSEO or The SEO Framework is active.' ),
 				'search',

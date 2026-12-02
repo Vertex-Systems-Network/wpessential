@@ -35,7 +35,7 @@ final class SiteKitLegacyBreakpointPreview {
 	 * @return array<int|string,array{0:string,1:int}>
 	 */
 	private static function mapping( string $mobileKey ): array {
-		$map = self::MAP;
+		$map         = self::MAP;
 		$map[560][0] = $mobileKey === '480' ? 'mobile_extra' : 'mobile';
 		$map[480][0] = $mobileKey === '480' ? 'mobile' : 'mobile_extra';
 		return [ 'desktop' => [ 'desktop', 0 ] ] + $map;
@@ -179,9 +179,9 @@ final class SiteKitLegacyBreakpointPreview {
 		$rows   = [];
 		foreach ( self::mapping( $mobileKey ) as $legacy => [ $key ] ) {
 			[ , $defaultWidth, $defaultOn, $dir ] = SiteKitBreakpoints::ALL[ $key ];
-			$row   = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
-			$width = $key === 'desktop' ? 0 : ( isset( $row['w'] ) && is_numeric( $row['w'] ) ? max( 240, min( 3840, (int) $row['w'] ) ) : $defaultWidth );
-			$rows[ $legacy ] = [
+			$row                                  = is_array( $stored[ $key ] ?? null ) ? $stored[ $key ] : [];
+			$width                                = $key === 'desktop' ? 0 : ( isset( $row['w'] ) && is_numeric( $row['w'] ) ? max( 240, min( 3840, (int) $row['w'] ) ) : $defaultWidth );
+			$rows[ $legacy ]                      = [
 				'key'          => $key,
 				'label'        => $labels[ $key ],
 				'width'        => $width,
@@ -243,10 +243,10 @@ final class SiteKitLegacyBreakpointPreview {
 		if ( ! in_array( $mobileKey, [ '480', '560' ], true ) ) {
 			return [];
 		}
-		$map = self::mapping( $mobileKey );
+		$map           = self::mapping( $mobileKey );
 		$map['tablet'] = $map[768];
 		$map['mobile'] = $map[560];
-		$out = [];
+		$out           = [];
 		foreach ( self::RESPONSIVE_KEYS as $key ) {
 			$field = SiteKitSchema::field( $key );
 			$raw   = $legacy[ $key ] ?? null;

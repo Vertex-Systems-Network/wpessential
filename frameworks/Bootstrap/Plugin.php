@@ -202,7 +202,7 @@ final class Plugin {
 		$license->schedule();
 		$siteProof = new SiteProof();
 		$siteProof->register();
-		$elements  = new ElementRegistry();
+		$elements = new ElementRegistry();
 		// Free, as in the Hi WPEssential theme it replaces: every site can connect its own AI assistant.
 		$aiConnect = new AiConnect( static fn (): bool => $moduleToggles->isEnabled( 'ai-connect' ) );
 		ImportDemos::useLicense( $license, static fn (): bool => Shell::premiumAvailable() );
@@ -249,7 +249,7 @@ final class Plugin {
 			// API keys and JWT: only while REST API Control is on and the switches are on.
 			( new RestAuth( static fn (): array => $moduleToggles->isEnabled( 'rest-api' ) ? RestControl::settings() : [] ) )->register();
 		}
-		$coreAdmin    = new CoreAdminController(
+		$coreAdmin = new CoreAdminController(
 			self::$kernel,
 			$moduleToggles,
 			new OptionContractReader( $pluginRoot ),

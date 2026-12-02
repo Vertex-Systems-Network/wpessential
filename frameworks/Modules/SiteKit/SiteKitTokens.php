@@ -62,8 +62,8 @@ final class SiteKitTokens {
 	public static function typography( mixed $value ): array {
 		$enabled = [];
 		if ( function_exists( 'get_option' ) ) {
-			$stored = get_option( SiteKitStore::OPTION, [] );
-			$stored = is_array( $stored ) && is_array( $stored['values'] ?? null ) ? $stored['values'] : [];
+			$stored  = get_option( SiteKitStore::OPTION, [] );
+			$stored  = is_array( $stored ) && is_array( $stored['values'] ?? null ) ? $stored['values'] : [];
 			$enabled = SiteKitBreakpoints::enabled( (array) ( $stored['breakpoints'] ?? [] ) );
 		}
 		$rows = is_array( $value ) && is_array( $value['tokens'] ?? null ) ? $value['tokens'] : [];
@@ -105,7 +105,7 @@ final class SiteKitTokens {
 	private static function typographyStyle( array $raw ): array {
 		$out     = [];
 		$enabled = SiteKitBreakpoints::enabled();
-		$family = SiteKitSanitizer::font( $raw['family'] ?? '' );
+		$family  = SiteKitSanitizer::font( $raw['family'] ?? '' );
 		if ( $family !== '' ) {
 			$out['family'] = $family;
 		}
@@ -181,17 +181,17 @@ final class SiteKitTokens {
 			if ( isset( $seen[ $slug ] ) ) {
 				continue;
 			}
-			$raw = $row['shadow'];
+			$raw   = $row['shadow'];
 			$color = SiteKitSanitizer::colour( $raw['color'] ?? '' );
 			if ( $color === '' ) {
 				continue;
 			}
-			$length = static function ( string $key, float $min, float $max ) use ( $raw ): float {
+			$length        = static function ( string $key, float $min, float $max ) use ( $raw ): float {
 				$n = $raw[ $key ] ?? 0;
 				return is_numeric( $n ) && is_finite( (float) $n ) ? max( $min, min( $max, (float) $n ) ) : 0.0;
 			};
 			$seen[ $slug ] = true;
-			$out[] = [
+			$out[]         = [
 				'name'   => $name,
 				'slug'   => $slug,
 				'shadow' => [

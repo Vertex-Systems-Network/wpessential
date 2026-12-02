@@ -191,7 +191,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 				$override['disabled'] = true;
 			}
 		}
-		$status   = $revert || $override === [] ? DefinitionStatus::Archived : DefinitionStatus::Published;
+		$status    = $revert || $override === [] ? DefinitionStatus::Archived : DefinitionStatus::Published;
 		$candidate = new Definition(
 			id: $existing->id ?? self::uuid(),
 			slug: 'taxonomy-existing-' . str_replace( '_', '-', $taxonomyKey ),
@@ -213,7 +213,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 
 		return [
 			'taxonomy' => $taxonomyKey,
-			'status' => $status->value,
+			'status'   => $status->value,
 			'override' => $override,
 		];
 	}
@@ -248,13 +248,13 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 		}
 		check_admin_referer( self::ACTION );
 		$taxonomyKey = sanitize_key( wp_unslash( (string) ( $_POST['taxonomy'] ?? '' ) ) );
-		$input    = [
-			'taxonomy'  => $taxonomyKey,
-			'revert'    => isset( $_POST['revert'] ),
-			'hidden'    => isset( $_POST['hidden'] ) ? sanitize_key( wp_unslash( (string) $_POST['hidden'] ) ) === '1' : null,
-			'override'  => is_array( $_POST['override'] ?? null ) ? wp_unslash( $_POST['override'] ) : [], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize() allowlists every key.
+		$input       = [
+			'taxonomy' => $taxonomyKey,
+			'revert'   => isset( $_POST['revert'] ),
+			'hidden'   => isset( $_POST['hidden'] ) ? sanitize_key( wp_unslash( (string) $_POST['hidden'] ) ) === '1' : null,
+			'override' => is_array( $_POST['override'] ?? null ) ? wp_unslash( $_POST['override'] ) : [], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize() allowlists every key.
 		];
-		$notice = 'saved';
+		$notice      = 'saved';
 		try {
 			$current = $this->contexts?->current();
 			if ( $this->abilities === null || $current === null ) {
@@ -266,8 +266,8 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			set_transient( 'wpessential_existing_tax_error_' . get_current_user_id(), $error->getMessage(), 60 );
 		}
 		$query = [
-			'page' => self::PAGE_SLUG,
-			'existing' => isset( $_POST['hidden'] ) ? '' : $taxonomyKey, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+			'page'       => self::PAGE_SLUG,
+			'existing'   => isset( $_POST['hidden'] ) ? '' : $taxonomyKey, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
 			'wpe_notice' => $notice,
 		];
 		wp_safe_redirect( add_query_arg( $query, admin_url( 'admin.php' ) ) );
@@ -344,7 +344,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 
 	/** @param array<string,mixed> $override */
 	private function renderForm( object $taxonomy, array $override ): void {
-		$field = static fn ( string $name, string $label, string $value, string $placeholder ): string => '<tr><th scope="row"><label for="wpe-' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="wpe-' . esc_attr( $name ) . '" name="override[' . esc_attr( str_replace( '.', '][', $name ) ) . ']" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '"></td></tr>';
+		$field  = static fn ( string $name, string $label, string $value, string $placeholder ): string => '<tr><th scope="row"><label for="wpe-' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="wpe-' . esc_attr( $name ) . '" name="override[' . esc_attr( str_replace( '.', '][', $name ) ) . ']" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '"></td></tr>';
 		$locked = in_array( $taxonomy->name, self::CORE_LOCKED, true );
 		echo '<h2>' . esc_html( sprintf( /* translators: %s: taxonomy label */ __( 'Edit %s', 'wpessential' ), (string) $taxonomy->label ) ) . '</h2>';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
@@ -361,7 +361,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			$current = array_key_exists( $flag, $override ) ? ( $override[ $flag ] ? '1' : '0' ) : '';
 			echo '<tr><th scope="row"><label for="wpe-flag-' . esc_attr( $flag ) . '">' . esc_html( ucfirst( str_replace( '_', ' ', $flag ) ) ) . '</label></th><td><select id="wpe-flag-' . esc_attr( $flag ) . '" name="override[flags][' . esc_attr( $flag ) . ']">';
 			$options = [
-				'' => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $taxonomy->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
+				''  => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $taxonomy->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
 				'1' => __( 'Yes', 'wpessential' ),
 				'0' => __( 'No', 'wpessential' ),
 			];
@@ -372,7 +372,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 		}
 		if ( ! $locked ) {
 			$attached = (array) $taxonomy->object_type;
-			$options = [
+			$options  = [
 				'attach' => __( 'Also use on', 'wpessential' ),
 				'detach' => __( 'Remove from', 'wpessential' ),
 			];

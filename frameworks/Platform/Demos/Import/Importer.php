@@ -46,19 +46,19 @@ class Importer {
 	 */
 	public static function step_labels() {
 		return array(
-			'preflight' => __( 'Checking your server', 'wpessential' ),
-			'cleanup'   => __( 'Removing the previous demo', 'wpessential' ),
-			'package'   => __( 'Preparing the demo package', 'wpessential' ),
-			'plugins'   => __( 'Installing plugins', 'wpessential' ),
+			'preflight'   => __( 'Checking your server', 'wpessential' ),
+			'cleanup'     => __( 'Removing the previous demo', 'wpessential' ),
+			'package'     => __( 'Preparing the demo package', 'wpessential' ),
+			'plugins'     => __( 'Installing plugins', 'wpessential' ),
 			'media'       => __( 'Importing images', 'wpessential' ),
 			'definitions' => __( 'Creating post types and fields', 'wpessential' ),
 			'terms'       => __( 'Creating categories', 'wpessential' ),
-			'forms'     => __( 'Creating forms', 'wpessential' ),
-			'content'   => __( 'Building pages and posts', 'wpessential' ),
-			'products'  => __( 'Adding products', 'wpessential' ),
-			'menus'     => __( 'Creating menus', 'wpessential' ),
-			'settings'  => __( 'Applying site settings', 'wpessential' ),
-			'finalize'  => __( 'Finishing touches', 'wpessential' ),
+			'forms'       => __( 'Creating forms', 'wpessential' ),
+			'content'     => __( 'Building pages and posts', 'wpessential' ),
+			'products'    => __( 'Adding products', 'wpessential' ),
+			'menus'       => __( 'Creating menus', 'wpessential' ),
+			'settings'    => __( 'Applying site settings', 'wpessential' ),
+			'finalize'    => __( 'Finishing touches', 'wpessential' ),
 		);
 	}
 
@@ -1172,9 +1172,9 @@ class Importer {
 	 * @return null
 	 */
 	private function step_definitions( $i ) {
-		$item  = (array) $this->content()['definitions'][ $i ];
-		$kind  = (string) ( $item['kind'] ?? '' );
-		$map   = array(
+		$item   = (array) $this->content()['definitions'][ $i ];
+		$kind   = (string) ( $item['kind'] ?? '' );
+		$map    = array(
 			'cpt'      => array( 'wpessential/cpt/save', 'wpessential/cpt/status', 'post_type_key' ),
 			'taxonomy' => array( 'wpessential/taxonomy/save', 'wpessential/taxonomy/status', 'taxonomy_key' ),
 			'fields'   => array( 'wpessential/fields/save-group', 'wpessential/fields/status-group', 'group_key' ),

@@ -207,7 +207,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 				$override['disabled'] = true;
 			}
 		}
-		$status   = $revert || $override === [] ? DefinitionStatus::Archived : DefinitionStatus::Published;
+		$status    = $revert || $override === [] ? DefinitionStatus::Archived : DefinitionStatus::Published;
 		$candidate = new Definition(
 			id: $existing->id ?? self::uuid(),
 			slug: 'cpt-existing-' . str_replace( '_', '-', $postType ),
@@ -217,7 +217,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			status: $status,
 			payload: [
 				'post_type' => $postType,
-				'override' => $override,
+				'override'  => $override,
 			],
 			revision: ( $existing->revision ?? 0 ) + 1,
 		);
@@ -229,8 +229,8 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 
 		return [
 			'post_type' => $postType,
-			'status' => $status->value,
-			'override' => $override,
+			'status'    => $status->value,
+			'override'  => $override,
 		];
 	}
 
@@ -270,7 +270,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			'hidden'    => isset( $_POST['hidden'] ) ? sanitize_key( wp_unslash( (string) $_POST['hidden'] ) ) === '1' : null,
 			'override'  => is_array( $_POST['override'] ?? null ) ? wp_unslash( $_POST['override'] ) : [], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitize() allowlists every key.
 		];
-		$notice = 'saved';
+		$notice   = 'saved';
 		try {
 			$current = $this->contexts?->current();
 			if ( $this->abilities === null || $current === null ) {
@@ -282,8 +282,8 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			set_transient( 'wpessential_existing_cpt_error_' . get_current_user_id(), $error->getMessage(), 60 );
 		}
 		$query = [
-			'page' => self::PAGE_SLUG,
-			'existing' => isset( $_POST['hidden'] ) ? '' : $postType, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+			'page'       => self::PAGE_SLUG,
+			'existing'   => isset( $_POST['hidden'] ) ? '' : $postType, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
 			'wpe_notice' => $notice,
 		];
 		wp_safe_redirect( add_query_arg( $query, admin_url( 'admin.php' ) ) );
@@ -378,7 +378,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			$current = array_key_exists( $flag, $override ) ? ( $override[ $flag ] ? '1' : '0' ) : '';
 			echo '<tr><th scope="row"><label for="wpe-flag-' . esc_attr( $flag ) . '">' . esc_html( ucfirst( str_replace( '_', ' ', $flag ) ) ) . '</label></th><td><select id="wpe-flag-' . esc_attr( $flag ) . '" name="override[flags][' . esc_attr( $flag ) . ']">';
 			$options = [
-				'' => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $type->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
+				''  => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $type->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
 				'1' => __( 'Yes', 'wpessential' ),
 				'0' => __( 'No', 'wpessential' ),
 			];
@@ -388,7 +388,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			echo '</select></td></tr>';
 		}
 		$options = [
-			'supports_add' => __( 'Add features', 'wpessential' ),
+			'supports_add'    => __( 'Add features', 'wpessential' ),
 			'supports_remove' => __( 'Remove features', 'wpessential' ),
 		];
 		foreach ( $options as $key => $legend ) {
