@@ -119,6 +119,33 @@ test('AI Connect is free: its switches show without Premium', async ({ page }) =
   await expect(card.getByRole('link', { name: 'Premium' })).toHaveCount(0);
 });
 
+test('shared dropdown stays inside the viewport near its bottom edge', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 480 });
+  await visitCore(page, 'wpessential-ai');
+  await page.evaluate(() => {
+    const fixture = document.createElement('div');
+    fixture.style.marginTop = '700px';
+    const select = document.createElement('select');
+    select.name = 'viewport-fixture';
+    for (const name of ['Claude', 'ChatGPT', 'Cursor', 'VS Code', 'Gemini', 'Other']) {
+      select.add(new Option(name, name));
+    }
+    fixture.append(select);
+    document.querySelector('[data-wpessential-surface="core"]').append(fixture);
+  });
+  const dropdown = page.locator('select[name="viewport-fixture"]').locator('..');
+  await expect(dropdown.locator('.wpe-dd__button')).toBeVisible();
+  await dropdown.evaluate((element) => element.scrollIntoView({ block: 'end' }));
+  await dropdown.locator('.wpe-dd__button').click();
+  const panel = dropdown.locator('.wpe-dd__panel');
+  await expect(panel).toBeVisible();
+  await expect(dropdown).toHaveClass(/opens-up/);
+  const bounds = await panel.boundingBox();
+  expect(bounds.y).toBeGreaterThanOrEqual(0);
+  expect(bounds.y + bounds.height).toBeLessThanOrEqual(480);
+  await expect(panel.locator('[role="option"]', { hasText: 'Cursor' }).first()).toBeVisible();
+});
+
 test('dark mode is saved per user and every screen passes axe in dark', async ({ page }) => {
   await visitCore(page, 'wpessential');
   // The headless browser resolves "system" to light, so one switch saves dark in place over AJAX.
