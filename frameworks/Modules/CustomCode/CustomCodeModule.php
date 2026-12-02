@@ -34,7 +34,7 @@ final class CustomCodeModule implements ModuleInterface {
 		if ( $routes instanceof AjaxRouteRegistry ) {
 			$routes->register( new AjaxRoute( SiteKitAdmin::AJAX_SNIPPETS, new SiteKitAjaxHandler( SiteKitAdmin::AJAX_SNIPPETS, new SiteKitStore(), $snippets ), NonceOperation::Update, SiteKitAbilities::CAPABILITY ) );
 		}
-		if ( function_exists( 'add_action' ) ) {
+		if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
 			$snippets->register();
 			( new SiteKitAdmin( new SiteKitStore(), $snippets ) )->registerCustomCode();
 		}
