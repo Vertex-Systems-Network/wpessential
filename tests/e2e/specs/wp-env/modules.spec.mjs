@@ -430,10 +430,10 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
   }
 });
 
-test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', async ({ page, audit }) => {
-  await openAdmin(page, 'wpessential-module-site-kit');
+test('Custom Code: snippet save, disable, safe mode and explicit remove', async ({ page, audit }) => {
+  await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
-  if (!wasOn) await setModule(page, 'site-kit', true);
+  if (!wasOn) await setModule(page, 'custom-code', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   const panel = () => page.locator('#wpe-sk-snippets');
@@ -448,7 +448,7 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
   try {
     await audit('site-kit', 'snippet admin lifecycle and frontend isolation', async () => {
       run('update_option("wpessential_site_kit_snippets", []); echo "ready";');
-      await openAdmin(page, 'wpessential-site-kit&group=snippets');
+      await openAdmin(page, 'wpessential-custom-code');
       const fresh = panel().getByRole('group', { name: 'New snippet', exact: true });
       await fresh.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 audit CSS');
       await fresh.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { ' + marker + '; }');
@@ -497,14 +497,14 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
     });
   } finally {
     run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
-    if (!wasOn) await setModule(page, 'site-kit', false);
+    if (!wasOn) await setModule(page, 'custom-code', false);
   }
 });
 
-test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async ({ page, anon, audit }) => {
-  await openAdmin(page, 'wpessential-module-site-kit');
+test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ page, anon, audit }) => {
+  await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
-  if (!wasOn) await setModule(page, 'site-kit', true);
+  if (!wasOn) await setModule(page, 'custom-code', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   let postId = 0;
@@ -538,7 +538,7 @@ test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async (
         await expect(front.locator('#wp7-before, #wp7-after')).toHaveCount(0);
         await front.goto(BASE + '/?page_id=' + postId + '&wpe-safe-mode=1', { waitUntil: 'load' });
         await expect(front.locator('#wp7-before, #wp7-after, #wpe-snippet-wp7early, #wpe-snippet-wp7late')).toHaveCount(0);
-        await openAdmin(page, 'wpessential-site-kit&group=snippets');
+        await openAdmin(page, 'wpessential-custom-code');
         await expect(page.locator('#wp7-admin')).toHaveCount(1);
         await expect(page.locator('#wp7-login')).toHaveCount(0);
         await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
@@ -554,7 +554,7 @@ test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async (
     });
   } finally {
     run('if (' + postId + ' > 0) { wp_delete_post(' + postId + ', true); } $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
-    if (!wasOn) await setModule(page, 'site-kit', false);
+    if (!wasOn) await setModule(page, 'custom-code', false);
   }
 });
 

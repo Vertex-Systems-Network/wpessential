@@ -24,6 +24,7 @@ use WPEssential\Platform\Admin\Ui\Screen;
 final class SiteKitAdmin {
 
 	public const PAGE_SLUG       = 'wpessential-site-kit';
+	public const CODE_PAGE_SLUG  = 'wpessential-custom-code';
 	public const SAVE_ACTION     = 'wpessential_site_kit_save';
 	public const SNIPPETS_ACTION = 'wpessential_site_kit_snippets';
 	public const AJAX_SAVE       = 'site-kit.save';
@@ -37,11 +38,30 @@ final class SiteKitAdmin {
 		add_action( 'admin_menu', [ $this, 'menu' ], 20 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
 		add_action( 'admin_post_' . self::SAVE_ACTION, [ $this, 'handleSave' ] );
-		add_action( 'admin_post_' . self::SNIPPETS_ACTION, [ $this, 'handleSnippets' ] );
 		add_action( 'admin_post_' . self::LEGACY_ACTION, [ $this, 'handleLegacyPalette' ] );
 		CoreAjaxRoutes::expose( self::AJAX_SAVE );
 		CoreAjaxRoutes::expose( self::AJAX_RESET );
+	}
+
+	/** Register the independent Custom Code module's admin surface. */
+	public function registerCustomCode(): void {
+		add_action( 'admin_menu', [ $this, 'customCodeMenu' ], 20 );
+		add_action( 'admin_post_' . self::SNIPPETS_ACTION, [ $this, 'handleSnippets' ] );
 		CoreAjaxRoutes::expose( self::AJAX_SNIPPETS );
+	}
+
+	public function customCodeMenu(): void {
+		add_submenu_page( PlatformAdminController::PAGE_SLUG, __( 'Custom Code', 'wpessential' ), __( 'Custom Code', 'wpessential' ), SiteKitAbilities::CAPABILITY, self::CODE_PAGE_SLUG, [ $this, 'renderCustomCode' ] );
+	}
+
+	public function renderCustomCode(): void {
+		if ( ! current_user_can( SiteKitAbilities::CAPABILITY ) ) {
+			wp_die( esc_html__( 'You are not allowed to manage custom code.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
+		}
+		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'CSS, SCSS-lite, HTML and JavaScript snippets for your site.', 'wpessential' ) );
+		$html .= '<div class="wpe-ui-sitekit"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
+		$html .= self::controlsConfig();
+		Screen::render( self::CODE_PAGE_SLUG, $html, '', 'site-kit' );
 	}
 
 	public function menu(): void {
@@ -137,15 +157,7 @@ final class SiteKitAdmin {
 		check_admin_referer( self::SNIPPETS_ACTION );
 		$rows = isset( $_POST['snippets'] ) && is_array( $_POST['snippets'] ) ? wp_unslash( $_POST['snippets'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by SiteKitSnippets::clean().
 		$this->snippets->save( array_values( array_filter( (array) $rows, 'is_array' ) ), current_user_can( 'unfiltered_html' ) );
-		wp_safe_redirect(
-			AdminUrl::page(
-				self::PAGE_SLUG,
-				[
-					'group'      => 'snippets',
-					'wpe-notice' => 'saved',
-				]
-			)
-		);
+		wp_safe_redirect( AdminUrl::page( self::CODE_PAGE_SLUG, [ 'wpe-notice' => 'saved' ] ) );
 		exit;
 	}
 
@@ -176,10 +188,14 @@ final class SiteKitAdmin {
 		}
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only tab and notice routing.
 		$current = isset( $_GET['group'] ) ? sanitize_key( wp_unslash( (string) $_GET['group'] ) ) : 'colors';
+		if ( $current === 'snippets' && ( new \WPEssential\Platform\Admin\Core\ModuleToggleStore() )->isEnabled( 'custom-code' ) ) {
+			wp_safe_redirect( AdminUrl::page( self::CODE_PAGE_SLUG ) );
+			exit;
+		}
 		$notice  = isset( $_GET['wpe-notice'] ) ? sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) : '';
 		// phpcs:enable
 		$sections = SiteKitSchema::sections();
-		$current  = isset( $sections[ $current ] ) || $current === 'snippets' ? $current : 'colors';
+		$current  = isset( $sections[ $current ] ) ? $current : 'colors';
 		$values   = $this->store->values();
 
 		$html  = PageHeader::render( __( 'Site Tools Kit', 'wpessential' ), __( 'Site settings', 'wpessential' ), __( 'Colours, fonts, buttons, forms, layout and motion for the whole site, in Gutenberg and Elementor. Empty fields keep your theme\'s value.', 'wpessential' ), Button::link( __( 'View site', 'wpessential' ), home_url( '/' ), 'ghost', true, true ) );
@@ -189,12 +205,10 @@ final class SiteKitAdmin {
 		foreach ( $sections as $id => $section ) {
 			$html .= self::tab( $id, $section['title'], $section['icon'], $current === $id, self::count( $values, $section['fields'] ) );
 		}
-		$html .= self::tab( 'snippets', __( 'Custom code', 'wpessential' ), 'code', $current === 'snippets', count( $this->snippets->all() ) );
 		$html .= '</nav><div class="wpe-ui-sitekit__panels">';
 		foreach ( $sections as $id => $section ) {
 			$html .= $this->panel( $id, $section, $values, $current === $id );
 		}
-		$html .= $this->snippetsPanel( $current === 'snippets' );
 		$html .= '</div></div>';
 		$html .= self::controlsConfig() . '<noscript>' . Notice::render( 'warning', __( 'Site Kit controls need JavaScript.', 'wpessential' ) ) . '</noscript>';
 
@@ -434,7 +448,7 @@ final class SiteKitAdmin {
 		return '<script type="application/json" id="wpe-controls-config">' . (string) wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>';
 	}
 
-	private function snippetsPanel( bool $active ): string {
+	private function snippetsPanel( bool $active, bool $standalone = false ): string {
 		$canJs  = current_user_can( 'unfiltered_html' );
 		$rows   = $this->snippets->all();
 		$rows[] = [
@@ -446,7 +460,7 @@ final class SiteKitAdmin {
 			'enabled'  => false,
 			'code'     => '',
 		];
-		$html   = '<section id="wpe-sk-snippets" class="wpe-ui-panel wpe-ui-sitekit__panel" role="tabpanel" aria-labelledby="wpe-sk-tab-snippets" data-wpe-panel' . ( $active ? '' : ' hidden' ) . '>';
+		$html   = '<section id="wpe-sk-snippets" class="wpe-ui-panel wpe-ui-sitekit__panel" role="' . ( $standalone ? 'region' : 'tabpanel' ) . '"' . ( $standalone ? ' aria-label="' . esc_attr__( 'Custom code snippets', 'wpessential' ) . '"' : ' aria-labelledby="wpe-sk-tab-snippets" data-wpe-panel' ) . ( $active ? '' : ' hidden' ) . '>';
 		$html  .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
 		$html  .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
 		$html  .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
