@@ -1,4 +1,9 @@
 <?php
+/**
+ * REST API exposure control: who may use it, open routes, discovery, JSONP, XML-RPC and rate limits.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -54,10 +59,16 @@ final class RestControl {
 		'jwt_ttl'             => 3600,
 	];
 
-	/** @param Closure(): bool $enabled */
+	/**
+	 * Creates the REST control.
+	 *
+	 * @param Closure(): bool $enabled Whether the module is switched on.
+	 */
 	public function __construct( private readonly Closure $enabled ) {}
 
 	/**
+	 * Reads the saved settings.
+	 *
 	 * @return array{logged_in_only:bool,allow_routes:list<string>,restricted_roles:list<string>,hide_users:bool,disabled_namespaces:list<string>,rate_limit:int,rate_exempt_ips:list<string>,remove_discovery:bool,disable_jsonp:bool,disable_xmlrpc:bool,log_blocked:bool,api_keys:bool,jwt:bool,jwt_ttl:int}
 	 */
 	public static function settings(): array {
@@ -67,7 +78,9 @@ final class RestControl {
 	}
 
 	/**
-	 * @param array<string,mixed> $input
+	 * Cleans raw input into a complete settings array.
+	 *
+	 * @param array<string,mixed> $input Raw settings.
 	 * @return array{logged_in_only:bool,allow_routes:list<string>,restricted_roles:list<string>,hide_users:bool,disabled_namespaces:list<string>,rate_limit:int,rate_exempt_ips:list<string>,remove_discovery:bool,disable_jsonp:bool,disable_xmlrpc:bool,log_blocked:bool,api_keys:bool,jwt:bool,jwt_ttl:int}
 	 */
 	public static function normalize( array $input ): array {
@@ -104,7 +117,12 @@ final class RestControl {
 		];
 	}
 
-	/** @return list<string> One entry per array item or text line. */
+	/**
+	 * Splits a value into trimmed, unique lines.
+	 *
+	 * @param mixed $value Array or comma or newline separated text.
+	 * @return list<string> One entry per array item or text line.
+	 */
 	private static function lines( mixed $value ): array {
 		if ( is_string( $value ) ) {
 			$value = preg_split( '/[\r\n,]+/', $value );
@@ -120,7 +138,13 @@ final class RestControl {
 		return $out;
 	}
 
-	/** @return list<string> Route prefixes like "wp/v2/posts" or "contact-form-7/v1". */
+	/**
+	 * Cleans a list of route prefixes.
+	 *
+	 * @param mixed $value        Array or text of route prefixes.
+	 * @param bool  $skipAlwaysOn Drop namespaces that always stay reachable.
+	 * @return list<string> Route prefixes like "wp/v2/posts" or "contact-form-7/v1".
+	 */
 	private static function routes( mixed $value, bool $skipAlwaysOn ): array {
 		$out = [];
 		foreach ( self::lines( $value ) as $route ) {
@@ -133,6 +157,11 @@ final class RestControl {
 		return array_values( array_unique( $out ) );
 	}
 
+	/**
+	 * Hooks the request gate and the discovery switches into WordPress.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		if ( ! function_exists( 'add_filter' ) || ! function_exists( 'add_action' ) ) {
 			return;
@@ -141,7 +170,11 @@ final class RestControl {
 		add_action( 'init', [ $this, 'boot' ], 1 );
 	}
 
-	/** Discovery, JSONP and XML-RPC switches; they only apply while the module is on. */
+	/**
+	 * Applies the discovery, JSONP and XML-RPC switches; they only apply while the module is on.
+	 *
+	 * @return void
+	 */
 	public function boot(): void {
 		if ( ! ( $this->enabled )() ) {
 			return;
@@ -164,8 +197,10 @@ final class RestControl {
 	}
 
 	/**
-	 * @param array<string,string> $headers
-	 * @return array<string,string>
+	 * Removes the X-Pingback header.
+	 *
+	 * @param array<string,string> $headers Response headers.
+	 * @return array<string,string> Headers without X-Pingback.
 	 */
 	public static function dropPingback( array $headers ): array {
 		unset( $headers['X-Pingback'] );
@@ -173,7 +208,14 @@ final class RestControl {
 		return $headers;
 	}
 
-	/** Decides a request before it reaches its route. */
+	/**
+	 * Decides a request before it reaches its route.
+	 *
+	 * @param mixed $result  Dispatch result so far.
+	 * @param mixed $server  REST server.
+	 * @param mixed $request The request.
+	 * @return mixed The result, or a WP_Error when the request is blocked.
+	 */
 	public function gate( mixed $result, mixed $server, mixed $request ): mixed {
 		if ( $result !== null || ! $request instanceof WP_REST_Request || ! ( $this->enabled )() ) {
 			return $result;
@@ -198,9 +240,12 @@ final class RestControl {
 	/**
 	 * Pure decision for one request: [error code, HTTP status], or null to let it through.
 	 *
-	 * @param array{logged_in_only:bool,allow_routes:list<string>,restricted_roles:list<string>,hide_users:bool,disabled_namespaces:list<string>,rate_limit:int,rate_exempt_ips:list<string>,remove_discovery:bool,disable_jsonp:bool,disable_xmlrpc:bool,log_blocked:bool,api_keys:bool,jwt:bool,jwt_ttl:int} $settings
-	 * @param list<string> $roles The current user's roles.
-	 * @return array{0:string,1:int}|null
+	 * @param array{logged_in_only:bool,allow_routes:list<string>,restricted_roles:list<string>,hide_users:bool,disabled_namespaces:list<string>,rate_limit:int,rate_exempt_ips:list<string>,remove_discovery:bool,disable_jsonp:bool,disable_xmlrpc:bool,log_blocked:bool,api_keys:bool,jwt:bool,jwt_ttl:int} $settings Normalised settings.
+	 * @param string                                                                                                                                                                                                                                                                                           $route Requested route, for example /wp/v2/posts.
+	 * @param bool                                                                                                                                                                                                                                                                                             $loggedIn Whether the visitor is signed in.
+	 * @param bool                                                                                                                                                                                                                                                                                             $canEdit Whether the visitor can edit posts.
+	 * @param list<string>                                                                                                                                                                                                                                                                                     $roles The current user's roles.
+	 * @return array{0:string,1:int}|null Error code and HTTP status, or null to allow.
 	 */
 	public static function decide( array $settings, string $route, bool $loggedIn, bool $canEdit, array $roles = [] ): ?array {
 		$route = '/' . ltrim( $route, '/' );
@@ -227,7 +272,13 @@ final class RestControl {
 		return null;
 	}
 
-	/** @param list<string> $prefixes */
+	/**
+	 * Tells whether a route sits under any of the prefixes.
+	 *
+	 * @param string       $route    Requested route.
+	 * @param list<string> $prefixes Route prefixes.
+	 * @return bool True when the route matches a prefix.
+	 */
 	private static function matches( string $route, array $prefixes ): bool {
 		foreach ( $prefixes as $prefix ) {
 			if ( $route === '/' . $prefix || str_starts_with( $route, '/' . $prefix . '/' ) ) {
@@ -238,6 +289,12 @@ final class RestControl {
 		return false;
 	}
 
+	/**
+	 * Maps a block code to its message.
+	 *
+	 * @param string $code Error code from decide().
+	 * @return string Translated message.
+	 */
 	private static function message( string $code ): string {
 		return match ( $code ) {
 			'wpessential_rest_login_required'  => __( 'The REST API on this site is available to signed-in users only.', 'wpessential' ),
@@ -248,7 +305,15 @@ final class RestControl {
 		};
 	}
 
-	/** Keeps the latest blocked requests; the visitor IP is stored masked. */
+	/**
+	 * Keeps the latest blocked requests; the visitor IP is stored masked.
+	 *
+	 * @param string $route  Requested route.
+	 * @param string $method HTTP method.
+	 * @param string $code   Error code returned.
+	 * @param int    $status HTTP status returned.
+	 * @return void
+	 */
 	private static function log( string $route, string $method, string $code, int $status ): void {
 		$log   = get_option( self::LOG_OPTION, [] );
 		$log   = is_array( $log ) ? array_values( $log ) : [];
@@ -263,13 +328,23 @@ final class RestControl {
 		update_option( self::LOG_OPTION, array_slice( $log, -self::LOG_SIZE ), false );
 	}
 
-	/** @return list<array<string,mixed>> Newest first. */
+	/**
+	 * Lists the logged blocked requests.
+	 *
+	 * @return list<array<string,mixed>> Newest first.
+	 */
 	public static function blocked(): array {
 		$log = function_exists( 'get_option' ) ? get_option( self::LOG_OPTION, [] ) : [];
 
 		return array_reverse( is_array( $log ) ? array_values( $log ) : [] );
 	}
 
+	/**
+	 * Masks the last part of an IP address so it is not stored in full.
+	 *
+	 * @param string $ip IPv4 or IPv6 address.
+	 * @return string Masked address, or an empty string when invalid.
+	 */
 	public static function maskIp( string $ip ): string {
 		if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 ) !== false ) {
 			return (string) preg_replace( '/\.\d+$/', '.0', $ip );
@@ -281,10 +356,21 @@ final class RestControl {
 		return '';
 	}
 
+	/**
+	 * Reads the visitor IP address.
+	 *
+	 * @return string The address, or an empty string.
+	 */
 	private static function ip(): string {
 		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( (string) $_SERVER['REMOTE_ADDR'] ) ) : '';
 	}
 
+	/**
+	 * Counts a request against the per-minute limit.
+	 *
+	 * @param int $perMinute Requests allowed per minute.
+	 * @return bool True while the visitor is within the limit.
+	 */
 	private function allowRate( int $perMinute ): bool {
 		$key = 'wpe_rest_rl_' . md5( self::ip() . '|' . gmdate( 'YmdHi' ) );
 		$hit = (int) get_transient( $key ) + 1;

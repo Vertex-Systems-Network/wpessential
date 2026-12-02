@@ -1,4 +1,9 @@
 <?php
+/**
+ * Admin screen of one Free site-tools module: Import / Export, Reset Tools, REST API Control or Coming Soon.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -44,9 +49,12 @@ final class ToolScreen implements AdminScreen {
 	private const HISTORY_OPTION = 'wpessential_reset_history';
 
 	/**
-	 * @param Closure(): ImportExport $importExport
-	 * @param Closure(): Reset        $reset
-	 * @param Closure(string): bool   $moduleOn
+	 * Creates the screen for one module.
+	 *
+	 * @param string                  $module       One of the module constants.
+	 * @param Closure(): ImportExport $importExport Builds the import and export tool.
+	 * @param Closure(): Reset        $reset        Builds the reset tool.
+	 * @param Closure(string): bool   $moduleOn     Tells whether a module is switched on.
 	 */
 	public function __construct(
 		private readonly string $module,
@@ -55,10 +63,20 @@ final class ToolScreen implements AdminScreen {
 		private readonly Closure $moduleOn,
 	) {}
 
+	/**
+	 * Returns the admin page slug.
+	 *
+	 * @return string The page slug.
+	 */
 	public function slug(): string {
 		return self::SLUGS[ $this->module ];
 	}
 
+	/**
+	 * Returns the screen title.
+	 *
+	 * @return string The translated title.
+	 */
 	public function title(): string {
 		return match ( $this->module ) {
 			self::IMPORT_EXPORT => __( 'Import / Export', 'wpessential' ),
@@ -68,16 +86,31 @@ final class ToolScreen implements AdminScreen {
 		};
 	}
 
+	/**
+	 * Returns the admin-post action and nonce name.
+	 *
+	 * @return string The action name.
+	 */
 	private function action(): string {
 		return 'wpessential_tool_' . str_replace( '-', '_', $this->module );
 	}
 
+	/**
+	 * Hooks the form handler into admin-post.
+	 *
+	 * @return void
+	 */
 	public function register(): void {
 		if ( function_exists( 'add_action' ) ) {
 			add_action( 'admin_post_' . $this->action(), [ $this, 'handle' ] );
 		}
 	}
 
+	/**
+	 * Handles a form post after checking capability and nonce, then redirects back.
+	 *
+	 * @return void
+	 */
 	public function handle(): void {
 		if ( ! current_user_can( PlatformAdminController::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You are not allowed to manage WPEssential.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
@@ -97,6 +130,12 @@ final class ToolScreen implements AdminScreen {
 		};
 	}
 
+	/**
+	 * Handles the export download, import preview and import confirmation.
+	 *
+	 * @param string $op The submitted operation.
+	 * @return void
+	 */
 	private function handleImportExport( string $op ): void {
 		$tool = ( $this->importExport )();
 		if ( $op === 'export' ) {
@@ -144,6 +183,11 @@ final class ToolScreen implements AdminScreen {
 		$this->back( '' );
 	}
 
+	/**
+	 * Handles the cleanup and reset operations.
+	 *
+	 * @return void
+	 */
 	private function handleReset(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in handle().
 		$op   = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( (string) $_POST['op'] ) ) : '';
@@ -216,8 +260,11 @@ final class ToolScreen implements AdminScreen {
 	}
 
 	/**
-	 * @param list<string>                     $parts
-	 * @param list<array{ok:bool}|array<string,mixed>> $log
+	 * Appends a reset to the history, keeping the last 20.
+	 *
+	 * @param list<string>                             $parts Parts that were reset.
+	 * @param list<array{ok:bool}|array<string,mixed>> $log   Result rows of the reset.
+	 * @return void
 	 */
 	private function remember( array $parts, array $log ): void {
 		$history   = get_option( self::HISTORY_OPTION, [] );
@@ -234,6 +281,11 @@ final class ToolScreen implements AdminScreen {
 		update_option( self::HISTORY_OPTION, array_slice( $history, -20 ), false );
 	}
 
+	/**
+	 * Handles REST API Control settings and API key operations.
+	 *
+	 * @return void
+	 */
 	private function handleRest(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in handle().
 		$op = isset( $_POST['op'] ) ? sanitize_key( wp_unslash( (string) $_POST['op'] ) ) : '';
@@ -279,6 +331,11 @@ final class ToolScreen implements AdminScreen {
 		$this->back( 'saved' );
 	}
 
+	/**
+	 * Saves the Coming Soon settings.
+	 *
+	 * @return void
+	 */
 	private function handleComingSoon(): void {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- Checked in handle().
 		$settings = ComingSoon::normalize(
@@ -295,7 +352,12 @@ final class ToolScreen implements AdminScreen {
 		$this->back( 'saved' );
 	}
 
-	/** Published pages, posts and listing post types visitors can be sent to, grouped by type. */
+	/**
+	 * Builds the page picker: published pages, posts and listing post types visitors can be sent to, grouped by type.
+	 *
+	 * @param int $selected Currently selected post ID.
+	 * @return string The option HTML.
+	 */
 	private static function pageOptions( int $selected ): string {
 		$html  = '<option value="0">' . esc_html__( 'Choose a page or post', 'wpessential' ) . '</option>';
 		$types = get_post_types(
@@ -333,6 +395,11 @@ final class ToolScreen implements AdminScreen {
 		return $html;
 	}
 
+	/**
+	 * Builds the Coming Soon settings form.
+	 *
+	 * @return string The HTML.
+	 */
 	private function renderComingSoon(): string {
 		$settings = ComingSoon::settings();
 		$on       = ( $this->moduleOn )( $this->module );
@@ -394,11 +461,25 @@ final class ToolScreen implements AdminScreen {
 		return $status . $this->form( 'save', OptionGroup::render( 'wpe-tool-coming-soon', __( 'Coming soon page', 'wpessential' ), '', '', $rows ) );
 	}
 
+	/**
+	 * Redirects back to this screen and stops.
+	 *
+	 * @param string $notice Notice id shown after the redirect, or an empty string.
+	 * @return never
+	 */
 	private function back( string $notice ): never {
 		wp_safe_redirect( AdminUrl::page( $this->slug(), $notice !== '' ? [ 'wpe-notice' => $notice ] : [] ) );
 		exit;
 	}
 
+	/**
+	 * Wraps fields in a form with the nonce and operation fields.
+	 *
+	 * @param string $op     Operation name sent with the form.
+	 * @param string $inner  Form fields HTML.
+	 * @param bool   $upload Whether the form uploads a file.
+	 * @return string The form HTML.
+	 */
 	private function form( string $op, string $inner, bool $upload = false ): string {
 		$html  = '<form method="post" class="wpe-ui-form" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"' . ( $upload ? ' enctype="multipart/form-data"' : '' ) . '>';
 		$html .= wp_nonce_field( $this->action(), '_wpnonce', true, false );
@@ -407,10 +488,22 @@ final class ToolScreen implements AdminScreen {
 		return $html . $inner . '</form>';
 	}
 
+	/**
+	 * Builds a submit button.
+	 *
+	 * @param string $label   Button text.
+	 * @param string $variant Button style variant.
+	 * @return string The button HTML.
+	 */
 	private static function submit( string $label, string $variant = 'primary' ): string {
 		return '<button type="submit" class="' . esc_attr( Button::classes( $variant ) ) . '">' . esc_html( $label ) . '</button>';
 	}
 
+	/**
+	 * Prints the screen.
+	 *
+	 * @return void
+	 */
 	public function render(): void {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only notice routing.
 		$notice = isset( $_GET['wpe-notice'] ) ? sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) : '';
@@ -447,6 +540,11 @@ final class ToolScreen implements AdminScreen {
 		Screen::render( $this->slug(), $html, isset( $messages[ $notice ] ) ? Notice::render( ...$messages[ $notice ] ) : '' );
 	}
 
+	/**
+	 * Returns the intro line under the page title.
+	 *
+	 * @return string The translated intro.
+	 */
 	private function intro(): string {
 		return match ( $this->module ) {
 			self::IMPORT_EXPORT => __( 'Move your post types, taxonomies and WPEssential settings between sites as one JSON file.', 'wpessential' ),
@@ -456,6 +554,11 @@ final class ToolScreen implements AdminScreen {
 		};
 	}
 
+	/**
+	 * Builds the Import / Export screen body.
+	 *
+	 * @return string The HTML.
+	 */
 	private function renderImportExport(): string {
 		$parts  = [
 			'post_types' => __( 'Custom post types', 'wpessential' ),
@@ -514,6 +617,11 @@ final class ToolScreen implements AdminScreen {
 		return $export . OptionGroup::render( 'wpe-tool-import', __( 'Import', 'wpessential' ), '', '', $rows );
 	}
 
+	/**
+	 * Builds the Reset Tools screen body.
+	 *
+	 * @return string The HTML.
+	 */
 	private function renderReset(): string {
 		$tool    = ( $this->reset )();
 		$preview = $tool->preview();
@@ -645,6 +753,11 @@ final class ToolScreen implements AdminScreen {
 		return $html;
 	}
 
+	/**
+	 * Builds the REST API Control screen body.
+	 *
+	 * @return string The HTML.
+	 */
 	private function renderRest(): string {
 		$settings   = RestControl::settings();
 		$namespaces = function_exists( 'rest_get_server' ) ? rest_get_server()->get_namespaces() : [];
@@ -757,7 +870,12 @@ final class ToolScreen implements AdminScreen {
 		return $html . OptionGroup::render( 'wpe-tool-rest-log', __( 'Blocked requests', 'wpessential' ), '', '', $log, true, count( $blocked ) );
 	}
 
-	/** The signed-in user's API keys: create, list, revoke; a new key is shown once. */
+	/**
+	 * Builds the signed-in user's API keys: create, list, revoke; a new key is shown once.
+	 *
+	 * @param bool $enabled Whether API keys are switched on.
+	 * @return string The HTML.
+	 */
 	private function renderKeys( bool $enabled ): string {
 		$userId = get_current_user_id();
 		$new    = (string) get_transient( 'wpessential_new_api_key_' . $userId );
@@ -840,8 +958,11 @@ final class ToolScreen implements AdminScreen {
 	}
 
 	/**
-	 * @param list<string>       $headings
-	 * @param list<list<string>> $rows
+	 * Builds a simple table.
+	 *
+	 * @param list<string>       $headings Column headings.
+	 * @param list<list<string>> $rows     Table rows, already plain text.
+	 * @return string The table HTML.
 	 */
 	private static function table( array $headings, array $rows ): string {
 		$html = '<div class="wpe-ui-table-wrap"><table class="widefat striped"><thead><tr>';
