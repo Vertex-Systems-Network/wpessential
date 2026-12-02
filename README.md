@@ -1,6 +1,6 @@
 # WPEssential
 
-**2026-12-03 — Gutenberg spacing control follow-up in progress:** A native WordPress BoxControl now edits Kit padding and margin groups through the existing responsive attribute and front-end CSS path. The branch verifies that saved values remain intact in the editor; border and Advanced panel consolidation remain pending issue #1656.
+**2026-12-03 — Gutenberg control alignment in progress:** Responsive breakpoint pickers sit beside field labels, length units follow Site Tools Kit, and the native WordPress BoxControl edits responsive Kit padding and margin. Border and Advanced panel consolidation remain pending issue #1656.
 
 WPEssential is a modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.
 

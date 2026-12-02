@@ -217,7 +217,7 @@
 		};
 		return el( 'div', { className: 'wpek-range' },
 			el( 'div', { className: 'wpek-range__head' },
-				el( 'span', { className: 'wpek-label' }, p.label ),
+				p.label ? el( 'span', { className: 'wpek-label' }, p.label ) : null,
 				units.length > 1 ? el( 'div', { className: 'wpek-units', role: 'group', 'aria-label': __( 'Unit', 'wpessential' ) }, units.map( function ( u ) {
 					return el( 'button', { key: u, type: 'button', className: 'wpek-unit' + ( u === unit ? ' is-active' : '' ), 'aria-pressed': u === unit, onClick: function () {
 						unitState[ 1 ]( u );
@@ -406,8 +406,8 @@
 		);
 	}
 
-	function control( key, opt, value, onChange ) {
-		var label = opt.label || key;
+	function control( key, opt, value, onChange, hideLabel ) {
+		var label = hideLabel ? '' : ( opt.label || key );
 		switch ( opt.type ) {
 			case 'image':
 				return el( ImageField, { label: label, value: value, onChange: onChange } );
@@ -485,18 +485,21 @@
 						// Older Elementor and imported block values may still use `desktop`;
 						// the shared picker calls that same base viewport `base`.
 						var fieldValue = Object.prototype.hasOwnProperty.call( obj, fieldDevice ) ? obj[ fieldDevice ] : ( 'base' === fieldDevice ? obj.desktop : undefined );
-						return el( 'div', { key: key, className: 'wpek-responsive-field' },
-							breakpointPicker( fieldDevice, function ( nextDevice ) {
+						return el( 'div', { key: key, className: 'wpek-responsive-field', role: 'group', 'aria-label': opt.label || key },
+							el( 'div', { className: 'wpek-responsive-field__head' },
+								el( 'span', { className: 'wpek-label' }, opt.label || key ),
+								breakpointPicker( fieldDevice, function ( nextDevice ) {
 								var nextBps = Object.assign( {}, fieldBps );
 								nextBps[ key ] = nextDevice;
 								setFieldBps( nextBps );
 								setDevice( nextDevice );
-							}, obj, def.defaults && def.defaults[ key ] ),
+								}, obj, def.defaults && def.defaults[ key ] )
+							),
 							control( key, opt, fieldValue, function ( v ) {
 								var next = Object.assign( {}, obj );
 								next[ fieldDevice ] = v;
 								onChange( next );
-							} )
+							}, true )
 						);
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );

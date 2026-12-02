@@ -20,6 +20,7 @@ namespace WPEssential\Platform\Kit;
 use WPEssential\Platform\Admin\Core\ModuleToggleStore;
 use WPEssential\Modules\SiteKit\SiteKitBreakpoints;
 use WPEssential\Modules\SiteKit\SiteKitStore;
+use WPEssential\Modules\SiteKit\SiteKitUnits;
 use WPEssential\Platform\Admin\Elements\ElementRegistry;
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -597,11 +598,21 @@ class Kit {
 					'palette'     => self::palette(),
 					'groupFields' => Groups::fields(),
 					'icons'       => self::icons(),
-					'lengthUnits' => self::LENGTH_UNITS,
+					'lengthUnits' => self::editor_length_units(),
 				)
 			) . ';',
 			'before'
 		);
+	}
+
+	/** Enabled Site Tools Kit units for Gutenberg size controls. */
+	private static function editor_length_units() {
+		if ( ! class_exists( SiteKitUnits::class ) || ! class_exists( SiteKitStore::class ) || ! ( new ModuleToggleStore() )->isEnabled( 'site-kit' ) ) {
+			return self::LENGTH_UNITS;
+		}
+		$stored = ( new SiteKitStore() )->values();
+		$units = (array) ( $stored['units'] ?? array() );
+		return array_merge( SiteKitUnits::enabled( $units ), array_keys( SiteKitUnits::custom( $units ) ) );
 	}
 
 	/** Shared Site Tools Kit breakpoint options for the block editor; numeric defaults remain when the module is off. */
@@ -1199,6 +1210,14 @@ class Kit {
 		}
 		if ( is_numeric( $value ) ) {
 			return ( 0 + $value ) . ( $opt['unit'] ?? '' );
+		}
+		if ( is_string( $value ) && preg_match( '/^(-?\d+(?:\.\d+)?)\s*([a-z]{1,8})$/i', trim( $value ), $match ) === 1 && class_exists( SiteKitUnits::class ) && class_exists( SiteKitStore::class ) ) {
+			$stored = ( new SiteKitStore() )->values();
+			$units  = (array) ( $stored['units'] ?? array() );
+			$custom = SiteKitUnits::custom( $units );
+			if ( isset( $custom[ strtolower( $match[2] ) ] ) ) {
+				return SiteKitUnits::css( (float) $match[1], strtolower( $match[2] ), $units );
+			}
 		}
 		return preg_replace( '/[^a-z0-9#%.,()\/ \-]/i', '', (string) $value );
 	}

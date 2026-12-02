@@ -4,6 +4,11 @@
 
 /* Responsive controls use the same enabled viewport list as Site Tools Kit. */
 .wpek-responsive-field { margin: 0 0 20px; min-width: 0; }
+.wpek-responsive-field__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.wpek-responsive-field__head .wpek-label { margin-bottom: 0; }
+.wpek-responsive-field__head .wpek-breakpoint-picker { flex: 0 1 130px; width: auto; min-width: 90px; margin: 0; }
+.wpek-responsive-field__head .wpek-breakpoint-picker__trigger { min-height: 28px; padding: 3px 6px; gap: 5px; }
+.wpek-responsive-field__head .wpek-breakpoint-picker__current { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wpek-breakpoint-picker { position: relative; width: 100%; margin: 0 0 10px; }
 .wpek-breakpoint-picker[open] { z-index: 20; }
 .wpek-breakpoint-picker__trigger {
