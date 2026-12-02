@@ -529,7 +529,7 @@
 								setDevice( nextDevice );
 							}, perDevice, {} )
 						),
-						el( BoxControl, { label: '', values: current, units: units, allowReset: true, onChange: function ( nextValues ) {
+						el( BoxControl, { label: '', values: current, units: units, inputProps: { min: -200 }, allowReset: true, onChange: function ( nextValues ) {
 							var next = Object.assign( {}, values );
 							nextValues = nextValues || {};
 							sides.forEach( function ( side ) {
