@@ -1,4 +1,9 @@
 <?php
+/**
+ * Job attempt leases stored through the WordPress database adapter.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -19,14 +24,40 @@ use Throwable;
 use WPEssential\Contracts\JobAttemptStoreInterface;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 
+/**
+ * Leases job attempts to workers, keeps them alive with heartbeats and checkpoints, and completes or reclaims them.
+ */
 final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 
+	/**
+	 * Job table names.
+	 *
+	 * @var JobTableNames
+	 */
 	private readonly JobTableNames $tables;
 
+	/**
+	 * Creates the store.
+	 *
+	 * @param DatabaseAdapterInterface $database Database adapter.
+	 */
 	public function __construct( private readonly DatabaseAdapterInterface $database ) {
 		$this->tables = new JobTableNames( $database );
 	}
 
+	/**
+	 * Leases a job to a worker in one transaction. Expired leases of the job are abandoned first. Returns null when another worker holds a live lease.
+	 *
+	 * @param JobScope               $scope        Network and site.
+	 * @param string                 $jobId        Job UUID.
+	 * @param string                 $workerId     Worker name: letters, digits, dots, dashes, colons or underscores, up to 191 characters.
+	 * @param int                    $leaseSeconds Lease length, 5 to 3600 seconds.
+	 * @param DateTimeImmutable|null $now          Current time, for tests.
+	 * @return JobLease|null The lease, or null when the job is already leased.
+	 * @throws InvalidArgumentException When the job ID, worker ID or lease length is invalid.
+	 * @throws RuntimeException When the job is unknown.
+	 * @throws Throwable When a database step fails; the transaction is rolled back first.
+	 */
 	public function lease( JobScope $scope, string $jobId, string $workerId, int $leaseSeconds, ?DateTimeImmutable $now = null ): ?JobLease {
 		$this->assertJobId( $jobId );
 		$workerId = trim( $workerId );
@@ -138,6 +169,15 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		}
 	}
 
+	/**
+	 * Extends a live lease. Only the worker holding the token can do so, and only before it expires.
+	 *
+	 * @param JobLease               $lease        The current lease.
+	 * @param int                    $leaseSeconds New lease length, 5 to 3600 seconds.
+	 * @param DateTimeImmutable|null $now          Current time, for tests.
+	 * @return JobLease|null The extended lease, or null when the lease is no longer valid.
+	 * @throws InvalidArgumentException When the lease length is invalid.
+	 */
 	public function heartbeat( JobLease $lease, int $leaseSeconds, ?DateTimeImmutable $now = null ): ?JobLease {
 		$this->assertLeaseSeconds( $leaseSeconds );
 		$now       = $this->utc( $now );
@@ -177,6 +217,17 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		);
 	}
 
+	/**
+	 * Saves progress of a leased attempt. The sequence number must rise with each checkpoint.
+	 *
+	 * @param JobLease               $lease      The current lease.
+	 * @param int                    $sequence   Checkpoint number, at least 1.
+	 * @param array                  $checkpoint Progress data.
+	 * @param DateTimeImmutable|null $now        Current time, for tests.
+	 * @return bool True when the checkpoint was saved.
+	 * @throws InvalidArgumentException When the sequence is not positive.
+	 * @throws RuntimeException When the checkpoint cannot be encoded.
+	 */
 	public function checkpoint( JobLease $lease, int $sequence, array $checkpoint, ?DateTimeImmutable $now = null ): bool {
 		if ( $sequence < 1 ) {
 			throw new InvalidArgumentException( 'Checkpoint sequence must be positive.' );
@@ -210,6 +261,16 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		return $affected === 1;
 	}
 
+	/**
+	 * Ends a leased attempt. A failed attempt needs a failure class, and no other state may have one.
+	 *
+	 * @param JobLease               $lease   The current lease.
+	 * @param JobAttemptState        $state   Final state, anything except leased.
+	 * @param JobFailureClass|null   $failure Failure class, for failed attempts only.
+	 * @param DateTimeImmutable|null $now     Current time, for tests.
+	 * @return bool True when the attempt was completed.
+	 * @throws InvalidArgumentException When the state and failure class do not fit.
+	 */
 	public function complete( JobLease $lease, JobAttemptState $state, ?JobFailureClass $failure = null, ?DateTimeImmutable $now = null ): bool {
 		if ( ! $state->isTerminal() ) {
 			throw new InvalidArgumentException( 'A leased attempt cannot complete into the leased state.' );
@@ -245,6 +306,15 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		return $affected === 1;
 	}
 
+	/**
+	 * Marks expired leases as abandoned so their jobs can be leased again.
+	 *
+	 * @param JobScope               $scope Network and site.
+	 * @param int                    $limit Most attempts to reclaim, 1 to 1000.
+	 * @param DateTimeImmutable|null $now   Current time, for tests.
+	 * @return int Number of attempts reclaimed.
+	 * @throws InvalidArgumentException When the limit is out of range.
+	 */
 	public function reclaimExpired( JobScope $scope, int $limit = 100, ?DateTimeImmutable $now = null ): int {
 		if ( $limit < 1 || $limit > 1000 ) {
 			throw new InvalidArgumentException( 'Expired Job reclaim limit must be between 1 and 1000.' );
@@ -268,26 +338,57 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		return is_int( $affected ) ? $affected : 0;
 	}
 
+	/**
+	 * Requires a canonical UUIDv4 job ID.
+	 *
+	 * @param string $jobId Job ID.
+	 * @return void
+	 * @throws InvalidArgumentException When the ID is not a UUIDv4.
+	 */
 	private function assertJobId( string $jobId ): void {
 		if ( preg_match( '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i', $jobId ) !== 1 ) {
 			throw new InvalidArgumentException( 'Job lease requires a canonical UUIDv4 Job ID.' );
 		}
 	}
 
+	/**
+	 * Requires a lease length of 5 to 3600 seconds.
+	 *
+	 * @param int $leaseSeconds Lease length.
+	 * @return void
+	 * @throws InvalidArgumentException When the length is out of range.
+	 */
 	private function assertLeaseSeconds( int $leaseSeconds ): void {
 		if ( $leaseSeconds < 5 || $leaseSeconds > 3600 ) {
 			throw new InvalidArgumentException( 'Job lease duration must be between 5 and 3600 seconds.' );
 		}
 	}
 
+	/**
+	 * Converts a time to UTC, using the current time when none is given.
+	 *
+	 * @param DateTimeImmutable|null $now Time to convert.
+	 * @return DateTimeImmutable The UTC time.
+	 */
 	private function utc( ?DateTimeImmutable $now ): DateTimeImmutable {
 		return ( $now ?? new DateTimeImmutable( 'now', new DateTimeZone( 'UTC' ) ) )->setTimezone( new DateTimeZone( 'UTC' ) );
 	}
 
+	/**
+	 * Formats a time for the database.
+	 *
+	 * @param DateTimeImmutable $time Time to format.
+	 * @return string The time as Y-m-d H:i:s.u.
+	 */
 	private function sqlTime( DateTimeImmutable $time ): string {
 		return $time->format( 'Y-m-d H:i:s.u' );
 	}
 
+	/**
+	 * Rolls back the transaction without hiding the original error.
+	 *
+	 * @return void
+	 */
 	private function safeRollback(): void {
 		try {
 			$this->database->rollBack();
@@ -296,6 +397,11 @@ final class WpdbJobAttemptStore implements JobAttemptStoreInterface {
 		}
 	}
 
+	/**
+	 * Generates a random version 4 UUID.
+	 *
+	 * @return string The UUID.
+	 */
 	private static function uuid(): string {
 		$bytes    = random_bytes( 16 );
 		$bytes[6] = chr( ( ord( $bytes[6] ) & 0x0f ) | 0x40 );
