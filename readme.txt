@@ -144,7 +144,7 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 
 = 3.3.2 =
 
-* Updated the WordPress.org release metadata and installable package to version 3.3.2.
+* Updated React Router in the admin build to address a dependency security advisory.
 
 = 3.3.1 =
 
