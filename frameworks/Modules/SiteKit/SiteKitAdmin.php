@@ -40,7 +40,7 @@ final class SiteKitAdmin {
 		add_action( 'admin_post_' . self::SAVE_ACTION, [ $this, 'handleSave' ] );
 		add_action( 'admin_post_' . self::SNIPPETS_ACTION, [ $this, 'handleSnippets' ] );
 		add_action( 'admin_post_' . self::LEGACY_ACTION, [ $this, 'handleLegacyPalette' ] );
-		add_action( 'wp_ajax_' . self::STATUS_ACTION, [ $this, 'status' ] );
+		add_action( 'admin_post_' . self::STATUS_ACTION, [ $this, 'status' ] );
 		CoreAjaxRoutes::expose( self::AJAX_SAVE );
 		CoreAjaxRoutes::expose( self::AJAX_RESET );
 		CoreAjaxRoutes::expose( self::AJAX_SNIPPETS );
@@ -419,7 +419,7 @@ final class SiteKitAdmin {
 		}
 		$config = [
 			'sync'           => [
-				'url'      => admin_url( 'admin-ajax.php' ),
+				'url'      => admin_url( 'admin-post.php' ),
 				'action'   => self::STATUS_ACTION,
 				'nonce'    => wp_create_nonce( self::STATUS_ACTION ),
 				'revision' => ( new SiteKitStore() )->revision(),
