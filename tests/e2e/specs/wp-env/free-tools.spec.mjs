@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-import { BASE, HAS_PRO, expect, notBuilt, openAdmin, test } from '../support/audit.mjs';
+import { BASE, HAS_PRO, expect, notBuilt, openAdmin, test, wp } from '../support/audit.mjs';
 
 // Tool screens answer with a banner at the top of the page (no toast for admin-post forms).
 const notice = (page) => page.locator('#wpbody-content').getByText(/finished|restored|imported|saved|done|cleaned|could not|failed|error/i).first();
@@ -121,6 +121,7 @@ test('REST API Control: every option, checked logged out', async ({ page, audit,
     expect(await status('/')).toBe(200);
   });
   await audit('rest-api', 'plugin exception stays public (Contact Form 7)', async () => {
+    wp('plugin activate contact-form-7');
     await save(async (form) => {
       await form.locator('input[name=logged_in_only]').check();
       await form.locator('input[name="allow_known[]"][value="contact-form-7/v1"]').check();

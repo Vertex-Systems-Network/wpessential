@@ -5,7 +5,7 @@
 **Requires at least:** 6.9\
 **Tested up to:** 7.1\
 **Requires PHP:** 8.2\
-**Stable tag:** 3.3.1\
+**Stable tag:** 3.3.2\
 **License:** GPLv3 or later\
 **License URI:** https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,10 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 
 ## Changelog
 
+### 3.3.2
+
+* Updated React Router in the admin build to address a dependency security advisory.
+
 ### 3.3.1
 
 * Fixed: AI Connect is free again and every MCP client can connect (Claude, ChatGPT, Cursor, VS Code, Gemini, Windsurf). It needed Premium before, so the server stayed off on most sites.
@@ -205,6 +209,10 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 - New: optional WPEssential account, Pro licence connection and AI Connect (off by default).
 
 ## Upgrade Notice
+
+### 3.3.2
+
+Maintenance release for WordPress.org distribution.
 
 ### 3.3.1
 
