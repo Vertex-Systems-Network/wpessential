@@ -49,6 +49,8 @@ Milestone progress bars remain unchanged.
 
 The MCP server is off by default. It exposes AI-channel abilities, and write tools need the separate "Allow AI to change settings" switch. Every MCP call is audited. Milestone progress bars remain unchanged.
 
+**Changelog automation checkpoint (outside the 10-milestone completion score):** A pull request check now requires a new `changelog/entries/` Markdown file. Tagged releases collect all entries added since the preceding release and fail if no entries are available. This changes release evidence handling; it does not change module milestone progress bars.
+
 **Quality recovery checkpoint (outside the 10-milestone completion score):** Repository quality profile ADR-0223 merged in PR [#1427](https://github.com/Vertex-Systems-Network/wpessential/pull/1427). Its exact-head CI completed 55/55 checks successfully; the reviewed local run reported 0 PHPStan errors and PHPUnit 1,421 tests / 7,489 assertions. PR #1416 and Issue #1417 were superseded by the profile-based gate. Whole-tree PHPCS remains a distinct known baseline and is not represented as clean. Milestone progress bars remain unchanged.
 
 | Milestone | Scope | Evidence-based progress | State | Current gate |
