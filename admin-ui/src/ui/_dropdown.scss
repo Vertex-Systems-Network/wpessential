@@ -98,6 +98,16 @@
 		border-radius: var(--wpe-radius);
 		background: var(--wpe-card);
 		box-shadow: var(--wpe-shadow-lg);
+		flex-direction: column;
+	}
+
+	.wpe-dd__panel:not([hidden]) {
+		display: flex;
+	}
+
+	.wpe-dd.opens-up .wpe-dd__panel {
+		top: auto;
+		bottom: calc(100% + 4px);
 	}
 
 	.wpe-dd__search {
@@ -111,6 +121,7 @@
 	}
 
 	.wpe-dd__list {
+		min-height: 0;
 		max-height: 280px;
 		margin: 0;
 		padding: 0;

@@ -115,9 +115,28 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		}
 		const current = all[ active ];
 		if ( current ) {
-			current.scrollIntoView( { block: 'nearest' } );
-
+			const itemRect = current.getBoundingClientRect();
+			const listRect = list.getBoundingClientRect();
+			if ( itemRect.top < listRect.top ) {
+				list.scrollTop -= listRect.top - itemRect.top;
+			} else if ( itemRect.bottom > listRect.bottom ) {
+				list.scrollTop += itemRect.bottom - listRect.bottom;
+			}
 		}
+	};
+
+	const position = (): void => {
+		if ( panel.hidden ) {
+			return;
+		}
+		panel.style.maxHeight = '';
+		const buttonRect = button.getBoundingClientRect();
+		const below = window.innerHeight - buttonRect.bottom - 12;
+		const above = buttonRect.top - 12;
+		const naturalHeight = panel.getBoundingClientRect().height;
+		const openAbove = below < naturalHeight && above > below;
+		wrap.classList.toggle( 'opens-up', openAbove );
+		panel.style.maxHeight = `${ Math.max( 64, Math.floor( openAbove ? above : below ) ) }px`;
 	};
 
 	const open = (): void => {
@@ -126,6 +145,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		}
 		panel.hidden = false;
 		wrap.classList.add( 'is-open' );
+		position();
 		select.setAttribute( 'aria-expanded', 'true' );
 		const all = options().filter( ( li ) => li.getAttribute( 'aria-disabled' ) !== 'true' );
 		move( Math.max( 0, all.findIndex( ( li ) => li.dataset.value === select.value ) ), true );
@@ -138,6 +158,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		}
 		panel.hidden = true;
 		wrap.classList.remove( 'is-open' );
+		wrap.classList.remove( 'opens-up' );
 		select.setAttribute( 'aria-expanded', 'false' );
 
 		if ( search ) {
@@ -251,6 +272,8 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		} );
 	}
 	select.addEventListener( 'change', sync );
+	window.addEventListener( 'resize', position );
+	document.addEventListener( 'scroll', position, true );
 	new MutationObserver( build ).observe( select, { childList: true, subtree: true, attributes: true, attributeFilter: [ 'disabled' ] } );
 	select.closest( 'form' )?.addEventListener( 'reset', () => setTimeout( sync ) );
 
