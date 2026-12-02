@@ -190,6 +190,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
         anchor: 'wp9-anchor',
         direction: { base: 'column' },
         layout: 'grid',
+        advPadding: { top: { base: '12px', mobile: '8px' }, right: { base: '16px' } },
       });
       const paragraph = window.wp.blocks.createBlock('core/paragraph', { content: 'Nested content survives reset.' });
       const editor = window.wp.data.dispatch('core/block-editor');
@@ -217,6 +218,12 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await expect(advancedPanel).toBeVisible();
     await expect(advancedPanel).toHaveAttribute('aria-expanded', 'true');
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
+    const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
+    await paddingPanel.click();
+    await expect(inspector.locator('.wpek-spacing-box .components-box-control')).toBeVisible();
+    await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advPadding, containerId)).toMatchObject({
+      top: { base: '12px', mobile: '8px' }, right: { base: '16px' },
+    });
 
     await page.getByRole('button', { name: 'Reset to default', exact: true }).click();
     await expect.poll(() => page.evaluate((id) => {

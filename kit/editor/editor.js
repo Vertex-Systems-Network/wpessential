@@ -501,6 +501,49 @@
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );
 				};
+				var spacingBox = function ( key, group, values ) {
+					var BoxControl = c.BoxControl || c.__experimentalBoxControl;
+					if ( ! BoxControl ) return null;
+					var sides = [ 'top', 'right', 'bottom', 'left' ];
+					var selected = Object.prototype.hasOwnProperty.call( fieldBps, key ) ? fieldBps[ key ] : 'base';
+					var current = {};
+					var perDevice = {};
+					sides.forEach( function ( side ) {
+						var saved = values[ side ];
+						var responsive = saved && 'object' === typeof saved ? saved : { base: saved };
+						Object.keys( responsive ).forEach( function ( breakpoint ) {
+							if ( ! perDevice[ breakpoint ] ) perDevice[ breakpoint ] = {};
+							perDevice[ breakpoint ][ side ] = responsive[ breakpoint ];
+						} );
+						var raw = Object.prototype.hasOwnProperty.call( responsive, selected ) ? responsive[ selected ] : ( 'base' === selected ? responsive.desktop : undefined );
+						current[ side ] = '' === raw || undefined === raw ? undefined : ( 'number' === typeof raw || /^-?[\d.]+$/.test( String( raw ) ) ? raw + 'px' : String( raw ) );
+					} );
+					var units = ( kit.lengthUnits || [ 'px' ] ).map( function ( unit ) { return { value: unit, label: unit }; } );
+					return el( 'div', { className: 'wpek-responsive-field wpek-spacing-box', role: 'group', 'aria-label': group.label || key },
+						el( 'div', { className: 'wpek-responsive-field__head' },
+							el( 'span', { className: 'wpek-label' }, group.label || key ),
+							breakpointPicker( selected, function ( nextDevice ) {
+								var nextBps = Object.assign( {}, fieldBps );
+								nextBps[ key ] = nextDevice;
+								setFieldBps( nextBps );
+								setDevice( nextDevice );
+							}, perDevice, {} )
+						),
+						el( BoxControl, { label: '', values: current, units: units, allowReset: true, onChange: function ( nextValues ) {
+							var next = Object.assign( {}, values );
+							nextValues = nextValues || {};
+							sides.forEach( function ( side ) {
+								var saved = next[ side ];
+								var responsive = saved && 'object' === typeof saved ? Object.assign( {}, saved ) : { base: saved };
+								var value = nextValues[ side ];
+								if ( undefined === value || null === value || '' === value ) delete responsive[ selected ];
+								else responsive[ selected ] = value;
+								next[ side ] = responsive;
+							} );
+							set( key, next );
+						} } )
+					);
+				};
 				var sections = { content: [], style: [], advanced: [] };
 				Object.keys( panels ).forEach( function ( panel ) {
 					var tab = 'content' === panel ? 'content' : ( 'advanced' === panel ? 'advanced' : 'style' );
@@ -526,7 +569,7 @@
 						var fields = kit.groupFields[ g.type ] || {};
 						var val = a[ gkey ] && 'object' === typeof a[ gkey ] && ! Array.isArray( a[ gkey ] ) ? a[ gkey ] : {};
 						sections[ tab ].push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
-							Object.keys( fields ).map( function ( f ) {
+							'spacing' === g.type && ( c.BoxControl || c.__experimentalBoxControl ) ? spacingBox( gkey, g, val ) : Object.keys( fields ).map( function ( f ) {
 								return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
 									var next = Object.assign( {}, val );
 									next[ f ] = v;
