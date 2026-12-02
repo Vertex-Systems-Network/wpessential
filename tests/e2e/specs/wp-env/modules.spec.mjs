@@ -4,7 +4,7 @@ import { BASE, expect, notBuilt, openAdmin, test, wp } from '../support/audit.mj
 const MODULES = [
   'custom-post-types', 'taxonomies', 'custom-fields', 'relations', 'custom-tables', 'status', 'query',
   'admin-columns', 'admin-menu', 'dashboard-widgets', 'settings', 'roles', 'profiles', 'membership',
-  'dashboard', 'listings', 'site-kit', 'builder-widgets', 'pro-elements', 'forms-workflows',
+  'dashboard', 'listings', 'site-kit', 'custom-code', 'builder-widgets', 'pro-elements', 'forms-workflows',
   'notifications', 'emails', 'chat', 'cron', 'import-export', 'reset', 'rest-api', 'coming-soon', 'backup', 'media',
   'protector', 'connections', 'ai-connect',
 ];
@@ -22,7 +22,7 @@ async function setModule(page, id, on) {
   await expect(toggle(page)).toHaveAttribute('aria-checked', String(on));
 }
 
-test('Modules screen lists all 32 modules', async ({ page, audit }) => {
+test('Modules screen lists every catalog module', async ({ page, audit }) => {
   await audit('Modules', 'list shows every module', async () => {
     await openAdmin(page, 'wpessential-modules');
     await expect(page.locator('[data-wpe-module]')).toHaveCount(MODULES.length);
