@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for permanent removal of a Definition.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -15,6 +20,12 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 interface DefinitionDeletableRepositoryInterface extends DefinitionRepositoryInterface {
 
-	/** @return bool false when the definition is gone or its revision moved on. */
+	/**
+	 * Deletes a definition if it is still at the revision the caller saw.
+	 *
+	 * @param string $id               Definition ID.
+	 * @param int    $expectedRevision Revision the caller read.
+	 * @return bool False when the definition is gone or its revision moved on.
+	 */
 	public function deleteIfCurrentRevision( string $id, int $expectedRevision ): bool;
 }

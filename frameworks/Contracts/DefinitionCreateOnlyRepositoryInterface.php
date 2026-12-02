@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for insert-only Definition persistence.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -19,5 +24,11 @@ use WPEssential\Platform\Definitions\Definition;
  */
 interface DefinitionCreateOnlyRepositoryInterface extends DefinitionRepositoryInterface {
 
+	/**
+	 * Inserts a definition. It never rewrites an existing ID or type and slug; a conflict throws.
+	 *
+	 * @param Definition $definition The definition to insert.
+	 * @return void
+	 */
 	public function create( Definition $definition ): void;
 }

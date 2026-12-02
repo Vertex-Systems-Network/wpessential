@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for resolving dynamic values.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -17,5 +22,12 @@ interface DynamicValueResolverInterface {
 
 	public const CONTRACT_VERSION = 1;
 
+	/**
+	 * Resolves a dynamic value.
+	 *
+	 * @param DynamicValueRequest $request What to resolve.
+	 * @param ExecutionContext    $context Who asks.
+	 * @return DynamicValueResult The result.
+	 */
 	public function resolve( DynamicValueRequest $request, ExecutionContext $context ): DynamicValueResult;
 }

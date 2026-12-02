@@ -1,4 +1,9 @@
 <?php
+/**
+ * Contract for discovering Admin Columns sources.
+ *
+ * @package WPEssential\Core
+ */
 
 declare(strict_types=1);
 
@@ -16,6 +21,10 @@ if ( ! defined( 'ABSPATH' ) ) {
  */
 interface AdminColumnsSourceCatalogInterface {
 
-	/** @return list<array<string,mixed>> */
+	/**
+	 * Lists the sources available to Admin Columns authoring.
+	 *
+	 * @return list<array<string,mixed>> Source rows, to be treated as untrusted.
+	 */
 	public function adminColumnSources(): array;
 }
