@@ -274,6 +274,10 @@
 .wpe-ui-group {
 	margin-bottom: var(--wpe-space-3);
 	overflow: hidden;
+
+	&:has(.wpe-dd.is-open) {
+		overflow: visible;
+	}
 	border: 1px solid var(--wpe-line);
 	border-radius: var(--wpe-radius-lg);
 	background: var(--wpe-card);
