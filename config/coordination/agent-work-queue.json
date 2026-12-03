@@ -9233,7 +9233,8 @@
         "Shared UI required indicators, sticky sidebar, section tabs",
         "Existing tier, wizard, search and validation integration",
         "Packaged browser and narrow-width regressions",
-        "Shared truth"
+        "Shared truth",
+        "Owner continuation: syntax highlighting and read-only PHP preview, authorized email export (no live sending in tests), read-only persisted timestamps"
       ],
       "forbidden_scope": [
         "New save or permission route",
@@ -9246,7 +9247,7 @@
       "runner_benchmark": [
         "RB-0148"
       ],
-      "close_condition": "Exact-head required CI and packaged browser geometry, tier counts, tab switching, form persistence and accessibility pass; merge PR #1676; close #1675."
+      "close_condition": "Exact-head required CI and packaged browser geometry, tier counts, tab switching, form persistence and accessibility pass; merge PR #1676; close #1675.; verify staged export/metadata behavior; track author and revision history as separate incomplete persistence scope rather than claiming full owner request."
     }
   ],
   "historical_closeout": {

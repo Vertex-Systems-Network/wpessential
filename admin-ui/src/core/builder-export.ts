@@ -181,7 +181,7 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 				preview.hidden = visible;
 				plain.setAttribute( 'aria-pressed', String( visible ) );
 			};
-			plain.addEventListener( 'click', () => showPlain( editor.hidden ) );
+			plain.addEventListener( 'click', () => showPlain( Boolean( editor.hidden ) ) );
 			const result = document.createElement( 'p' );
 			result.setAttribute( 'role', 'status' );
 			const actions = document.createElement( 'div' );

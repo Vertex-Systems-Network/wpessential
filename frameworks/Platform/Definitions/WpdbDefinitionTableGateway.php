@@ -42,7 +42,10 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 			return null;
 		}
 
-		return [ 'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'] ];
+		return [
+			'created_at' => $row['created_at'],
+			'updated_at' => $row['updated_at'],
+		];
 	}
 
 	public function find( string $id ): ?array {

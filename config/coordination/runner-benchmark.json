@@ -4459,7 +4459,7 @@
       "source": "Issue #1675 / PR #1676",
       "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
       "runner": "GitHub Actions",
-      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy sidebar, tab counts, required marker, Wizard and existing validation/save regressions; WordPress E2E audit",
+      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy sidebar, tab counts, required marker, Wizard and existing validation/save regressions; WordPress E2E audit; PHP export highlighting and plain-text parity, authorized email form, persisted timestamps",
       "environment": "Disposable WordPress Playground and wp-env",
       "dependencies": [
         "a4c5d63396b8b9cfbc809c881e17928010063742",
@@ -4467,15 +4467,16 @@
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / owner editor request",
       "merge_blocking": true,
-      "security_critical": false,
+      "security_critical": true,
       "expected_minutes": 25,
       "dedup_key": "builder|cpt-taxonomy-editor-workspace|1675|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending."
+        "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
+        "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed."
       ],
-      "note": "No production release or parity certification."
+      "note": "Actor attribution and history remain incomplete; no production release or parity certification."
     }
   ],
   "last_reconciled_issue": "#1659",

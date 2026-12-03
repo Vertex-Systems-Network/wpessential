@@ -60,7 +60,7 @@ final readonly class RegistrationExportAbilityHandler implements AbilityHandlerI
 
 			// Only server-generated code is sent, with no custom headers or attachments.
 			$body = sanitize_textarea_field( $message ) . "\n\nSaved revision " . $current->revision . "\n\n" . implode( "\n", $export['warnings'] ) . "\n\n" . $export['code'];
-			if ( ! wp_mail( $recipient, sanitize_text_field( $subject ), $body ) ) {
+			if ( ! wp_mail( $recipient, sanitize_text_field( $subject ), $body, [ 'Content-Type: text/plain; charset=UTF-8' ] ) ) {
 				return [ 'error' => 'The site mail service could not accept the export.' ];
 			}
 
