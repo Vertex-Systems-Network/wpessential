@@ -132,6 +132,10 @@ final class TaxonomyAdminController {
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
+				'exportPhp' => [
+					'type'  => 'taxonomy.export_php',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.export_php' ),
+				],
 				'list'     => [
 					'type'  => 'taxonomy.list',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.list' ),

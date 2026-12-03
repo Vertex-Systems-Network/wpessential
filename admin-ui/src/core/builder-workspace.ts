@@ -1,3 +1,4 @@
+import { bindBuilderExport } from './builder-export';
 // Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
 // the canonical form, validation, revision, and save handlers retain the same elements.
 type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
@@ -68,6 +69,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	refreshRevision();
 	sidebar.append( sidebarTitle, status, actions, revision, lock, levels );
 	if ( levelHint ) sidebar.append( levelHint );
+	bindBuilderExport( form, prefix, sidebar );
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';

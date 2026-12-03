@@ -134,6 +134,10 @@ final class CustomPostTypeAdminController {
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
+				'exportPhp' => [
+					'type'  => 'cpt.export_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.export_php' ),
+				],
 				'list'     => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),

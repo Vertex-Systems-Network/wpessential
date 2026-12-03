@@ -53,6 +53,19 @@ for (const builder of [
       expect(changed(entered, await snapshot(form), /-(id|revision|key)$/)).toEqual([]);
     });
 
+    await audit(builder.module, 'export saved registration as PHP', async () => {
+      await page.getByRole('button', { name: 'Export PHP code' }).click();
+      const exported = page.getByRole('dialog', { name: 'Export PHP code' });
+      await expect(exported).toBeVisible();
+      const code = await exported.getByLabel('PHP registration code').inputValue();
+      expect(code).toContain(builder.cli === 'taxonomy' ? 'register_taxonomy(' : 'register_post_type(');
+      expect(code).toContain(builder.key);
+      expect(code).toContain("add_action( 'init'");
+      await expect(exported.getByRole('button', { name: 'Copy code' })).toBeVisible();
+      await exported.getByRole('button', { name: 'Close' }).click();
+      await expect(exported).toHaveCount(0);
+    });
+
     await audit(builder.module, 'edit and save again', async () => {
       await page.locator(`#${builder.prefix}-name`).fill(`${builder.plural} Edited`);
       await save(/updated\./);

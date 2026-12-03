@@ -27,6 +27,7 @@ use WPEssential\Platform\WordPress\Ajax\AjaxRoute;
 use WPEssential\Platform\WordPress\Ajax\AjaxRouteRegistry;
 use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeRegistrar;
 use WPEssential\Platform\WordPress\Security\NonceOperation;
 
@@ -124,6 +125,17 @@ final class TaxonomyModule implements ModuleInterface {
 		if ( function_exists( 'add_filter' ) ) {
 			$existing->register();
 		}
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/taxonomy/export-php',
+				ownerSurfaceId: TaxonomyDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: false,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.export_php', 'wpessential/taxonomy/export-php', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

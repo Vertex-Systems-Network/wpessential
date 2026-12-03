@@ -880,3 +880,23 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		font-size: 12px;
 	}
 }
+
+.wpe-ui .wpe-ui-builder-export {
+	width: min(56rem, calc(100vw - 2 * var(--wpe-space-4)));
+	max-height: 85vh;
+	overflow: auto;
+	.wpe-ui-dialog__actions { flex-wrap: wrap; }
+}
+.wpe-ui .wpe-ui-builder-export__code {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 18rem;
+	height: min(44vh, 32rem);
+	padding: var(--wpe-space-3);
+	font-family: ui-monospace, monospace;
+	font-size: 13px;
+	line-height: 1.5;
+	white-space: pre;
+	overflow: auto;
+	resize: vertical;
+}

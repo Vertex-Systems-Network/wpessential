@@ -28,11 +28,13 @@ final class Levels {
 	public static function render( string $prefix, string $status ): string {
 		$html = '<div class="wpe-ui-levels wpessential-' . esc_attr( $prefix ) . '-tier-navigation" role="radiogroup" aria-label="' . esc_attr__( 'Settings level', 'wpessential' ) . '">';
 		foreach ( self::levels() as $tier => [ $label, $description ] ) {
-			$active = $tier === 'essential';
-			$descId = 'wpessential-' . $prefix . '-tier-' . $tier . '-desc';
+			$active  = $tier === 'essential';
+			$descId  = 'wpessential-' . $prefix . '-tier-' . $tier . '-desc';
 			$radioId = 'wpessential-' . $prefix . '-level-' . $tier;
-			$html   .= '<div class="wpe-ui-levels__item' . ( $active ? ' is-active' : '' ) . '"><label class="wpe-ui-levels__radio" for="' . esc_attr( $radioId ) . '"><input type="radio" id="' . esc_attr( $radioId ) . '" name="wpessential-' . esc_attr( $prefix ) . '-level" value="' . esc_attr( $tier ) . '" data-wpessential-' . esc_attr( $prefix ) . '-tier="' . esc_attr( $tier ) . '"' . checked( $active, true, false ) . ' aria-describedby="' . esc_attr( $descId ) . '"><span>' . esc_html( $label ) . '</span></label>'
-				. '<span class="wpe-ui-builder-help"><button type="button" class="wpe-ui-builder-help__icon" aria-label="' . esc_attr( sprintf( __( 'About %s', 'wpessential' ), $label ) ) . '" aria-describedby="' . esc_attr( $descId ) . '">?</button><span class="wpe-ui-builder-help__tooltip" role="tooltip" id="' . esc_attr( $descId ) . '">' . esc_html( $description ) . '</span></span></div>';
+			// translators: %s: settings level name.
+			$helpLabel = sprintf( __( 'About %s', 'wpessential' ), $label );
+			$html     .= '<div class="wpe-ui-levels__item' . ( $active ? ' is-active' : '' ) . '"><label class="wpe-ui-levels__radio" for="' . esc_attr( $radioId ) . '"><input type="radio" id="' . esc_attr( $radioId ) . '" name="wpessential-' . esc_attr( $prefix ) . '-level" value="' . esc_attr( $tier ) . '" data-wpessential-' . esc_attr( $prefix ) . '-tier="' . esc_attr( $tier ) . '"' . checked( $active, true, false ) . ' aria-describedby="' . esc_attr( $descId ) . '"><span>' . esc_html( $label ) . '</span></label>'
+				. '<span class="wpe-ui-builder-help"><button type="button" class="wpe-ui-builder-help__icon" aria-label="' . esc_attr( $helpLabel ) . '" aria-describedby="' . esc_attr( $descId ) . '">?</button><span class="wpe-ui-builder-help__tooltip" role="tooltip" id="' . esc_attr( $descId ) . '">' . esc_html( $description ) . '</span></span></div>';
 		}
 		$html .= '</div>';
 
