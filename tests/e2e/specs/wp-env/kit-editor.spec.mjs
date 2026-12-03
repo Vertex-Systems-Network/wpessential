@@ -64,7 +64,11 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
       const postId = ids[index];
       const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
       expect(response?.status()).toBe(200);
-      await page.waitForFunction(() => window.wp?.plugins?.getPlugin('wpessential-content-width') && window.wp?.coreData?.useEntityProp);
+      await page.waitForFunction(({ type, postId }) => {
+        if (!window.wp?.plugins?.getPlugin('wpessential-content-width') || !window.wp?.coreData?.useEntityProp) return false;
+        const record = window.wp.data.select('core').getEntityRecord('postType', type, postId);
+        return !!record?.meta;
+      }, { type, postId });
       const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
       if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
       const patternPicker = page.getByRole('dialog', { name: 'Choose a pattern' });
@@ -73,9 +77,14 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
         await page.getByRole('heading', { name: 'Content width', exact: true }).click();
       }
       await expect(page.getByText('Width source', { exact: true })).toBeVisible();
-      const mode = page.getByRole('radio', { name: 'Custom', exact: true });
+      const panel = page.locator('.wpessential-content-width-panel');
+      const mode = panel.getByRole('radio', { name: 'Custom', exact: true });
       await mode.check();
-      const width = page.locator('.wpessential-content-width-panel').getByRole('spinbutton');
+      await expect(mode).toBeChecked();
+      // UnitControl can expose a textbox or spinbutton depending on WordPress.
+      // The accessible field label is stable across the supported components.
+      const width = panel.getByLabel('Custom content width', { exact: true });
+      await expect(width).toBeVisible();
       await width.fill('840');
       await width.press('Tab');
       const unit = page.locator('.wpessential-content-width-panel').getByRole('combobox');
@@ -300,8 +309,9 @@ test('Kit native spacing and border preserve legacy values and match the fronten
     await expect(paddingBox.getByRole('textbox', { name: 'Top side' })).toHaveValue('12');
     await inspector.getByRole('button', { name: 'Border & shadow', exact: true }).click();
     await inspector.getByRole('button', { name: 'Border', exact: true }).click();
-    const border = inspector.getByRole('group', { name: 'Border width and colour', exact: true });
-    await expect(border).toBeVisible();
+    const border = inspector.locator('.wpek-border-native');
+    await expect(border).toHaveCount(1);
+    await expect(border.getByRole('group', { name: 'Border width and colour', exact: true })).toBeVisible();
     const editorRoot = page.frameLocator('iframe[name="editor-canvas"]').locator('#block-' + blockId);
     const computed = (locator) => locator.evaluate((node) => {
       const style = getComputedStyle(node);

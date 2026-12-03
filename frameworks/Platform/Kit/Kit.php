@@ -1171,6 +1171,11 @@ class Kit {
 		}
 		foreach ( self::groups( $def ) as $key => $group ) {
 			if ( ! empty( $a[ $key ] ) && is_array( $a[ $key ] ) ) {
+				// Legacy container groups describe the rendered root itself. The
+				// Elementor control still needs its original descendant selector.
+				if ( 'container' === ( $def['name'] ?? '' ) && in_array( $key, array( 'outerPadding', 'outerBorder' ), true ) ) {
+					$group['selector'] = '';
+				}
 				Groups::css( $group, $a[ $key ], $root, $rules );
 			}
 		}

@@ -503,7 +503,7 @@
 			var number = parseLen( value, 'px' ).n;
 			p.onChange( Object.assign( {}, p.values, { width: writeResponsive( p.values.width, p.device, undefined === number ? undefined : number + nextUnit ) } ) );
 		};
-		return el( 'div', { className: 'wpek-responsive-field wpek-border-native', role: 'group', 'aria-label': __( 'Border width and colour', 'wpessential' ) },
+		return el( 'div', { className: 'wpek-responsive-field wpek-border-native' },
 			el( 'div', { className: 'wpek-range__head' },
 				el( 'span', { className: 'wpek-label' }, __( 'Border width and colour', 'wpessential' ) ),
 				el( 'span', { className: 'wpek-range__actions' }, p.picker, unitPicker( units, unit, function ( nextUnit ) {

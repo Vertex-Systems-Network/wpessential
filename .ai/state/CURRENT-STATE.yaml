@@ -12,7 +12,7 @@ current_milestone: "T04 / Issue #1656 Gutenberg native control parity"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP15 P5-M15 complete: PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a. Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows; WordPress E2E 46375905541 passed 55/55. Custom viewport/icon persistence, responsive CSS/Gutenberg behavior, Customizer geometry and all 11 findings verified."
 next_safe_action: "Inspect exact-head PR #1668 required checks, fix any remaining failures, verify responsive editor/frontend acceptance and merge only when all required gates pass. Keep WP14 deferred."
-waiting_external: "PR #1668 exact-head CI; initial candidate ebff3bab failed PHPCS array formatting, corrected in next commit."
+waiting_external: "PR #1668 exact-head CI; 628a5b8 passed 7/9 workflows, WordPress E2E 55/57 (WP11 width locator and native border locator). Follow-up corrects hydration, accessible locators and preserves Elementor selectors; fresh required checks pending."
 next_planned_slot: gutenberg-native-control-parity-1656
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

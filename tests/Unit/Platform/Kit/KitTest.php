@@ -79,8 +79,9 @@ final class KitTest extends TestCase
         self::assertSame(['padding-top:12px', 'padding-left:0px'], $rules['base']['#fixture']);
         self::assertSame(['padding-top:8px'], $rules['mobile']['#fixture']);
         self::assertArrayNotHasKey('desktop', $rules);
-        self::assertSame('', Kit::defs()['container']['groups']['outerPadding']['selector']);
-        self::assertSame('', Kit::defs()['container']['groups']['outerBorder']['selector']);
+        // Elementor continues to target the inner widget markup.
+        self::assertSame('.wpe-container', Kit::defs()['container']['groups']['outerPadding']['selector']);
+        self::assertSame('.wpe-container', Kit::defs()['container']['groups']['outerBorder']['selector']);
     }
 
     public function testEveryElementDefinitionIsValid(): void
