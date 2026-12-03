@@ -463,6 +463,12 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await openAdmin(page, 'wpessential-site-kit');
       await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
       await openAdmin(page, 'wpessential-custom-code');
+      await expect(panel()).toBeVisible();
+      const widths = await page.evaluate(() => ({
+        content: document.querySelector('.wpe-ui.wrap')?.getBoundingClientRect().width || 0,
+        snippets: document.querySelector('#wpe-sk-snippets')?.getBoundingClientRect().width || 0,
+      }));
+      expect(widths.snippets).toBeGreaterThan(widths.content * 0.6);
       const fresh = panel().getByRole('group', { name: 'New snippet', exact: true });
       await fresh.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 audit CSS');
       await fresh.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { ' + marker + '; }');
