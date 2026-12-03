@@ -1,7 +1,7 @@
 // Builder editors fill themselves in from the names, as WordPress does when it registers a post
 // type or taxonomy: the singular name follows the plural, the key follows the singular, and every
 // label is written from the names. A value the user types stops following; "Reset" brings the
-// generated value back. Generated labels are not saved, so WordPress keeps writing them.
+// generated value back. Generated labels are not stored as overrides; the server compiles them.
 
 /** Label templates: {P}/{S} are the plural/singular names, {p}/{s} the same in lower case. */
 export type LabelTemplates = Record< string, string >;
@@ -91,11 +91,8 @@ export function singularOf( plural: string ): string {
 }
 
 function render( template: string, plural: string, singular: string ): string {
-	return template
-		.replaceAll( '{P}', plural )
-		.replaceAll( '{S}', singular )
-		.replaceAll( '{p}', plural.toLowerCase() )
-		.replaceAll( '{s}', singular.toLowerCase() );
+	const tokens: Record< string, string > = { '{P}': plural, '{S}': singular, '{p}': plural.toLowerCase(), '{s}': singular.toLowerCase() };
+	return template.replace( /\{[PSps]\}/g, ( token ) => tokens[ token ] ?? token );
 }
 
 export const isGenerated = ( input: HTMLInputElement ): boolean => input.dataset.wpeAuto === '1';
@@ -118,6 +115,10 @@ interface AutofillOptions {
 	 * belongs to the current flat / hierarchical family). Defaults to every templated label.
 	 */
 	generates?: ( input: HTMLInputElement, key: string ) => boolean;
+	/** Keep explicit overrides even when the text matches the generated label. */
+	preserveExplicit?: boolean;
+	/** Show per-field generated/default/override state in value mode. */
+	showState?: boolean;
 }
 
 /**
@@ -131,7 +132,8 @@ export function bindAutofill( options: AutofillOptions ): void {
 		const s = singular.value.trim() || singularOf( p );
 		return [ p || s, s ];
 	};
-	const generated = ( key: string ): string => {
+	const generated = ( key: string, input?: HTMLInputElement ): string => {
+		if ( input && options.generates && ! options.generates( input, key ) ) return '';
 		const template = templates[ key ];
 		const [ p, s ] = names();
 		return template && ( p || s ) ? render( template, p, s ) : '';
@@ -170,6 +172,11 @@ export function bindAutofill( options: AutofillOptions ): void {
 	}
 
 	const resetButtons = new Map< HTMLInputElement, HTMLButtonElement >();
+	const stateNodes = new Map< HTMLInputElement, HTMLElement >();
+	const updateState = ( input: HTMLInputElement, key: string ): void => {
+		const state = stateNodes.get( input );
+		if ( state ) state.textContent = ! isGenerated( input ) ? 'Explicit override' : ( options.generates?.( input, key ) ?? true ) ? 'Generated' : 'WordPress default';
+	};
 	const mark = ( input: HTMLInputElement, auto: boolean ): void => {
 		input.dataset.wpeAuto = auto ? '1' : '0';
 		const reset = resetButtons.get( input );
@@ -180,9 +187,10 @@ export function bindAutofill( options: AutofillOptions ): void {
 	const refresh = (): void => {
 		for ( const { input, key } of options.labels() ) {
 			if ( isGenerated( input ) ) {
-				input.value = generated( key );
+				input.value = generated( key, input );
 				input.dispatchEvent( new Event( 'wpe:autofill' ) );
 			}
+			updateState( input, key );
 		}
 	};
 
@@ -191,15 +199,24 @@ export function bindAutofill( options: AutofillOptions ): void {
 		reset.type = 'button';
 		reset.className = 'wpe-ui-link-button wpe-ui-autofill-reset';
 		reset.textContent = 'Reset';
-		reset.setAttribute( 'aria-label', `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
+		reset.setAttribute( 'aria-label', options.showState ? `Reset ${ key.replaceAll( '_', ' ' ) } to default` : `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
 		reset.hidden = true;
 		reset.addEventListener( 'click', () => {
 			mark( input, true );
-			input.value = generated( key );
+			input.value = generated( key, input );
+			updateState( input, key );
 			input.dispatchEvent( new Event( 'wpe:autofill' ) );
 		} );
 		input.after( reset );
 		resetButtons.set( input, reset );
+		if ( options.showState ) {
+			const state = document.createElement( 'span' );
+			state.className = 'wpe-ui-muted';
+			state.id = `${ input.id }-label-state`;
+			input.setAttribute( 'aria-describedby', [ input.getAttribute( 'aria-describedby' ), state.id ].filter( Boolean ).join( ' ' ) );
+			reset.after( state );
+			stateNodes.set( input, state );
+		}
 		// Capture on the form: runs before the field's own listeners (e.g. the taxonomy label
 		// state), so they already see whether the value is typed or generated.
 		form.addEventListener(
@@ -207,14 +224,16 @@ export function bindAutofill( options: AutofillOptions ): void {
 			( event ) => {
 				if ( event.target === input ) {
 					mark( input, input.value.trim() === '' );
+					updateState( input, key );
 				}
 			},
 			true
 		);
 		input.addEventListener( 'blur', () => {
 			if ( isGenerated( input ) ) {
-				input.value = generated( key );
+				input.value = generated( key, input );
 			}
+			updateState( input, key );
 		} );
 	}
 
@@ -239,13 +258,15 @@ export function bindAutofill( options: AutofillOptions ): void {
 		singularTouched = singular.value !== '' && singular.value !== singularOf( plural.value );
 		for ( const { input, key } of options.labels() ) {
 			const value = input.value.trim();
-			mark( input, value === '' || value === generated( key ) );
+			mark( input, value === '' || ( ! options.preserveExplicit && value === generated( key, input ) ) );
 		}
 		refresh();
 	};
 	form.addEventListener( 'change', ( event ) => {
 		if ( event.target === form ) {
 			sync();
+		} else if ( options.generates ) {
+			refresh();
 		}
 	} );
 	sync();
