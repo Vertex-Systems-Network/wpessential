@@ -92,3 +92,8 @@ WP13 Issue #1610 / PR #1611 merged as `11456b5f`; final source `cd877606` passed
 ## 2026-11-29 — WP15 responsive compatibility review continued
 
 WP15 source now connects custom viewport definitions and Media Library icon IDs through Site Kit sanitation, canonical breakpoint sorting, responsive compilation, Customizer controls, and the Gutenberg inspector. Site Kit and block-editor menus show per-breakpoint and aggregate customized-value badges; Gutenberg counts compare against each control's defaults. The inspector also reads legacy `desktop` values when the shared selector is on `base`. Custom `min-width` breakpoints now cascade from smaller to larger thresholds, matching the shared picker and Layout list. `git diff --check`, `node --check kit/editor/editor.js`, TypeScript 5.9 syntax transpilation, and focused JSON parsing pass. Project TypeScript 6 typecheck, PHP, browser runtime, and exact-head RB-0142 execution are unavailable in this workspace; WP15 remains ACTIVE and WP14 #1627 / RB-0141 remains PENDING.
+
+
+## 2026-12-03 — T04 terminal acceptance
+
+PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.

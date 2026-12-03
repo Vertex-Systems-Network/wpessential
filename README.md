@@ -1,6 +1,6 @@
 # WPEssential
 
-**2026-12-03 — Gutenberg native control parity in progress (#1656):** Native border input, canonical responsive group writes, legacy container spacing/border fallback and nested-block CSS preview are staged. Paired WordPress E2E and exact-head required CI remain the acceptance gate; no completion or release claim.
+**2026-12-03 — T04 Gutenberg native control parity complete (#1656):** PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred. Native responsive spacing/border, legacy value preservation, custom units, consolidated Advanced attributes and editor/frontend parity passed paired acceptance. No production migration, full product parity or release claim.
 
 **2026-12-03 — Shared Customizer sections in progress:** The paired theme's 157 field keys were compared with Site Tools Kit; 155 were present and `header_shadow` / `motion_preset` are now added. Canonical Kit controls are moving into the theme's existing Customizer sections, removing duplicate controls and the extra Kit panel. Cross-screen change alerts continue to use the shared option revision.
 
@@ -16,7 +16,7 @@
 
 **2026-12-03 — Custom Code is Free:** The independent Custom Code module preserves existing snippets. Its editor, workflow and AI-Native development plan is entirely Free, as specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md).
 
-**2026-12-03 — Gutenberg control alignment in progress:** Responsive breakpoint pickers sit beside field labels, length units follow Site Tools Kit, and the native WordPress BoxControl edits responsive Kit padding and margin. Border and Advanced panel consolidation remain pending issue #1656.
+**2026-12-03 — Gutenberg control alignment complete (bounded T04):** Responsive breakpoint pickers sit beside field labels, length units follow Site Tools Kit, and native BoxControl and BorderControl edit existing responsive Kit values. Advanced panel consolidation accepted in merged PR #1668.
 
 WPEssential is a modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.
 
@@ -97,6 +97,8 @@ The MCP server is off by default. It exposes AI-channel abilities, and write too
 > **Status:** Source development is active under explicit `GOV-OWNER-CONSENT-001` and remains milestone-gated. RC1 core stabilization is closed/non-GA. P-006 bounded evidence is **144 documented / 60 executed / 60 PASS / 0 FAIL / 0 INCONCLUSIVE / 0 certified Free/Pro pairs / 0 runtime certifications** after Wave 1U (FP-86/89/94 PASS in run 39218761905; FP-90 not executed because the accepted B6d snapshot artifact expired). All four B6 prerequisites are now merged: FP-89 isolated Platform API candidate (B6a), FP-86 fail-once marker seam (B6b), FP-94 diagnostics/redaction capture (B6c), and FP-90 disposable older-DB SQL snapshot identity (B6d). FP-90 is not formally executed yet. B6d proves only a disposable MySQL snapshot/restore fixed point plus canonical compatibility preflight before pending migrations; Pro 220/221 remain uninvoked and product Backup/Restore remains unimplemented/uncertified. No formal runtime grant, pair/runtime/migration certification, permanent P-001/CF, updater/TUF, production deployment, release authority or ADR-0010 promotion follows.
 
 ## Current AI-Native Development Progress
+
+**2026-12-03 — T04 Gutenberg native control parity complete (#1656):** PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred. Native responsive spacing/border, legacy value preservation, custom units, consolidated Advanced attributes and editor/frontend parity passed paired acceptance. No production migration, full product parity or release claim.
 
 **2026-11-29 — WP8 bounded Customizer synchronization complete:** Free #1603 exact head `f576430b` merged as `6762227d` after 8/8 hosted workflows passed; paired WordPress E2E run `46235385537` passed 48/48 against theme source `4503cf05`, and packaged browser/accessibility run `46235385524` passed. Matching local source tree passed `composer gate:local` (352 PHPUnit tests, 5,552 assertions, 1 skipped). Theme #129 exact-head CI passed and merged as `bdd873a0`. Unsupported legacy responsive formats remain preserved/deferred; no production migration, full legacy parity claim or release.
 
