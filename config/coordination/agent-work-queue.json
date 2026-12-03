@@ -1,7 +1,7 @@
 {
-  "schema_version": 224,
+  "schema_version": 225,
   "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "978c3e0f4802e9633eb693683ff757350c759516",
+  "queue_anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9142,7 +9142,7 @@
       "slot_id": "custom-code-workspace-counts-1659",
       "title": "Issue #1659 Custom Code workspace counts and filter reset",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_WORKSPACE",
       "source": "Owner T05 start 2026-12-03; working mapping #1659",
       "work_id": "T05-1659-COUNTS",
@@ -9170,7 +9170,10 @@
       "runner_benchmark": [
         "RB-0146"
       ],
-      "close_condition": "Exact-head CI passes with browser counts/reset/persistence assertions; merge; keep broader issue open."
+      "close_condition": "Exact-head CI passes with browser counts/reset/persistence assertions; merge; keep broader issue open.",
+      "terminal_result": "PASS_WORKSPACE_COUNTS",
+      "terminal_evidence": "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows.",
+      "terminal_merge_sha": "a4c5d63396b8b9cfbc809c881e17928010063742"
     },
     {
       "priority": 1227,
@@ -9208,6 +9211,42 @@
       "terminal_result": "PASS_FULL_WIDTH_LAYOUT",
       "terminal_evidence": "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted.",
       "terminal_merge_sha": "978c3e0f4802e9633eb693683ff757350c759516"
+    },
+    {
+      "priority": 1228,
+      "slot_id": "cpt-taxonomy-editor-workspace-1675",
+      "title": "Issue #1675 CPT and Taxonomy editor workspace redesign",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "source": "Owner request 2026-12-03 / Issue #1675 / PR #1676",
+      "work_id": "CPT-TAXONOMY-WORKSPACE-1675",
+      "dependencies": [
+        "PR #1674 full-width layout merged",
+        "Existing canonical CPT/Taxonomy editor controls"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared UI required indicators, sticky sidebar, section tabs",
+        "Existing tier, wizard, search and validation integration",
+        "Packaged browser and narrow-width regressions",
+        "Shared truth"
+      ],
+      "forbidden_scope": [
+        "New save or permission route",
+        "Schema/runtime mutations",
+        "Production release",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner editor request",
+      "claim_branch": "feat/cpt-taxonomy-editor-sidebar-tabs-1675",
+      "runner_benchmark": [
+        "RB-0148"
+      ],
+      "close_condition": "Exact-head required CI and packaged browser geometry, tier counts, tab switching, form persistence and accessibility pass; merge PR #1676; close #1675."
     }
   ],
   "historical_closeout": {

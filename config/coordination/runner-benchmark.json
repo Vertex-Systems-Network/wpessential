@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "978c3e0f4802e9633eb693683ff757350c759516",
+  "anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4424,12 +4424,13 @@
       "expected_minutes": 25,
       "dedup_key": "custom-code|workspace-counts|1659|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Source and focused browser regression staged; runtime pending.",
-        "PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened."
+        "PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened.",
+        "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows."
       ],
-      "note": "No full product certification."
+      "note": "Counter increment accepted; broader #1659 remains open."
     },
     {
       "id": "RB-0147",
@@ -4452,6 +4453,29 @@
         "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted."
       ],
       "note": "Bounded CSS regression; no production release."
+    },
+    {
+      "id": "RB-0148",
+      "source": "Issue #1675 / PR #1676",
+      "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy sidebar, tab counts, required marker, Wizard and existing validation/save regressions; WordPress E2E audit",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "a4c5d63396b8b9cfbc809c881e17928010063742",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner editor request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "builder|cpt-taxonomy-editor-workspace|1675|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending."
+      ],
+      "note": "No production release or parity certification."
     }
   ],
   "last_reconciled_issue": "#1659",

@@ -13,7 +13,7 @@ function groupTitle( node: HTMLElement ): string {
 }
 
 export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' ): void {
-	if ( form.dataset.wpeBuilderWorkspace ) return;
+	if ( form.hasAttribute( 'data-wpe-builder-workspace' ) ) return;
 	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
 	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
 	const basicsGrid = form.querySelector< HTMLElement >( ':scope > .wpe-ui-field-grid' );
@@ -155,6 +155,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const total = count( entry );
 			entry.badge.textContent = String( total );
 			entry.button.title = entry.title + ' (' + total + ' options)';
+			entry.button.setAttribute( 'aria-description', total + ( total === 1 ? ' option' : ' options' ) );
 			entry.button.hidden = ! available( entry.panel );
 			entry.button.setAttribute( 'aria-pressed', selected === entry ? 'true' : 'false' );
 			entry.panel.toggleAttribute( 'data-wpe-builder-tab-off', selected !== null && selected !== entry );
