@@ -589,6 +589,8 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const setting = (key) => 'wpessential_site_kit[values][' + key + ']';
   const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
   const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
+  const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } echo wp_json_encode($missing);'));
+  expect(themeOnly).toEqual([]);
   const expandSection = async (section, key) => {
     await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
     const field = control(key);

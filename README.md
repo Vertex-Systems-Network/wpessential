@@ -1,6 +1,6 @@
 # WPEssential
 
-**2026-12-03 — Shared Customizer sections in progress:** Canonical Site Tools Kit controls are moving into the paired theme's existing Customizer sections, removing duplicate controls and the extra Kit panel. Cross-screen change alerts continue to use the shared option revision.
+**2026-12-03 — Shared Customizer sections in progress:** The paired theme's 157 field keys were compared with Site Tools Kit; 155 were present and `header_shadow` / `motion_preset` are now added. Canonical Kit controls are moving into the theme's existing Customizer sections, removing duplicate controls and the extra Kit panel. Cross-screen change alerts continue to use the shared option revision.
 
 **2026-12-03 — Custom Code UI correction in progress:** The standalone Custom Code screen now uses the full admin content width. A browser geometry assertion guards against the former 240px column layout.
 

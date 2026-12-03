@@ -526,6 +526,7 @@ final class SiteKitSchema {
 					'header_text'       => self::colour( self::t( 'Header text and menu' ) ),
 					'header_border'     => self::colour( self::t( 'Header bottom line' ) ),
 					'header_glass'      => self::toggle( self::t( 'Glass header (see-through with blur)' ) ),
+					'header_shadow'     => self::select( self::t( 'Shadow when scrolling' ), [ '' => self::t( 'On (theme default)' ), 'off' => self::t( 'Off' ) ] ),
 					'menu_size'         => self::range( self::t( 'Menu text size' ), 11, 22, 1, 'px', true ),
 					'menu_weight'       => self::select( self::t( 'Menu text weight' ), $weights ),
 					'menu_gap'          => self::range( self::t( 'Space between menu items' ), 0, 64, 1, 'px', true ),
@@ -571,6 +572,14 @@ final class SiteKitSchema {
 						]
 					),
 					'hover_lift'     => self::range( self::t( 'Card lift on hover' ), 0, 16 ),
+					'motion_preset'  => self::select( self::t( 'Scroll animations' ), [
+						''          => self::t( 'Theme default (Subtle)' ),
+						'none'      => self::t( 'None' ),
+						'subtle'    => self::t( 'Subtle' ),
+						'editorial' => self::t( 'Editorial' ),
+						'playful'   => self::t( 'Playful' ),
+						'dynamic'   => self::t( 'Dynamic' ),
+					] ),
 					'motion_off'     => self::toggle( self::t( 'Turn off all animations' ) ),
 				]
 			),

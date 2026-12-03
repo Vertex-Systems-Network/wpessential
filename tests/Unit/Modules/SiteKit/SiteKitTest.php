@@ -14,6 +14,9 @@ final class SiteKitTest extends TestCase
 {
     public function testCustomizerAndAdminShareEveryCanonicalFieldAndRevision(): void
     {
+        self::assertSame('select', SiteKitSchema::field('header_shadow')['type']);
+        self::assertSame('select', SiteKitSchema::field('motion_preset')['type']);
+        self::assertStringContainsString('.is-scrolled{box-shadow:none}', SiteKitCompiler::css(['header_shadow' => 'off']));
         foreach (SiteKitSchema::fields() as $key => $field) {
             self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitCustomizer::supports($field), $key);
             self::assertSame(SiteKitStore::OPTION . '[values][' . $key . ']', \WPEssential\Modules\SiteKit\SiteKitCustomizer::settingId($key));
