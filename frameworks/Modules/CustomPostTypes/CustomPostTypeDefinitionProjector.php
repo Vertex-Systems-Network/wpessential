@@ -203,16 +203,15 @@ final class CustomPostTypeDefinitionProjector {
 			PostTypeRestProviderRegistry::nativeClass( $slot, $payload[ $slot ] );
 			$restProviders[ $slot ] = $payload[ $slot ];
 		}
-		$runtimeProviders = $restProviders;
+		if ( $restProviders !== [] ) {
+			$args[ PostTypeRestProviderRegistry::ARG ] = $restProviders;
+		}
 		$this->copyOptionalBool( $payload, $args, 'late_route_registration' );
 		if ( array_key_exists( 'meta_box_provider', $payload ) && $payload['meta_box_provider'] !== null && $payload['meta_box_provider'] !== '' ) {
 			if ( ! is_string( $payload['meta_box_provider'] ) || ! $this->runtimeProviders->hasMetaBoxProvider( $payload['meta_box_provider'] ) ) {
 				throw new InvalidArgumentException( 'Meta box provider must match a provider registered by a trusted plugin integration.' );
 			}
-			$runtimeProviders['meta_box'] = $payload['meta_box_provider'];
-		}
-		if ( $runtimeProviders !== [] ) {
-			$args[ PostTypeRuntimeProviderRegistry::ARG ] = $runtimeProviders;
+			$args[ PostTypeRuntimeProviderRegistry::ARG ] = [ 'meta_box' => $payload['meta_box_provider'] ];
 		}
 		if ( array_key_exists( 'menu_position', $payload ) && $payload['menu_position'] !== null ) {
 			if ( ! is_int( $payload['menu_position'] ) || $payload['menu_position'] < 0 || $payload['menu_position'] > 999 ) {

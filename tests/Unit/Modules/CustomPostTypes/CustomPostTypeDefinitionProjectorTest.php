@@ -144,8 +144,12 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
         ]));
 
         self::assertSame(
-            ['rest_controller' => 'wordpress.posts', 'meta_box' => 'vendor.editor'],
+            ['rest_controller' => 'wordpress.posts'],
             $registration->payload[PostTypeRestProviderRegistry::ARG],
+        );
+        self::assertSame(
+            ['meta_box' => 'vendor.editor'],
+            $registration->payload[PostTypeRuntimeProviderRegistry::ARG],
         );
         $args = $providers->apply($registration->payload);
         self::assertSame($callback, $args['register_meta_box_cb']);
@@ -167,7 +171,7 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
         }
 
         $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + ['meta_box_provider' => 'wordpress.disabled']));
-        self::assertSame('wordpress.disabled', $registration->payload[PostTypeRestProviderRegistry::ARG]['meta_box']);
+        self::assertSame('wordpress.disabled', $registration->payload[PostTypeRuntimeProviderRegistry::ARG]['meta_box']);
         $export = RegistrationPhpExport::build($registration);
         self::assertStringContainsString("'register_meta_box_cb' => false", $export['code']);
         self::assertSame([], $export['warnings']);
