@@ -111,7 +111,8 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 			$payload[ $target ] = trim( $value );
 			$used[]             = $field;
 		}
-		if ( preg_match( '/^[a-z0-9_-]{1,20}$/D', $payload['post_type_key'] ) !== 1 ) {
+		$postTypeKey = $payload['post_type_key'] ?? null;
+		if ( ! is_string( $postTypeKey ) || preg_match( '/^[a-z0-9_-]{1,20}$/D', $postTypeKey ) !== 1 ) {
 			throw new InvalidArgumentException( 'CPT UI post type key has an invalid shape.' );
 		}
 
