@@ -18,3 +18,10 @@
 - Fix strict TypeScript tuple inference for the separate created/updated activity rows (TS2322 in Architecture Guards 47184945211); retain the distinct bylines and all sidebar groups.
 
 - Reconcile the accepted adaptive-label branch into the editor UX branch, preserving generated/default/explicit label states, server policy and both sets of tests. Record accepted #1680 and pending #1681 in the development checkpoint and queue.
+
+
+#### Exact-head CI follow-up
+
+- Make the scrollable taxonomy diagnostics code panels keyboard-focusable so Axe can verify them without suppressing the accessibility rule.
+- Assert taxonomy label state descriptions as a token and verify all referenced description IDs resolve, allowing the additional field-specific help text.
+- Exclude Essential/Expert editor-level radio preferences from persisted definition-value comparisons; those are local authoring preferences, not saved definition data.

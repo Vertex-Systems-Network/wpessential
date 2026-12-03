@@ -51,7 +51,7 @@ for (const builder of [
       await expect(page.locator(`#${builder.prefix}-name`)).toHaveValue(builder.plural);
       await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Created:' })).toContainText('Updated:');
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
-      expect(changed(entered, await snapshot(form), /-(id|revision|key)$/)).toEqual([]);
+      expect(changed(entered, await snapshot(form), /-(id|revision|key)|-level-(essential|expert)$/)).toEqual([]);
     });
 
     await audit(builder.module, 'export saved registration as PHP', async () => {

@@ -96,10 +96,14 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   await expect(labelRow(page, 'parent_item')).toContainText('WordPress default');
   await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
   await expect(labelRow(page, 'name_field_description')).toContainText('WordPress default');
-  await expect(labelInput(page, 'menu_name')).toHaveAttribute(
+  const menuName = labelInput(page, 'menu_name');
+  await expect(menuName).toHaveAttribute(
     'aria-describedby',
-    'wpessential-taxonomy-label-menu-name-state',
+    /(?:^|\\s)wpessential-taxonomy-label-menu-name-state(?:\\s|$)/,
   );
+  expect(await menuName.evaluate((input) =>
+    input.getAttribute('aria-describedby').split(/\\s+/).every((id) => document.getElementById(id)),
+  )).toBe(true);
   await expect(page.getByRole('button', { name: 'Reset Menu name' })).toBeVisible();
 
   await hierarchical.check();
