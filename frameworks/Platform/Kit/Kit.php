@@ -550,6 +550,9 @@ class Kit {
 			foreach ( self::groups( $def ) as $key => $g ) {
 				$attrs[ $key ] = array( 'type' => 'object' );
 			}
+			// Keep old core custom classes readable after the native Advanced panel is removed.
+			$attrs['className'] = array( 'type' => 'string' );
+			$attrs['anchor']    = array( 'type' => 'string' );
 			$block_args = array(
 				'api_version'     => '3',
 				'title'           => $def['title'],
@@ -558,8 +561,9 @@ class Kit {
 				'keywords'        => $def['keywords'] ?? array(),
 				'attributes'      => $attrs,
 				'supports'        => array(
-					'anchor' => true,
-					'html'   => false,
+					'anchor'          => false,
+					'customClassName' => false,
+					'html'            => false,
 				),
 				'style_handles'   => array( $handle ),
 				'editor_script'   => 'wpessential-kit-editor',
@@ -572,6 +576,11 @@ class Kit {
 			}
 			register_block_type( 'wpessential/' . $name, $block_args );
 			$editor_attrs = self::attributes( $def );
+			$editor_attrs['anchor'] = array(
+				'type'  => 'text',
+				'label' => __( 'HTML anchor', 'wpessential' ),
+				'panel' => 'advanced',
+			);
 			if ( ! empty( $def['innerBlocks'] ) ) {
 				unset( $editor_attrs['content'] ); // Elementor-only fallback; the block editor uses inner blocks.
 			}
@@ -732,6 +741,8 @@ class Kit {
 			}
 			$a[ $key ] = is_array( $default ) ? array_replace( $default, array_filter( (array) $value, static fn( $v ) => '' !== $v && null !== $v ) ) : $value;
 		}
+		// Legacy core custom classes remain visible after their native inspector is hidden.
+		$a['className'] = is_string( $attributes['className'] ?? null ) ? $attributes['className'] : '';
 		// Server-side conditions must suppress the full HTML (and its dynamic CSS).
 		// Device breakpoints are presentation-only CSS and are not an access control.
 		if ( ! self::display_allowed( $a ) ) {
@@ -880,7 +891,8 @@ class Kit {
 	 * @return string
 	 */
 	private static function root_extras( $html, $id, array $a ) {
-		$classes = array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) ( $a['cssClass'] ?? '' ) ) ) );
+		$classes = array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', trim( (string) ( $a['className'] ?? '' ) . ' ' . (string) ( $a['cssClass'] ?? '' ) ) ) ) );
+		$classes = array_values( array_unique( $classes ) );
 		foreach ( array( 'rotate', 'scale', 'moveX', 'moveY', 'hoverRotate', 'hoverScale', 'hoverMoveY' ) as $t ) {
 			if ( isset( $a[ $t ] ) && '' !== $a[ $t ] ) {
 				$classes[] = 'wpek-tf';
