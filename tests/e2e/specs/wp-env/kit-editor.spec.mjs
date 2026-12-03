@@ -214,9 +214,11 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await styleTab.click();
     await expect(inspector.getByText('Layout mode', { exact: true })).toBeVisible();
     await advancedTab.click();
-    const advancedPanel = inspector.getByRole('button', { name: 'Layout & effects', exact: true });
+    const advancedPanel = inspector.getByRole('button', { name: 'Layout & positioning', exact: true });
     await expect(advancedPanel).toBeVisible();
     await expect(advancedPanel).toHaveAttribute('aria-expanded', 'true');
+    const motionPanel = inspector.getByRole('button', { name: 'Motion & effects', exact: true });
+    await motionPanel.click();
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();

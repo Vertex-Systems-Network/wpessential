@@ -437,6 +437,17 @@
 		} );
 	}
 
+	function advancedCategory( key ) {
+		if ( 'customCss' === key ) return 'Custom CSS';
+		if ( 'cssClass' === key || 'attributes' === key ) return 'Attributes';
+		if ( /^rootAria|^rootRole|^focusRing/.test( key ) ) return 'Accessibility';
+		if ( /^condition|^hide|^containerQuery/.test( key ) ) return 'Responsive & visibility';
+		if ( 'advBackground' === key ) return 'Background';
+		if ( 'advBorder' === key || 'advShadow' === key ) return 'Border & shadow';
+		if ( /^animation|^anim|^stagger|^hover|^transition|^parallax|^effect|^glass|^grain|^elevation|^rotate|^scale|^move|^opacity/i.test( key ) ) return 'Motion & effects';
+		return 'Layout & positioning';
+	}
+
 	Object.keys( kit.elements ).forEach( function ( name ) {
 		var def = kit.elements[ name ];
 		var panels = def.panels || { content: __( 'Content', 'wpessential' ) };
@@ -548,6 +559,12 @@
 					);
 				};
 				var sections = { content: [], style: [], advanced: [] };
+				var advancedRows = {};
+				var addAdvanced = function ( key, row ) {
+					var category = advancedCategory( key );
+					if ( ! advancedRows[ category ] ) advancedRows[ category ] = [];
+					advancedRows[ category ].push( row );
+				};
 				Object.keys( panels ).forEach( function ( panel ) {
 					var tab = 'content' === panel ? 'content' : ( 'advanced' === panel ? 'advanced' : 'style' );
 					var rows = [];
@@ -556,9 +573,11 @@
 						if ( ( opt.panel || 'content' ) !== panel || ( isContainer && 'content' === key ) ) {
 							return;
 						}
-						rows.push( field( key, opt, a[ key ], function ( v ) {
+						var row = field( key, opt, a[ key ], function ( v ) {
 							set( key, v );
-						} ) );
+						} );
+						if ( 'advanced' === tab ) addAdvanced( key, row );
+						else rows.push( row );
 					} );
 					if ( rows.length ) {
 						sections[ tab ].push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === sections[ tab ].length }, rows ) );
@@ -571,7 +590,7 @@
 						}
 						var fields = kit.groupFields[ g.type ] || {};
 						var val = a[ gkey ] && 'object' === typeof a[ gkey ] && ! Array.isArray( a[ gkey ] ) ? a[ gkey ] : {};
-						sections[ tab ].push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
+						var groupPanel = el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
 							'spacing' === g.type && ( c.BoxControl || c.__experimentalBoxControl ) ? spacingBox( gkey, g, val ) : Object.keys( fields ).map( function ( f ) {
 								return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
 									var next = Object.assign( {}, val );
@@ -579,8 +598,15 @@
 									set( gkey, next );
 								} );
 							} )
-						) );
+						);
+						if ( 'advanced' === tab ) addAdvanced( gkey, groupPanel );
+						else sections[ tab ].push( groupPanel );
 					} );
+				} );
+				[ 'Layout & positioning', 'Motion & effects', 'Background', 'Border & shadow', 'Responsive & visibility', 'Accessibility', 'Attributes', 'Custom CSS' ].forEach( function ( category ) {
+					if ( advancedRows[ category ] && advancedRows[ category ].length ) {
+						sections.advanced.push( el( c.PanelBody, { key: 'advanced-' + category, title: __( category, 'wpessential' ), initialOpen: 'Layout & positioning' === category }, advancedRows[ category ] ) );
+					}
 				} );
 				var getLayoutValue = function ( key, fallback ) {
 					var value = a[ key ];
