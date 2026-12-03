@@ -1060,6 +1060,44 @@
 		}
 	}
 
+	.wpe-ui-sitekit__snippet[hidden] {
+		display: none;
+	}
+
+	.wpe-custom-code__toolbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: end;
+		gap: var(--wpe-space-3);
+		margin: var(--wpe-space-4) 0;
+
+		label {
+			display: grid;
+			gap: var(--wpe-space-1);
+			min-width: min(100%, 180px);
+			font-weight: 600;
+		}
+
+		label:first-child {
+			flex: 1 1 260px;
+		}
+
+		input,
+		select {
+			width: 100%;
+		}
+	}
+
+	.wpe-custom-code__help {
+		margin-bottom: var(--wpe-space-4);
+		color: var(--wpe-text-2);
+
+		summary {
+			cursor: pointer;
+			font-weight: 600;
+		}
+	}
+
 	.wpe-ui-sitekit__row {
 		display: flex;
 		flex-wrap: wrap;

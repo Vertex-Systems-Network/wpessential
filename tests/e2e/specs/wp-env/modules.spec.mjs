@@ -475,6 +475,17 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await save();
       await expect(row()).toBeVisible();
       await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
+      const searchSnippets = panel().getByRole('searchbox', { name: 'Search snippets' });
+      const statusFilter = panel().getByRole('combobox', { name: 'Status' });
+      await searchSnippets.fill('second');
+      await expect(row()).toBeHidden();
+      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
+      await expect(panel().locator('[data-wpe-snippet-count]')).toHaveText('1 of 2 saved snippets');
+      await searchSnippets.clear();
+      await statusFilter.selectOption('inactive');
+      await expect(row()).toBeHidden();
+      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
+      await statusFilter.selectOption('all');
       const front = await page.context().newPage();
       try {
         const style = front.locator('#wpessential-site-kit-snippets-inline-css');
