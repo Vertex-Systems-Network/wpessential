@@ -483,8 +483,12 @@ final class SiteKitAdmin {
 		$html  .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
 		$html  .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
 		$html  .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
-		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript that survive theme changes. SCSS-lite supports literal variables and flat CSS rules only; no nesting, imports or mixins. Public styles use an enqueued stylesheet. Admin and login require All pages. Use Remove snippet, then Save snippets, to delete a saved row. Open any page with ?wpe-safe-mode=1 to load it without snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p></div></div>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'PHP is not executable in Free. Stored unsupported-language snippets are preserved and cannot be edited here. Server-side extensions require the separately reviewed developer-code path.', 'wpessential' ) . '</p>';
+		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'Create, find and manage code that survives theme changes.', 'wpessential' ) . '</p></div></div>';
+		$html .= '<div class="wpe-custom-code__toolbar"><label>' . esc_html__( 'Search snippets', 'wpessential' ) . '<input type="search" data-wpe-snippet-search autocomplete="off" placeholder="' . esc_attr__( 'Search by title or type', 'wpessential' ) . '"></label>';
+		$html .= '<label>' . esc_html__( 'Status', 'wpessential' ) . '<select aria-label="' . esc_attr__( 'Status', 'wpessential' ) . '" data-wpe-snippet-status><option value="all">' . esc_html__( 'All snippets', 'wpessential' ) . '</option><option value="active">' . esc_html__( 'Active', 'wpessential' ) . '</option><option value="inactive">' . esc_html__( 'Inactive', 'wpessential' ) . '</option></select></label>';
+		$html .= '<span class="wpe-ui-muted" data-wpe-snippet-count aria-live="polite"></span></div>';
+		$html .= '<p class="wpe-ui-muted" data-wpe-snippet-empty hidden>' . esc_html__( 'No saved snippets match these filters.', 'wpessential' ) . '</p>';
+		$html .= '<details class="wpe-custom-code__help"><summary>' . esc_html__( 'How snippets work and safe mode', 'wpessential' ) . '</summary><p>' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript can be placed in supported site locations. SCSS-lite accepts literal variables and flat rules. Admin and login require All pages. Mark Remove on save, then save to delete. Add ?wpe-safe-mode=1 to a page URL to skip snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p><p>' . esc_html__( 'Stored PHP and unsupported-language snippets are preserved but never run or edited here.', 'wpessential' ) . '</p></details>';
 		$template = '';
 		foreach ( $rows as $index => $row ) {
 			$prefix = 'snippets[' . $index . ']';
@@ -493,7 +497,7 @@ final class SiteKitAdmin {
 				continue;
 			}
 			$rowStart = strlen( $html );
-			$html  .= '<fieldset class="wpe-ui-sitekit__snippet"><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
+			$html  .= '<fieldset class="wpe-ui-sitekit__snippet" data-wpe-snippet-row' . ( $isNew ? ' data-wpe-snippet-new' : '' ) . '><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
 			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[id]' ) . '" value="' . esc_attr( (string) $row['id'] ) . '">';
 			$html  .= '<div class="wpe-ui-sitekit__row">';
 			$html  .= '<span class="wpe-ui-sitekit__mini wpe-ui-sitekit__grow"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Title', 'wpessential' ) . '</span><input type="text" name="' . esc_attr( $prefix . '[title]' ) . '" value="' . esc_attr( (string) $row['title'] ) . '" aria-label="' . esc_attr__( 'Snippet title', 'wpessential' ) . '"></span>';
