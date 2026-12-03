@@ -590,7 +590,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
   const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
   const expandSection = async (section, key) => {
-    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_kit_' + section);
+    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
     const field = control(key);
     await expect(field).toBeVisible();
     // Wait for the native sliding panel to reach the sidebar, not merely exist in the DOM.
@@ -601,7 +601,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
     }).toBe(true);
   };
   const openCustomizer = async (section) => {
-    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_kit_' + section);
+    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_' + section);
     const response = await page.goto(url, { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
     await expect(page.locator('#customize-controls')).toBeVisible();
@@ -616,6 +616,8 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await page.locator('#wpe-sk-colors').getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect.poll(() => stored().values.color_primary, { timeout: 15000 }).toBe('#234567');
       await openCustomizer('colors');
+      expect(await page.evaluate(() => Boolean(window.wp.customize.panel('wpessential_site_kit')))).toBe(false);
+      expect(await page.evaluate(() => Boolean(window.wp.customize.control('wpessential_site[color_primary]')))).toBe(false);
       const hex = control('color_primary').locator('.wpec-color__hex');
       await expect(hex).toHaveValue('#234567');
       await hex.fill('#345678');
@@ -699,7 +701,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expandSection('type', 'size_body');
       await size.fill('19');
       await expect.poll(() => page.evaluate((id) => window.wp.customize(id).get(), setting('size_body'))).toMatch(/19/);
-      await page.evaluate(() => window.wp.customize.section('wpessential_site_kit_button').expand());
+      await page.evaluate(() => window.wp.customize.section('wpessential_site_button').expand());
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       const normal = states.getByRole('tab', { name: 'Normal', exact: true });
       await expect(normal).toBeVisible();

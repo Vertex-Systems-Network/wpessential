@@ -50,7 +50,7 @@ export function startKitSync( config: ControlsConfig ): void {
 			notice.className = 'wpe-sitekit-sync-notice';
 			notice.setAttribute( 'role', 'alert' );
 			const message = document.createElement( 'span' );
-			message.textContent = 'Site Tools Kit settings changed in another screen. Refresh before saving to avoid overwriting those changes.';
+			message.textContent = 'Shared design settings changed in another open screen. Refresh before saving here; otherwise your edits may replace newer values.';
 			const button = document.createElement( 'button' );
 			button.type = 'button';
 			button.textContent = 'Refresh now';
