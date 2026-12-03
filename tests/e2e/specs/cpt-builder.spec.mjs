@@ -29,6 +29,20 @@ async function visitCpts(page, slug = 'wpessential-cpt') {
   return root;
 }
 
+// Compare the actual panel to its layout, not to the viewport (WP admin has its own sidebar).
+async function expectFullBuilderWidth(root, panelClass) {
+  const layout = root.locator('.wpe-ui-builder__layout');
+  const panel = layout.locator(panelClass).first();
+  await expect(panel).toBeVisible();
+  await expect.poll(async () => {
+    const outer = await layout.boundingBox();
+    const inner = await panel.boundingBox();
+    if (!outer || !inner || outer.width === 0) return false;
+    return Math.abs(inner.x - outer.x) <= 2 &&
+      Math.abs(inner.width - outer.width) <= 2;
+  }).toBe(true);
+}
+
 test.beforeAll(async () => {
   playground = await runCLI({
     command: 'server',
@@ -67,7 +81,13 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
     pageErrors.push(error.message);
   });
 
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const root = await visitCpts(page);
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
 
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
@@ -94,6 +114,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
 
   // The list is its own page, with a way to add a new post type.
   const listRoot = await visitCpts(page, 'wpessential-post-types');
+  await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
   await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
   await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
   await expect(page.getByLabel('Post type key')).toHaveCount(0);
@@ -195,6 +216,8 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   // Edit opens the separate editor page for this definition.
   await row.getByRole('button', { name: 'Edit' }).click();
   await page.waitForURL(/page=wpessential-cpt&definition=/);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 
   await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
