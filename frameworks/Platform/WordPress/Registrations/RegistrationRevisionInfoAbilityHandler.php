@@ -100,7 +100,7 @@ final readonly class RegistrationRevisionInfoAbilityHandler implements AbilityHa
 
 	private static function author( ?DefinitionRevision $revision ): string {
 		if ( $revision?->authorId === null ) {
-			return $revision?->actorType ?? 'Unknown (not recorded)';
+			return $revision->actorType ?? 'Unknown (not recorded)';
 		}
 		$user = get_userdata( $revision->authorId );
 		return $user === false ? 'User #' . $revision->authorId : $user->display_name . ' (#' . $revision->authorId . ')';

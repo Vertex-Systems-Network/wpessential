@@ -777,8 +777,11 @@ $context = new ExecutionContext(
 );
 // Upgrade an existing Definition store: retain a real baseline on first mutation.
 $migration = new CreateDefinitionRevisionsMigration($database);
-$migration->apply();
-$migration->apply();
+$historyRegistry = new MigrationRegistry();
+$historyRegistry->register($migration);
+$historyRunner = new MigrationRunner($historyRegistry, new WpdbMigrationStateStore($database));
+platformPersistenceExpect($historyRunner->runPending() === ['090.create-definition-revisions'], 'history upgrade uses canonical persisted migration ledger');
+platformPersistenceExpect($historyRunner->runPending() === [], 'history upgrade is idempotent through persisted ledger');
 $historyId = '78787878-7878-4787-8787-787878787878';
 $oldCpt = new Definition($historyId, 'cpt-history-fixture', 'post_type', 1, 1, DefinitionStatus::Draft, ['label' => 'Original']);
 $repository->save($oldCpt);

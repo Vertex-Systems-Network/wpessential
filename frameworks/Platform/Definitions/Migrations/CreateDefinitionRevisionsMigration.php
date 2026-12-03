@@ -18,11 +18,11 @@ final readonly class CreateDefinitionRevisionsMigration implements MigrationInte
 	public function __construct( private DatabaseAdapterInterface $database ) {}
 
 	public function id(): string {
-		return '007a.create-definition-revisions';
+		return '090.create-definition-revisions';
 	}
 
 	public function sequence(): int {
-		return 75;
+		return 900;
 	}
 
 	public function isDestructive(): bool {
