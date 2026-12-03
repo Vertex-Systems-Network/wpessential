@@ -34,7 +34,7 @@ final class PostTypeRuntimeProviderRegistry {
 	 *
 	 * Integrations may register providers through the `wpessential_post_type_runtime_providers`
 	 * filter during plugin bootstrap. Persist only the returned stable ID in a CPT definition.
- *
+	 *
 	 * @param callable|string|array{0:object|string,1:string} $callback
 	 */
 	public function registerMetaBoxProvider( string $id, string $label, mixed $callback, string $description = '' ): void {
