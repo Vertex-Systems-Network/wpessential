@@ -49,10 +49,12 @@ function bindField( root: HTMLElement ): void {
 }
 
 // State tabs are shared by admin forms and native Customizer control lists.
+// Use a Kit-specific marker so the companion theme's legacy two-state tabs
+// cannot hide these controls with inline display styles in shared sections.
 let stateControlId = 0;
 const stateGroups = new WeakMap< HTMLElement, { items: HTMLElement[]; select: ( key: string, focus?: boolean ) => void; current: () => string; host: HTMLElement } >();
 
-function stateTabs( container: HTMLElement, items = Array.from( container.querySelectorAll< HTMLElement >( '[data-wpec-tab]' ) ), customizer = false ): void {
+function stateTabs( container: HTMLElement, items = Array.from( container.querySelectorAll< HTMLElement >( '[data-wpe-kit-tab]' ) ), customizer = false ): void {
 	if ( ! items.length ) {
 		return;
 	}
@@ -62,14 +64,14 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 	}
 	const selected = previous?.current() ?? 'normal';
 	previous?.host.remove();
-	const states = ( [ [ 'normal', 'Normal' ], [ 'hover', 'Hover' ], [ 'focus', 'Focus' ], [ 'active', 'Active' ], [ 'disabled', 'Disabled' ] ] as const ).filter( ( [ key ] ) => items.some( ( item ) => item.dataset.wpecTab === key ) );
+	const states = ( [ [ 'normal', 'Normal' ], [ 'hover', 'Hover' ], [ 'focus', 'Focus' ], [ 'active', 'Active' ], [ 'disabled', 'Disabled' ] ] as const ).filter( ( [ key ] ) => items.some( ( item ) => item.dataset.wpeKitTab === key ) );
 	const bar = h( 'div', { class: 'wpec-seg wpec-statebar', role: 'tablist', 'aria-label': 'State' } );
 	const host = customizer ? h( 'li', { class: 'wpe-ui wpe-sitekit-state-tabs' }, [ bar ] ) : bar;
 	let current = states.some( ( [ key ] ) => key === selected ) ? selected : states[ 0 ]?.[ 0 ] ?? 'normal';
 	const select = ( key: string, focus = false ): void => {
 		current = key;
 		items.forEach( ( item ) => {
-			item.hidden = item.dataset.wpecTab !== key;
+			item.hidden = item.dataset.wpeKitTab !== key;
 		} );
 		bar.querySelectorAll< HTMLButtonElement >( 'button' ).forEach( ( button ) => {
 			const active = button.dataset.state === key;
@@ -82,7 +84,7 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 		} );
 	};
 	states.forEach( ( [ key, label ], index ) => {
-		const controlled = items.filter( ( item ) => item.dataset.wpecTab === key ).map( ( item ) => {
+		const controlled = items.filter( ( item ) => item.dataset.wpeKitTab === key ).map( ( item ) => {
 			if ( ! item.id ) {
 				let id: string;
 				do {
@@ -119,13 +121,13 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 
 function customizerStateTabs(): void {
 	const groups = new Map< HTMLElement, HTMLElement[] >();
-	document.querySelectorAll< HTMLElement >( '.wpe-sitekit-customizer [data-wpec-tab]' ).forEach( ( field ) => {
+	document.querySelectorAll< HTMLElement >( '.wpe-sitekit-customizer [data-wpe-kit-tab]' ).forEach( ( field ) => {
 		const item = field.closest< HTMLElement >( 'li.customize-control' );
 		const parent = item?.parentElement;
 		if ( ! item || ! parent ) {
 			return;
 		}
-		item.dataset.wpecTab = field.dataset.wpecTab ?? '';
+		item.dataset.wpeKitTab = field.dataset.wpeKitTab ?? '';
 		const group = groups.get( parent ) ?? [];
 		group.push( item );
 		groups.set( parent, group );

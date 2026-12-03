@@ -22,6 +22,34 @@ async function setModule(page, id, on) {
   await expect(toggle(page)).toHaveAttribute('aria-checked', String(on));
 }
 
+// Resolve the actual section from the canonical control, regardless of active theme.
+async function expandCustomizerControl(page, key, autofocus = false) {
+  const id = 'wpessential_site_kit[values][' + key + ']';
+  await page.waitForFunction((id) => {
+    const api = window.wp?.customize;
+    const control = api?.control?.(id);
+    return Boolean(control && api.section(control.section()));
+  }, id);
+  await page.evaluate(({ id, autofocus }) => {
+    const api = window.wp.customize;
+    const section = api.control(id).section();
+    if (autofocus) {
+      // Retain the native autofocus target when the cross-screen alert reloads.
+      const url = new URL(window.location.href);
+      url.searchParams.set('autofocus[section]', section);
+      window.history.replaceState(window.history.state, '', url);
+    }
+    api.section(section).expand();
+  }, { id, autofocus });
+}
+
+async function openCustomizerSection(page, key) {
+  const response = await page.goto(BASE + '/wp-admin/customize.php', { waitUntil: 'load' });
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('#customize-controls')).toBeVisible();
+  await expandCustomizerControl(page, key, true);
+}
+
 test('Modules screen lists every catalog module', async ({ page, audit }) => {
   await audit('Modules', 'list shows every module', async () => {
     await openAdmin(page, 'wpessential-modules');
@@ -610,8 +638,10 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const setting = (key) => 'wpessential_site_kit[values][' + key + ']';
   const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
   const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
-  const expandSection = async (section, key) => {
-    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_kit_' + section);
+  const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; if (function_exists("wpessential_site_fields")) { foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } } echo wp_json_encode($missing);'));
+  expect(themeOnly).toEqual([]);
+  const expandSection = async (key) => {
+    await expandCustomizerControl(page, key);
     const field = control(key);
     await expect(field).toBeVisible();
     // Wait for the native sliding panel to reach the sidebar, not merely exist in the DOM.
@@ -621,12 +651,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       return Boolean(box && sidebar && box.x >= sidebar.x - 1 && box.x + box.width <= sidebar.x + sidebar.width + 1);
     }).toBe(true);
   };
-  const openCustomizer = async (section) => {
-    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_kit_' + section);
-    const response = await page.goto(url, { waitUntil: 'load' });
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('#customize-controls')).toBeVisible();
-  };
+  const openCustomizer = (section) => openCustomizerSection(page, section);
   try {
     await audit('site-kit', 'Customizer reads admin changes and publishes scalar and responsive settings', async () => {
       run('update_option("wpessential_site_kit", ["version"=>1,"values"=>["color_primary"=>"#123456","color_secondary"=>"#789abc"]]); wp_clean_theme_json_cache(); echo "ready";');
@@ -636,24 +661,26 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await adminField.locator('.wpec-color__hex').blur();
       await page.locator('#wpe-sk-colors').getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect.poll(() => stored().values.color_primary, { timeout: 15000 }).toBe('#234567');
-      await openCustomizer('colors');
+      await openCustomizer('color_primary');
+      expect(await page.evaluate(() => Boolean(window.wp.customize.panel('wpessential_site_kit')))).toBe(false);
+      expect(await page.evaluate(() => Boolean(window.wp.customize.control('wpessential_site[color_primary]')))).toBe(false);
       const hex = control('color_primary').locator('.wpec-color__hex');
       await expect(hex).toHaveValue('#234567');
       await hex.fill('#345678');
       await hex.blur();
       expect(stored().values.color_primary).toBe('#234567');
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       const size = control('size_body').locator('.wpec-range__num');
       await expect(size).toBeVisible();
       // An unpublished custom breakpoint must immediately appear in the shared device menu.
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const breakpoint = control('breakpoints');
       await expect(breakpoint.getByRole('switch', { name: 'Small phone', exact: true })).toBeVisible();
       await breakpoint.getByRole('switch', { name: 'Small phone', exact: true }).check();
       await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).fill('420');
       await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).blur();
       expect(stored().values.breakpoints).toBeUndefined();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       const device = control('size_body').locator('.wpec-devices__trigger');
       await device.click();
       await control('size_body').locator('[data-device="mobile_small"]').click();
@@ -661,7 +688,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect.poll(async () => Math.round((await page.locator('#customize-preview').boundingBox())?.width ?? 0)).toBe(420);
       await size.fill('15');
       await size.blur();
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const smallWidth = breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true });
       const smallEnabled = breakpoint.getByRole('switch', { name: 'Small phone', exact: true });
       await smallWidth.fill('430');
@@ -675,7 +702,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       const tinyEnabled = breakpoint.getByRole('switch', { name: 'Smallest phone', exact: true });
       await expect(tinyEnabled).not.toBeChecked();
       await tinyEnabled.check();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       await device.click();
       await control('size_body').locator('[data-device="mobile_tiny"]').click();
       await expect(page.locator('#customize-preview')).toHaveAttribute('data-wpe-kit-preview', 'mobile_tiny');
@@ -698,7 +725,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await page.locator('.wp-full-overlay-footer .devices button[data-device="desktop"]').click();
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const phoneEnabled = breakpoint.getByRole('switch', { name: 'Phone', exact: true });
       await expect(phoneEnabled).toBeChecked();
       await expect.poll(async () => {
@@ -717,10 +744,10 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile');
       // Keep Phone explicitly disabled through publish and reload.
       await expect(phoneEnabled).not.toBeChecked();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       await size.fill('19');
       await expect.poll(() => page.evaluate((id) => window.wp.customize(id).get(), setting('size_body'))).toMatch(/19/);
-      await page.evaluate(() => window.wp.customize.section('wpessential_site_kit_button').expand());
+      await expandSection('btn_bg');
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       const normal = states.getByRole('tab', { name: 'Normal', exact: true });
       await expect(normal).toBeVisible();
@@ -782,7 +809,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#wpe-sk-button .wpec').filter({ has: page.locator('input[name="values[btn_hover_bg]"]') }).locator('.wpec-color__hex')).toHaveValue('#567890');
       await adminStates.getByRole('tab', { name: 'Focus', exact: true }).click();
       await expect(page.locator('#wpe-sk-button .wpec').filter({ has: page.locator('input[name="values[btn_focus_bg]"]') }).locator('.wpec-color__hex')).toHaveValue('#654321');
-      await openCustomizer('colors');
+      await openCustomizer('color_primary');
       await expect(control('color_primary').locator('.wpec-color__hex')).toHaveValue('#345678');
       await control('color_primary').getByRole('button', { name: /Reset .* to the theme default/ }).click();
       await expect(page.locator('#save')).toBeEnabled();
@@ -791,7 +818,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       expect(stored().values.color_secondary).toBe('#789abc');
     });
     await audit('site-kit', 'other-screen edits prompt a refresh in Customizer and admin', async () => {
-      await openCustomizer('colors');
+      await openCustomizer('color_primary');
       run(' $kit = get_option("wpessential_site_kit", []); $kit["values"]["color_primary"] = "#112233"; update_option("wpessential_site_kit", $kit); echo "changed";');
       await page.evaluate(() => window.dispatchEvent(new Event('focus')));
       const notice = page.locator('.wpe-sitekit-sync-notice');
@@ -1033,7 +1060,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       const compiledFonts = JSON.parse(run('echo wp_json_encode(wp_get_global_settings(["typography","fontFamilies"]));'));
       const allFonts = Object.values(compiledFonts).flat();
       expect(allFonts.find((font) => font.slug === 'hi-wpessential-inter')?.fontFamily).toBe('Inter, system-ui, sans-serif');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'size_body');
       const pairedSize = page.locator('[data-wpe-setting="wpessential_site_kit[values][size_body]"]');
       await expect(pairedSize).toBeVisible();
       const themeFontRefs = await page.locator('#wpe-controls-config').evaluate((node) => JSON.parse(node.textContent).themeFonts.map((font) => font.value));
@@ -1053,7 +1080,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await expect(preview).not.toHaveClass(/wpe-c-preview-sized/);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_layout', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'breakpoints');
       const bpControl = page.locator('[data-wpe-setting="wpessential_site_kit[values][breakpoints]"]');
       const tinyWidth = bpControl.getByRole('spinbutton', {name: 'Smallest phone width', exact: true});
       await expect(tinyWidth).toBeVisible();
@@ -1068,13 +1095,30 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(kitCSS()).toContain('@media (max-width: 340px)');
       expect(read().canonical.values.menu_gap).toEqual({mobile_small: 12, mobile_tiny: 8});
       expect(read().legacy).toEqual(original);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_button', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'btn_bg');
+      const buttonSections = await page.evaluate(() => {
+        const api = window.wp.customize;
+        return ['btn_bg', 'btn_hover_bg', 'btn_focus_bg', 'btn_active_bg', 'btn_disabled_bg']
+          .map((key) => api.control('wpessential_site_kit[values][' + key + ']').section());
+      });
+      expect(buttonSections).toEqual(Array(5).fill('wpessential_site_button'));
+      expect(await page.evaluate(() => Boolean(window.wp.customize.section('wpessential_site_kit_button')))).toBe(false);
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
-      await expect(states.getByRole('tab', { name: 'Focus', exact: true })).toBeVisible();
+      await expect(states.getByRole('tab')).toHaveCount(5);
+      const focus = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]');
+      const hover = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]');
+      const buttonSection = page.locator('#sub-accordion-section-wpessential_site_button');
+      await expect(buttonSection.locator('.wpe-c-statebar')).toHaveCount(0);
+      await expect(buttonSection.locator('[data-wpec-tab]')).toHaveCount(0);
+      for (const [state, key] of [['Hover', 'btn_hover_bg'], ['Focus', 'btn_focus_bg'], ['Active', 'btn_active_bg'], ['Disabled', 'btn_disabled_bg'], ['Normal', 'btn_bg']]) {
+        await states.getByRole('tab', { name: state, exact: true }).click();
+        await expect(states.getByRole('tab', { name: state, exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][' + key + ']"]')).toBeVisible();
+      }
       await states.getByRole('tab', { name: 'Focus', exact: true }).click();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]')).toBeVisible();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]')).toBeHidden();
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_colors', { waitUntil: 'load' });
+      await expect(focus).toBeVisible();
+      await expect(hover).toBeHidden();
+      await openCustomizerSection(page, 'color_secondary');
       const field = page.locator('[data-wpe-setting="wpessential_site_kit[values][color_secondary]"]');
       await expect(field.locator('.wpec-color__hex')).toHaveValue('#112233');
       await expect.poll(() => page.evaluate(() => Boolean(window.wp?.customize?.('wpessential_site[color_secondary]')))).toBe(false);
@@ -1086,7 +1130,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(reset.legacy).toEqual(original);
       expect(reset.effective.color_secondary).toBeUndefined();
       expect(reset.handed).toContain('color_secondary');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'size_body');
       const font = page.locator('[data-wpe-setting="wpessential_site_kit[values][font_body]"]');
       await expect(font).toBeVisible();
       await font.getByRole('button', { name: /Reset .* to the theme default/ }).click();
