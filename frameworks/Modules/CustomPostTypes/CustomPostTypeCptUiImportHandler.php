@@ -61,29 +61,30 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 
 	public function handle( array $input, ExecutionContext $context ): mixed {
 		$json = $input['source'] ?? null;
-		if ( ! is_string( $json ) || strlen( $json ) > 262144 || trim( $json ) === '' ) {
-			throw new InvalidArgumentException( 'Paste one CPT UI post type JSON export (maximum 256 KiB).' );
-		}
-		$source = json_decode( $json, true, 32, JSON_THROW_ON_ERROR );
-		if ( ! is_array( $source ) || array_is_list( $source ) ) {
-			throw new InvalidArgumentException( 'CPT UI export must be an object.' );
-		}
-		if ( ! array_key_exists( 'name', $source ) ) {
-			if ( count( $source ) !== 1 ) {
-				throw new InvalidArgumentException( 'Import one post type at a time: paste its entry from the CPT UI export.' );
+		try {
+			[$payload, $unsupported] = $this->parseSource( $json );
+		} catch ( InvalidArgumentException $exception ) {
+			if ( $this->commit ) {
+				throw $exception;
 			}
-			$key = array_key_first( $source );
-			$row = $source[ $key ];
-			if ( ! is_string( $key ) || ! is_array( $row ) || array_is_list( $row ) || ( isset( $row['name'] ) && $row['name'] !== $key ) ) {
-				throw new InvalidArgumentException( 'The CPT UI export key must match its post type name.' );
-			}
-			$source = $row + [ 'name' => $key ];
+			// Only mapper-authored messages are returned; transport and infrastructure errors stay private.
+			return [
+				'valid'              => false,
+				'payload'            => null,
+				'issues'             => [
+					[
+						'severity' => 'blocked',
+						'field'    => 'source',
+						'message'  => $exception->getMessage(),
+					],
+				],
+				'unsupported_fields' => [],
+				'source_hash'        => null,
+			];
 		}
-		if ( count( $source ) > 100 ) {
-			throw new InvalidArgumentException( 'CPT UI export has too many fields.' );
+		if ( ! is_string( $json ) ) {
+			throw new InvalidArgumentException( 'Invalid CPT UI source.' );
 		}
-
-		[$payload, $unsupported] = $this->map( $source );
 		$report = $this->validation->validate( [ 'payload' => $payload ] );
 		$hash   = hash( 'sha256', $json );
 		if ( ! $this->commit ) {
@@ -108,6 +109,37 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 			],
 			$context,
 		);
+	}
+
+	/** @return array{0:array<string,mixed>,1:list<string>} */
+	private function parseSource( mixed $json ): array {
+		if ( ! is_string( $json ) || strlen( $json ) > 262144 || trim( $json ) === '' ) {
+			throw new InvalidArgumentException( 'Paste one CPT UI post type JSON export (maximum 256 KiB).' );
+		}
+		try {
+			$source = json_decode( $json, true, 32, JSON_THROW_ON_ERROR );
+		} catch ( \JsonException ) {
+			throw new InvalidArgumentException( 'CPT UI source must be valid JSON.' );
+		}
+		if ( ! is_array( $source ) || array_is_list( $source ) ) {
+			throw new InvalidArgumentException( 'CPT UI export must be an object.' );
+		}
+		if ( ! array_key_exists( 'name', $source ) ) {
+			if ( count( $source ) !== 1 ) {
+				throw new InvalidArgumentException( 'Import one post type at a time: paste its entry from the CPT UI export.' );
+			}
+			$key = array_key_first( $source );
+			$row = $source[ $key ];
+			if ( ! is_string( $key ) || ! is_array( $row ) || array_is_list( $row ) || ( isset( $row['name'] ) && $row['name'] !== $key ) ) {
+				throw new InvalidArgumentException( 'The CPT UI export key must match its post type name.' );
+			}
+			$source = $row + [ 'name' => $key ];
+		}
+		if ( count( $source ) > 100 ) {
+			throw new InvalidArgumentException( 'CPT UI export has too many fields.' );
+		}
+
+		return $this->map( $source );
 	}
 
 	/**

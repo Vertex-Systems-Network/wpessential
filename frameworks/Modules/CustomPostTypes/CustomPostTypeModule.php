@@ -147,7 +147,10 @@ final class CustomPostTypeModule implements ModuleInterface {
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.restore_revision', 'wpessential/cpt/restore-revision', NonceOperation::Apply );
 		$importSave = new CustomPostTypeAbilityHandler( $definitions, $projector, $validation, CustomPostTypeAbilityHandler::SAVE );
-		foreach ( [ 'preview' => false, 'commit' => true ] as $operation => $commit ) {
+		foreach ( [
+			'preview' => false,
+			'commit'  => true,
+		] as $operation => $commit ) {
 			$ability = 'wpessential/cpt/cptui-' . $operation;
 			$abilities->register(
 				new AbilityDescriptor(

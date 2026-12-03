@@ -32,7 +32,9 @@ for (const builder of [
     await audit(builder.module, 'create with every option set', async () => {
       await openAdmin(page, builder.list);
       await page.getByRole('link', { name: builder.add }).click();
+      await expect(page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+      await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
       await fillAll(form, {
         [`${builder.prefix}-name`]: builder.plural,
         [`${builder.prefix}-singular`]: builder.singular,
@@ -40,6 +42,13 @@ for (const builder of [
         'Wizard mode': null,
         ...builder.overrides,
       });
+      await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
+      if (builder.cli === 'post-type') {
+        for (const [id, value] of Object.entries(builder.overrides).filter(([id]) => /rest_controller|rest_autosave_controller|rest_revisions_controller|late_route_registration/.test(id))) {
+          await expect(form.locator('#' + id)).toBeVisible();
+          await expect(form.locator('#' + id)).toHaveValue(value);
+        }
+      }
       entered = await snapshot(form);
       await save(/created\./);
     });
@@ -48,6 +57,7 @@ for (const builder of [
       await openAdmin(page, builder.list);
       await row.getByRole('button', { name: 'Edit' }).click();
       // The editor loads the definition after the click; read it only once it is filled in.
+      await expect(page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
       await expect(page.locator(`#${builder.prefix}-name`)).toHaveValue(builder.plural);
       await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Created:' })).toContainText('Updated:');
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
@@ -158,7 +168,8 @@ test('CPT UI JSON preview and create-only draft import', async ({ page, audit })
     const input = panel.getByLabel('CPT UI JSON source');
     await input.fill(JSON.stringify({ ...source, register_meta_box_cb: 'unsafe_callback' }));
     await panel.getByRole('button', { name: 'Preview import' }).click();
-    await expect(panel.getByRole('status')).toContainText('not importable');
+    await expect(panel.getByRole('status')).toContainText('Import blocked');
+    await expect(panel.getByLabel('Import preview report')).toContainText('not importable');
     await expect(panel.getByRole('button', { name: 'Create draft' })).toBeDisabled();
     await input.fill(JSON.stringify({ [key]: source }));
     await panel.getByRole('button', { name: 'Preview import' }).click();

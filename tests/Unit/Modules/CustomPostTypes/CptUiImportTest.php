@@ -77,12 +77,11 @@ final class CptUiImportTest extends TestCase
             ['one' => $base, 'two' => $base],
             $base + ['public' => 'maybe'],
         ] as $invalid) {
-            try {
-                $preview->handle(['source' => json_encode($invalid, JSON_THROW_ON_ERROR)], $context);
-                self::fail('Unsafe source was accepted');
-            } catch (InvalidArgumentException) {
-                self::assertSame([], $repository->byType('post_type'));
-            }
+            $result = $preview->handle(['source' => json_encode($invalid, JSON_THROW_ON_ERROR)], $context);
+            self::assertFalse($result['valid']);
+            self::assertNull($result['source_hash']);
+            self::assertSame('blocked', $result['issues'][0]['severity']);
+            self::assertSame([], $repository->byType('post_type'));
         }
     }
 }
