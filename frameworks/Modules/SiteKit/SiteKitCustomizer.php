@@ -75,8 +75,9 @@ final class SiteKitCustomizer {
 
 	public function controls( \WP_Customize_Manager $manager ): void {
 		$themeSections = [];
-		if ( function_exists( 'wpessential_site_fields' ) ) {
-			foreach ( wpessential_site_fields() as $themeSectionId => $themeSection ) {
+		$themeFields   = function_exists( 'wpessential_site_fields' ) ? wpessential_site_fields() : [];
+		if ( $themeFields !== [] ) {
+			foreach ( $themeFields as $themeSectionId => $themeSection ) {
 				foreach ( (array) ( $themeSection['fields'] ?? [] ) as $themeKey => $themeField ) {
 					if ( ( $themeField['type'] ?? '' ) !== 'heading' ) {
 						$themeSections[ $themeKey ] = [ $themeSectionId, $themeSection ];
@@ -89,8 +90,12 @@ final class SiteKitCustomizer {
 			if ( $fields === [] ) {
 				continue;
 			}
+			// Kit-only fields (such as focus and disabled button states) belong
+			// with the shared group, not in a second copy of the same section.
+			$themeGroupId = 'wpessential_site_' . $group;
+			$themeGroup   = isset( $themeFields[ $themeGroupId ] ) ? [ $themeGroupId, $themeFields[ $themeGroupId ] ] : null;
 			foreach ( $fields as $key => $field ) {
-				$themeMatch = $themeSections[ $key ] ?? null;
+				$themeMatch = $themeSections[ $key ] ?? $themeGroup;
 				$sectionId  = $themeMatch[0] ?? self::PANEL . '_' . $group;
 				if ( ! $manager->get_section( $sectionId ) ) {
 					$manager->add_section(
