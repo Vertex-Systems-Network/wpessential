@@ -14,9 +14,10 @@ use JsonException;
 use RuntimeException;
 use Throwable;
 use WPEssential\Contracts\DefinitionDeletableTableGatewayInterface;
+use WPEssential\Contracts\DefinitionTimestampReaderInterface;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 
-final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewayInterface {
+final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewayInterface, DefinitionTimestampReaderInterface {
 
 	private readonly DefinitionTableNames $tables;
 
@@ -25,6 +26,23 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 		private readonly DefinitionScope $scope,
 	) {
 		$this->tables = new DefinitionTableNames( $database );
+	}
+
+	public function timestamps( string $id, int $revision ): ?array {
+		$row = $this->database->getRow(
+			$this->database->prepare(
+				"SELECT created_at, updated_at FROM `{$this->tables->definitions}` WHERE network_id = %d AND site_id = %d AND id = %s AND revision = %d",
+				$this->scope->networkId,
+				$this->scope->databaseSiteId(),
+				$id,
+				$revision,
+			)
+		);
+		if ( ! is_string( $row['created_at'] ?? null ) || ! is_string( $row['updated_at'] ?? null ) ) {
+			return null;
+		}
+
+		return [ 'created_at' => $row['created_at'], 'updated_at' => $row['updated_at'] ];
 	}
 
 	public function find( string $id ): ?array {

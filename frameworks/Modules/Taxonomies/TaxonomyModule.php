@@ -28,6 +28,7 @@ use WPEssential\Platform\WordPress\Ajax\AjaxRouteRegistry;
 use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
+use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionInfoAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeRegistrar;
 use WPEssential\Platform\WordPress\Security\NonceOperation;
 
@@ -147,6 +148,17 @@ final class TaxonomyModule implements ModuleInterface {
 			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID, email: true ),
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.email_php', 'wpessential/taxonomy/email-php', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/taxonomy/revision-info',
+				ownerSurfaceId: TaxonomyDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: false,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationRevisionInfoAbilityHandler( $definitions, TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.revision_info', 'wpessential/taxonomy/revision-info', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

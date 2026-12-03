@@ -66,8 +66,58 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	};
 	form.addEventListener( 'change', refreshRevision );
 	form.addEventListener( 'reset', () => window.setTimeout( refreshRevision ) );
-	refreshRevision();
-	sidebar.append( sidebarTitle, status, actions, revision, lock, levels );
+	const dates = document.createElement( 'p' );
+	dates.className = 'wpe-ui-builder-workspace__revision';
+	dates.setAttribute( 'role', 'status' );
+	dates.hidden = true;
+	type RevisionBootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: { type: string; nonce: string } } };
+	let bootstrap: RevisionBootstrap = {};
+	try {
+		bootstrap = JSON.parse( document.getElementById( prefix === 'cpt' ? 'wpessential-admin-bootstrap' : 'wpessential-taxonomy-bootstrap' )?.textContent ?? '{}' ) as RevisionBootstrap;
+	} catch { /* The existing revision number remains available. */ }
+	const route = bootstrap.routes?.revisionInfo;
+	const idInput = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' );
+	const revisionInput = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-revision' );
+	let lastKey = '';
+	let requestNumber = 0;
+	const refreshDates = async (): Promise< void > => {
+		refreshRevision();
+		const id = idInput?.value;
+		const value = Number( revisionInput?.value );
+		const key = id && Number.isInteger( value ) && value > 0 ? id + ':' + value : '';
+		if ( key === lastKey ) return;
+		lastKey = key;
+		const request = ++requestNumber;
+		dates.hidden = true;
+		dates.textContent = '';
+		if ( ! key || ! id || ! route || ! bootstrap.ajaxUrl || ! bootstrap.ajaxAction ) return;
+		try {
+			const body = new URLSearchParams( {
+				action: bootstrap.ajaxAction,
+				type: route.type,
+				nonce: route.nonce,
+				payload_json: JSON.stringify( { id, expected_revision: value } ),
+			} );
+			const response = await fetch( bootstrap.ajaxUrl, { method: 'POST', credentials: 'same-origin', body } );
+			const envelope = await response.json() as { success?: boolean; data?: { created_at?: string; updated_at?: string; revision?: number } };
+			if ( request !== requestNumber ) return;
+			const data = envelope.data;
+			if ( ! response.ok || ! envelope.success || ! data?.created_at || ! data.updated_at || data.revision !== value ) throw new Error( 'Timestamps unavailable' );
+			dates.textContent = 'Created: ' + data.created_at + ' · Updated: ' + data.updated_at;
+		} catch {
+			if ( request !== requestNumber ) return;
+			dates.textContent = 'Revision timestamps unavailable.';
+		}
+		dates.hidden = false;
+	};
+	const revisionObserver = new MutationObserver( () => { void refreshDates(); } );
+	for ( const input of [ idInput, revisionInput ] ) {
+		if ( input ) revisionObserver.observe( input, { attributes: true, attributeFilter: [ 'value' ] } );
+	}
+	form.addEventListener( 'change', () => { void refreshDates(); } );
+	form.addEventListener( 'reset', () => window.setTimeout( () => { void refreshDates(); } ) );
+	void refreshDates();
+	sidebar.append( sidebarTitle, status, actions, revision, dates, lock, levels );
 	if ( levelHint ) sidebar.append( levelHint );
 	bindBuilderExport( form, prefix, sidebar );
 

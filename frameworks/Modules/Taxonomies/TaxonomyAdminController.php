@@ -140,6 +140,10 @@ final class TaxonomyAdminController {
 					'type'  => 'taxonomy.email_php',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.email_php' ),
 				],
+				'revisionInfo' => [
+					'type'  => 'taxonomy.revision_info',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.revision_info' ),
+				],
 				'list'     => [
 					'type'  => 'taxonomy.list',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.list' ),
