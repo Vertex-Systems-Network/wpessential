@@ -1099,6 +1099,25 @@
 		}
 	}
 
+	.wpe-custom-code__toolbar[hidden],
+	[data-wpe-snippet-focus][hidden],
+	[data-wpe-snippet-dirty][hidden] {
+		display: none;
+	}
+
+	.wpe-custom-code__editor-actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: var(--wpe-space-3);
+		margin-bottom: var(--wpe-space-3);
+	}
+
+	.is-snippet-focused .wpe-ui-sitekit__code {
+		min-height: 22rem;
+		resize: vertical;
+	}
+
 	.wpe-custom-code__help {
 		margin-bottom: var(--wpe-space-4);
 		color: var(--wpe-text-2);

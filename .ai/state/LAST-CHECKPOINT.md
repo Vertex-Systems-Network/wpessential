@@ -64,3 +64,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.
 - Corrected candidate passed native spacing/border and responsive legacy/custom-unit tests; WP11 content width also passed. No production or Pro release. Historical failed candidates retained in RB-0143.
+
+
+# 2026-12-03 — T05 / Custom Code workspace start
+
+- Fresh base da83337059c06131f28b3e7d46c8beca741916ed (T04 docs #1669 merged). T05 working scope: Issue #1659, bounded focused editor increment. Reuses the existing snippet form, row IDs, capability and nonce checks, and canonical storage; single-row focus mode, return to list, dirty state/leave-page protection, Ctrl/Command+S, duplicate-submit guard and paired browser persistence assertions. No server execution, storage migration, new dependency, or PHP/AI executor; dedicated syntax-aware editing and validation remain open.
+- Original conversational T05 mapping not recoverable; #1659 is the latest open directly related roadmap and working assumption. WP14 remains owner-deferred. Exact-head CI and merge remain required; keep #1659 open. RB-0144 records focused editor merge gate.
