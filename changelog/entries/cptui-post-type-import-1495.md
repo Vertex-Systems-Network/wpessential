@@ -8,3 +8,5 @@
 - Correct the import handler's multiline array declarations to satisfy WordPress Coding Standards (20 errors observed in Taxonomy Runtime 47180971638); retain all validation behavior and the checkpoint contract fix. Fresh CI required.
 
 - Correct the remaining module associative-array PHPCS error. Return a structured blocked preview with mapper-authored errors for invalid JSON or unsafe inputs; keep commit rejection and generic infrastructure error handling. Synchronize the real WordPress audit with editor enhancement before selecting Expert and explicitly assert the four provider inputs before saving, while retaining full persistence/export/CLI assertions. Regression based on failed runs 47182734967 and 47182735415.
+
+- Correct three strict PHPStan findings after the module PHPCS gate passed: use the already validated string post-type key and remove the redundant null check after null coalescing. Retain key shape validation and rejection of unregistered controller classes (run 47186856155).

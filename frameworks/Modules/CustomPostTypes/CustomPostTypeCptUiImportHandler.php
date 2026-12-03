@@ -161,8 +161,8 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 			$payload[ $target ] = trim( $value );
 			$used[]             = $field;
 		}
-		$postTypeKey = $payload['post_type_key'] ?? null;
-		if ( ! is_string( $postTypeKey ) || preg_match( '/^[a-z0-9_-]{1,20}$/D', $postTypeKey ) !== 1 ) {
+		$postTypeKey = $payload['post_type_key'];
+		if ( preg_match( '/^[a-z0-9_-]{1,20}$/D', $postTypeKey ) !== 1 ) {
 			throw new InvalidArgumentException( 'CPT UI post type key has an invalid shape.' );
 		}
 
@@ -262,7 +262,7 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 		foreach ( self::NATIVE_PROVIDERS as $field => [$class, $target, $id] ) {
 			$used[] = $field;
 			$value  = $source[ $field ] ?? '';
-			if ( $value === '' || $value === null ) {
+			if ( $value === '' ) {
 				continue;
 			}
 			if ( $value !== $class ) {
