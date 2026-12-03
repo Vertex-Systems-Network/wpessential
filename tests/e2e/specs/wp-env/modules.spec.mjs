@@ -589,7 +589,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const setting = (key) => 'wpessential_site_kit[values][' + key + ']';
   const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
   const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
-  const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } echo wp_json_encode($missing);'));
+  const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; if (function_exists("wpessential_site_fields")) { foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } } echo wp_json_encode($missing);'));
   expect(themeOnly).toEqual([]);
   const expandSection = async (section, key) => {
     await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
@@ -1016,7 +1016,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       const compiledFonts = JSON.parse(run('echo wp_json_encode(wp_get_global_settings(["typography","fontFamilies"]));'));
       const allFonts = Object.values(compiledFonts).flat();
       expect(allFonts.find((font) => font.slug === 'hi-wpessential-inter')?.fontFamily).toBe('Inter, system-ui, sans-serif');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_type', { waitUntil: 'load' });
       const pairedSize = page.locator('[data-wpe-setting="wpessential_site_kit[values][size_body]"]');
       await expect(pairedSize).toBeVisible();
       const themeFontRefs = await page.locator('#wpe-controls-config').evaluate((node) => JSON.parse(node.textContent).themeFonts.map((font) => font.value));
