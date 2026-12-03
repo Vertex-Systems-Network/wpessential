@@ -113,6 +113,7 @@ const descriptions: Record<string, string> = {
 	meta_box_sanitize: 'Select a trusted provider that sanitizes term selection from the meta box.',
 	term_count: 'Select the registered callback responsible for updating term usage counts.',
 	'object-types-extra': 'Comma-separated external post type keys not in the discovered list.',
+	'cptui-source': 'Paste CPT UI taxonomy JSON to review its supported fields before mapping and saving it.',
 	'archive-slug': 'Custom archive path; leave empty to use the post type key.',
 	'permalink-pattern': 'Custom single-item path ending in the post name placeholder.',
 	permalink: 'Select the default, base-free or custom single-item URL structure.',

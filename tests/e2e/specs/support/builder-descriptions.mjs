@@ -1,6 +1,6 @@
 /** Return interactive definition controls without a meaningful associated description. */
 export async function missingBuilderOptionDescriptions(form) {
-  return form.locator('input:not([type="hidden"]):not([type="radio"]), select, textarea').evaluateAll((controls) => {
+  return form.locator('input:not([type="hidden"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="search"]), select, textarea').evaluateAll((controls) => {
     const hasDescription = (control) => {
       const ids = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
       return ids.some((id) => {

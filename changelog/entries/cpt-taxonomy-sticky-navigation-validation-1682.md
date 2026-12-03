@@ -21,6 +21,8 @@
 
 - Reconcile the merged CPT UI import branch, add a paired browser audit that every non-radio CPT and Taxonomy setting control has a meaningful accessible description, and prepare context-specific CPT meta-box provider copy while preserving the Taxonomy provider description.
 
+- Scope the description audit to actual definition settings, exclude search and action controls, and add explicit descriptions for linked post-type associations and the CPT UI taxonomy JSON input after the packaged browser audit exposed those missing or non-option cases.
+
 
 #### Exact-head CI follow-up
 
