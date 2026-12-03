@@ -7,6 +7,7 @@
 - Resolved provider IDs only at the `register_post_type()` boundary and kept callback descriptors out of Definition storage and UI output.
 - Preserved explicit disabled behavior and added portable export warnings when a custom provider depends on its source plugin.
 - Kept custom REST endpoints, endpoint authentication, request schemas, and arbitrary controller classes outside the CPT runtime lane.
+- Kept Basic settings as the first main-column section; moved only the Editor sections navigation from the right settings rail into a sticky left navigation beside the selected option panels. The Editor settings rail stays intact.
 
 ## Evidence
 

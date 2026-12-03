@@ -472,7 +472,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
-  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'navigation', 'activity', 'tools']);
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-cpt-save', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
@@ -484,10 +484,18 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
-  await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('group', { name: 'Editor sections' })).toBeVisible();
+  const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
+  const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
+  await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
+  await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
+  await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
+  await expect(sectionNavigation).toHaveCSS('position', 'sticky');
+  await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
   await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
+  await expect(page.getByLabel('Plural name')).toBeVisible();
   const supports = tabs.getByRole('button', { name: 'Editor supports', exact: true });
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
   await supports.click();
@@ -515,6 +523,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(tabs).toBeVisible();
   await page.setViewportSize({ width: 760, height: 900 });
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
+  await expect(sectionNavigation).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });
 

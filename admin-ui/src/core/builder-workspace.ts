@@ -184,6 +184,16 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	content.append( basics );
 	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
 	if ( search ) content.append( search );
+	const otherOptions = document.createElement( 'section' );
+	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
+	const otherOptionsTitle = document.createElement( 'h3' );
+	otherOptionsTitle.className = 'wpe-ui-builder__section';
+	otherOptionsTitle.textContent = 'Other options';
+	otherOptions.append( otherOptionsTitle );
+	const options = document.createElement( 'div' );
+	options.className = 'wpe-ui-builder-workspace__options';
+	const optionPanels = document.createElement( 'div' );
+	optionPanels.className = 'wpe-ui-builder-workspace__option-panels';
 
 	const tabs = document.createElement( 'div' );
 	tabs.className = 'wpe-ui-tabs wpe-ui-builder-workspace__tabs';
@@ -194,7 +204,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	all.className = 'wpe-ui-tab';
 	all.textContent = 'All sections';
 	all.dataset.wpeBuilderOverview = '';
-	tabs.append( all );
 	const navigation = document.createElement( 'section' );
 	navigation.className = 'wpe-ui-builder-workspace__navigation wpe-ui-builder-workspace__card';
 	navigation.dataset.wpeBuilderCard = 'navigation';
@@ -226,16 +235,17 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		tabs.append( button );
 		entries.push( { panel, title, button, badge } );
 	};
+	tabs.append( all );
 
 	// Taxonomy has nested sections owned by its existing tier container.
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
 	for ( const node of Array.from( form.children ) ) {
 		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
 		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
-			content.append( node );
+			optionPanels.append( node );
 			addEntry( node, groupTitle( node ) );
 		} else if ( node.hasAttribute( tierAttr ) && node.matches( 'section' ) ) {
-			content.append( node );
+			optionPanels.append( node );
 			node.dataset.wpeBuilderTierContainer = '';
 			const nested = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && el.matches( 'section' ) );
 			const direct = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && ! nested.includes( el ) );
@@ -252,12 +262,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			for ( const section of nested ) addEntry( section, groupTitle( section ) );
 		} else {
 			// Validation and diagnostic reports remain outside tabs.
-			content.append( node );
+			optionPanels.append( node );
 		}
 	}
+	options.append( navigation, optionPanels );
+	otherOptions.append( options );
+	content.append( otherOptions );
 	const rail = document.createElement( 'div' );
 	rail.className = 'wpe-ui-builder-workspace__rail';
-	preferences.after( navigation );
 	rail.append( sidebar );
 	layout.append( content, rail );
 	form.append( layout );

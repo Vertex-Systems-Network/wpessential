@@ -1,3 +1,7 @@
+# 2026-12-04 — Editor sections moved into main-column options layout
+
+Preserved Basic as the first main-column section and kept the right Editor settings rail unchanged. Moved only the Editor sections card into Other Options, beside the selected options panel, with sticky navigation on desktop. Added CPT/Taxonomy browser assertions and incremental changelog. Earlier #1684 head `33b07b8` passed PHP, CPT, Taxonomy, WordPress E2E and browser checks; Architecture/CI Complete failed only because LAST-CHECKPOINT.md exceeded the 16 KiB compact-state limit. Compressed stale history; fresh exact-head RB-0154 required.
+
 # 2026-11-29 — WP11 page/post content width complete; documentation closeout active
 
 # 2026-11-29 — WP15 Site Tools Kit UI refinements in progress
