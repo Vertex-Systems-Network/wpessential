@@ -9,7 +9,7 @@ for (const builder of [
   {
     module: 'custom-post-types', list: 'wpessential-post-types', editor: 'wpessential-cpt', prefix: 'wpessential-cpt', row: 'data-wpessential-cpt-row',
     add: 'Add new post type', save: 'Save custom post type', cli: 'post-type', key: `e2e_book_${RUN}`, plural: 'E2E Books', singular: 'E2E Book',
-    overrides: { 'wpessential-cpt-locked': false, 'wpessential-cpt-opt-rest_namespace': 'e2e/v1', 'wpessential-cpt-opt-template': 'core/paragraph', 'wpessential-cpt-permalink-pattern': 'e2e-books/%postname%' },
+    overrides: { 'wpessential-cpt-locked': false, 'wpessential-cpt-opt-rest_namespace': 'e2e/v1', 'wpessential-cpt-opt-rest_controller': 'wordpress.posts', 'wpessential-cpt-opt-rest_autosave_controller': 'wordpress.autosaves', 'wpessential-cpt-opt-rest_revisions_controller': 'wordpress.revisions', 'wpessential-cpt-opt-late_route_registration': 'true', 'wpessential-cpt-opt-template': 'core/paragraph', 'wpessential-cpt-permalink-pattern': 'e2e-books/%postname%' },
   },
   {
     module: 'taxonomies', list: 'wpessential-taxonomies', editor: 'wpessential-taxonomy', prefix: 'wpessential-taxonomy', row: 'data-wpessential-taxonomy-row',
@@ -73,6 +73,12 @@ for (const builder of [
       await expect(email.getByRole('button', { name: 'Send email' })).toBeVisible();
       expect(code).toContain(builder.cli === 'taxonomy' ? 'register_taxonomy(' : 'register_post_type(');
       expect(code).toContain(builder.key);
+      if (builder.cli === 'post-type') {
+        expect(code).toContain('WP_REST_Posts_Controller');
+        expect(code).toContain('WP_REST_Autosaves_Controller');
+        expect(code).toContain('WP_REST_Revisions_Controller');
+        expect(code).not.toContain('_wpe_post_type_rest_providers');
+      }
       expect(code).toContain("add_action( 'init'");
       await expect(exported.getByRole('button', { name: 'Copy code' })).toBeVisible();
       await exported.getByRole('button', { name: 'Close' }).click();

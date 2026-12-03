@@ -33,6 +33,9 @@ final class RegistrationPhpExport {
 				}
 			}
 		}
+		if ( ! $taxonomy ) {
+			$args = PostTypeRestProviderRegistry::resolve( $args );
+		}
 		$key  = self::literal( $registration->key );
 		$code = "// WPEssential registration export. Paste inside the existing PHP block in functions.php.\n";
 		$code .= "add_action( 'init', static function () {\n";

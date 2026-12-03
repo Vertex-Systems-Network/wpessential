@@ -55,7 +55,13 @@ final class PostTypeRuntimeRegistrar {
 			}
 
 			$permalink = PermalinkRuntime::extract( $payload );
-			$result    = register_post_type( $key, $payload );
+			try {
+				$payload = PostTypeRestProviderRegistry::resolve( $payload );
+			} catch ( \InvalidArgumentException $exception ) {
+				$this->errors[ $key ] = $exception->getMessage();
+				continue;
+			}
+			$result = register_post_type( $key, $payload );
 			if ( function_exists( 'is_wp_error' ) && is_wp_error( $result ) ) {
 				$this->errors[ $key ] = $result->get_error_message();
 				continue;

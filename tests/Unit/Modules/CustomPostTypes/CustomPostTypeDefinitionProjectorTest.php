@@ -12,6 +12,8 @@ use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
 
 final class CustomPostTypeDefinitionProjectorTest extends TestCase
@@ -80,6 +82,52 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
 
         $this->expectException(InvalidArgumentException::class);
         $projector->project($this->definition(DefinitionStatus::Published, $base + ['rewrite' => false, 'permalink' => ['mode' => 'hide_base']]));
+    }
+
+    public function testRestProviderIdsProjectAndExportOnlyNativeClasses(): void
+    {
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $projector = new CustomPostTypeDefinitionProjector();
+        $selections = [
+            'rest_controller' => 'wordpress.posts',
+            'rest_autosave_controller' => 'wordpress.autosaves',
+            'rest_revisions_controller' => 'wordpress.revisions',
+        ];
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + $selections + ['late_route_registration' => true]));
+        self::assertSame($selections, $registration->payload[PostTypeRestProviderRegistry::ARG]);
+        self::assertArrayNotHasKey('rest_controller_class', $registration->payload);
+        $args = PostTypeRestProviderRegistry::resolve($registration->payload);
+        self::assertSame('WP_REST_Posts_Controller', $args['rest_controller_class']);
+        self::assertSame('WP_REST_Autosaves_Controller', $args['autosave_rest_controller_class']);
+        self::assertSame('WP_REST_Revisions_Controller', $args['revisions_rest_controller_class']);
+        self::assertTrue($args['late_route_registration']);
+        self::assertArrayNotHasKey(PostTypeRestProviderRegistry::ARG, $args);
+        $export = RegistrationPhpExport::build($registration)['code'];
+        self::assertStringContainsString('WP_REST_Posts_Controller', $export);
+        self::assertStringNotContainsString(PostTypeRestProviderRegistry::ARG, $export);
+        $default = $projector->project($this->definition(DefinitionStatus::Published, $base))->payload;
+        self::assertArrayNotHasKey(PostTypeRestProviderRegistry::ARG, $default);
+        self::assertArrayNotHasKey('late_route_registration', $default);
+        $dormant = $projector->project($this->definition(DefinitionStatus::Published, $base + $selections + ['show_in_rest' => false]))->payload;
+        self::assertFalse($dormant['show_in_rest']);
+        self::assertSame($selections, $dormant[PostTypeRestProviderRegistry::ARG]);
+
+        foreach ([
+            ['rest_controller' => 'WP_REST_Posts_Controller'],
+            ['rest_controller' => 'wordpress.revisions'],
+            ['rest_autosave_controller' => ['wordpress.autosaves']],
+            ['rest_revisions_controller' => 'unknown.provider'],
+            ['late_route_registration' => 'true'],
+            ['rest_controller_class' => 'WP_REST_Posts_Controller'],
+            ['register_meta_box_cb' => 'arbitrary_callback'],
+        ] as $invalid) {
+            try {
+                $projector->project($this->definition(DefinitionStatus::Published, $base + $invalid));
+                self::fail('Accepted invalid REST input');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     public function testTemplateLockIsAllowlisted(): void
