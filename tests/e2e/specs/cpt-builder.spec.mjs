@@ -5,6 +5,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -101,6 +102,8 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('link', { name: '‹ All post types' })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-cpt-form'));
+  expect(missingDescriptions, 'Every CPT setting control needs a meaningful accessible description.').toEqual([]);
 
   await page.getByLabel('Post type key').fill('book');
   await page.getByLabel('Has archive').check();
@@ -456,6 +459,21 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
   const tabs = form.getByRole('group', { name: 'Editor sections' });
   await expect(sidebar.getByLabel('Status')).toBeVisible();
+  const publishing = sidebar.getByRole('region', { name: 'Publishing', exact: true });
+  const preferences = sidebar.getByRole('region', { name: 'Editor preferences' });
+  const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
+  const tools = sidebar.getByRole('region', { name: 'Export & tools' });
+  await expect(publishing.getByLabel('Status')).toBeVisible();
+  await expect(publishing.getByRole('button', { name: 'Save custom post type', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  await expect(preferences.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
+  await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'navigation', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-cpt-save', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
@@ -465,7 +483,8 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
-  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('group', { name: 'Editor sections' })).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
   await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
@@ -490,10 +509,30 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();
   await expect(tabs).toBeHidden();
+  await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('list', { name: 'Wizard steps' })).toBeVisible();
   await expect(page.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).uncheck();
   await expect(tabs).toBeVisible();
   await page.setViewportSize({ width: 760, height: 900 });
-  await expect(sidebar).toHaveCSS('position', 'static');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
+});
+
+
+test('CPT validation report has accessible dismiss and flat disclosure', async ({ page }) => {
+  await visitCpts(page);
+  await page.getByLabel('Plural name').fill('Report Books');
+  await page.getByLabel('Post type key').fill('report_book');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  const report = page.locator('#wpessential-cpt-validation');
+  await expect(report).toBeVisible();
+  await expect(report).toBeFocused();
+  await expect(report.locator('summary')).toBeVisible();
+  await report.locator('summary').click();
+  await expect(report.locator('details')).toHaveAttribute('open', '');
+  await report.getByRole('button', { name: 'Dismiss validation report' }).click();
+  await expect(report).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(report).toBeVisible();
 });

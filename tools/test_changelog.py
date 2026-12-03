@@ -44,6 +44,20 @@ class ChangelogTest(unittest.TestCase):
         self.commit("first")
         self.run_script("check-pr", "--base", "v1.0.0")
 
+    def test_incremental_commit_requires_pr_owned_entry_update(self) -> None:
+        self.entry("first")
+        self.commit("first")
+        self.git("tag", "before-update")
+        (self.root / "README.md").write_text("small fix\n")
+        self.commit("undocumented fix")
+        self.run_script("check-update", "--base", "v1.0.0", "--before", "before-update", "--head", "HEAD", success=False)
+        self.git("reset", "--hard", "before-update")
+        (self.root / "README.md").write_text("small fix\n")
+        with (self.root / "changelog/entries/first.md").open("a") as entry:
+            entry.write("- Record the small documentation fix.\n")
+        self.commit("documented fix")
+        self.run_script("check-update", "--base", "v1.0.0", "--before", "before-update", "--head", "HEAD")
+
     def test_release_includes_only_new_entries_and_is_idempotent(self) -> None:
         self.entry("first")
         self.commit("first")

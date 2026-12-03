@@ -1,7 +1,7 @@
 {
-  "schema_version": 226,
+  "schema_version": 225,
   "snapshot_date": "2026-12-04",
-  "queue_anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
+  "queue_anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -7925,44 +7925,6 @@
       }
     },
     {
-      "priority": 1092,
-      "slot_id": "definition-create-only-real-mysql-v1",
-      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
-      "role": "AGENT_IMPLEMENTATION",
-      "status": "COMPLETED",
-      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "source": "Issue #1371 / RB-0110",
-      "dependencies": [
-        "RB-0109 terminal PASS",
-        "main d3f2f130643d0f373724c123afd1769891016499"
-      ],
-      "runtime_allowed": true,
-      "mutation_allowed": false,
-      "provider_execution_allowed": false,
-      "renderer_execution_allowed": false,
-      "shared_platform_mutation_allowed": false,
-      "allowed_scope": [
-        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
-      ],
-      "forbidden_scope": [
-        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
-        "Provider/cache, deployment, GA"
-      ],
-      "claim_branch": "agent/definition-create-only-real-mysql-v1",
-      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
-      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "terminal_evidence": {
-        "issue": 1371,
-        "pr": 1372,
-        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
-        "checks_passed": 12,
-        "real_mysql_fixture": "PASS",
-        "authorized_paths": 6,
-        "behind_main": 0,
-        "unresolved_review_threads": 0
-      }
-    },
-    {
       "priority": 1091,
       "slot_id": "dashboard-preset-draft-import-create-only-v1",
       "title": "Dashboard preset internal Draft-only atomic create-only import",
@@ -7998,6 +7960,44 @@
         "checks_passed": 14,
         "platform_cells_passed": 10,
         "authorized_paths": 10,
+        "behind_main": 0,
+        "unresolved_review_threads": 0
+      }
+    },
+    {
+      "priority": 1092,
+      "slot_id": "definition-create-only-real-mysql-v1",
+      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
+      "role": "AGENT_IMPLEMENTATION",
+      "status": "COMPLETED",
+      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "source": "Issue #1371 / RB-0110",
+      "dependencies": [
+        "RB-0109 terminal PASS",
+        "main d3f2f130643d0f373724c123afd1769891016499"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "renderer_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
+      ],
+      "forbidden_scope": [
+        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
+        "Provider/cache, deployment, GA"
+      ],
+      "claim_branch": "agent/definition-create-only-real-mysql-v1",
+      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
+      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "terminal_evidence": {
+        "issue": 1371,
+        "pr": 1372,
+        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
+        "checks_passed": 12,
+        "real_mysql_fixture": "PASS",
+        "authorized_paths": 6,
         "behind_main": 0,
         "unresolved_review_threads": 0
       }
@@ -9297,7 +9297,7 @@
       "slot_id": "cpt-rest-provider-policy-1495",
       "title": "T08 / #1495 native CPT REST controller providers and late route ordering",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CPT_CONTRACT_CLOSURE",
       "source": "Owner T08 confirmation / Issue #1495",
       "work_id": "T08-1495-REST",
@@ -9326,14 +9326,17 @@
       "runner_benchmark": [
         "RB-0150"
       ],
-      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options."
+      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open.",
+      "terminal_merge_sha": "bb310b2ef2320624c50b40ec5386c7b15e038c7c"
     },
     {
       "priority": 1231,
       "slot_id": "cpt-adaptive-labels-1495",
       "title": "T08 / #1495 adaptive CPT labels",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CPT_CONTRACT_CLOSURE",
       "source": "Owner T08 #1495 / stacked on PR #1679",
       "work_id": "T08-1495-LABELS",
@@ -9360,40 +9363,119 @@
       "runner_benchmark": [
         "RB-0151"
       ],
-      "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options."
+      "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open.",
+      "terminal_merge_sha": "7042e2ee0ebf5c34d49a14971da9f9a7c1910e86"
     },
     {
       "priority": 1232,
-      "slot_id": "cpt-meta-box-provider-registry-1495",
-      "title": "T08 / #1495 trusted native CPT meta-box provider registry",
+      "slot_id": "cptui-import-1495",
+      "title": "T08 / #1495 CPT UI compatibility draft import",
       "role": "SUPERVISOR",
-      "status": "ACTIVE",
+      "status": "COMPLETE",
       "work_mode": "CPT_CONTRACT_CLOSURE",
-      "source": "Owner request / Issue #1495 / T08",
-      "work_id": "T08-1495-META-BOX",
+      "source": "Owner T08 #1495 / stacked on PR #1680",
+      "work_id": "T08-1495-CPTUI",
       "dependencies": [
-        "CPT REST provider policy and adaptive labels source candidates reconciled against fresh main"
+        "PR #1679 REST accepted",
+        "PR #1680 labels accepted",
+        "PR #1681 exact-head CI passed and merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Preview one CPT UI JSON record",
+        "Confirmed create-only canonical Draft save with collision and source hash validation",
+        "PHP/WordPress/browser regression and changelog"
+      ],
+      "forbidden_scope": [
+        "Overwrite or publish existing content",
+        "Raw PHP callbacks/classes or feature arguments",
+        "Bulk import, production mutation or release"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cptui-import-1495",
+      "runner_benchmark": [
+        "RB-0152"
+      ],
+      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1681 exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed 10/10 required workflows (WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321); merged dcfd6ccace9410621b5026cee9eb730073393f4c. Single-record safe preview, unsupported-field report, native REST field mapping, and confirmed create-only draft save; no arbitrary PHP, callback execution, overwrite, bulk import, or automatic publish. #1495 remains open for meta-box provider and typed support schemas."
+    },
+    {
+      "priority": 1233,
+      "slot_id": "builder-sticky-navigation-validation-1682",
+      "title": "Issue #1682 shared editor rails, validation and incremental changelog",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "source": "Owner screenshots / issue #1682 / PR #1683",
+      "work_id": "CPT-TAXONOMY-UX-1682",
+      "dependencies": [
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconciled and merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662"
       ],
       "runtime_allowed": true,
       "mutation_allowed": false,
       "provider_execution_allowed": false,
-      "shared_platform_mutation_allowed": true,
+      "shared_platform_mutation_allowed": false,
       "allowed_scope": [
-        "Trusted PHP registry keyed by stable provider ID for native register_meta_box_cb only",
-        "CPT admin selection, canonical projection, runtime resolution, safe export and regression assertions",
-        "Issue #1495 documentation, changelog and acceptance boundary"
+        "Shared UI rails, validation, tooltips, descriptions, revision differences",
+        "Changelog rules and CI smoke tests",
+        "Paired browser regression and shared truth"
       ],
       "forbidden_scope": [
-        "Custom REST endpoint routes, endpoint authentication or request schemas",
-        "Arbitrary class/callback input, production release or data migration",
-        "WP14 deferred scope or P-006 promotion"
+        "Backend save/restore policy changes",
+        "Production release or data mutation",
+        "WP14 deferred scope"
       ],
-      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495 source development grant",
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "claim_branch": "feat/builder-sticky-navigation-validation-1682",
+      "runner_benchmark": [
+        "RB-0153"
+      ],
+      "close_condition": "Exact-head required CI after sibling reconciliation; paired CPT/Taxonomy layout, navigation, keyboard, tooltip, validation, description completeness and revision-highlight assertions pass; changelog updates complete; merge and close #1682.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required checks: Browser E2E Accessibility 47211531083; WordPress E2E Audit 47211530933; Architecture Guards 47211530848; Distributable Package 47211531143; Governance Gate 47211531487; Changelog 47211531341; CI Complete 47211530855. Merged ba854301aaf19c706c3d30d4c6b5ad7d70061662. Description completeness audit passed with the final head."
+    },
+    {
+      "priority": 1234,
+      "slot_id": "cpt-metabox-provider-1495",
+      "title": "T08 / #1495 trusted CPT meta-box provider registry",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "source": "Owner T08 #1495 / PR #1684",
+      "work_id": "T08-1495-METABOX",
+      "dependencies": [
+        "PR #1679, #1680 and #1681 accepted",
+        "PR #1683 merged at ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile draft #1684 against fresh main before exact-head CI"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Stable trusted provider IDs for native register_meta_box_cb only",
+        "Fail-closed runtime resolution and safe PHP export warnings",
+        "Keep REST Builder routes, auth, schemas and custom controllers separate"
+      ],
+      "forbidden_scope": [
+        "Arbitrary PHP, callbacks or class names",
+        "Custom REST route/controller options in CPT",
+        "Production release or data mutation"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
       "claim_branch": "feat/cpt-metabox-provider-1495",
       "runner_benchmark": [
-        "RB-0152"
+        "RB-0154"
       ],
-      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and applicable browser/e2e CI PASS; verify export omits custom callable, merge only after prerequisites and exact-head acceptance; keep #1495 open for other CPT contracts."
+      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E provider resolution/fail-closed/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for typed support arguments."
     }
   ],
   "historical_closeout": {

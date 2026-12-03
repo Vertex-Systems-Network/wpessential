@@ -11,3 +11,7 @@
 ## Evidence
 
 - Source implementation only; exact-head CI acceptance is pending. No production registration or data migration was performed.
+
+## Sibling merge reconciliation
+
+- Integrated the accepted CPT/Taxonomy editor and description-audit changes from PR #1683 against fresh `main`; preserved the stable trusted-provider ID contract and require exact-head provider/export checks.

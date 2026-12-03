@@ -21,3 +21,11 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: python3 tools/changelog.py check-pr --base "$BASE_SHA"
+
+      - name: Require changelog update for every new PR commit
+        if: github.event.action == 'synchronize'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/changelog.py check-update --base "$BASE_SHA" --before "$BEFORE_SHA" --head "$HEAD_SHA"

@@ -105,6 +105,15 @@ function createBadge( state: string ): HTMLElement {
 	return badge;
 }
 
+function attachOptionDescription( input: HTMLInputElement, label: HTMLLabelElement, text: string ): void {
+	const description = document.createElement( 'span' );
+	description.className = 'wpe-ui-builder-option-description';
+	description.id = 'wpe-taxonomy-object-type-description-' + input.id.replace( /[^a-zA-Z0-9_-]/g, '-' );
+	description.textContent = text;
+	label.append( document.createTextNode( ' ' ), description );
+	input.setAttribute( 'aria-describedby', description.id );
+}
+
 function createKnownRow(
 	entry: ObjectTypeEntry,
 	input: HTMLInputElement,
@@ -113,6 +122,7 @@ function createKnownRow(
 	label.querySelector( '.description' )?.remove();
 	label.classList.add( 'wpessential-taxonomy-object-type-option' );
 	label.append( document.createTextNode( ' ' ), createBadge( entry.state ) );
+	attachOptionDescription( input, label, 'Allow this post type to use terms from this taxonomy.' );
 
 	const row = document.createElement( 'div' );
 	row.className = 'wpessential-taxonomy-object-type-discovery-option';
@@ -160,6 +170,7 @@ function preservedRow(
 		document.createTextNode( ` ${ key } ` ),
 		createBadge( 'preserved' )
 	);
+	attachOptionDescription( checkbox, label, 'Keep this external post type key linked even while it is not currently registered.' );
 
 	checkbox.addEventListener( 'change', () => {
 		if ( checkbox.checked ) {

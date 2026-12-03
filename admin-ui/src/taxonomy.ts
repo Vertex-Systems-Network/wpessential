@@ -1,3 +1,4 @@
+import { revealBuilderReport } from './core/builder-polish';
 import { TAXONOMY_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
 import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -583,6 +584,7 @@ function ensureDiagnosticsPanel(): HTMLElement | null {
 	const dependencySummary = document.createElement( 'summary' );
 	dependencySummary.textContent = 'Dependency / usage summary';
 	const dependencyUsage = document.createElement( 'pre' );
+	dependencyUsage.tabIndex = 0;
 	dependencyUsage.dataset.wpessentialTaxonomyDependencyUsage = '';
 	dependencyDetails.append( dependencySummary, dependencyUsage );
 
@@ -591,6 +593,7 @@ function ensureDiagnosticsPanel(): HTMLElement | null {
 	const effectiveSummary = document.createElement( 'summary' );
 	effectiveSummary.textContent = 'Effective register_taxonomy() arguments';
 	const effectiveArgs = document.createElement( 'pre' );
+	effectiveArgs.tabIndex = 0;
 	effectiveArgs.dataset.wpessentialTaxonomyEffectiveArgs = '';
 	effective.append( effectiveSummary, effectiveArgs );
 
@@ -598,6 +601,7 @@ function ensureDiagnosticsPanel(): HTMLElement | null {
 	const overridesSummary = document.createElement( 'summary' );
 	overridesSummary.textContent = 'Explicit overrides';
 	const overrideArgs = document.createElement( 'pre' );
+	overrideArgs.tabIndex = 0;
 	overrideArgs.dataset.wpessentialTaxonomyOverrides = '';
 	overrides.append( overridesSummary, overrideArgs );
 
@@ -1242,6 +1246,7 @@ function boot(): void {
 				const editor = collectEditor( definitions );
 				const report = await validate( editor );
 				if ( ! report.valid ) {
+					revealBuilderReport( 'taxonomy' );
 					setNotice(
 						'Taxonomy was not saved because validation found blocking issues.',
 						true
@@ -1278,6 +1283,7 @@ function boot(): void {
 		() => {
 			void run( async () => {
 				await validate( collectEditor( definitions ) );
+				revealBuilderReport( 'taxonomy' );
 			} );
 		}
 	);

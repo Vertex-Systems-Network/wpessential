@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
+  "anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4524,11 +4524,12 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|rest-provider-policy|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
-        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim."
+        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim.",
+        "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open."
       ],
-      "note": "Native-only provider allowlist; no arbitrary PHP or live changes."
+      "note": "Accepted and merged; no production release."
     },
     {
       "id": "RB-0151",
@@ -4546,37 +4547,84 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|adaptive-labels|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
-        "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas."
+        "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.",
+        "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open."
       ],
-      "note": "Existing documented automatic default becomes authoritative; no production migration."
+      "note": "Accepted and merged; no production release."
     },
     {
       "id": "RB-0152",
-      "source": "Issue #1495 / T08 trusted native meta-box provider registry",
-      "category": "CPT_META_BOX_PROVIDER_REGISTRY",
+      "source": "Issue #1495 / T08 CPT UI draft import",
+      "category": "CPT_COMPATIBILITY_IMPORT",
       "runner": "GitHub Actions",
-      "command_or_workflow": "Exact-head required CI, CPT runtime, PHP registry/projector/export assertions, WordPress browser save/reload and packaged integration",
-      "environment": "Disposable WordPress / MySQL CI",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E import preview/draft/collision/unsafe callback, package, browser, governance and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
       "dependencies": [
-        "Fresh-main reconciliation for #1679/#1680 candidates",
-        "Native register_post_type() callback contract"
+        "PR #1679 and #1680 accepted"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|cptui-import|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed all 10 required workflows: WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321. PR #1681 merged as dcfd6ccace9410621b5026cee9eb730073393f4c. Preview/no-write/create-only/collision/unsafe-input coverage passed in WordPress E2E run 47200423557; no production mutation."
+      ],
+      "note": "Disposable site only; no overwrite, publish, executable provider or bulk import."
+    },
+    {
+      "id": "RB-0153",
+      "source": "Issue #1682 / PR #1683",
+      "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Browser E2E Accessibility, WordPress E2E Audit, Architecture, Package, Governance, Changelog and aggregate CI; paired rail, report, timeline, diff and description tests",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconcile overlapping T08 source before merge"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "builder|1682|editor-ux-changelog|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed Browser E2E Accessibility 47211531083, WordPress E2E Audit 47211530933, Architecture Guards 47211530848, Distributable Package 47211531143, Governance Gate 47211531487, Changelog 47211531341 and CI Complete 47211530855; PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662."
+      ],
+      "note": "Source staged; no local site or production verification."
+    },
+    {
+      "id": "RB-0154",
+      "source": "Issue #1495 / PR #1684 trusted meta-box provider registry",
+      "category": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E provider resolution/fail-closed/export behavior, package, browser, governance, architecture and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1681 merged",
+        "PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile #1684 against fresh main"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 25,
-      "dedup_key": "cpt|1495|meta-box-provider-registry|exact-head",
+      "dedup_key": "cpt|1495|trusted-metabox-provider|exact-head-after-1683",
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Source candidate adds a stable-ID trusted PHP registry, CPT selector, projector/runtime/export wiring and focused regression assertions. Exact-head CI is pending; no custom REST endpoint runtime or production changes are in scope."
-      ],
-      "note": "Provider ID only; callbacks remain trusted integration code and never enter saved definitions, admin catalog, or generated export."
+        "Previous #1684 head 086f43c9a10271de110937bc49c53d15667fe99a passed 11/11 before siblings integrated. Now reconcile branch against ba854301aaf19c706c3d30d4c6b5ad7d70061662 and require fresh exact-head acceptance. Stable trusted provider IDs only; arbitrary callbacks/classes remain forbidden."
+      ]
     }
   ],
-  "last_reconciled_issue": "#1677",
+  "last_reconciled_issue": "#1495",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
@@ -4586,5 +4634,11 @@
     "reconciliation_benchmark_default": false,
     "exception": "Use a distinct reconciliation benchmark only when real divergence/conflict or technical scope separation requires a separate PR.",
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
-  }
+  },
+  "immediate_pending": [
+    "RB-0154"
+  ],
+  "terminal_pass": [
+    "RB-0153"
+  ]
 }

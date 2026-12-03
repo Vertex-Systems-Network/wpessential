@@ -93,6 +93,31 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 				const changes = document.createElement( 'p' );
 				changes.textContent = changed.length ? 'Changed settings: ' + changed.join( ', ' ) : 'No settings differences.';
 				details.prepend( changes );
+				const diff = document.createElement( 'div' );
+				diff.className = 'wpe-ui-builder-history__diff';
+				for ( const key of changed ) {
+					const row = document.createElement( 'section' );
+					row.className = 'wpe-ui-builder-history__diff-row';
+					const before = Object.hasOwn( selected.payload, key );
+					const after = Object.hasOwn( current.payload, key );
+					const label = document.createElement( 'h4' );
+					label.textContent = key + ' — ' + ( ! before ? 'Added' : ! after ? 'Removed' : 'Changed' );
+					const values = document.createElement( 'div' );
+					values.className = 'wpe-ui-builder-history__diff-values';
+					for ( const [ present, value, side ] of [ [ before, selected.payload[key], 'old' ], [ after, current.payload[key], 'new' ] ] as const ) {
+						const box = document.createElement( 'div' );
+						box.className = 'wpe-ui-builder-history__' + side;
+						const caption = document.createElement( 'strong' );
+						caption.textContent = side === 'old' ? 'Selected revision' : 'Current revision';
+						const pre = document.createElement( 'pre' );
+						pre.textContent = present ? ( JSON.stringify( value, null, 2 ) ?? 'Not set' ) : 'Not set';
+						box.append( caption, pre );
+						values.append( box );
+					}
+					row.append( label, values );
+					diff.append( row );
+				}
+				changes.after( diff );
 				if ( canRestore && item.revision < expected_revision ) {
 					const restore = makeButton( 'Restore these settings' );
 					restore.addEventListener( 'click', async () => {
