@@ -1,5 +1,7 @@
 # WPEssential
 
+**2026-12-03 — Gutenberg native control parity in progress (#1656):** Native border input, canonical responsive group writes, legacy container spacing/border fallback and nested-block CSS preview are staged. Paired WordPress E2E and exact-head required CI remain the acceptance gate; no completion or release claim.
+
 **2026-12-03 — Shared Customizer sections in progress:** The paired theme's 157 field keys were compared with Site Tools Kit; 155 were present and `header_shadow` / `motion_preset` are now added. Canonical Kit controls are moving into the theme's existing Customizer sections, removing duplicate controls and the extra Kit panel. Cross-screen change alerts continue to use the shared option revision.
 
 **2026-12-03 — Custom Code workspace filters:** The Free snippet list filters saved rows by type and placement as well as search and status. Existing code and storage stay unchanged; dedicated editing and validation remain planned.

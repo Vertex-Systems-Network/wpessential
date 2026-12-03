@@ -64,7 +64,11 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
       const postId = ids[index];
       const response = await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
       expect(response?.status()).toBe(200);
-      await page.waitForFunction(() => window.wp?.plugins?.getPlugin('wpessential-content-width') && window.wp?.coreData?.useEntityProp);
+      await page.waitForFunction(({ type, postId }) => {
+        if (!window.wp?.plugins?.getPlugin('wpessential-content-width') || !window.wp?.coreData?.useEntityProp) return false;
+        const record = window.wp.data.select('core').getEntityRecord('postType', type, postId);
+        return !!record?.meta;
+      }, { type, postId });
       const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
       if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
       const patternPicker = page.getByRole('dialog', { name: 'Choose a pattern' });
@@ -73,9 +77,14 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
         await page.getByRole('heading', { name: 'Content width', exact: true }).click();
       }
       await expect(page.getByText('Width source', { exact: true })).toBeVisible();
-      const mode = page.getByRole('radio', { name: 'Custom', exact: true });
+      const panel = page.locator('.wpessential-content-width-panel');
+      const mode = panel.getByRole('radio', { name: 'Custom', exact: true });
       await mode.check();
-      const width = page.locator('.wpessential-content-width-panel').getByRole('spinbutton');
+      await expect(mode).toBeChecked();
+      // UnitControl can expose a textbox or spinbutton depending on WordPress.
+      // The accessible field label is stable across the supported components.
+      const width = panel.getByLabel('Custom content width', { exact: true });
+      await expect(width).toBeVisible();
       await width.fill('840');
       await width.press('Tab');
       const unit = page.locator('.wpessential-content-width-panel').getByRole('combobox');
@@ -189,6 +198,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       const block = window.wp.blocks.createBlock('wpessential/container', {
         anchor: 'wp9-anchor',
         className: 'legacy-block-class',
+        metadata: { name: 'Legacy block name' },
         direction: { base: 'column' },
         layout: 'grid',
         advPadding: { top: { base: '12px', mobile: '8px' }, right: { base: '16px' } },
@@ -230,6 +240,8 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await units.getByRole('button', { name: 'rem', exact: true }).click();
     await inspector.getByRole('button', { name: 'Attributes', exact: true }).click();
     await expect(inspector.getByRole('textbox', { name: 'HTML anchor', exact: true })).toHaveValue('wp9-anchor');
+    await expect(inspector.getByRole('textbox', { name: 'CSS classes', exact: true })).toHaveValue('legacy-block-class');
+    await expect(inspector.getByRole('textbox', { name: 'Block name', exact: true })).toHaveValue('Legacy block name');
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();
     const paddingControl = inspector.getByRole('group', { name: 'Padding', exact: true });
@@ -244,17 +256,95 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       return {
         anchor: block.attributes.anchor,
         className: block.attributes.className,
+        metadata: block.attributes.metadata,
         direction: block.attributes.direction,
         layout: block.attributes.layout,
       };
     }, containerId)).toEqual({
       anchor: 'wp9-anchor',
       className: 'legacy-block-class',
+      metadata: { name: 'Legacy block name' },
       direction: { base: 'row' },
       layout: 'flex',
     });
     await expect(nestedContent).toBeVisible();
   } finally {
     wp(`post delete ${postId} --force`);
+  }
+});
+
+test('Kit native spacing and border preserve legacy values and match the frontend', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 1000 });
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const kitBackup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
+  const attrs = {
+    anchor: 'kit-parity-anchor', className: 'legacy-kit-class',
+    outerPadding: { top: { desktop: '12px', mobile: '8px' } },
+    outerBorder: { style: 'solid', width: { desktop: '4px', mobile: '2px' }, radius: { desktop: '10px' } },
+    advMargin: { bottom: { desktop: '18px' } },
+  };
+  const content = '<!-- wp:wpessential/container ' + JSON.stringify(attrs) + ' --><!-- wp:paragraph --><p>Kit parity fixture</p><!-- /wp:paragraph --><!-- /wp:wpessential/container -->';
+  const encoded = Buffer.from(content).toString('base64');
+  const postId = Number(wp(`eval 'echo wp_insert_post(["post_type"=>"post","post_status"=>"publish","post_title"=>"Kit spacing parity","post_content"=>base64_decode("${encoded}")]);'`));
+  expect(postId).toBeGreaterThan(0);
+  const frontend = await page.context().newPage();
+  try {
+    run('$kit = get_option("wpessential_site_kit", []); $kit["version"] = 1; $kit["values"]["units"] = ["on"=>"px,rem","custom"=>[["n"=>"wpeunit","f"=>2,"b"=>"px"]]]; $kit["values"]["breakpoints"]["mobile"] = ["on"=>true,"w"=>767]; update_option("wpessential_site_kit", $kit); wp_clean_theme_json_cache(); echo "ready";');
+    await frontend.setViewportSize({ width: 1600, height: 1000 });
+    await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
+    await page.waitForFunction(() => window.wp?.data && window.wp.data.select('core/block-editor').getBlocks().some((b) => b.name === 'wpessential/container'));
+    const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
+    if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+    const blockId = await page.evaluate(() => {
+      const block = window.wp.data.select('core/block-editor').getBlocks().find((b) => b.name === 'wpessential/container');
+      window.wp.data.dispatch('core/block-editor').selectBlock(block.clientId);
+      return block.clientId;
+    });
+    const inspector = page.locator('.block-editor-block-inspector');
+    await page.getByRole('tab', { name: 'Block', exact: true }).click();
+    await inspector.getByRole('tab', { name: 'Advanced', exact: true }).click();
+    const padding = inspector.getByRole('button', { name: 'Padding', exact: true });
+    await padding.click();
+    const paddingBox = inspector.getByRole('group', { name: 'Padding', exact: true });
+    await expect(paddingBox.getByRole('textbox', { name: 'Top side' })).toHaveValue('12');
+    await inspector.getByRole('button', { name: 'Border & shadow', exact: true }).click();
+    await inspector.getByRole('button', { name: 'Border', exact: true }).click();
+    const border = inspector.locator('.wpek-border-native');
+    await expect(border).toHaveCount(1);
+    await expect(border.getByRole('group', { name: 'Border width and colour', exact: true })).toBeVisible();
+    const editorRoot = page.frameLocator('iframe[name="editor-canvas"]').locator('#block-' + blockId);
+    const computed = (locator) => locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return [style.paddingTop, style.borderTopWidth, style.borderTopStyle, style.borderTopLeftRadius, style.marginBottom];
+    });
+    await expect.poll(() => computed(editorRoot)).toEqual(['12px', '4px', 'solid', '10px', '18px']);
+    await frontend.goto(`${BASE}/?p=${postId}`);
+    const frontRoot = frontend.locator('#kit-parity-anchor');
+    await expect.poll(() => computed(frontRoot)).toEqual(await computed(editorRoot));
+    await expect(frontRoot).toHaveClass(/legacy-kit-class/);
+    await paddingBox.getByRole('textbox', { name: 'Top side' }).fill('20');
+    await paddingBox.getByRole('textbox', { name: 'Top side' }).blur();
+    await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advPadding.top, blockId)).toMatchObject({ base: '20px', mobile: '8px' });
+    // Change the saved unit through the trailing Kit menu, then restore pixels.
+    const unit = border.locator('.wpek-unit-picker');
+    await unit.locator('summary').click();
+    await expect(unit.getByRole('button', { name: 'em', exact: true })).toHaveCount(0);
+    await unit.getByRole('button', { name: 'wpeunit', exact: true }).click();
+    await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advBorder.width, blockId)).toMatchObject({ base: '4wpeunit', mobile: '2px' });
+    await expect(editorRoot).toHaveCSS('border-top-width', '8px');
+    await unit.locator('summary').click();
+    await unit.getByRole('button', { name: 'px', exact: true }).click();
+    await expect.poll(() => computed(editorRoot)).toEqual(['20px', '4px', 'solid', '10px', '18px']);
+    await page.evaluate(() => window.wp.data.dispatch('core/editor').savePost());
+    await expect.poll(() => JSON.parse(wp(`eval '$b = parse_blocks(get_post_field("post_content", ${postId})); echo wp_json_encode($b[0]["attrs"]["advPadding"]["top"]);'`))).toMatchObject({ base: '20px', mobile: '8px' });
+    await frontend.reload();
+    await expect.poll(() => computed(frontRoot)).toEqual(await computed(editorRoot));
+    await frontend.setViewportSize({ width: 390, height: 850 });
+    await expect(frontRoot).toHaveCSS('padding-top', '8px');
+    await expect(frontRoot).toHaveCSS('border-top-width', '2px');
+  } finally {
+    await frontend.close();
+    wp(`post delete ${postId} --force`);
+    run('$old = json_decode(base64_decode("' + kitBackup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } wp_clean_theme_json_cache(); echo "restored";');
   }
 });

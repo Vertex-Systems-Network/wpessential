@@ -1744,6 +1744,10 @@ class Groups {
 				continue;
 			}
 			$values = ! empty( $f['responsive'] ) && is_array( $value[ $key ] ) ? $value[ $key ] : array( 'base' => $value[ $key ] );
+			if ( ! empty( $f['responsive'] ) && ! array_key_exists( 'base', $values ) && array_key_exists( 'desktop', $values ) ) {
+				$values['base'] = $values['desktop'];
+			}
+			unset( $values['desktop'] );
 			$prop   = str_replace( '{prop}', $group['prop'] ?? 'color', $f['prop'] );
 			$sels   = $parts;
 			if ( ! empty( $f['state'] ) ) {
@@ -1820,8 +1824,8 @@ class Groups {
 		if ( ! empty( $f['pct'] ) && is_numeric( $v ) ) {
 			return (string) ( ( 0 + $v ) / 100 );
 		}
-		if ( 'range' === $f['type'] && is_numeric( $v ) ) {
-			return ( 0 + $v ) . ( $f['unit'] ?? '' );
+		if ( 'range' === $f['type'] ) {
+			return is_scalar( $v ) ? Kit::css_value( $f, $v ) : '';
 		}
 		return preg_replace( '/[^a-z0-9#%.,()\/ \-]/i', '', (string) $v );
 	}
