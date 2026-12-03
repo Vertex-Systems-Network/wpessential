@@ -1,7 +1,7 @@
 {
   "schema_version": 225,
   "snapshot_date": "2026-12-04",
-  "queue_anchor_main_sha": "dcfd6ccace9410621b5026cee9eb730073393f4c",
+  "queue_anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9410,14 +9410,14 @@
       "slot_id": "builder-sticky-navigation-validation-1682",
       "title": "Issue #1682 shared editor rails, validation and incremental changelog",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
       "source": "Owner screenshots / issue #1682 / PR #1683",
       "work_id": "CPT-TAXONOMY-UX-1682",
       "dependencies": [
         "PR #1679 and #1680 accepted",
         "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
-        "Reconcile overlapping T08 source and shared records before merge"
+        "Reconciled and merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662"
       ],
       "runtime_allowed": true,
       "mutation_allowed": false,
@@ -9438,7 +9438,44 @@
       "runner_benchmark": [
         "RB-0153"
       ],
-      "close_condition": "Exact-head required CI after sibling reconciliation; paired CPT/Taxonomy layout, navigation, keyboard, tooltip, validation, description completeness and revision-highlight assertions pass; changelog updates complete; merge and close #1682."
+      "close_condition": "Exact-head required CI after sibling reconciliation; paired CPT/Taxonomy layout, navigation, keyboard, tooltip, validation, description completeness and revision-highlight assertions pass; changelog updates complete; merge and close #1682.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required checks: Browser E2E Accessibility 47211531083; WordPress E2E Audit 47211530933; Architecture Guards 47211530848; Distributable Package 47211531143; Governance Gate 47211531487; Changelog 47211531341; CI Complete 47211530855. Merged ba854301aaf19c706c3d30d4c6b5ad7d70061662. Description completeness audit passed with the final head."
+    },
+    {
+      "priority": 1234,
+      "slot_id": "cpt-metabox-provider-1495",
+      "title": "T08 / #1495 trusted CPT meta-box provider registry",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "source": "Owner T08 #1495 / PR #1684",
+      "work_id": "T08-1495-METABOX",
+      "dependencies": [
+        "PR #1679, #1680 and #1681 accepted",
+        "PR #1683 merged at ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile draft #1684 against fresh main before exact-head CI"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Stable trusted provider IDs for native register_meta_box_cb only",
+        "Fail-closed runtime resolution and safe PHP export warnings",
+        "Keep REST Builder routes, auth, schemas and custom controllers separate"
+      ],
+      "forbidden_scope": [
+        "Arbitrary PHP, callbacks or class names",
+        "Custom REST route/controller options in CPT",
+        "Production release or data mutation"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-metabox-provider-1495",
+      "runner_benchmark": [
+        "RB-0154"
+      ],
+      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E provider resolution/fail-closed/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for typed support arguments."
     }
   ],
   "historical_closeout": {

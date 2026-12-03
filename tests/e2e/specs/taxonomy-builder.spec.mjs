@@ -275,13 +275,22 @@ test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ 
   ).toEqual([]);
 });
 
-test('Taxonomy workspace tabs expose tier-specific counts and keep settings in one responsive sidebar', async ({ page }) => {
+test('Taxonomy workspace tabs expose tier-specific counts beside the sticky editor settings rail', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await visitTaxonomies(page);
   const form = page.locator('#wpessential-taxonomy-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
   const tabs = form.getByRole('group', { name: 'Editor sections' });
+  const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
+  const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
+  await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
+  await expect(sectionNavigation.getByRole('heading', { name: 'Editor sections' })).toBeVisible();
+  await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
+  await expect(sectionNavigation).toHaveCSS('position', 'sticky');
+  await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
+  await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(sidebar.getByLabel('Status')).toBeVisible();
   const publishing = sidebar.getByRole('region', { name: 'Publishing', exact: true });
   const preferences = sidebar.getByRole('region', { name: 'Editor preferences' });
@@ -296,7 +305,7 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
-  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'navigation', 'activity', 'tools']);
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-taxonomy-save', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();

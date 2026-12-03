@@ -25,6 +25,7 @@ export const ADVANCED_KEYS = [
 	'rest_autosave_controller',
 	'rest_revisions_controller',
 	'late_route_registration',
+	'meta_box_provider',
 	'capability_type',
 	'capabilities',
 	'map_meta_cap',

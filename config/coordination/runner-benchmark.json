@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "dcfd6ccace9410621b5026cee9eb730073393f4c",
+  "anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4594,9 +4594,9 @@
       "expected_minutes": 25,
       "dedup_key": "builder|1682|editor-ux-changelog|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
-        "Previous exact head cbda17570c7d23ecb7866e31b883122ac4c6002b passed all 7 listed workflows before main advanced. PR #1681 now merged at dcfd6ccace9410621b5026cee9eb730073393f4c; #1683 became stale/non-mergeable. Reconciliation is in progress; add paired description-coverage regression assertions, then exact-head Browser E2E Accessibility, WordPress E2E, Architecture, Package, Governance, Changelog and CI Complete are required."
+        "Exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed Browser E2E Accessibility 47211531083, WordPress E2E Audit 47211530933, Architecture Guards 47211530848, Distributable Package 47211531143, Governance Gate 47211531487, Changelog 47211531341 and CI Complete 47211530855; PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662."
       ],
       "note": "Source staged; no local site or production verification."
     },
@@ -4609,8 +4609,8 @@
       "environment": "Disposable WordPress and PHP CI",
       "dependencies": [
         "PR #1681 merged",
-        "PR #1683 reconciled and merged",
-        "Reconcile #1684 with fresh main"
+        "PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile #1684 against fresh main"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
       "merge_blocking": true,
@@ -4618,14 +4618,13 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|trusted-metabox-provider|exact-head-after-1683",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "BLOCKED_DEPENDENCY",
+      "status": "IN_PROGRESS",
       "evidence": [
-        "Previous #1684 head 086f43c9a10271de110937bc49c53d15667fe99a passed 11/11 before sibling merges; exact-head re-run is required after reconciling both #1681 and #1683. Only stable trusted provider IDs are allowed; arbitrary callbacks/classes remain forbidden.",
-        "This task is queued behind exact-head acceptance and merge of #1683; do not rebase or certify early."
+        "Previous #1684 head 086f43c9a10271de110937bc49c53d15667fe99a passed 11/11 before siblings integrated. Now reconcile branch against ba854301aaf19c706c3d30d4c6b5ad7d70061662 and require fresh exact-head acceptance. Stable trusted provider IDs only; arbitrary callbacks/classes remain forbidden."
       ]
     }
   ],
-  "last_reconciled_issue": "#1682",
+  "last_reconciled_issue": "#1495",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
@@ -4635,5 +4634,11 @@
     "reconciliation_benchmark_default": false,
     "exception": "Use a distinct reconciliation benchmark only when real divergence/conflict or technical scope separation requires a separate PR.",
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
-  }
+  },
+  "immediate_pending": [
+    "RB-0154"
+  ],
+  "terminal_pass": [
+    "RB-0153"
+  ]
 }

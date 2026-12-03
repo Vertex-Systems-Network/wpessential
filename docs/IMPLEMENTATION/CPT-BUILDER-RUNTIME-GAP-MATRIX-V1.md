@@ -47,7 +47,7 @@ Full-final work extends this owner. Existing working behavior is not rebuilt spe
 | `cpt.permissions.policy` | **BASELINE PRESENT / UX PARTIAL** | Capability type/map and `map_meta_cap` compile. Add effective capability map, role-impact/lockout diagnostics and full editor. Roles remains grant owner. |
 | `cpt.rest.policy` | **PARTIAL** | REST exposure/base/namespace compile. Add allowlisted REST/autosave/revision controller provider identities and `late_route_registration`; raw class/callback input remains forbidden. |
 | `cpt.lifecycle.native` | **BASELINE PRESENT** | `can_export` and `delete_with_user` compile. Add explicit UI/help/reset and WordPress-runtime evidence. |
-| `cpt.providers.meta_box` | **MISSING** | `register_meta_box_cb` is not an authored projector field. Add registered provider-ID resolution only; never raw callbacks or arbitrary classes. |
+| `cpt.providers.meta_box` | **SOURCE IMPLEMENTED / EXACT-HEAD ACCEPTANCE PENDING** | `meta_box_provider` stores only a stable ID from the trusted `wpessential_post_type_runtime_providers` registry. Runtime resolves callbacks at the native registration boundary; admin lists registered IDs, unavailable saved IDs are retained and fail closed, and export omits custom callbacks with a warning. No custom REST endpoint behavior is included. |
 | `cpt.workflow.key_migration` | **MISSING / BLOCKED BY DESIGN** | Existing validation prevents ordinary key rename, which is correct. Future workflow requires dry-run, dependency/content impact, collision and recovery evidence before any authorized execution. |
 | `cpt.portability.definition` | **PARTIAL VIA SHARED DEFINITION INFRASTRUCTURE** | Revisioned Definition persistence exists. Add explicit CPT import/export mapping, create-only/update CAS, environment conflict reporting and portability tests. |
 | `cpt.compatibility.cpt_ui` | **MISSING** | Add declarative CPT UI import adapter into canonical CPT Definitions; no shadow store and no executable option passthrough. |
@@ -130,7 +130,7 @@ Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective 
 | Rewrite enabled, rewrite slug | Existing web address controls |
 | REST controller, autosave controller, revisions controller, late route registration | Merged #1679; native registered provider IDs only |
 | CPT UI import | Merged #1681; single-record preview and create-only draft save |
-| Meta box callback | Draft #1684 implements trusted provider IDs; reconcile and re-run exact-head CI |
+| Meta box callback | Draft #1684 implements trusted provider IDs; sibling #1683 is merged, reconcile and re-run exact-head CI |
 | Labels auto-generation | Merged #1680; generated labels, explicit overrides and reset |
 | Feature arguments | Pending trusted typed provider schemas, no arbitrary payload |
 
