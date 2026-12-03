@@ -9361,6 +9361,40 @@
         "RB-0151"
       ],
       "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options."
+    },
+    {
+      "priority": 1232,
+      "slot_id": "cptui-import-1495",
+      "title": "T08 / #1495 CPT UI compatibility draft import",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1680",
+      "work_id": "T08-1495-CPTUI",
+      "dependencies": [
+        "PR #1679 REST parent accepted",
+        "PR #1680 labels parent accepted"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Preview one CPT UI JSON record",
+        "Confirmed create-only canonical Draft save with collision and source hash validation",
+        "PHP/WordPress/browser regression and changelog"
+      ],
+      "forbidden_scope": [
+        "Overwrite or publish existing content",
+        "Raw PHP callbacks/classes or feature arguments",
+        "Bulk import, production mutation or release"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cptui-import-1495",
+      "runner_benchmark": [
+        "RB-0152"
+      ],
+      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments."
     }
   ],
   "historical_closeout": {

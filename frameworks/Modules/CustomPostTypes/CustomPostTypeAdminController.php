@@ -150,6 +150,14 @@ final class CustomPostTypeAdminController {
 					'type'  => 'cpt.restore_revision',
 					'nonce' => $this->ajax->createNonce( 'cpt.restore_revision' ),
 				],
+				'importPreview' => [
+					'type'  => 'cpt.cptui_preview',
+					'nonce' => $this->ajax->createNonce( 'cpt.cptui_preview' ),
+				],
+				'importCommit' => [
+					'type'  => 'cpt.cptui_commit',
+					'nonce' => $this->ajax->createNonce( 'cpt.cptui_commit' ),
+				],
 				'list'     => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),
@@ -211,6 +219,7 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-notice" class="notice inline wpessential-cpt-notice" role="status" aria-live="polite" hidden><p></p></div>';
 		echo '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--' . esc_attr( $view ) . '">';
 		if ( $view === 'list' ) {
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--secondary" data-wpe-cptui-import hidden>' . esc_html__( 'Import CPT UI JSON', 'wpessential' ) . '</button>';
 			$this->existing?->renderPage();
 			$this->renderDefinitions( $definitions );
 		} else {
