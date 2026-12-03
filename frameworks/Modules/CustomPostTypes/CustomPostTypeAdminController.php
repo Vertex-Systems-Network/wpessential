@@ -490,7 +490,7 @@ final class CustomPostTypeAdminController {
 			. '<p class="wpe-ui-muted">' . esc_html__( 'Categories, tags or your own taxonomies to use with this post type.', 'wpessential' ) . '</p>'
 			. '<div class="wpe-ui-checks">' . ( $taxonomies !== '' ? $taxonomies : '<span class="wpe-ui-muted">' . esc_html__( 'No taxonomies found.', 'wpessential' ) . '</span>' ) . '</div></section>';
 
-		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ) );
+		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ), __( 'On: adapt labels to your names. Off: leave missing labels to WordPress. Explicit overrides are always retained.', 'wpessential' ) );
 		foreach ( CustomPostTypeDefinitionProjector::LABEL_KEYS as $key ) {
 			$labels .= Field::input(
 				'wpessential-cpt-label-' . $key,
@@ -501,7 +501,7 @@ final class CustomPostTypeAdminController {
 		$html .= $section(
 			'advanced',
 			__( 'Labels', 'wpessential' ),
-			__( 'The words WordPress shows for this post type. Empty labels are written for you from the names.', 'wpessential' ),
+			__( 'The words WordPress shows for this post type. Generated labels follow the names; explicit text overrides generation. Reset returns to the selected default.', 'wpessential' ),
 			$labels
 		);
 

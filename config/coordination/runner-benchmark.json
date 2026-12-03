@@ -4532,6 +4532,51 @@
       "note": "Accepted and merged; no production release."
     },
     {
+      "id": "RB-0151",
+      "source": "Issue #1495 / T08 adaptive label policy",
+      "category": "CPT_ADAPTIVE_LABELS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP projector, CPT Runtime, browser generated/default/explicit labels and reset, WordPress save/reload/restore and package",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1679 merged and reconciled"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|adaptive-labels|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.",
+        "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open."
+      ],
+      "note": "Accepted and merged; no production release."
+    },
+    {
+      "id": "RB-0152",
+      "source": "Issue #1495 / T08 CPT UI draft import",
+      "category": "CPT_COMPATIBILITY_IMPORT",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E import preview/draft/collision/unsafe callback, package, browser, governance and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1679 and #1680 accepted"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|cptui-import|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "T08 third bounded tranche: CPT UI JSON single-record preview and confirmed create-only draft import staged at 94016fb. Strict input validation, native REST controller identity mapping, unsupported-field report, canonical validation/save/history, source hash recheck and collision rejection. No overwrite, automatic publish, executable callback or bulk import. PHP and real WordPress/browser regression assertions added; exact-head CI required. Stacked on #1680 (labels) and #1679 (REST); 14/16 option families covered in source, including 8 existing. Trusted meta-box provider and typed support feature arguments remain open."
+      ],
+      "note": "Disposable site only; no overwrite, publish, executable provider or bulk import."
+    },
+    {
       "id": "RB-0153",
       "source": "Issue #1682 / PR #1683",
       "category": "CONTENT_MODELING_EDITOR_WORKSPACE",

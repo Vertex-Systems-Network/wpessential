@@ -16,3 +16,5 @@
 - Reclassify sidebar controls into Publishing (status, primary save, secondary validation/cancel, protection), Editor preferences (settings level and Wizard), Sections/Timeline, Revision & activity (separate created/updated author rows and history), and Export & tools. Keep export independent of visibility level; hide the tools card if its route is absent. Add paired structural, ordering, unsaved-state and accessibility assertions; compact controls and suppress duplicate lock help.
 
 - Fix strict TypeScript tuple inference for the separate created/updated activity rows (TS2322 in Architecture Guards 47184945211); retain the distinct bylines and all sidebar groups.
+
+- Reconcile the accepted adaptive-label branch into the editor UX branch, preserving generated/default/explicit label states, server policy and both sets of tests. Record accepted #1680 and pending #1681 in the development checkpoint and queue.

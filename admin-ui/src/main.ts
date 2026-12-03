@@ -699,6 +699,9 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			plural: pluralInput,
 			singular: singularInput,
 			templates: CPT_LABEL_TEMPLATES,
+			preserveExplicit: true,
+			showState: true,
+			generates: ( _input, key ) => selectInput( 'wpessential-cpt-opt-automatic_labels' )?.value !== 'false' && ( key !== 'parent_item_colon' || textInput( 'wpessential-cpt-hierarchical' )?.checked === true ),
 			labels: () =>
 				Array.from( cptForm.querySelectorAll< HTMLInputElement >( '[data-wpessential-cpt-label]' ) ).map( ( input ) => ( {
 					input,

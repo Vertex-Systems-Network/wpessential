@@ -133,3 +133,5 @@ Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective 
 | Meta box callback | Pending trusted PHP provider catalog; raw callbacks forbidden |
 | Labels auto-generation | Existing form selector; verify server semantics / reset and explicit overrides |
 | Feature arguments | Pending trusted typed provider schemas, no arbitrary payload |
+
+- T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.

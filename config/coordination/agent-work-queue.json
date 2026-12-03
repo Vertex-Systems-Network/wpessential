@@ -7925,44 +7925,6 @@
       }
     },
     {
-      "priority": 1092,
-      "slot_id": "definition-create-only-real-mysql-v1",
-      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
-      "role": "AGENT_IMPLEMENTATION",
-      "status": "COMPLETED",
-      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "source": "Issue #1371 / RB-0110",
-      "dependencies": [
-        "RB-0109 terminal PASS",
-        "main d3f2f130643d0f373724c123afd1769891016499"
-      ],
-      "runtime_allowed": true,
-      "mutation_allowed": false,
-      "provider_execution_allowed": false,
-      "renderer_execution_allowed": false,
-      "shared_platform_mutation_allowed": false,
-      "allowed_scope": [
-        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
-      ],
-      "forbidden_scope": [
-        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
-        "Provider/cache, deployment, GA"
-      ],
-      "claim_branch": "agent/definition-create-only-real-mysql-v1",
-      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
-      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "terminal_evidence": {
-        "issue": 1371,
-        "pr": 1372,
-        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
-        "checks_passed": 12,
-        "real_mysql_fixture": "PASS",
-        "authorized_paths": 6,
-        "behind_main": 0,
-        "unresolved_review_threads": 0
-      }
-    },
-    {
       "priority": 1091,
       "slot_id": "dashboard-preset-draft-import-create-only-v1",
       "title": "Dashboard preset internal Draft-only atomic create-only import",
@@ -7998,6 +7960,44 @@
         "checks_passed": 14,
         "platform_cells_passed": 10,
         "authorized_paths": 10,
+        "behind_main": 0,
+        "unresolved_review_threads": 0
+      }
+    },
+    {
+      "priority": 1092,
+      "slot_id": "definition-create-only-real-mysql-v1",
+      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
+      "role": "AGENT_IMPLEMENTATION",
+      "status": "COMPLETED",
+      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "source": "Issue #1371 / RB-0110",
+      "dependencies": [
+        "RB-0109 terminal PASS",
+        "main d3f2f130643d0f373724c123afd1769891016499"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "renderer_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
+      ],
+      "forbidden_scope": [
+        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
+        "Provider/cache, deployment, GA"
+      ],
+      "claim_branch": "agent/definition-create-only-real-mysql-v1",
+      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
+      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "terminal_evidence": {
+        "issue": 1371,
+        "pr": 1372,
+        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
+        "checks_passed": 12,
+        "real_mysql_fixture": "PASS",
+        "authorized_paths": 6,
         "behind_main": 0,
         "unresolved_review_threads": 0
       }
@@ -9330,6 +9330,77 @@
       "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
       "terminal_evidence": "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open.",
       "terminal_merge_sha": "bb310b2ef2320624c50b40ec5386c7b15e038c7c"
+    },
+    {
+      "priority": 1231,
+      "slot_id": "cpt-adaptive-labels-1495",
+      "title": "T08 / #1495 adaptive CPT labels",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1679",
+      "work_id": "T08-1495-LABELS",
+      "dependencies": [
+        "PR #1679 REST parent exact-head and merge"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Canonical generated/default/explicit labels, hierarchy, reset and persistence",
+        "Shared autofill option opt-in for CPT only",
+        "Regression and changelog/shared truth"
+      ],
+      "forbidden_scope": [
+        "Raw class or callback input",
+        "Production release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-adaptive-labels-1495",
+      "runner_benchmark": [
+        "RB-0151"
+      ],
+      "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open.",
+      "terminal_merge_sha": "7042e2ee0ebf5c34d49a14971da9f9a7c1910e86"
+    },
+    {
+      "priority": 1232,
+      "slot_id": "cptui-import-1495",
+      "title": "T08 / #1495 CPT UI compatibility draft import",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1680",
+      "work_id": "T08-1495-CPTUI",
+      "dependencies": [
+        "PR #1679 REST parent accepted",
+        "PR #1680 labels parent accepted"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Preview one CPT UI JSON record",
+        "Confirmed create-only canonical Draft save with collision and source hash validation",
+        "PHP/WordPress/browser regression and changelog"
+      ],
+      "forbidden_scope": [
+        "Overwrite or publish existing content",
+        "Raw PHP callbacks/classes or feature arguments",
+        "Bulk import, production mutation or release"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cptui-import-1495",
+      "runner_benchmark": [
+        "RB-0152"
+      ],
+      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments."
     },
     {
       "priority": 1233,

@@ -157,7 +157,7 @@ final class CustomPostTypeDefinitionProjector {
 		$name         = $this->requiredString( $payload, 'name' );
 		$singularName = $this->requiredString( $payload, 'singular_name' );
 		$args         = [
-			'labels'       => $this->labels( $name, $singularName, $payload['labels'] ?? [] ),
+			'labels'       => $this->labels( $name, $singularName, $this->boolValue( $payload, 'hierarchical', false ), $this->boolValue( $payload, 'automatic_labels', true ), $payload['labels'] ?? [] ),
 			'public'       => $this->boolValue( $payload, 'public', true ),
 			'hierarchical' => $this->boolValue( $payload, 'hierarchical', false ),
 			'show_in_rest' => $this->boolValue( $payload, 'show_in_rest', true ),
@@ -173,9 +173,6 @@ final class CustomPostTypeDefinitionProjector {
 				throw new InvalidArgumentException( 'CPT description must be a string.' );
 			}
 			$args['description'] = trim( $payload['description'] );
-		}
-		if ( array_key_exists( 'automatic_labels', $payload ) && ! is_bool( $payload['automatic_labels'] ) ) {
-			throw new InvalidArgumentException( 'automatic_labels must be boolean.' );
 		}
 
 		foreach ( [ 'exclude_from_search', 'publicly_queryable', 'show_ui', 'show_in_nav_menus', 'show_in_admin_bar', 'delete_with_user' ] as $field ) {
@@ -315,11 +312,11 @@ final class CustomPostTypeDefinitionProjector {
 	}
 
 	/** @return array<string,string> */
-	private function labels( string $name, string $singularName, mixed $overrides ): array {
+	private function labels( string $name, string $singularName, bool $hierarchical, bool $automatic, mixed $overrides ): array {
 		if ( ! is_array( $overrides ) ) {
 			throw new InvalidArgumentException( 'CPT labels must be an object/map.' );
 		}
-		$labels = [
+		$labels = $automatic ? CustomPostTypeLabelPolicy::generated( $name, $singularName, $hierarchical ) : [
 			'name'          => $name,
 			'singular_name' => $singularName,
 		];

@@ -41,7 +41,7 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
         self::assertSame(['title', 'editor', 'thumbnail'], $registration->payload['supports']);
         self::assertSame('Books', $registration->payload['labels']['name']);
         self::assertSame('Add Book', $registration->payload['labels']['add_new_item']);
-        self::assertArrayNotHasKey('not_found', $registration->payload['labels']);
+        self::assertSame('No books found.', $registration->payload['labels']['not_found']);
         self::assertArrayNotHasKey('publicly_queryable', $registration->payload);
         self::assertSame('books', $registration->payload['has_archive']);
         self::assertSame('library/books', $registration->payload['rewrite']['slug']);
@@ -128,6 +128,23 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function testAdaptiveLabelsHonorOptOutHierarchyAndOverrides(): void
+    {
+        $base = ['post_type_key' => 'book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $projector = new CustomPostTypeDefinitionProjector();
+        $flat = $projector->project($this->definition(DefinitionStatus::Published, $base))->payload['labels'];
+        self::assertSame('Add New Book', $flat['add_new_item']);
+        self::assertSame('No books found.', $flat['not_found']);
+        self::assertArrayNotHasKey('parent_item_colon', $flat);
+        $hierarchical = $projector->project($this->definition(DefinitionStatus::Published, $base + ['hierarchical' => true, 'labels' => ['add_new_item' => 'Create Volume']]))->payload['labels'];
+        self::assertSame('Parent Book:', $hierarchical['parent_item_colon']);
+        self::assertSame('Create Volume', $hierarchical['add_new_item']);
+        $off = $projector->project($this->definition(DefinitionStatus::Published, $base + ['automatic_labels' => false, 'labels' => ['add_new_item' => 'Create Volume']]))->payload['labels'];
+        self::assertSame(['name' => 'Books', 'singular_name' => 'Book', 'add_new_item' => 'Create Volume'], $off);
+        $this->expectException(InvalidArgumentException::class);
+        $projector->project($this->definition(DefinitionStatus::Published, $base + ['automatic_labels' => 'false']));
     }
 
     public function testTemplateLockIsAllowlisted(): void
