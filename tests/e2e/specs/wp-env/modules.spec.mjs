@@ -22,6 +22,18 @@ async function setModule(page, id, on) {
   await expect(toggle(page)).toHaveAttribute('aria-checked', String(on));
 }
 
+async function openCustomizerSection(page, section) {
+  const response = await page.goto(BASE + '/wp-admin/customize.php', { waitUntil: 'load' });
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('#customize-controls')).toBeVisible();
+  await page.evaluate((name) => {
+    const candidates = ['wpessential_site_' + name, 'wpessential_site_kit_' + name];
+    const id = candidates.find((candidate) => window.wp.customize.section(candidate));
+    if (!id) throw new Error('Missing Customizer section: ' + name);
+    window.wp.customize.section(id).expand();
+  }, section);
+}
+
 test('Modules screen lists every catalog module', async ({ page, audit }) => {
   await audit('Modules', 'list shows every module', async () => {
     await openAdmin(page, 'wpessential-modules');
@@ -603,7 +615,11 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; if (function_exists("wpessential_site_fields")) { foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } } echo wp_json_encode($missing);'));
   expect(themeOnly).toEqual([]);
   const expandSection = async (section, key) => {
-    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
+    await page.evaluate((name) => {
+      const id = ['wpessential_site_' + name, 'wpessential_site_kit_' + name].find((candidate) => window.wp.customize.section(candidate));
+      if (!id) throw new Error('Missing Customizer section: ' + name);
+      window.wp.customize.section(id).expand();
+    }, section);
     const field = control(key);
     await expect(field).toBeVisible();
     // Wait for the native sliding panel to reach the sidebar, not merely exist in the DOM.
@@ -613,13 +629,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       return Boolean(box && sidebar && box.x >= sidebar.x - 1 && box.x + box.width <= sidebar.x + sidebar.width + 1);
     }).toBe(true);
   };
-  const openCustomizer = async (section) => {
-    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_' + section);
-    const response = await page.goto(url, { waitUntil: 'load' });
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('#customize-controls')).toBeVisible();
-    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
-  };
+  const openCustomizer = (section) => openCustomizerSection(page, section);
   try {
     await audit('site-kit', 'Customizer reads admin changes and publishes scalar and responsive settings', async () => {
       run('update_option("wpessential_site_kit", ["version"=>1,"values"=>["color_primary"=>"#123456","color_secondary"=>"#789abc"]]); wp_clean_theme_json_cache(); echo "ready";');
@@ -1028,7 +1038,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       const compiledFonts = JSON.parse(run('echo wp_json_encode(wp_get_global_settings(["typography","fontFamilies"]));'));
       const allFonts = Object.values(compiledFonts).flat();
       expect(allFonts.find((font) => font.slug === 'hi-wpessential-inter')?.fontFamily).toBe('Inter, system-ui, sans-serif');
-      await openCustomizer('type');
+      await openCustomizerSection(page, 'type');
       const pairedSize = page.locator('[data-wpe-setting="wpessential_site_kit[values][size_body]"]');
       await expect(pairedSize).toBeVisible();
       const themeFontRefs = await page.locator('#wpe-controls-config').evaluate((node) => JSON.parse(node.textContent).themeFonts.map((font) => font.value));
@@ -1048,7 +1058,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await expect(preview).not.toHaveClass(/wpe-c-preview-sized/);
-      await openCustomizer('layout');
+      await openCustomizerSection(page, 'layout');
       const bpControl = page.locator('[data-wpe-setting="wpessential_site_kit[values][breakpoints]"]');
       const tinyWidth = bpControl.getByRole('spinbutton', {name: 'Smallest phone width', exact: true});
       await expect(tinyWidth).toBeVisible();
@@ -1063,13 +1073,13 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(kitCSS()).toContain('@media (max-width: 340px)');
       expect(read().canonical.values.menu_gap).toEqual({mobile_small: 12, mobile_tiny: 8});
       expect(read().legacy).toEqual(original);
-      await openCustomizer('button');
+      await openCustomizerSection(page, 'button');
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       await expect(states.getByRole('tab', { name: 'Focus', exact: true })).toBeVisible();
       await states.getByRole('tab', { name: 'Focus', exact: true }).click();
       await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]')).toBeVisible();
       await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]')).toBeHidden();
-      await openCustomizer('colors');
+      await openCustomizerSection(page, 'colors');
       const field = page.locator('[data-wpe-setting="wpessential_site_kit[values][color_secondary]"]');
       await expect(field.locator('.wpec-color__hex')).toHaveValue('#112233');
       await expect.poll(() => page.evaluate(() => Boolean(window.wp?.customize?.('wpessential_site[color_secondary]')))).toBe(false);
@@ -1081,7 +1091,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(reset.legacy).toEqual(original);
       expect(reset.effective.color_secondary).toBeUndefined();
       expect(reset.handed).toContain('color_secondary');
-      await openCustomizer('type');
+      await openCustomizerSection(page, 'type');
       const font = page.locator('[data-wpe-setting="wpessential_site_kit[values][font_body]"]');
       await expect(font).toBeVisible();
       await font.getByRole('button', { name: /Reset .* to the theme default/ }).click();
