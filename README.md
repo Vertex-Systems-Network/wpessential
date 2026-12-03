@@ -2,6 +2,8 @@
 
 **2026-12-03 — Shared Customizer sections in progress:** The paired theme's 157 field keys were compared with Site Tools Kit; 155 were present and `header_shadow` / `motion_preset` are now added. Canonical Kit controls are moving into the theme's existing Customizer sections, removing duplicate controls and the extra Kit panel. Cross-screen change alerts continue to use the shared option revision.
 
+**2026-12-03 — Kit inspector field controls:** Responsive breakpoint icons and unit menus sit beside each range label, matching the Site Tools Kit interaction while retaining Kit-defined units and saved responsive values.
+
 **2026-12-03 — Custom Code UI correction in progress:** The standalone Custom Code screen now uses the full admin content width. A browser geometry assertion guards against the former 240px column layout.
 
 **2026-12-03 — Custom Code is Free:** The independent Custom Code module preserves existing snippets. Its editor, workflow and AI-Native development plan is entirely Free, as specified in [Custom Code module plan](docs/IMPLEMENTATION/CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md).
