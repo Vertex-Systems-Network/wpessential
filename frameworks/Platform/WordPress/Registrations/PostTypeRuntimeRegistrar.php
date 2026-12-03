@@ -21,10 +21,19 @@ final class PostTypeRuntimeRegistrar {
 	/** @var array<string, string> */
 	private array $errors = [];
 
+	private readonly PostTypeRuntimeProviderRegistry $providers;
+
 	public function __construct(
 		private readonly RegistrationRuntimeLoader $runtime,
 		private readonly ?PermalinkRuntime $permalinks = null,
-	) {}
+		?PostTypeRuntimeProviderRegistry $providers = null,
+	) {
+		$this->providers = $providers ?? new PostTypeRuntimeProviderRegistry();
+	}
+
+	public function providers(): PostTypeRuntimeProviderRegistry {
+		return $this->providers;
+	}
 
 	public function register(): void {
 		if ( function_exists( 'add_action' ) ) {
@@ -56,8 +65,9 @@ final class PostTypeRuntimeRegistrar {
 
 			$permalink = PermalinkRuntime::extract( $payload );
 			try {
+				$payload = $this->providers->apply( $payload );
 				$payload = PostTypeRestProviderRegistry::resolve( $payload );
-			} catch ( \InvalidArgumentException $exception ) {
+			} catch ( \Throwable $exception ) {
 				$this->errors[ $key ] = $exception->getMessage();
 				continue;
 			}

@@ -4551,6 +4551,29 @@
         "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas."
       ],
       "note": "Existing documented automatic default becomes authoritative; no production migration."
+    },
+    {
+      "id": "RB-0152",
+      "source": "Issue #1495 / T08 trusted native meta-box provider registry",
+      "category": "CPT_META_BOX_PROVIDER_REGISTRY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI, CPT runtime, PHP registry/projector/export assertions, WordPress browser save/reload and packaged integration",
+      "environment": "Disposable WordPress / MySQL CI",
+      "dependencies": [
+        "Fresh-main reconciliation for #1679/#1680 candidates",
+        "Native register_post_type() callback contract"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|meta-box-provider-registry|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Source candidate adds a stable-ID trusted PHP registry, CPT selector, projector/runtime/export wiring and focused regression assertions. Exact-head CI is pending; no custom REST endpoint runtime or production changes are in scope."
+      ],
+      "note": "Provider ID only; callbacks remain trusted integration code and never enter saved definitions, admin catalog, or generated export."
     }
   ],
   "last_reconciled_issue": "#1677",

@@ -13,6 +13,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
 
@@ -128,6 +129,48 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function testMetaBoxProviderUsesTrustedRegisteredIdsAndPreservesRestProviderSelection(): void
+    {
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $providers = new PostTypeRuntimeProviderRegistry();
+        $callback = static function (): void {};
+        $providers->registerMetaBoxProvider('vendor.editor', 'Vendor editor', $callback);
+        $projector = new CustomPostTypeDefinitionProjector($providers);
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + [
+            'rest_controller' => 'wordpress.posts',
+            'meta_box_provider' => 'vendor.editor',
+        ]));
+
+        self::assertSame(
+            ['rest_controller' => 'wordpress.posts', 'meta_box' => 'vendor.editor'],
+            $registration->payload[PostTypeRestProviderRegistry::ARG],
+        );
+        $args = $providers->apply($registration->payload);
+        self::assertSame($callback, $args['register_meta_box_cb']);
+        self::assertArrayNotHasKey(PostTypeRuntimeProviderRegistry::ARG, $args);
+        $export = RegistrationPhpExport::build($registration);
+        self::assertStringNotContainsString('vendor.editor', $export['code']);
+        self::assertStringContainsString('meta-box provider', $export['warnings'][0]);
+    }
+
+    public function testMetaBoxProviderRejectsUnregisteredIdsAndExportsExplicitDisabledValue(): void
+    {
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $projector = new CustomPostTypeDefinitionProjector();
+        try {
+            $projector->project($this->definition(DefinitionStatus::Published, $base + ['meta_box_provider' => 'vendor.missing']));
+            self::fail('Accepted an unregistered provider ID.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + ['meta_box_provider' => 'wordpress.disabled']));
+        self::assertSame('wordpress.disabled', $registration->payload[PostTypeRestProviderRegistry::ARG]['meta_box']);
+        $export = RegistrationPhpExport::build($registration);
+        self::assertStringContainsString("'register_meta_box_cb' => false", $export['code']);
+        self::assertSame([], $export['warnings']);
     }
 
     public function testAdaptiveLabelsHonorOptOutHierarchyAndOverrides(): void

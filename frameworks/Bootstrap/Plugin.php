@@ -115,6 +115,7 @@ use WPEssential\Platform\WordPress\Registrations\InMemoryCompiledRegistrationSto
 use WPEssential\Platform\WordPress\Registrations\Migrations\CreateCompiledRegistrationTablesMigration;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeRegistrar;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationCompilationStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationCompiler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
@@ -188,7 +189,14 @@ final class Plugin {
 		$registrationRuntime   = new RegistrationRuntimeLoader( $registrationStore );
 		$registrationStatus    = new RegistrationCompilationStatus();
 		$permalinks            = new PermalinkRuntime();
-		$postTypeRegistrar     = new PostTypeRuntimeRegistrar( $registrationRuntime, $permalinks );
+		$postTypeRuntimeProviders = new PostTypeRuntimeProviderRegistry();
+		if ( function_exists( 'apply_filters' ) ) {
+			$registeredProviders = apply_filters( 'wpessential_post_type_runtime_providers', $postTypeRuntimeProviders );
+			if ( $registeredProviders instanceof PostTypeRuntimeProviderRegistry ) {
+				$postTypeRuntimeProviders->merge( $registeredProviders );
+			}
+		}
+		$postTypeRegistrar     = new PostTypeRuntimeRegistrar( $registrationRuntime, $permalinks, $postTypeRuntimeProviders );
 		$taxonomyRegistrar     = new TaxonomyRuntimeRegistrar( $registrationRuntime, null, $permalinks );
 		$traces                = $debug ? new BoundedInMemoryTraceRecorder() : new NullTraceRecorder();
 
@@ -346,6 +354,7 @@ final class Plugin {
 		$services->set( 'platform.registrations.runtime', $registrationRuntime );
 		$services->set( 'platform.registrations.compilation-status', $registrationStatus );
 		$services->set( 'platform.registrations.post-types', $postTypeRegistrar );
+		$services->set( 'platform.registrations.post-type-runtime-providers', $postTypeRuntimeProviders );
 		$services->set( 'platform.registrations.taxonomies', $taxonomyRegistrar );
 		$services->set( 'platform.traces', $traces );
 		$services->set( 'platform.admin.diagnostics', $runtimeDiagnostics );

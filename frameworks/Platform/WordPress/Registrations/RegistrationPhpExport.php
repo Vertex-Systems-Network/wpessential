@@ -34,6 +34,13 @@ final class RegistrationPhpExport {
 			}
 		}
 		if ( ! $taxonomy ) {
+			$runtimeProviders = $args[ PostTypeRuntimeProviderRegistry::ARG ] ?? [];
+			unset( $args[ PostTypeRuntimeProviderRegistry::ARG ] );
+			if ( is_array( $runtimeProviders ) && ( $runtimeProviders['meta_box'] ?? null ) === 'wordpress.disabled' ) {
+				$args['register_meta_box_cb'] = false;
+			} elseif ( is_array( $runtimeProviders ) && array_key_exists( 'meta_box', $runtimeProviders ) ) {
+				$warnings[] = 'The registered post type meta-box provider requires its source plugin; callback omitted.';
+			}
 			$args = PostTypeRestProviderRegistry::resolve( $args );
 		}
 		$key  = self::literal( $registration->key );

@@ -26,6 +26,8 @@ use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
 use WPEssential\Platform\WordPress\Ajax\AjaxRoute;
 use WPEssential\Platform\WordPress\Ajax\AjaxRouteRegistry;
 use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeRegistrar;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionInfoAbilityHandler;
@@ -52,6 +54,7 @@ final class CustomPostTypeModule implements ModuleInterface {
 		$abilityBridge   = $services->get( 'platform.abilities.wordpress' );
 		$abilityContexts = $services->get( 'platform.abilities.contexts' );
 		$ajaxRoutes      = $services->get( 'platform.ajax.routes' );
+		$postTypeRegistrar = $services->get( 'platform.registrations.post-types' );
 		if ( ! $definitions instanceof DefinitionRepositoryInterface ) {
 			throw new LogicException( 'Custom Post Types requires the shared Definition Repository.' );
 		}
@@ -70,8 +73,11 @@ final class CustomPostTypeModule implements ModuleInterface {
 		if ( ! $ajaxRoutes instanceof AjaxRouteRegistry ) {
 			throw new LogicException( 'Custom Post Types requires the shared AJAX route registry.' );
 		}
+		if ( ! $postTypeRegistrar instanceof PostTypeRuntimeRegistrar ) {
+			throw new LogicException( 'Custom Post Types requires the shared post type runtime registrar.' );
+		}
 
-		$projector  = new CustomPostTypeDefinitionProjector();
+		$projector  = new CustomPostTypeDefinitionProjector( $postTypeRegistrar->providers() );
 		$provider   = new CustomPostTypeRegistrationProvider( $definitions, $projector );
 		$validation = new CustomPostTypeValidationService( $definitions, $projector );
 		$providers->register( $provider );
@@ -155,12 +161,14 @@ final class CustomPostTypeModule implements ModuleInterface {
 		$ajax      = $services->get( 'platform.ajax.dispatcher' );
 		$gateway   = $services->get( 'platform.ajax.gateway' );
 		$assets    = $services->get( 'platform.admin.assets' );
+		$runtimeProviders = $services->get( 'platform.registrations.post-type-runtime-providers' );
 
 		if ( ! $abilities instanceof AbilityRegistry
 			|| ! $contexts instanceof WordPressExecutionContextFactory
 			|| ! $ajax instanceof AjaxDispatcher
 			|| ! $gateway instanceof WordPressAjaxGateway
 			|| ! $assets instanceof AdminAssetManifest
+			|| ! $runtimeProviders instanceof PostTypeRuntimeProviderRegistry
 		) {
 			throw new LogicException( 'Custom Post Types admin requires the shared admin, Ability, and AJAX services.' );
 		}
@@ -171,6 +179,7 @@ final class CustomPostTypeModule implements ModuleInterface {
 			ajax: $ajax,
 			assets: $assets,
 			ajaxAction: $gateway->action(),
+			runtimeProviders: $runtimeProviders,
 			existing: $services->has( 'module.custom-post-types.existing' ) && $services->get( 'module.custom-post-types.existing' ) instanceof ExistingPostTypeOverrides ? $services->get( 'module.custom-post-types.existing' ) : null,
 		);
 		$services->set( 'module.custom-post-types.admin', $admin );

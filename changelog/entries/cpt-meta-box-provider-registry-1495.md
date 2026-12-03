@@ -1,0 +1,13 @@
+# CPT trusted meta-box provider registry
+
+## Changed
+
+- Added a CPT-owned registry for trusted native `register_meta_box_cb` integrations, selected by stable provider ID.
+- Added an Expert-tier CPT selector showing only currently available registered providers; saved unavailable provider IDs remain visible and block runtime registration until the integration returns.
+- Resolved provider IDs only at the `register_post_type()` boundary and kept callback descriptors out of Definition storage and UI output.
+- Preserved explicit disabled behavior and added portable export warnings when a custom provider depends on its source plugin.
+- Kept custom REST endpoints, endpoint authentication, request schemas, and arbitrary controller classes outside the CPT runtime lane.
+
+## Evidence
+
+- Source implementation only; exact-head CI acceptance is pending. No production registration or data migration was performed.

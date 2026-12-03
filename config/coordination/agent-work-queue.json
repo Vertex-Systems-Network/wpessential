@@ -1,6 +1,6 @@
 {
-  "schema_version": 225,
-  "snapshot_date": "2026-12-03",
+  "schema_version": 226,
+  "snapshot_date": "2026-12-04",
   "queue_anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
@@ -9361,6 +9361,39 @@
         "RB-0151"
       ],
       "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options."
+    },
+    {
+      "priority": 1232,
+      "slot_id": "cpt-meta-box-provider-registry-1495",
+      "title": "T08 / #1495 trusted native CPT meta-box provider registry",
+      "role": "SUPERVISOR",
+      "status": "ACTIVE",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner request / Issue #1495 / T08",
+      "work_id": "T08-1495-META-BOX",
+      "dependencies": [
+        "CPT REST provider policy and adaptive labels source candidates reconciled against fresh main"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "Trusted PHP registry keyed by stable provider ID for native register_meta_box_cb only",
+        "CPT admin selection, canonical projection, runtime resolution, safe export and regression assertions",
+        "Issue #1495 documentation, changelog and acceptance boundary"
+      ],
+      "forbidden_scope": [
+        "Custom REST endpoint routes, endpoint authentication or request schemas",
+        "Arbitrary class/callback input, production release or data migration",
+        "WP14 deferred scope or P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495 source development grant",
+      "claim_branch": "feat/cpt-metabox-provider-1495",
+      "runner_benchmark": [
+        "RB-0152"
+      ],
+      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and applicable browser/e2e CI PASS; verify export omits custom callable, merge only after prerequisites and exact-head acceptance; keep #1495 open for other CPT contracts."
     }
   ],
   "historical_closeout": {

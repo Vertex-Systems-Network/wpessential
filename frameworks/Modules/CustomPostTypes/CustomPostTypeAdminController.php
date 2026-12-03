@@ -25,6 +25,7 @@ use WPEssential\Platform\Auth\ExecutionChannel;
 use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\WordPress\Abilities\WordPressExecutionContextFactory;
 use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 
 final class CustomPostTypeAdminController {
 
@@ -41,6 +42,7 @@ final class CustomPostTypeAdminController {
 		private readonly AjaxDispatcher $ajax,
 		private readonly AdminAssetManifest $assets,
 		private readonly string $ajaxAction,
+		private readonly PostTypeRuntimeProviderRegistry $runtimeProviders,
 		private readonly ?ExistingPostTypeOverrides $existing = null,
 	) {
 		if ( trim( $this->ajaxAction ) === '' ) {
@@ -554,6 +556,32 @@ final class CustomPostTypeAdminController {
 		}
 		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Use WordPress late registration ordering for the main REST controller. Applies only when REST is enabled.', 'wpessential' ) );
 		$html .= $section( 'advanced', __( 'REST controllers', 'wpessential' ), __( 'Choose native controller providers and route registration order. Turning REST off preserves your selections.', 'wpessential' ), $restProviders );
+
+		$metaBoxProviders = [
+			'' => __( 'Default (WordPress)', 'wpessential' ),
+		];
+		foreach ( $this->runtimeProviders->catalog() as $provider ) {
+			if ( ! $provider['available'] ) {
+				continue;
+			}
+			$metaBoxProviders[ $provider['id'] ] = $provider['label'] . ' (' . $provider['id'] . ')';
+		}
+		$html .= $section(
+			'expert',
+			__( 'Meta-box provider', 'wpessential' ),
+			__( 'Choose a callback supplied by an installed trusted integration. Default leaves WordPress behavior unchanged.', 'wpessential' ),
+			Field::select(
+				'wpessential-cpt-opt-meta_box_provider',
+				__( 'Editor meta boxes', 'wpessential' ),
+				$metaBoxProviders,
+				'',
+				[
+					'data-wpessential-cpt-opt' => 'meta_box_provider',
+					'data-kind'                => 'text',
+				],
+				__( 'Only providers registered by trusted PHP integrations appear here. Missing providers remain visible when editing and block runtime registration until restored.', 'wpessential' )
+			)
+		);
 
 		// Expert: developer settings.
 		$developer  = $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );

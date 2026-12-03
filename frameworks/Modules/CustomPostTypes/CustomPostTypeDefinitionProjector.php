@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinition;
@@ -46,6 +47,7 @@ final class CustomPostTypeDefinitionProjector {
 		'rest_autosave_controller',
 		'rest_revisions_controller',
 		'late_route_registration',
+		'meta_box_provider',
 		'supports',
 		'menu_position',
 		'menu_icon',
@@ -123,6 +125,12 @@ final class CustomPostTypeDefinitionProjector {
 		'template_name',
 	];
 
+	private readonly PostTypeRuntimeProviderRegistry $runtimeProviders;
+
+	public function __construct( ?PostTypeRuntimeProviderRegistry $runtimeProviders = null ) {
+		$this->runtimeProviders = $runtimeProviders ?? new PostTypeRuntimeProviderRegistry();
+	}
+
 	/** @var list<string> */
 	private const RESERVED_POST_TYPES = [
 		'post',
@@ -195,10 +203,17 @@ final class CustomPostTypeDefinitionProjector {
 			PostTypeRestProviderRegistry::nativeClass( $slot, $payload[ $slot ] );
 			$restProviders[ $slot ] = $payload[ $slot ];
 		}
-		if ( $restProviders !== [] ) {
-			$args[ PostTypeRestProviderRegistry::ARG ] = $restProviders;
-		}
+		$runtimeProviders = $restProviders;
 		$this->copyOptionalBool( $payload, $args, 'late_route_registration' );
+		if ( array_key_exists( 'meta_box_provider', $payload ) && $payload['meta_box_provider'] !== null && $payload['meta_box_provider'] !== '' ) {
+			if ( ! is_string( $payload['meta_box_provider'] ) || ! $this->runtimeProviders->hasMetaBoxProvider( $payload['meta_box_provider'] ) ) {
+				throw new InvalidArgumentException( 'Meta box provider must match a provider registered by a trusted plugin integration.' );
+			}
+			$runtimeProviders['meta_box'] = $payload['meta_box_provider'];
+		}
+		if ( $runtimeProviders !== [] ) {
+			$args[ PostTypeRuntimeProviderRegistry::ARG ] = $runtimeProviders;
+		}
 		if ( array_key_exists( 'menu_position', $payload ) && $payload['menu_position'] !== null ) {
 			if ( ! is_int( $payload['menu_position'] ) || $payload['menu_position'] < 0 || $payload['menu_position'] > 999 ) {
 				throw new InvalidArgumentException( 'menu_position must be an integer from 0 to 999.' );
