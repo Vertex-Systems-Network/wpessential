@@ -189,6 +189,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       const block = window.wp.blocks.createBlock('wpessential/container', {
         anchor: 'wp9-anchor',
         className: 'legacy-block-class',
+        metadata: { name: 'Legacy block name' },
         direction: { base: 'column' },
         layout: 'grid',
         advPadding: { top: { base: '12px', mobile: '8px' }, right: { base: '16px' } },
@@ -231,6 +232,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await inspector.getByRole('button', { name: 'Attributes', exact: true }).click();
     await expect(inspector.getByRole('textbox', { name: 'HTML anchor', exact: true })).toHaveValue('wp9-anchor');
     await expect(inspector.getByRole('textbox', { name: 'CSS classes', exact: true })).toHaveValue('legacy-block-class');
+    await expect(inspector.getByRole('textbox', { name: 'Block name', exact: true })).toHaveValue('Legacy block name');
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();
     const paddingControl = inspector.getByRole('group', { name: 'Padding', exact: true });
@@ -245,12 +247,14 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       return {
         anchor: block.attributes.anchor,
         className: block.attributes.className,
+        metadata: block.attributes.metadata,
         direction: block.attributes.direction,
         layout: block.attributes.layout,
       };
     }, containerId)).toEqual({
       anchor: 'wp9-anchor',
       className: 'legacy-block-class',
+      metadata: { name: 'Legacy block name' },
       direction: { base: 'row' },
       layout: 'flex',
     });
@@ -262,6 +266,8 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
 
 test('Kit native spacing and border preserve legacy values and match the frontend', async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 1000 });
+  const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const kitBackup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit", null)));');
   const attrs = {
     anchor: 'kit-parity-anchor', className: 'legacy-kit-class',
     outerPadding: { top: { desktop: '12px', mobile: '8px' } },
@@ -274,6 +280,7 @@ test('Kit native spacing and border preserve legacy values and match the fronten
   expect(postId).toBeGreaterThan(0);
   const frontend = await page.context().newPage();
   try {
+    run('$kit = get_option("wpessential_site_kit", []); $kit["version"] = 1; $kit["values"]["units"] = ["on"=>"px,rem","custom"=>[["n"=>"wpeunit","f"=>2,"b"=>"px"]]]; $kit["values"]["breakpoints"]["mobile"] = ["on"=>true,"w"=>767]; update_option("wpessential_site_kit", $kit); wp_clean_theme_json_cache(); echo "ready";');
     await frontend.setViewportSize({ width: 1600, height: 1000 });
     await page.goto(`${BASE}/wp-admin/post.php?post=${postId}&action=edit`, { waitUntil: 'load' });
     await page.waitForFunction(() => window.wp?.data && window.wp.data.select('core/block-editor').getBlocks().some((b) => b.name === 'wpessential/container'));
@@ -311,8 +318,10 @@ test('Kit native spacing and border preserve legacy values and match the fronten
     // Change the saved unit through the trailing Kit menu, then restore pixels.
     const unit = border.locator('.wpek-unit-picker');
     await unit.locator('summary').click();
-    await unit.getByRole('button', { name: 'rem', exact: true }).click();
-    await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advBorder.width, blockId)).toMatchObject({ base: '4rem', mobile: '2px' });
+    await expect(unit.getByRole('button', { name: 'em', exact: true })).toHaveCount(0);
+    await unit.getByRole('button', { name: 'wpeunit', exact: true }).click();
+    await expect.poll(() => page.evaluate((id) => window.wp.data.select('core/block-editor').getBlock(id).attributes.advBorder.width, blockId)).toMatchObject({ base: '4wpeunit', mobile: '2px' });
+    await expect(editorRoot).toHaveCSS('border-top-width', '8px');
     await unit.locator('summary').click();
     await unit.getByRole('button', { name: 'px', exact: true }).click();
     await expect.poll(() => computed(editorRoot)).toEqual(['20px', '4px', 'solid', '10px', '18px']);
@@ -326,5 +335,6 @@ test('Kit native spacing and border preserve legacy values and match the fronten
   } finally {
     await frontend.close();
     wp(`post delete ${postId} --force`);
+    run('$old = json_decode(base64_decode("' + kitBackup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } wp_clean_theme_json_cache(); echo "restored";');
   }
 });

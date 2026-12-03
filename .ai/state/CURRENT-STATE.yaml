@@ -1,26 +1,27 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: COMPLETE
-observed_main_sha: 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a
-observed_main_source: "WP15 PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a after exact-head 8/8 CI and WordPress E2E 55/55; WP14 Issue #1627 / RB-0141 remains pending by owner instruction."
-active_issue: null
-active_work_item: "P5-M15 WP15 UI refinement complete; WP14 #1627 pending by owner instruction"
-active_pr: null
-active_branch: main
-current_milestone: "P5-M15 Site Tools Kit UI refinement complete; P5-M14 WP14 pending"
-milestone_status: COMPLETE
+state_status: WAITING_EXTERNAL
+observed_main_sha: 6babb96affff92132e7e30ad881f7cf9c6faed8f
+observed_main_source: "PR #1665 merged on 2026-12-03 after 9/9 workflows and 56/56 WordPress E2E. WP14 remains owner-deferred."
+active_issue: "#1656"
+active_work_item: "T04 Gutenberg spacing, border and Advanced parity"
+active_pr: "#1668"
+active_branch: fix/gutenberg-native-control-parity-1656
+current_milestone: "T04 / Issue #1656 Gutenberg native control parity"
+milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "WP15 P5-M15 complete: PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a. Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows; WordPress E2E 46375905541 passed 55/55. Custom viewport/icon persistence, responsive CSS/Gutenberg behavior, Customizer geometry and all 11 findings verified."
-next_safe_action: "Keep WP14 Issue #1627 / RB-0141 pending until the owner resumes that milestone."
-waiting_external: null
-next_planned_slot: adr-0239-wp14-accessibility-v1
+next_safe_action: "Inspect exact-head PR #1668 required checks, fix any remaining failures, verify responsive editor/frontend acceptance and merge only when all required gates pass. Keep WP14 deferred."
+waiting_external: "PR #1668 exact-head CI; initial candidate ebff3bab failed PHPCS array formatting, corrected in next commit."
+next_planned_slot: gutenberg-native-control-parity-1656
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending: []
+  immediate_pending:
+    - RB-0143
   terminal_pass:
     - RB-0142
     - RB-0139

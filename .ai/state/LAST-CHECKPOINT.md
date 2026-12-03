@@ -50,3 +50,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 - WP15 PR #1628 merged to main as `2f9e5377cb6157c20e72edb02964e1e7bb5ba51a`. Exact source head `23e615998c138aa9e5433e84f125b3b318379d4c` passed 8/8 required workflows: Governance `46375905533`, PHP Quality `46375905599`, Compatibility `46375905561`, Architecture `46375905492`, Package `46375905523`, Browser E2E `46375905511`, WordPress E2E `46375905541` (55/55), and CI Complete `46375905704`.
 - All 11 owner findings are implemented. The custom viewport Media Library icon persists and renders; responsive CSS compilation and selected Gutenberg field picker/icon/badges pass; Customizer sidebar geometry passes after fixed-width containment.
 - WP14 Issue #1627 / RB-0141 remains PENDING by owner instruction; no WP14 implementation was started. No production release, import, or P-006 promotion.
+
+
+# 2026-12-03 — T04 native Gutenberg control parity
+
+- Owner resumed Issue #1656 on current main 6babb96affff92132e7e30ad881f7cf9c6faed8f. PR #1668 opened from fix/gutenberg-native-control-parity-1656; initial candidate ebff3baba9df5066693cfb216f879611e0713db6. Native BorderControl, responsive BoxControl integration, canonical legacy-group consolidation, shared group unit compilation, nested editor CSS preview and consolidated Attributes are staged.
+- Initial candidate Governance and Platform Compatibility passed; PHP Quality and Architecture rejected the new one-line associative palette array. Corrected formatting and strengthened custom-unit, metadata, and compatibility coverage in the follow-up. Exact-head CI remains mandatory; no completion claim. RB-0143 tracks this lane. Local git checkout unavailable due network restriction; editor JS and E2E body syntax checked in V8. WP14 #1627 remains deferred.

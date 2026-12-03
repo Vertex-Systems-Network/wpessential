@@ -553,6 +553,7 @@ class Kit {
 			// Keep old core custom classes readable after the native Advanced panel is removed.
 			$attrs['className'] = array( 'type' => 'string' );
 			$attrs['anchor']    = array( 'type' => 'string' );
+			$attrs['metadata']  = array( 'type' => 'object' );
 			$block_args = array(
 				'api_version'     => '3',
 				'title'           => $def['title'],
@@ -706,7 +707,11 @@ class Kit {
 		$out = array();
 		foreach ( array_merge( (array) wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), (array) wp_get_global_settings( array( 'color', 'palette', 'custom' ) ) ) as $color ) {
 			if ( is_array( $color ) && isset( $color['slug'], $color['name'], $color['color'] ) && is_string( $color['color'] ) ) {
-				$out[ $color['slug'] ] = array( 'slug' => $color['slug'], 'name' => $color['name'], 'color' => $color['color'] );
+				$out[ $color['slug'] ] = array(
+					'slug'  => $color['slug'],
+					'name'  => $color['name'],
+					'color' => $color['color'],
+				);
 			}
 		}
 		return array_values( $out );

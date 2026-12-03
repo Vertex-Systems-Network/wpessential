@@ -1,9 +1,9 @@
 {
-  "schema_version": 218,
-  "snapshot_date": "2026-11-30",
-  "queue_anchor_main_sha": "2f9e5377cb6157c20e72edb02964e1e7bb5ba51a",
+  "schema_version": 219,
+  "snapshot_date": "2026-12-03",
+  "queue_anchor_main_sha": "6babb96affff92132e7e30ad881f7cf9c6faed8f",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "Owner request 2026-11-29 (P5-M15); WP14 #1627 explicitly pending",
+  "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -9023,6 +9023,39 @@
       "terminal_result": "PASS_ADR_0239_WP15_SITEKIT_UI_REFINEMENT",
       "terminal_evidence": "PR #1628 exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows: Governance 46375905533, PHP Quality 46375905599, Compatibility 46375905561, Architecture 46375905492, Package 46375905523, Browser E2E 46375905511, WordPress E2E 46375905541 (55/55), CI Complete 46375905704. Merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a.",
       "terminal_merge_sha": "2f9e5377cb6157c20e72edb02964e1e7bb5ba51a"
+    },
+    {
+      "priority": 1223,
+      "slot_id": "gutenberg-native-control-parity-1656",
+      "title": "Issue #1656 Gutenberg spacing, border and Advanced parity",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "GUTENBERG_NATIVE_CONTROL_PARITY",
+      "source": "Owner request 2026-12-03 / Issue #1656 / PR #1668",
+      "work_id": "T04-1656",
+      "dependencies": [
+        "WP15 merged",
+        "Shared Customizer PR #1665 merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Kit Gutenberg controls, existing group compiler, focused unit/E2E tests and shared-truth tracking"
+      ],
+      "forbidden_scope": [
+        "Pro feature expansion",
+        "Production content migration or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request #1656",
+      "claim_branch": "fix/gutenberg-native-control-parity-1656",
+      "runner_benchmark": [
+        "RB-0143"
+      ],
+      "close_condition": "Exact-head required workflows pass; paired E2E proves native spacing/border, unit conversion, legacy persistence and editor/frontend parity; PR #1668 merged; issue #1656 closed."
     }
   ],
   "historical_closeout": {

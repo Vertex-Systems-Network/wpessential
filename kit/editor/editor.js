@@ -460,16 +460,28 @@
 	}
 
 	function mergeGroup( fallback, canonical, fields ) {
-		var result = Object.assign( {}, fallback || {}, canonical || {} );
+		fallback = fallback || {};
+		canonical = canonical || {};
+		var result = Object.assign( {}, fallback, canonical );
+		var hasValue = function ( value ) { return undefined !== value && null !== value && '' !== value; };
 		Object.keys( fields || {} ).forEach( function ( key ) {
-			if ( ! fields[ key ].responsive || ! fallback || ! canonical || undefined === fallback[ key ] || undefined === canonical[ key ] ) return;
+			if ( ! fields[ key ].responsive ) {
+				if ( ! hasValue( canonical[ key ] ) && hasValue( fallback[ key ] ) ) result[ key ] = fallback[ key ];
+				return;
+			}
+			if ( undefined === fallback[ key ] && undefined === canonical[ key ] ) return;
 			var old = responsiveMap( fallback[ key ] );
 			var current = responsiveMap( canonical[ key ] );
-			if ( undefined !== current.base || undefined !== current.desktop ) {
-				delete old.desktop;
-				delete old.base;
-			}
-			result[ key ] = Object.assign( old, current );
+			// Match the CSS cascade: only nonempty canonical declarations override
+			// legacy ones. Keep every other viewport, including disabled viewports.
+			if ( ! Object.prototype.hasOwnProperty.call( old, 'base' ) && hasValue( old.desktop ) ) old.base = old.desktop;
+			if ( ! Object.prototype.hasOwnProperty.call( current, 'base' ) && hasValue( current.desktop ) ) current.base = current.desktop;
+			delete old.desktop;
+			delete current.desktop;
+			Object.keys( current ).forEach( function ( device ) {
+				if ( hasValue( current[ device ] ) ) old[ device ] = current[ device ];
+			} );
+			result[ key ] = old;
 		} );
 		return result;
 	}
@@ -539,9 +551,10 @@
 					method: 'POST', data: { attributes: attributes }, signal: abort.signal
 				} ).then( function ( response ) {
 					if ( abort.signal.aborted ) return;
-					var doc = new DOMParser().parseFromString( response.rendered || '', 'text/html' );
-					var style = doc.querySelector( 'style' );
-					setCss( style ? style.textContent.split( '#wpe-kit-editor-preview' ).join( '#' + p.rootId ) : '' );
+					// The renderer emits the compiled stylesheet first. Do not parse
+					// or mount the remaining markup (which can contain media).
+					var style = ( response.rendered || '' ).match( /^<style>([\s\S]*?)<\/style>/ );
+					setCss( style ? style[ 1 ].split( '#wpe-kit-editor-preview' ).join( '#' + p.rootId ) : '' );
 				} ).catch( function () { if ( ! abort.signal.aborted ) setCss( '' ); } );
 			}, 180 );
 			return function () { clearTimeout( timer ); abort.abort(); };
@@ -557,12 +570,12 @@
 
 	function advancedCategory( key ) {
 		if ( 'customCss' === key ) return 'Custom CSS';
-		if ( 'anchor' === key || 'cssClass' === key || 'attributes' === key ) return 'Attributes';
+		if ( 'anchor' === key || 'cssClass' === key || 'attributes' === key || 'metadataName' === key ) return 'Attributes';
 		if ( /^rootAria|^rootRole|^focusRing/.test( key ) ) return 'Accessibility';
 		if ( /^condition|^hide|^containerQuery/.test( key ) ) return 'Responsive & visibility';
-		if ( 'advBackground' === key ) return 'Background';
-		if ( 'advBorder' === key || 'advShadow' === key ) return 'Border & shadow';
-		if ( /^animation|^anim|^stagger|^hover|^transition|^parallax|^effect|^glass|^grain|^elevation|^rotate|^scale|^move|^opacity/i.test( key ) ) return 'Motion & effects';
+		if ( 'advBackground' === key || /^glass/.test( key ) ) return 'Background';
+		if ( 'advBorder' === key || 'advShadow' === key || 'radiusToken' === key || /^effectBorder|^effectGradientBorder|^elevation/.test( key ) ) return 'Border & shadow';
+		if ( /^animation|^anim|^stagger|^hover|^transition|^parallax|^effect|^grain|^rotate|^scale|^move|^opacity|^clipShape/i.test( key ) ) return 'Motion & effects';
 		return 'Layout & positioning';
 	}
 
@@ -584,10 +597,11 @@
 				var fieldBpsState = useState( {} );
 				var fieldBps = fieldBpsState[ 0 ];
 				var setFieldBps = fieldBpsState[ 1 ];
+				var fieldUnitsState = useState( {} );
 				var a = props.attributes;
-				var blockProps = be.useBlockProps( isContainer ? {
-					className: 'wpe-container is-' + ( a.layout === 'grid' ? 'grid' : 'flex' ) + ( a.equalChildren ? ' is-equal' : '' ) + ( a.contentWidth === 'full' ? ' is-content-full' : '' )
-				} : {} );
+				var legacyClasses = Array.from( new Set( ( ( a.className || '' ) + ' ' + ( a.cssClass || '' ) ).trim().split( /\s+/ ).filter( Boolean ) ) ).join( ' ' );
+				var rootClass = isContainer ? 'wpe-container is-' + ( a.layout === 'grid' ? 'grid' : 'flex' ) + ( a.equalChildren ? ' is-equal' : '' ) + ( a.contentWidth === 'full' ? ' is-content-full' : '' ) : '';
+				var blockProps = be.useBlockProps( { className: [ rootClass, hasInner ? legacyClasses : '' ].filter( Boolean ).join( ' ' ) } );
 				var set = function ( key, v ) {
 					var change = {};
 					change[ key ] = v;
@@ -667,16 +681,36 @@
 						} );
 						current[ side ] = lengthString( responsiveValue( responsive, selected ) );
 					} );
-					var units = ( kit.lengthUnits || [ 'px' ] ).map( function ( unit ) { return { value: unit, label: unit }; } );
+					var available = kit.lengthUnits || [ 'px' ];
+					var unitKey = key + ':' + selected;
+					var currentUnits = Array.from( new Set( sides.map( function ( side ) { return parseLen( current[ side ], 'px' ); } ).filter( function ( part ) { return undefined !== part.n; } ).map( function ( part ) { return part.u; } ) ) );
+					var selectedUnit = 1 === currentUnits.length ? currentUnits[ 0 ] : currentUnits.length ? '' : ( fieldUnitsState[ 0 ][ unitKey ] || available[ 0 ] );
+					var preferred = fieldUnitsState[ 0 ][ unitKey ] || selectedUnit;
+					var units = ( available.indexOf( preferred ) >= 0 ? [ preferred ].concat( available.filter( function ( unit ) { return unit !== preferred; } ) ) : available ).map( function ( unit ) { return { value: unit, label: unit }; } );
+					var changeSpacingUnit = function ( nextUnit ) {
+						var preferences = Object.assign( {}, fieldUnitsState[ 0 ] );
+						preferences[ unitKey ] = nextUnit;
+						fieldUnitsState[ 1 ]( preferences );
+						var next = Object.assign( {}, values );
+						var changed = false;
+						sides.forEach( function ( side ) {
+							var part = parseLen( current[ side ], 'px' );
+							if ( undefined !== part.n && part.u !== nextUnit ) {
+								next[ side ] = writeResponsive( next[ side ], selected, part.n + nextUnit );
+								changed = true;
+							}
+						} );
+						if ( changed ) setGroup( key, next );
+					};
 					return el( 'div', { className: 'wpek-responsive-field wpek-spacing-box', role: 'group', 'aria-label': group.label || key },
 						el( 'div', { className: 'wpek-responsive-field__head' },
 							el( 'span', { className: 'wpek-label' }, group.label || key ),
-							breakpointPicker( selected, function ( nextDevice ) {
+							el( 'span', { className: 'wpek-range__actions' }, breakpointPicker( selected, function ( nextDevice ) {
 								var nextBps = Object.assign( {}, fieldBps );
 								nextBps[ key ] = nextDevice;
 								setFieldBps( nextBps );
 								setDevice( nextDevice );
-							}, perDevice, {}, true )
+							}, perDevice, {}, true ), unitPicker( available, selectedUnit, changeSpacingUnit ) )
 						),
 						el( BoxControl, { label: '', values: current, units: units, inputProps: { min: 'padding' === group.prop ? 0 : -200 }, allowReset: true, onChange: function ( nextValues ) {
 							var next = Object.assign( {}, values );
@@ -703,7 +737,7 @@
 						if ( ( opt.panel || 'content' ) !== panel || ( isContainer && 'content' === key ) ) {
 							return;
 						}
-						var value = 'cssClass' === key ? Array.from( new Set( ( ( a.className || '' ) + ' ' + ( a.cssClass || '' ) ).trim().split( /\s+/ ).filter( Boolean ) ) ).join( ' ' ) : a[ key ];
+						var value = 'cssClass' === key ? legacyClasses : a[ key ];
 						var row = field( key, opt, value, function ( v ) {
 							if ( 'cssClass' === key ) props.setAttributes( { cssClass: v, className: '' } );
 							else set( key, v );
@@ -749,9 +783,30 @@
 						else sections[ tab ].push( groupPanel );
 					} );
 				} );
-				[ 'Layout & positioning', 'Motion & effects', 'Background', 'Border & shadow', 'Responsive & visibility', 'Accessibility', 'Attributes', 'Custom CSS' ].forEach( function ( category ) {
+				addAdvanced( 'metadataName', el( c.TextControl, {
+					key: 'metadataName', label: __( 'Block name', 'wpessential' ),
+					value: ( a.metadata && a.metadata.name ) || '',
+					help: __( 'Optional name shown in the editor list view.', 'wpessential' ),
+					onChange: function ( name ) {
+						var metadata = Object.assign( {}, a.metadata || {} );
+						if ( name ) metadata.name = name;
+						else delete metadata.name;
+						set( 'metadata', metadata );
+					}
+				} ) );
+				var categories = {
+					'Layout & positioning': __( 'Layout & positioning', 'wpessential' ),
+					'Motion & effects': __( 'Motion & effects', 'wpessential' ),
+					'Background': __( 'Background', 'wpessential' ),
+					'Border & shadow': __( 'Border & shadow', 'wpessential' ),
+					'Responsive & visibility': __( 'Responsive & visibility', 'wpessential' ),
+					'Accessibility': __( 'Accessibility', 'wpessential' ),
+					'Attributes': __( 'Attributes', 'wpessential' ),
+					'Custom CSS': __( 'Custom CSS', 'wpessential' )
+				};
+				Object.keys( categories ).forEach( function ( category ) {
 					if ( advancedRows[ category ] && advancedRows[ category ].length ) {
-						sections.advanced.push( el( c.PanelBody, { key: 'advanced-' + category, title: __( category, 'wpessential' ), initialOpen: 'Layout & positioning' === category }, advancedRows[ category ] ) );
+						sections.advanced.push( el( c.PanelBody, { key: 'advanced-' + category, title: categories[ category ], initialOpen: 'Layout & positioning' === category }, advancedRows[ category ] ) );
 					}
 				} );
 				var getLayoutValue = function ( key, fallback ) {

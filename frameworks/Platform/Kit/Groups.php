@@ -1824,8 +1824,8 @@ class Groups {
 		if ( ! empty( $f['pct'] ) && is_numeric( $v ) ) {
 			return (string) ( ( 0 + $v ) / 100 );
 		}
-		if ( 'range' === $f['type'] && is_scalar( $v ) ) {
-			return Kit::css_value( $f, $v );
+		if ( 'range' === $f['type'] ) {
+			return is_scalar( $v ) ? Kit::css_value( $f, $v ) : '';
 		}
 		return preg_replace( '/[^a-z0-9#%.,()\/ \-]/i', '', (string) $v );
 	}
