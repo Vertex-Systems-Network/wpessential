@@ -14,3 +14,5 @@
 - Reconcile the accepted REST policy merge and record issue #1682, PR #1683, RB-0153 and pending sibling CI in README, queue and compact resume state.
 
 - Reclassify sidebar controls into Publishing (status, primary save, secondary validation/cancel, protection), Editor preferences (settings level and Wizard), Sections/Timeline, Revision & activity (separate created/updated author rows and history), and Export & tools. Keep export independent of visibility level; hide the tools card if its route is absent. Add paired structural, ordering, unsaved-state and accessibility assertions; compact controls and suppress duplicate lock help.
+
+- Fix strict TypeScript tuple inference for the separate created/updated activity rows (TS2322 in Architecture Guards 47184945211); retain the distinct bylines and all sidebar groups.

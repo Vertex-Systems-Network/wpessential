@@ -124,7 +124,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			for ( const [ label, timestamp, author ] of [
 				[ 'Created:', data.created_at, data.created_by ],
 				[ 'Updated:', data.updated_at, data.updated_by ],
-			] ) {
+			] as const ) {
 				const row = document.createElement( 'span' );
 				row.className = 'wpe-ui-builder-workspace__activity-row';
 				const caption = document.createElement( 'strong' );
