@@ -4529,6 +4529,28 @@
         "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim."
       ],
       "note": "Native-only provider allowlist; no arbitrary PHP or live changes."
+    },
+    {
+      "id": "RB-0151",
+      "source": "Issue #1495 / T08 adaptive label policy",
+      "category": "CPT_ADAPTIVE_LABELS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP projector, CPT Runtime, browser generated/default/explicit labels and reset, WordPress save/reload/restore and package",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1679 merged and reconciled"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|adaptive-labels|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas."
+      ],
+      "note": "Existing documented automatic default becomes authoritative; no production migration."
     }
   ],
   "last_reconciled_issue": "#1677",

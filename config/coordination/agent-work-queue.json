@@ -9327,6 +9327,40 @@
         "RB-0150"
       ],
       "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options."
+    },
+    {
+      "priority": 1231,
+      "slot_id": "cpt-adaptive-labels-1495",
+      "title": "T08 / #1495 adaptive CPT labels",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1679",
+      "work_id": "T08-1495-LABELS",
+      "dependencies": [
+        "PR #1679 REST parent exact-head and merge"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Canonical generated/default/explicit labels, hierarchy, reset and persistence",
+        "Shared autofill option opt-in for CPT only",
+        "Regression and changelog/shared truth"
+      ],
+      "forbidden_scope": [
+        "Raw class or callback input",
+        "Production release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-adaptive-labels-1495",
+      "runner_benchmark": [
+        "RB-0151"
+      ],
+      "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options."
     }
   ],
   "historical_closeout": {
