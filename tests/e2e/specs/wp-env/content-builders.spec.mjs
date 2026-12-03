@@ -86,6 +86,32 @@ for (const builder of [
       await expect(row).toContainText(`${builder.plural} Edited`);
     });
 
+    await audit(builder.module, 'revision authors, preview, compare and restore', async () => {
+      await row.getByRole('button', { name: 'Edit' }).click();
+      await expect(page.locator('#' + builder.prefix + '-name')).toHaveValue(builder.plural + ' Edited');
+      await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Created:' })).toContainText(/By: .+ \(#\d+\)/);
+      await page.getByRole('button', { name: 'Revision history', exact: true }).click();
+      const history = page.getByRole('dialog', { name: 'Revision history' });
+      await expect(history.getByRole('button', { name: 'View revision 2', exact: true })).toBeVisible();
+      await history.getByRole('button', { name: 'View revision 1', exact: true }).click();
+      await expect(history.getByRole('heading', { name: 'Selected revision 1' })).toBeVisible();
+      await expect(history.getByRole('heading', { name: 'Current revision 2' })).toBeVisible();
+      await expect(history.getByText(/Changed settings:/)).toBeVisible();
+      page.once('dialog', confirmation => confirmation.accept());
+      await Promise.all([
+        page.waitForNavigation({ waitUntil: 'domcontentloaded' }),
+        history.getByRole('button', { name: 'Restore these settings' }).click(),
+      ]);
+      await openAdmin(page, builder.list);
+      await row.getByRole('button', { name: 'Edit' }).click();
+      await expect(page.locator('#' + builder.prefix + '-name')).toHaveValue(builder.plural);
+      await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Revision: 3' })).toBeVisible();
+      await page.getByRole('button', { name: 'Revision history', exact: true }).click();
+      await expect(page.getByRole('dialog', { name: 'Revision history' }).getByRole('button', { name: 'View revision 3', exact: true })).toBeVisible();
+      await page.getByRole('dialog', { name: 'Revision history' }).getByRole('button', { name: 'Close', exact: true }).click();
+      await openAdmin(page, builder.list);
+    });
+
     await audit(builder.module, 'publish', async () => {
       await row.getByRole('button', { name: 'Publish' }).click();
       await expect(row.getByRole('button', { name: 'Disable' })).toBeVisible();

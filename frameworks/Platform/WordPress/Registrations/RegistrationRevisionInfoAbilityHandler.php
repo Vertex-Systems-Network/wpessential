@@ -59,22 +59,22 @@ final readonly class RegistrationRevisionInfoAbilityHandler implements AbilityHa
 				'current'  => $this->preview( $current ),
 			];
 		}
-		$items = $history?->revisions( $current->id, $before, 21 ) ?? [];
-		$items = array_values( array_filter( $items, fn ( DefinitionRevision $item ): bool => $item->definition->type === $this->type && $item->definition->ownerSurfaceId === $this->owner && $item->definition->revision <= $current->revision ) );
+		$items  = ( $input['history'] ?? false ) === true ? ( $history?->revisions( $current->id, $before, 21 ) ?? [] ) : [];
+		$items  = array_values( array_filter( $items, fn ( DefinitionRevision $item ): bool => $item->definition->type === $this->type && $item->definition->ownerSurfaceId === $this->owner && $item->definition->revision <= $current->revision ) );
 		$latest = $history?->revision( $current->id, $current->revision );
-		if ( $latest === null && $before > $current->revision ) {
+		if ( ( $input['history'] ?? false ) === true && $latest === null && $before > $current->revision ) {
 			array_unshift( $items, new DefinitionRevision( $current, null, null, $dates['updated_at'] ) );
 		}
 		$page    = array_slice( $items, 0, 20 );
 		$creator = $history?->revision( $current->id, 1 );
 		$next    = count( $items ) > 20 ? $page[ count( $page ) - 1 ]->definition->revision : null;
 		return [
-			'created_at' => get_date_from_gmt( substr( $dates['created_at'], 0, 19 ), $format ),
-			'updated_at' => get_date_from_gmt( substr( $dates['updated_at'], 0, 19 ), $format ),
-			'revision'   => $current->revision,
-			'created_by' => self::author( $creator ),
-			'updated_by' => self::author( $latest ),
-			'items'      => array_map( static fn ( DefinitionRevision $item ): array => [
+			'created_at'  => get_date_from_gmt( substr( $dates['created_at'], 0, 19 ), $format ),
+			'updated_at'  => get_date_from_gmt( substr( $dates['updated_at'], 0, 19 ), $format ),
+			'revision'    => $current->revision,
+			'created_by'  => self::author( $creator ),
+			'updated_by'  => self::author( $latest ),
+			'items'       => array_map( static fn ( DefinitionRevision $item ): array => [
 				'revision' => $item->definition->revision,
 				'status'   => $item->definition->status->value,
 				'author'   => self::author( $item ),

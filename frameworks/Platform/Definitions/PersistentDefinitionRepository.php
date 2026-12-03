@@ -107,7 +107,7 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 	private function decodeRevision( array $row ): DefinitionRevision {
 		$canonical = [];
 		foreach ( [ 'id', 'slug', 'type', 'schema_version', 'owner_surface_id', 'status', 'payload_json', 'revision', 'checksum' ] as $key ) {
-			$value             = $row[ $key ] ?? null;
+			$value              = $row[ $key ] ?? null;
 			$canonical[ $key ] = is_scalar( $value ) ? $value : null;
 		}
 		$canonical['_dependencies_json'] = (string) ( $row['dependencies_json'] ?? '' );

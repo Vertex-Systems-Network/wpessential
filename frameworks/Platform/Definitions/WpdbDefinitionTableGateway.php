@@ -65,7 +65,9 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 	}
 
 	public function insert( array $row, array $dependencies, ?ExecutionContext $context = null ): void {
-		$this->assertContext( $context );
+		if ( $this->tracks( $row ) ) {
+			$this->assertContext( $context );
+		}
 		$this->database->beginTransaction();
 		try {
 			$now = gmdate( 'Y-m-d H:i:s' );
@@ -101,7 +103,9 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 	}
 
 	public function updateIfCurrentRevision( string $id, int $expectedRevision, array $row, array $dependencies, ?ExecutionContext $context = null ): bool {
-		$this->assertContext( $context );
+		if ( $this->tracks( $row ) ) {
+			$this->assertContext( $context );
+		}
 		$this->database->beginTransaction();
 		try {
 			if ( $this->tracks( $row ) ) {

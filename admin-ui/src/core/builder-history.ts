@@ -129,7 +129,7 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 			more.disabled = true;
 			status.textContent = 'Loading revisions…';
 			try {
-				const data = await request( info, { ...identity, ...( cursor === null ? {} : { before: cursor } ) } );
+				const data = await request( info, { ...identity, history: true, ...( cursor === null ? {} : { before: cursor } ) } );
 				canRestore = data.can_restore === true;
 				for ( const item of data.items ?? [] ) {
 					const row = document.createElement( 'li' );
