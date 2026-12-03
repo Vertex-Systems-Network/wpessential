@@ -1,7 +1,7 @@
 {
-  "schema_version": 222,
+  "schema_version": 224,
   "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe",
+  "queue_anchor_main_sha": "978c3e0f4802e9633eb693683ff757350c759516",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9102,7 +9102,7 @@
       "slot_id": "custom-code-native-editor-validation-1659",
       "title": "Issue #1659 Custom Code native syntax editor and validation",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_WORKSPACE",
       "source": "Owner T05 start 2026-12-03; working mapping #1659",
       "work_id": "T05-1659-SYNTAX",
@@ -9132,7 +9132,82 @@
       "runner_benchmark": [
         "RB-0145"
       ],
-      "close_condition": "Required exact-head checks pass, native editor and no-write invalid save verified, candidate merged. Keep #1659 open for subsequent roadmap."
+      "close_condition": "Required exact-head checks pass, native editor and no-write invalid save verified, candidate merged. Keep #1659 open for subsequent roadmap.",
+      "terminal_result": "PASS_NATIVE_EDITOR_PREFLIGHT",
+      "terminal_evidence": "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted.",
+      "terminal_merge_sha": "8b013c4f289a7843d1811ea38ef6f8174acdf541"
+    },
+    {
+      "priority": 1226,
+      "slot_id": "custom-code-workspace-counts-1659",
+      "title": "Issue #1659 Custom Code workspace counts and filter reset",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-COUNTS",
+      "dependencies": [
+        "PR #1671 merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Workspace filter option counts",
+        "Clear filters action",
+        "Browser tests and shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-workspace-counts-1659",
+      "runner_benchmark": [
+        "RB-0146"
+      ],
+      "close_condition": "Exact-head CI passes with browser counts/reset/persistence assertions; merge; keep broader issue open."
+    },
+    {
+      "priority": 1227,
+      "slot_id": "cpt-taxonomy-full-width-1673",
+      "title": "Issue #1673 CPT and Taxonomy full-width builder layout",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_LAYOUT_REGRESSION",
+      "source": "Owner screenshot / Issue #1673 / PR #1674",
+      "work_id": "CPT-TAXONOMY-WIDTH-1673",
+      "dependencies": [
+        "Separate list/editor views"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared builder CSS",
+        "Packaged CPT/Taxonomy layout regressions"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "claim_branch": "fix/cpt-taxonomy-full-width-1673",
+      "runner_benchmark": [
+        "RB-0147"
+      ],
+      "close_condition": "Packaged browser geometry and applicable required CI pass; merge; issue closed.",
+      "terminal_result": "PASS_FULL_WIDTH_LAYOUT",
+      "terminal_evidence": "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted.",
+      "terminal_merge_sha": "978c3e0f4802e9633eb693683ff757350c759516"
     }
   ],
   "historical_closeout": {

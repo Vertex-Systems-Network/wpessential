@@ -279,16 +279,39 @@ function bindSnippetManager( root: HTMLElement ): void {
 	const locationFilter = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-location]' );
 	const count = root.querySelector< HTMLElement >( '[data-wpe-snippet-count]' );
 	const empty = root.querySelector< HTMLElement >( '[data-wpe-snippet-empty]' );
+	const resetFilters = root.querySelector< HTMLButtonElement >( '[data-wpe-snippet-filter-reset]' );
+	const clearFilters = (): void => {
+		if ( search ) search.value = '';
+		if ( status ) status.value = 'all';
+		if ( typeFilter ) typeFilter.value = 'all';
+		if ( locationFilter ) locationFilter.value = 'all';
+	};
+	const updateCounts = ( select: HTMLSelectElement | null, counts: Map< string, number >, total: number ): void => {
+		for ( const option of Array.from( select?.options ?? [] ) ) {
+			const label = option.dataset.baseLabel ?? option.textContent ?? '';
+			option.dataset.baseLabel = label;
+			option.textContent = `${ label } (${ option.value === 'all' ? total : counts.get( option.value ) ?? 0 })`;
+		}
+	};
 	const filter = (): void => {
 		const query = search?.value.trim().toLocaleLowerCase() ?? '';
 		let total = 0;
 		let visible = 0;
+		const statusCounts = new Map< string, number >();
+		const typeCounts = new Map< string, number >();
+		const locationCounts = new Map< string, number >();
+		const increment = ( counts: Map< string, number >, key: string ): void => {
+			counts.set( key, ( counts.get( key ) ?? 0 ) + 1 );
+		};
 		root.querySelectorAll< HTMLFieldSetElement >( '[data-wpe-snippet-row]:not([data-wpe-snippet-new])' ).forEach( ( row ) => {
 			total++;
 			const title = row.querySelector< HTMLInputElement >( 'input[name$="[title]"]' )?.value ?? '';
 			const type = row.querySelector< HTMLSelectElement >( 'select[name$="[type]"]' )?.value ?? '';
 			const location = row.querySelector< HTMLSelectElement >( 'select[name$="[location]"]' )?.value ?? '';
 			const active = row.querySelector< HTMLInputElement >( 'input[type="checkbox"][name$="[enabled]"]' )?.checked ?? false;
+			increment( statusCounts, active ? 'active' : 'inactive' );
+			increment( typeCounts, type );
+			increment( locationCounts, location );
 			const matches = ( ! query || ( title + ' ' + type ).toLocaleLowerCase().includes( query ) )
 				&& ( ! status || status.value === 'all' || ( active ? 'active' : 'inactive' ) === status.value )
 				&& ( ! typeFilter || typeFilter.value === 'all' || type === typeFilter.value )
@@ -315,6 +338,13 @@ function bindSnippetManager( root: HTMLElement ): void {
 		} );
 		if ( toolbar ) toolbar.hidden = focused !== null;
 		add.hidden = focused !== null;
+		updateCounts( status, statusCounts, total );
+		updateCounts( typeFilter, typeCounts, total );
+		updateCounts( locationFilter, locationCounts, total );
+		if ( resetFilters ) {
+			resetFilters.hidden = false;
+			resetFilters.disabled = ! query && [ status, typeFilter, locationFilter ].every( ( select ) => ! select || select.value === 'all' );
+		}
 		if ( count ) count.textContent = `${ visible } of ${ total } saved snippets`;
 		if ( empty ) empty.hidden = focused !== null || visible !== 0 || total === 0;
 		form.classList.toggle( 'is-snippet-focused', focused !== null );
@@ -323,6 +353,11 @@ function bindSnippetManager( root: HTMLElement ): void {
 	status?.addEventListener( 'change', filter );
 	typeFilter?.addEventListener( 'change', filter );
 	locationFilter?.addEventListener( 'change', filter );
+	resetFilters?.addEventListener( 'click', () => {
+		clearFilters();
+		filter();
+		search?.focus();
+	} );
 	const changed = ( event: Event ): void => {
 		if ( event.target instanceof HTMLElement && event.target.closest( '[data-wpe-snippet-row]' ) ) {
 			if ( event.target.matches( 'select[name$="[type]"]' ) ) closeNative();
@@ -365,10 +400,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 		focused = focused === row ? null : row;
 		if ( ! focused ) {
 			// A renamed/retagged row may no longer match the old filter.
-			if ( search ) search.value = '';
-			if ( status ) status.value = 'all';
-			if ( typeFilter ) typeFilter.value = 'all';
-			if ( locationFilter ) locationFilter.value = 'all';
+			clearFilters();
 		}
 		filter();
 		if ( focused ) row.querySelector< HTMLTextAreaElement >( 'textarea[name$="[code]"]' )?.focus();
@@ -382,10 +414,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 	form.addEventListener( 'invalid', () => {
 		closeNative();
 		focused = null;
-		if ( search ) search.value = '';
-		if ( status ) status.value = 'all';
-		if ( typeFilter ) typeFilter.value = 'all';
-		if ( locationFilter ) locationFilter.value = 'all';
+		clearFilters();
 		filter();
 	}, true );
 	window.addEventListener( 'beforeunload', ( event ) => {
