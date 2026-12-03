@@ -263,3 +263,35 @@ test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ 
     `Axe violations in WPE-owned Taxonomy Builder:\n${JSON.stringify(summary, null, 2)}`,
   ).toEqual([]);
 });
+
+test('Taxonomy workspace tabs expose tier-specific counts and keep settings in one responsive sidebar', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await visitTaxonomies(page);
+  const form = page.locator('#wpessential-taxonomy-form');
+  const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
+  const tabs = form.getByRole('group', { name: 'Editor sections' });
+  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(sidebar.getByLabel('Lifecycle status')).toBeVisible();
+  await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
+  await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
+  const behavior = tabs.getByRole('button', { name: 'Essential behavior', exact: true });
+  await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
+  await behavior.click();
+  await expect(page.getByRole('group', { name: 'Linked post types' })).toBeHidden();
+  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await sidebar.getByRole('button', { name: 'Advanced', exact: true }).click();
+  const rest = tabs.getByRole('button', { name: 'REST API policy', exact: true });
+  await expect(rest.locator('.wpe-ui-badge')).toHaveText('2');
+  await rest.click();
+  await expect(page.getByLabel('REST base')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Essential behavior' })).toBeHidden();
+  await sidebar.getByRole('button', { name: 'Expert', exact: true }).click();
+  await expect(tabs.getByRole('button', { name: 'Taxonomy capability map', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
+  await sidebar.getByRole('button', { name: 'Essential', exact: true }).click();
+  await expect(rest).toBeHidden();
+  await expect(tabs.getByRole('button', { name: 'All sections' })).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expect(sidebar).toHaveCSS('position', 'static');
+  await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
+});

@@ -1,0 +1,205 @@
+// Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
+// the canonical form, validation, revision, and save handlers retain the same elements.
+type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
+const LEVEL_RANK: Record< string, number > = { essential: 0, advanced: 1, expert: 2 };
+const OPTIONS = 'input:not([type="hidden"]):not([type="search"]):not([type="button"]):not([type="submit"]):not([type="reset"]), select, textarea';
+
+function headingOf( node: HTMLElement ): HTMLElement | null {
+	return node.querySelector< HTMLElement >( ':scope > legend, :scope > h3, :scope > h4, :scope > summary' );
+}
+
+function groupTitle( node: HTMLElement ): string {
+	return headingOf( node )?.textContent?.trim() ?? '';
+}
+
+export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' ): void {
+	if ( form.dataset.wpeBuilderWorkspace ) return;
+	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
+	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
+	const basicsGrid = form.querySelector< HTMLElement >( ':scope > .wpe-ui-field-grid' );
+	const status = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-status' )?.closest( '.wpe-ui-field' );
+	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
+	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
+	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
+
+	form.dataset.wpeBuilderWorkspace = '';
+	const layout = document.createElement( 'div' );
+	layout.className = 'wpe-ui-builder-workspace';
+	const content = document.createElement( 'div' );
+	content.className = 'wpe-ui-builder-workspace__main';
+	const sidebar = document.createElement( 'aside' );
+	sidebar.className = 'wpe-ui-builder-workspace__sidebar';
+	sidebar.setAttribute( 'aria-label', 'Editor settings' );
+	const sidebarTitle = document.createElement( 'h3' );
+	sidebarTitle.className = 'wpe-ui-builder__section';
+	sidebarTitle.textContent = 'Editor settings';
+	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
+	sidebar.append( sidebarTitle, status, actions, lock, levels );
+	if ( levelHint ) sidebar.append( levelHint );
+
+	const basics = document.createElement( 'section' );
+	basics.dataset.wpeBuilderBasics = '';
+	basics.dataset.wpeBuilderStep = heading.textContent?.trim() ?? 'Basics';
+	let child: Element | null = heading;
+	while ( child ) {
+		const next: Element | null = child.nextElementSibling;
+		basics.append( child );
+		if ( child === basicsGrid ) break;
+		child = next;
+	}
+	content.append( basics );
+	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
+	if ( search ) content.append( search );
+
+	const tabs = document.createElement( 'div' );
+	tabs.className = 'wpe-ui-tabs wpe-ui-builder-workspace__tabs';
+	tabs.setAttribute( 'role', 'group' );
+	tabs.setAttribute( 'aria-label', 'Editor sections' );
+	const all = document.createElement( 'button' );
+	all.type = 'button';
+	all.className = 'wpe-ui-tab';
+	all.textContent = 'All sections';
+	all.dataset.wpeBuilderOverview = '';
+	tabs.append( all );
+	content.append( tabs );
+	const entries: Entry[] = [];
+	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
+
+	const addEntry = ( panel: HTMLElement, title: string ): void => {
+		if ( ! title ) return;
+		const id = panel.id || 'wpessential-' + prefix + '-section-' + ( entries.length + 1 );
+		panel.id = id;
+		panel.dataset.wpeBuilderStep = title;
+		panel.dataset.wpeBuilderSection = '';
+		const button = document.createElement( 'button' );
+		button.type = 'button';
+		button.className = 'wpe-ui-tab';
+		button.dataset.wpeBuilderTab = id;
+		button.setAttribute( 'aria-controls', id );
+		button.append( document.createTextNode( title + ' ' ) );
+		const badge = document.createElement( 'span' );
+		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
+		badge.setAttribute( 'aria-hidden', 'true' );
+		button.append( badge );
+		tabs.append( button );
+		entries.push( { panel, title, button, badge } );
+	};
+
+	// Taxonomy has nested sections owned by its existing tier container.
+	// Keep those ancestors and their IDs so tier, search and provider code still work.
+	for ( const node of Array.from( form.children ) ) {
+		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
+		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
+			content.append( node );
+			addEntry( node, groupTitle( node ) );
+		} else if ( node.hasAttribute( tierAttr ) && node.matches( 'section' ) ) {
+			content.append( node );
+			node.dataset.wpeBuilderTierContainer = '';
+			const nested = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && el.matches( 'section' ) );
+			const direct = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && ! nested.includes( el ) );
+			const directTitle = groupTitle( node );
+			if ( direct.some( ( el ) => el.matches( OPTIONS ) || el.querySelector( OPTIONS ) ) ) {
+				const section = document.createElement( 'section' );
+				node.prepend( section );
+				section.append( ...direct );
+				addEntry( section, directTitle );
+			} else {
+				// Keep the introductory heading/description above nested policy sections.
+				node.prepend( ...direct );
+			}
+			for ( const section of nested ) addEntry( section, groupTitle( section ) );
+		} else {
+			// Validation and diagnostic reports remain outside tabs.
+			content.append( node );
+		}
+	}
+	layout.append( content, sidebar );
+	form.append( layout );
+
+	for ( const control of form.querySelectorAll< HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement >( 'input[required], select[required], textarea[required]' ) ) {
+		const label = Array.from( control.labels ?? [] )[ 0 ];
+		if ( ! label || label.querySelector( '.wpe-ui-required-mark' ) ) continue;
+		const mark = document.createElement( 'span' );
+		mark.className = 'wpe-ui-required-mark';
+		mark.setAttribute( 'aria-hidden', 'true' );
+		label.append( mark );
+	}
+
+	let selected: Entry | null = null;
+	const rank = (): number => {
+		const active = levels.querySelector( '[aria-pressed="true"]' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
+		return LEVEL_RANK[ active ] ?? 0;
+	};
+	const available = ( node: HTMLElement ): boolean => {
+		for ( let parent: HTMLElement | null = node; parent && parent !== form; parent = parent.parentElement ) {
+			const min = parent.getAttribute( tierAttr );
+			if ( min && ( LEVEL_RANK[ min ] ?? 0 ) > rank() ) return false;
+		}
+		return true;
+	};
+	const count = ( entry: Entry ): number => {
+		const radios = new Set< string >();
+		return Array.from( entry.panel.querySelectorAll< HTMLElement >( OPTIONS ) ).filter( ( control ) => {
+			if ( ! available( control ) ) return false;
+			if ( control instanceof HTMLInputElement && control.type === 'radio' && control.name ) {
+				if ( radios.has( control.name ) ) return false;
+				radios.add( control.name );
+			}
+			return true;
+		} ).length;
+	};
+	const refresh = (): void => {
+		if ( selected && ! available( selected.panel ) ) selected = null;
+		all.setAttribute( 'aria-pressed', selected === null ? 'true' : 'false' );
+		for ( const entry of entries ) {
+			const total = count( entry );
+			entry.badge.textContent = String( total );
+			entry.button.title = entry.title + ' (' + total + ' options)';
+			entry.button.hidden = ! available( entry.panel );
+			entry.button.setAttribute( 'aria-pressed', selected === entry ? 'true' : 'false' );
+			entry.panel.toggleAttribute( 'data-wpe-builder-tab-off', selected !== null && selected !== entry );
+		}
+		for ( const parent of content.querySelectorAll< HTMLElement >( '[data-wpe-builder-tier-container]' ) ) {
+			parent.toggleAttribute( 'data-wpe-builder-tab-off', selected !== null && ! parent.contains( selected.panel ) );
+		}
+	};
+	const choose = ( entry: Entry | null ): void => {
+		selected = entry;
+		refresh();
+		form.dispatchEvent( new Event( 'wpe:builder-tab' ) );
+	};
+	all.addEventListener( 'click', () => choose( null ) );
+	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
+	form.addEventListener( 'wpe:builder-level', refresh );
+	form.addEventListener( 'change', refresh );
+	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );
+	// Native constraints and setting search must reveal a hidden panel before focusing.
+	const reveal = ( control: Element ): void => {
+		const entry = entries.find( ( item ) => item.panel.contains( control ) );
+		if ( form.classList.contains( 'is-wizard' ) ) {
+			form.querySelector< HTMLInputElement >( '.wpe-ui-wizard-switch input' )?.click();
+		}
+		if ( ! entry ) return;
+		if ( ! available( entry.panel ) ) {
+			const min = entry.panel.closest( '[' + tierAttr + ']' )?.getAttribute( tierAttr );
+			if ( min ) levels.querySelector< HTMLButtonElement >( '[data-wpessential-' + prefix + '-tier="' + min + '"]' )?.click();
+		}
+		if ( entry.panel instanceof HTMLDetailsElement ) entry.panel.open = true;
+		choose( entry );
+	};
+	form.addEventListener( 'wpe:builder-reveal', ( event ) => {
+		if ( event.target instanceof Element ) reveal( event.target );
+	} );
+	let invalidCycle = false;
+	form.addEventListener( 'invalid', ( event ) => {
+		if ( invalidCycle || ! ( event.target instanceof Element ) ) return;
+		invalidCycle = true;
+		reveal( event.target );
+		queueMicrotask( () => { invalidCycle = false; } );
+	}, true );
+	// Linked post-type discovery can add/remove controls after the initial render.
+	new MutationObserver( ( records ) => {
+		if ( records.some( ( record ) => record.type === 'childList' && ( record.addedNodes.length || record.removedNodes.length ) && record.target instanceof Element && record.target.closest( '[data-wpe-builder-section]' ) ) ) refresh();
+	} ).observe( content, { childList: true, subtree: true } );
+	refresh();
+}

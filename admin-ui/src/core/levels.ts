@@ -72,6 +72,7 @@ export function setLevel( prefix: string, level: Level ): void {
 		const min = section.getAttribute( `data-wpessential-${ prefix }-tier-min` );
 		section.hidden = ! isLevel( min ) || RANK[ min ] > RANK[ level ];
 	}
+	document.getElementById( `wpessential-${ prefix }-form` )?.dispatchEvent( new Event( 'wpe:builder-level' ) );
 	const status = document.getElementById( `wpessential-${ prefix }-tier-status` );
 	if ( status ) {
 		status.textContent = statusText( prefix, level );

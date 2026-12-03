@@ -239,6 +239,7 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 	if ( details instanceof HTMLDetailsElement ) {
 		details.open = true;
 	}
+	entry.control.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
 	entry.control.focus();
 	entry.control.scrollIntoView( { block: 'center' } );
 }
@@ -788,6 +789,7 @@ export function setTaxonomyTier( tier: TaxonomyTier ): void {
 			! isTier( minimum ) || TIER_RANK[ minimum ] > TIER_RANK[ tier ];
 	}
 
+	document.getElementById( 'wpessential-taxonomy-form' )?.dispatchEvent( new Event( 'wpe:builder-level' ) );
 	const status = document.getElementById(
 		'wpessential-taxonomy-tier-status'
 	);

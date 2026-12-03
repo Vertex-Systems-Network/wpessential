@@ -1,5 +1,6 @@
 import { TAXONOMY_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
 import { bindCounters } from './core/counter';
+import { bindBuilderWorkspace } from './core/builder-workspace';
 import { bindWizard } from './core/wizard';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName } from './core/levels';
@@ -1419,6 +1420,7 @@ function boot(): void {
 	if ( taxonomyForm instanceof HTMLFormElement ) {
 		bindDependencies( taxonomyForm, TAXONOMY_DEPENDENCIES, 'taxonomy' );
 		bindCounters( taxonomyForm );
+		bindBuilderWorkspace( taxonomyForm, 'taxonomy' );
 		bindWizard( taxonomyForm, { prefix: 'taxonomy' } );
 	}
 	setObjectTypes( [ 'post' ] );

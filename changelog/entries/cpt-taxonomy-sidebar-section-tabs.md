@@ -1,0 +1,4 @@
+# CPT and Taxonomy editor workspace
+
+- Move lifecycle, action buttons, lock, levels and Wizard mode into a responsive sticky editor sidebar.
+- Mark required fields with the shared UI danger token and add section tabs with level-aware option counts while preserving the canonical form, validation, and saved values.

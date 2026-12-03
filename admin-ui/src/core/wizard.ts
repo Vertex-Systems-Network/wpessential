@@ -20,6 +20,17 @@ const START = 'fieldset.wpe-ui-checks, section.wpe-ui-builder__group';
 
 /** Steps in document order: fieldsets, level groups, and a top-level heading with what follows it. */
 function collectSteps( form: HTMLFormElement, explanations: Record< string, string > ): Step[] {
+	const workspaceSteps = Array.from( form.querySelectorAll< HTMLElement >( '[data-wpe-builder-step]' ) );
+	if ( workspaceSteps.length ) {
+		return workspaceSteps.map( ( node ) => {
+			const title = node.dataset.wpeBuilderStep ?? '';
+			const heading = node.querySelector( ':scope > legend, :scope > h3, :scope > h4' );
+			const hint = node.querySelector( ':scope > p.wpe-ui-muted, :scope > p.description, :scope > .wpe-ui-checks__hint' );
+			heading?.setAttribute( 'data-wpe-wizard-copy', '' );
+			hint?.setAttribute( 'data-wpe-wizard-copy', '' );
+			return { title, nodes: [ node ], explain: explanations[ title ] ?? hint?.textContent?.trim() ?? '' };
+		} );
+	}
 	const steps: Step[] = [];
 	const starts = Array.from( form.querySelectorAll< HTMLElement >( `${ START }, :scope > h3.wpe-ui-builder__section` ) );
 	for ( const start of starts ) {
@@ -87,7 +98,9 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	toggle.setAttribute( 'role', 'switch' );
 	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
 	const levels = form.querySelector( '.wpe-ui-levels' );
-	( levels ?? form.firstElementChild )?.before( toggleWrap );
+	const sidebar = form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
+	if ( sidebar ) sidebar.append( toggleWrap );
+	else ( levels ?? form.firstElementChild )?.before( toggleWrap );
 
 	// Step header: step list, explanation with illustration, Back / Next.
 	const panel = document.createElement( 'section' );
@@ -119,12 +132,14 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	panel.append( list, body );
 	// After the level picker and its hint: the level decides how many steps there are.
 	const levelHint = levels?.nextElementSibling;
-	( levelHint?.matches( 'p' ) ? levelHint : ( levels ?? toggleWrap ) ).after( panel );
+	const basics = form.querySelector( '[data-wpe-builder-basics]' );
+	if ( basics ) basics.before( panel );
+	else ( levelHint?.matches( 'p' ) ? levelHint : ( levels ?? toggleWrap ) ).after( panel );
 	const footer = nav;
 	footer.hidden = true;
 
 	let index = 0;
-	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.hidden ) );
+	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.closest( '[hidden]' ) ) );
 
 	const render = ( focus = false ): void => {
 		const on = toggle.checked;
@@ -149,6 +164,9 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		const step = steps[ index ];
 		if ( ! step ) {
 			return;
+		}
+		for ( const node of step.nodes ) {
+			if ( node instanceof HTMLDetailsElement ) node.open = true;
 		}
 		// The navigation sits right after the current step's last section.
 		step.nodes[ step.nodes.length - 1 ]?.after( footer );
@@ -201,12 +219,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		index = 0;
 		render();
 	} );
-	// Level changes add or remove steps.
-	form.addEventListener( 'click', ( event ) => {
-		if ( event.target instanceof Element && event.target.closest( '.wpe-ui-levels' ) ) {
-			window.setTimeout( () => render() );
-		}
-	} );
+	// Level changes (including search-driven changes) add or remove steps.
+	form.addEventListener( 'wpe:builder-level', () => render() );
 	form.addEventListener( 'reset', () => {
 		index = 0;
 		window.setTimeout( () => render() );
