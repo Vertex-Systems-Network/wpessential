@@ -4475,12 +4475,38 @@
       "evidence": [
         "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
         "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed.",
-        "PR #1676 head 6759060: WordPress E2E, PHP, Architecture, Package, Governance, Changelog, Compatibility and both runtime workflows passed (9/11); packaged Browser Accessibility 47170717889 reported 41/45, with 4 failures from ambiguous Editor support selector, duplicate revision/timestamp selector in both workspace tests, and REST policy test interacting with a control hidden by the selected section. Correct the locators and explicitly switch to Essential behavior before toggling REST; preserve all assertions and existing section isolation. Fresh exact-head CI required."
+        "PR #1676 exact head 675906068c1bcfe633d054d81c70e30194e7c83e: 8/11 workflows passed (PHP Quality 47170717428, Platform Compatibility 47170717477, Architecture 47170717416, Changelog 47170717346, Governance 47170717504, CPT Runtime 47170717229, Taxonomy Runtime 47170717518, Package 47170717410); WordPress E2E 47170717408, Browser Accessibility 47170717889 and CI Complete 47170717396 still running at last observation.",
+        "PR #1676 head 6759060: WordPress E2E and eight other workflows passed (9/11); Browser Accessibility 47170717889 reported 41/45. Fixed ambiguous Editor support and duplicate revision metadata selectors, and explicitly selected Essential behavior for REST interactions after search. Parent repair 98c8ef1 integrated into history branch; all assertions preserved; fresh exact-head CI required."
       ],
       "note": "Actor attribution and history remain incomplete; no production release or parity certification."
+    },
+    {
+      "id": "RB-0149",
+      "source": "Issue #1677 / draft PR #1678",
+      "category": "CONTENT_MODELING_REVISION_PERSISTENCE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head full PHP/architecture/package/runtime CI; disposable MySQL additive migration, actor scope, transactional snapshot rollback, stale CAS, isolation and permanent deletion; packaged CPT/Taxonomy author, history, comparison and restore browser round-trip",
+      "environment": "Disposable MySQL and WordPress CI",
+      "dependencies": [
+        "PR #1676 baseline merged and fresh main reconciliation",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner continuation #1677",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "builder|cpt-taxonomy-revision-history|1677|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Issue #1677 / draft PR #1678 stacks on #1676: scoped Definition history migration, transactional snapshots with trusted actor attribution, author display, paginated history, comparison and settings restore via existing save policy staged in 012d0b7, a5e8c31 and 173e1487. MySQL and packaged browser regression assertions added; not executed locally or certified. Old overwritten revisions and pre-tracking authors cannot be reconstructed. Keep draft; merge #1676 first only when exact-head green, reconcile against fresh main, then verify history candidate under RB-0149 before merge. No live database or mail operation.",
+        "PR #1678 initial exact head 173e1487: PHP Quality 47172582140 and Taxonomy Runtime 47172581965 stopped on PHPCS multiline array_map call signature (three errors); formatting corrected, fresh exact-head evidence required.",
+        "PR #1678 head 41b9e235: PHP Quality/Architecture failed on redundant nullsafe property access; WordPress E2E/Package failed at boot because migration ID 007a violates canonical NNN.slug. Corrected author lookup and assigned canonical 090.create-definition-revisions / sequence 900. Added persisted migration-ledger regression and expanded feature/fix/compatibility changelog. Fresh exact-head CI required. PR #1676 head 6759060 WordPress E2E 47170717408 now PASS; 9/11 workflows passed, Browser Accessibility and CI Complete still running at observation."
+      ],
+      "note": "No production database changes or certified history runtime. Do not advance until parent merge and exact-head verification."
     }
   ],
-  "last_reconciled_issue": "#1659",
+  "last_reconciled_issue": "#1677",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",

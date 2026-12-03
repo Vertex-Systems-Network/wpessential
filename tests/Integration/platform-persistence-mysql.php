@@ -49,6 +49,7 @@ use WPEssential\Platform\Definitions\DefinitionRowCodec;
 use WPEssential\Platform\Definitions\DefinitionScope;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\DefinitionTableNames;
+use WPEssential\Platform\Definitions\Migrations\CreateDefinitionRevisionsMigration;
 use WPEssential\Platform\Definitions\Migrations\CreateDefinitionTablesMigration;
 use WPEssential\Platform\Definitions\PersistentDefinitionRepository;
 use WPEssential\Platform\Definitions\WpdbDefinitionTableGateway;
@@ -122,7 +123,7 @@ $definitionTables = new DefinitionTableNames($database);
 $auditTables = new AuditTableNames($database);
 $migrationTable = $database->networkTablePrefix() . 'wpe_migrations';
 
-foreach ([$auditTables->events, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
+foreach ([$auditTables->events, $definitionTables->revisions, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
     $pdo->exec("DROP TABLE IF EXISTS `{$table}`");
 }
 
@@ -774,6 +775,63 @@ $context = new ExecutionContext(
     networkId: 7,
     correlationId: 'corr-definition-save-1',
 );
+// Upgrade an existing Definition store: retain a real baseline on first mutation.
+$migration = new CreateDefinitionRevisionsMigration($database);
+$historyRegistry = new MigrationRegistry();
+$historyRegistry->register($migration);
+$historyRunner = new MigrationRunner($historyRegistry, new WpdbMigrationStateStore($database));
+platformPersistenceExpect($historyRunner->runPending() === ['090.create-definition-revisions'], 'history upgrade uses canonical persisted migration ledger');
+platformPersistenceExpect($historyRunner->runPending() === [], 'history upgrade is idempotent through persisted ledger');
+$historyId = '78787878-7878-4787-8787-787878787878';
+$oldCpt = new Definition($historyId, 'cpt-history-fixture', 'post_type', 1, 1, DefinitionStatus::Draft, ['label' => 'Original']);
+$repository->save($oldCpt);
+$historyGateway = new WpdbDefinitionTableGateway($database, $scope, trackRevisions: true);
+$history = new PersistentDefinitionRepository($historyGateway);
+$nextCpt = new Definition($historyId, 'cpt-history-fixture', 'post_type', 1, 1, DefinitionStatus::Draft, ['label' => 'Updated'], 2);
+$history->saveWithContext($nextCpt, $context);
+$revisions = $history->revisions($historyId, PHP_INT_MAX, 10);
+platformPersistenceExpect(count($revisions) === 2, 'history retains baseline and committed update');
+platformPersistenceExpect($revisions[0]->definition->payload === $nextCpt->payload && $revisions[0]->authorId === 42, 'updated snapshot records trusted actor and payload');
+platformPersistenceExpect($revisions[1]->definition->payload === $oldCpt->payload && $revisions[1]->authorId === null, 'legacy baseline never fabricates actor');
+platformPersistenceExpect($history->revision($historyId, 1)?->definition->revision === 1, 'exact revision lookup round-trips');
+platformPersistenceExpect(count($history->revisions($historyId, 2, 1)) === 1, 'revision keyset pagination excludes newer revisions');
+platformPersistenceExpect(!$historyGateway->updateIfCurrentRevision($historyId, 1, (new DefinitionRowCodec())->encode($nextCpt), [], $context), 'stale history write rejected');
+platformPersistenceExpect(count($history->revisions($historyId, PHP_INT_MAX, 10)) === 2, 'failed CAS cannot append history');
+$isolatedHistory = new PersistentDefinitionRepository(new WpdbDefinitionTableGateway($database, DefinitionScope::site(7, 702), trackRevisions: true));
+platformPersistenceExpect($isolatedHistory->revision($historyId, 1) === null, 'history lookup is site isolated');
+platformPersistenceExpect($history->deleteIfCurrentRevision($historyId, 2), 'permanent deletion succeeds');
+platformPersistenceExpect($history->revisions($historyId, PHP_INT_MAX, 10) === [], 'permanent deletion removes scoped history');
+
+// New tracked taxonomy entries retain their real author from revision 1.
+$taxHistoryId = '79797979-7979-4797-8797-797979797979';
+$firstTax = new Definition($taxHistoryId, 'taxonomy-history-fixture', 'taxonomy', 1, 2, DefinitionStatus::Draft, ['label' => 'First']);
+$history->saveWithContext($firstTax, $context);
+platformPersistenceExpect($history->revision($taxHistoryId, 1)?->authorId === 42, 'new taxonomy records initial author');
+$secondTax = new Definition($taxHistoryId, 'taxonomy-history-fixture', 'taxonomy', 1, 2, DefinitionStatus::Draft, ['label' => 'Second'], 2, [$baseId]);
+$otherActor = new ExecutionContext(new Principal(43), 701, ExecutionChannel::Ui, 7);
+$history->saveWithContext($secondTax, $otherActor);
+platformPersistenceExpect($history->revision($taxHistoryId, 2)?->authorId === 43 && $history->revision($taxHistoryId, 2)?->definition->dependencies === [$baseId], 'taxonomy edit records new author and dependencies');
+$wrongScope = new ExecutionContext(new Principal(99), 702, ExecutionChannel::Ui, 7);
+$thirdTax = new Definition($taxHistoryId, 'taxonomy-history-fixture', 'taxonomy', 1, 2, DefinitionStatus::Draft, ['label' => 'Third'], 3);
+$rejected = false;
+try {
+    $history->saveWithContext($thirdTax, $wrongScope);
+} catch (RuntimeException) {
+    $rejected = true;
+}
+platformPersistenceExpect($rejected && $history->get($taxHistoryId)?->revision === 2 && $history->revision($taxHistoryId, 3) === null, 'wrong-site actor cannot write canonical row or snapshot');
+// Force an insert conflict in the disposable revision table, then prove atomic rollback.
+$pdo->exec("INSERT INTO `{$definitionTables->revisions}` (network_id,site_id,id,revision,slug,type,schema_version,owner_surface_id,status,payload_json,checksum,dependencies_json,author_id,actor_type,saved_at) SELECT network_id,site_id,id,3,slug,type,schema_version,owner_surface_id,status,payload_json,checksum,dependencies_json,author_id,actor_type,saved_at FROM `{$definitionTables->revisions}` WHERE network_id=7 AND site_id=701 AND id='79797979-7979-4797-8797-797979797979' AND revision=2");
+$rejected = false;
+try {
+    $history->saveWithContext($thirdTax, $context);
+} catch (RuntimeException) {
+    $rejected = true;
+}
+platformPersistenceExpect($rejected && $history->get($taxHistoryId)?->revision === 2 && $history->get($taxHistoryId)?->dependencies === [$baseId], 'snapshot failure rolls back canonical row and dependencies');
+$pdo->exec("DELETE FROM `{$definitionTables->revisions}` WHERE network_id=7 AND site_id=701 AND id='79797979-7979-4797-8797-797979797979' AND revision=3");
+platformPersistenceExpect(count($history->revisions($taxHistoryId, PHP_INT_MAX, 10)) === 2, 'taxonomy committed history remains intact after rollback');
+
 $audit = new AuditRecord(
     id: '33333333-3333-4333-8333-333333333333',
     context: $context,
@@ -813,7 +871,7 @@ try {
 platformPersistenceExpect($duplicateRejected, 'Audit event UUID uniqueness must reject duplicate appends rather than rewriting history');
 platformPersistenceExpect((int) $database->getVar("SELECT COUNT(*) FROM `{$auditTables->events}`") === 1, 'duplicate Audit append must leave exactly one committed event');
 
-foreach ([$auditTables->events, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
+foreach ([$auditTables->events, $definitionTables->revisions, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
     $pdo->exec("DROP TABLE IF EXISTS `{$table}`");
 }
 

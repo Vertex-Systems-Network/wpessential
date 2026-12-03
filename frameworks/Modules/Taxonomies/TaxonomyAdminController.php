@@ -144,6 +144,10 @@ final class TaxonomyAdminController {
 					'type'  => 'taxonomy.revision_info',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.revision_info' ),
 				],
+				'restoreRevision' => [
+					'type'  => 'taxonomy.restore_revision',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.restore_revision' ),
+				],
 				'list'     => [
 					'type'  => 'taxonomy.list',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.list' ),

@@ -146,6 +146,10 @@ final class CustomPostTypeAdminController {
 					'type'  => 'cpt.revision_info',
 					'nonce' => $this->ajax->createNonce( 'cpt.revision_info' ),
 				],
+				'restoreRevision' => [
+					'type'  => 'cpt.restore_revision',
+					'nonce' => $this->ajax->createNonce( 'cpt.restore_revision' ),
+				],
 				'list'     => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),

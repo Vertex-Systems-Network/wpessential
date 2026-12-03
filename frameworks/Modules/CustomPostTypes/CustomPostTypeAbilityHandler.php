@@ -15,6 +15,7 @@ use RuntimeException;
 use WPEssential\Contracts\AbilityHandlerInterface;
 use WPEssential\Contracts\DefinitionDeletableRepositoryInterface;
 use WPEssential\Contracts\DefinitionRepositoryInterface;
+use WPEssential\Contracts\DefinitionRevisionRepositoryInterface;
 use WPEssential\Platform\Auth\ExecutionChannel;
 use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\Definitions\Definition;
@@ -47,10 +48,10 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 			self::LIST => $this->list(),
 			self::GET => $this->get( $input ),
 			self::SAVE => $this->save( $input, $context ),
-			self::STATUS => $this->changeStatus( $input ),
-			self::TRASH => $this->trash( $input ),
-			self::RESTORE => $this->restore( $input ),
-			self::LOCK => $this->lock( $input ),
+			self::STATUS => $this->changeStatus( $input, $context ),
+			self::TRASH => $this->trash( $input, $context ),
+			self::RESTORE => $this->restore( $input, $context ),
+			self::LOCK => $this->lock( $input, $context ),
 			self::DELETE => $this->delete( $input ),
 			default => throw new RuntimeException( 'Unsupported CPT ability action.' ),
 		};
@@ -127,7 +128,11 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 		);
 		$this->validatePayload( $candidate );
 		$candidate = $this->withChecksum( $candidate );
-		$this->definitions->save( $candidate );
+		if ( $this->definitions instanceof DefinitionRevisionRepositoryInterface ) {
+			$this->definitions->saveWithContext( $candidate, $context );
+		} else {
+			$this->definitions->save( $candidate );
+		}
 
 		return [ 'definition' => $this->serialize( $candidate ) ];
 	}
@@ -139,7 +144,7 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 	 * @param array<string,mixed> $input
 	 * @return array{definition:array<string,mixed>}
 	 */
-	private function trash( array $input ): array {
+	private function trash( array $input, ExecutionContext $context ): array {
 		return $this->rewriteLifecycle(
 			$input,
 			function ( Definition $existing ): array {
@@ -152,7 +157,8 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 				$status = $existing->status === DefinitionStatus::Published ? DefinitionStatus::Disabled : $existing->status;
 
 				return [ $status, [ 'trashed' => true ] + $existing->payload ];
-			}
+			},
+			$context,
 		);
 	}
 
@@ -162,7 +168,7 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 	 * @param array<string,mixed> $input
 	 * @return array{definition:array<string,mixed>}
 	 */
-	private function restore( array $input ): array {
+	private function restore( array $input, ExecutionContext $context ): array {
 		return $this->rewriteLifecycle(
 			$input,
 			function ( Definition $existing ): array {
@@ -173,7 +179,8 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 				unset( $payload['trashed'] );
 
 				return [ DefinitionStatus::Draft, $payload ];
-			}
+			},
+			$context,
 		);
 	}
 
@@ -183,7 +190,7 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 	 * @param array<string,mixed> $input
 	 * @return array{definition:array<string,mixed>}
 	 */
-	private function lock( array $input ): array {
+	private function lock( array $input, ExecutionContext $context ): array {
 		$locked = $input['locked'] ?? null;
 		if ( ! is_bool( $locked ) ) {
 			throw new InvalidArgumentException( 'CPT lock requires locked: true or false.' );
@@ -199,7 +206,8 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 				}
 
 				return [ $existing->status, $payload ];
-			}
+			},
+			$context,
 		);
 	}
 
@@ -208,7 +216,7 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 	 * @param callable(Definition):array{0:DefinitionStatus,1:array<string,mixed>} $change
 	 * @return array{definition:array<string,mixed>}
 	 */
-	private function rewriteLifecycle( array $input, callable $change ): array {
+	private function rewriteLifecycle( array $input, callable $change, ExecutionContext $context ): array {
 		$existing = $this->owned( $this->requiredUuid( $input, 'id' ) );
 		$this->assertExpectedRevision( $input, $existing );
 		[ $status, $payload ] = $change( $existing );
@@ -225,7 +233,11 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 		);
 		$this->validatePayload( $candidate );
 		$candidate = $this->withChecksum( $candidate );
-		$this->definitions->save( $candidate );
+		if ( $this->definitions instanceof DefinitionRevisionRepositoryInterface ) {
+			$this->definitions->saveWithContext( $candidate, $context );
+		} else {
+			$this->definitions->save( $candidate );
+		}
 
 		return [ 'definition' => $this->serialize( $candidate ) ];
 	}
@@ -260,7 +272,7 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 	}
 
 	/** @param array<string,mixed> $input @return array{definition:array<string,mixed>} */
-	private function changeStatus( array $input ): array {
+	private function changeStatus( array $input, ExecutionContext $context ): array {
 		$existing = $this->owned( $this->requiredUuid( $input, 'id' ) );
 		$this->assertExpectedRevision( $input, $existing );
 		$status = $this->statusFromInput( $input, $existing->status, required: true );
@@ -289,7 +301,11 @@ final readonly class CustomPostTypeAbilityHandler implements AbilityHandlerInter
 		);
 		$this->validatePayload( $candidate );
 		$candidate = $this->withChecksum( $candidate );
-		$this->definitions->save( $candidate );
+		if ( $this->definitions instanceof DefinitionRevisionRepositoryInterface ) {
+			$this->definitions->saveWithContext( $candidate, $context );
+		} else {
+			$this->definitions->save( $candidate );
+		}
 
 		return [ 'definition' => $this->serialize( $candidate ) ];
 	}
