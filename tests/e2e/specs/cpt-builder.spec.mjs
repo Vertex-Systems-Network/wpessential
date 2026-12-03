@@ -408,6 +408,21 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   await expect(page.locator('#wpessential-cpt-key-count')).toHaveText('5 / 20');
   await expect(page.locator('#wpessential-cpt-label-add_new_item')).toHaveValue('Add New Movie');
   await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('No movies found.');
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
+  const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
+  await expect(state).toHaveText('Generated');
+  await addLabel.fill('Create Movie');
+  await expect(state).toHaveText('Explicit override');
+  await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('false');
+  await expect(addLabel).toHaveValue('Create Movie');
+  await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('');
+  await page.getByRole('button', { name: 'Reset add new item to default' }).click();
+  await expect(addLabel).toHaveValue('');
+  await expect(state).toHaveText('WordPress default');
+  await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('true');
+  await expect(addLabel).toHaveValue('Add New Movie');
+  await expect(state).toHaveText('Generated');
   await expect(page.locator('[data-wpessential-cpt-opt="show_ui"] option[value=""]')).toHaveText('Default: Yes (as Public)');
 });
 
