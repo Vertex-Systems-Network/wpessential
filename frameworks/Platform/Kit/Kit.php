@@ -576,7 +576,11 @@ class Kit {
 			}
 			register_block_type( 'wpessential/' . $name, $block_args );
 			$editor_attrs = self::attributes( $def );
-			$editor_attrs['anchor'] = array( 'type' => 'text', 'label' => __( 'HTML anchor', 'wpessential' ), 'panel' => 'advanced' );
+			$editor_attrs['anchor'] = array(
+				'type'  => 'text',
+				'label' => __( 'HTML anchor', 'wpessential' ),
+				'panel' => 'advanced',
+			);
 			if ( ! empty( $def['innerBlocks'] ) ) {
 				unset( $editor_attrs['content'] ); // Elementor-only fallback; the block editor uses inner blocks.
 			}
