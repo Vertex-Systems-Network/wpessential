@@ -76,7 +76,7 @@ const descriptions: Record<string, string> = {
 	hierarchical: 'Allow parent and child items rather than a flat list.',
 	archive: 'Register a public archive listing for this post type.',
 	'admin-column': 'Add a term column to the linked post type admin list.',
-	status: 'Draft is saved but inactive; Published registers the definition; Disabled or Archived withdraws registration.',
+	status: 'Choose whether this definition is active, draft, disabled or archived.',
 	automatic_labels: 'Choose whether missing labels are generated from the singular and plural names.',
 	'automatic-labels': 'Generate missing labels from the names and hierarchy; explicit overrides remain.',
 	menu_icon: 'Choose the icon displayed beside this post type in the admin menu.',
@@ -162,7 +162,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
-			if ( control.dataset.wpeDescriptionBound ) continue;
+			if ( control.dataset.wpeDescriptionBound || control.id === 'wpessential-' + prefix + '-locked' ) continue;
 			const key = control.getAttribute( 'data-wpessential-cpt-opt' ) ?? control.getAttribute( 'data-wpessential-taxonomy-optional-bool' ) ?? control.getAttribute( 'data-wpessential-taxonomy-runtime-provider' ) ?? control.getAttribute( 'data-wpessential-cpt-rewrite' ) ?? control.id.replace( 'wpessential-' + prefix + '-', '' ).replace( /^opt-/, '' );
 			const support = control.getAttribute( 'data-wpessential-cpt-support' );
 			const label = control.getAttribute( 'data-wpessential-cpt-label' ) ?? control.getAttribute( 'data-wpessential-taxonomy-label-field' );

@@ -778,10 +778,53 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	.wpe-ui-builder-workspace__sidebar {
 		position: static;
 		min-width: 0;
-		padding: var(--wpe-space-4);
-		border: 1px solid var(--wpe-line);
-		border-radius: var(--wpe-radius-lg);
-		background: var(--wpe-card);
+		display: grid;
+		gap: var(--wpe-space-3);
+		align-content: start;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		box-shadow: none;
+
+		.wpe-ui-builder-workspace__card {
+			min-width: 0;
+			padding: var(--wpe-space-4);
+			border: 1px solid var(--wpe-line);
+			border-radius: var(--wpe-radius-lg);
+			background: var(--wpe-card);
+			&[hidden] { display: none; }
+			> .wpe-ui-builder__section { margin: 0 0 var(--wpe-space-3); }
+			> .wpe-ui-button { width: 100%; justify-content: center; }
+			> p:last-child { margin-bottom: 0; }
+		}
+		.wpe-ui-builder-workspace__field-title { font-weight: 600; margin: 0 0 var(--wpe-space-2); }
+		.wpe-ui-builder-workspace__publishing-actions {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: var(--wpe-space-2);
+			.wpe-ui-button { min-width: 0; width: 100%; justify-content: center; white-space: normal; }
+			button[type="submit"] { grid-column: 1 / -1; }
+			button[hidden] { display: none; }
+		}
+		[data-wpe-builder-card="publishing"] fieldset {
+			border-top: 1px solid var(--wpe-line);
+			padding-top: var(--wpe-space-3);
+			margin: var(--wpe-space-3) 0 0;
+			legend { padding-top: var(--wpe-space-2); margin-bottom: var(--wpe-space-2); }
+		}
+		[data-wpe-builder-card="preferences"] .wpe-ui-levels__item { padding-block: var(--wpe-space-1); }
+		[data-wpe-builder-card="preferences"] .wpe-ui-levels__radio { min-height: 28px; }
+		[data-wpe-builder-card="activity"] .wpe-ui-builder-workspace__revision { margin: 0 0 var(--wpe-space-3); }
+		.wpe-ui-builder-workspace__activity-row {
+			display: grid;
+			gap: 3px;
+			padding-block: var(--wpe-space-2);
+			border-top: 1px solid var(--wpe-line);
+			strong { color: var(--wpe-text); }
+			span { overflow-wrap: anywhere; }
+		}
+		.wpe-ui-builder-workspace__byline { color: var(--wpe-muted); }
+		[data-wpe-builder-card="tools"] [role="status"]:empty { display: none; }
 
 		.wpe-ui-levels {
 			grid-template-columns: 1fr;

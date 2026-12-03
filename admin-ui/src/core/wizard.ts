@@ -98,8 +98,15 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	toggle.setAttribute( 'role', 'switch' );
 	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
 	const levels = form.querySelector( '.wpe-ui-levels' );
-	const sidebar = form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
-	if ( sidebar ) sidebar.append( toggleWrap );
+	const sidebar = form.querySelector( '[data-wpe-builder-card="preferences"]' ) ?? form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
+	if ( sidebar ) {
+		const hint = document.createElement( 'p' );
+		hint.className = 'wpe-ui-builder-option-description';
+		hint.id = 'wpessential-' + options.prefix + '-wizard-help';
+		hint.textContent = 'Show one section at a time with a guided step timeline.';
+		toggle.setAttribute( 'aria-describedby', hint.id );
+		sidebar.append( toggleWrap, hint );
+	}
 	else ( levels ?? form.firstElementChild )?.before( toggleWrap );
 
 	// Step header: step list, explanation with illustration, Back / Next.
