@@ -85,19 +85,22 @@ final class SiteKitCustomizer {
 			}
 		}
 		foreach ( SiteKitSchema::sections() as $group => $section ) {
-			$fields    = array_filter( $section['fields'], [ self::class, 'supports' ] );
+			$fields = array_filter( $section['fields'], [ self::class, 'supports' ] );
 			if ( $fields === [] ) {
 				continue;
 			}
 			foreach ( $fields as $key => $field ) {
 				$themeMatch = $themeSections[ $key ] ?? null;
-				$sectionId = $themeMatch[0] ?? self::PANEL . '_' . $group;
+				$sectionId  = $themeMatch[0] ?? self::PANEL . '_' . $group;
 				if ( ! $manager->get_section( $sectionId ) ) {
-					$manager->add_section( $sectionId, [
-						'title'       => $themeMatch[1]['title'] ?? $section['title'],
-						'description' => $themeMatch[1]['description'] ?? $section['description'],
-						'capability'  => SiteKitAbilities::CAPABILITY,
-					] );
+					$manager->add_section(
+						$sectionId,
+						[
+							'title'       => $themeMatch[1]['title'] ?? $section['title'],
+							'description' => $themeMatch[1]['description'] ?? $section['description'],
+							'capability'  => SiteKitAbilities::CAPABILITY,
+						]
+					);
 				}
 				// The theme's old value remains available as a fallback, but only one editor
 				// controls this key. New edits always write the shared Kit option.
