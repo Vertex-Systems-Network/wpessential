@@ -427,7 +427,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
 
   // More steps at the Advanced level.
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
-  await expect(wizard).toContainText('Step 2 of 8');
+  await expect(wizard).toContainText('Step 2 of 9');
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
   await expect(page.getByLabel('Plural name')).toBeVisible();

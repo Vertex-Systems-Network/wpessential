@@ -125,6 +125,10 @@ for (const builder of [
 
     await audit(builder.module, 'registered in WordPress after publish (REST)', async () => {
       expect(wp(`${builder.cli} get ${builder.key} --field=name`).trim()).toBe(builder.key);
+      if (builder.cli === 'post-type') {
+        const restPolicy = JSON.parse(wp(`eval 'echo wp_json_encode( array_intersect_key( (array) get_post_type_object("${builder.key}"), array_flip(["rest_controller_class", "autosave_rest_controller_class", "revisions_rest_controller_class", "late_route_registration"]) ) );'`).trim());
+        expect(restPolicy).toEqual({ rest_controller_class: 'WP_REST_Posts_Controller', autosave_rest_controller_class: 'WP_REST_Autosaves_Controller', revisions_rest_controller_class: 'WP_REST_Revisions_Controller', late_route_registration: true });
+      }
       expect((await anon.get(`/?${builder.cli === 'taxonomy' ? 'taxonomy' : 'post_type'}=${builder.key}`)).status()).toBeLessThan(500);
     });
 
