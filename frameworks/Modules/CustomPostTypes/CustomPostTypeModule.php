@@ -29,6 +29,7 @@ use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionInfoAbilityHandler;
+use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionRestoreAbilityHandler;
 use WPEssential\Platform\WordPress\Security\NonceOperation;
 
 final class CustomPostTypeModule implements ModuleInterface {
@@ -134,6 +135,17 @@ final class CustomPostTypeModule implements ModuleInterface {
 			new RegistrationRevisionInfoAbilityHandler( $definitions, CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID ),
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.revision_info', 'wpessential/cpt/revision-info', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/restore-revision',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationRevisionRestoreAbilityHandler( $definitions, $abilities, CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID, 'wpessential/cpt/save', 'post_type_key' ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.restore_revision', 'wpessential/cpt/restore-revision', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

@@ -29,6 +29,7 @@ use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionInfoAbilityHandler;
+use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionRestoreAbilityHandler;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeRegistrar;
 use WPEssential\Platform\WordPress\Security\NonceOperation;
 
@@ -159,6 +160,17 @@ final class TaxonomyModule implements ModuleInterface {
 			new RegistrationRevisionInfoAbilityHandler( $definitions, TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID ),
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.revision_info', 'wpessential/taxonomy/revision-info', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/taxonomy/restore-revision',
+				ownerSurfaceId: TaxonomyDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationRevisionRestoreAbilityHandler( $definitions, $abilities, TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID, 'wpessential/taxonomy/save', 'taxonomy_key' ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.restore_revision', 'wpessential/taxonomy/restore-revision', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

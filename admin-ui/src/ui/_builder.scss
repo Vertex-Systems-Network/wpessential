@@ -927,3 +927,10 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		button { justify-self: start; }
 	}
 }
+
+.wpe-ui .wpe-ui-builder-history {
+	li { display: flex; flex-wrap: wrap; gap: var(--wpe-space-2); align-items: center; justify-content: space-between; padding: var(--wpe-space-2); border-bottom: 1px solid var(--wpe-line); }
+	&__compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--wpe-space-3); }
+	pre { max-height: 40vh; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--wpe-surface); padding: var(--wpe-space-3); }
+	@media (max-width: 782px) { &__compare { grid-template-columns: minmax(0, 1fr); } }
+}

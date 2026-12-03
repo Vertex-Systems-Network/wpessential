@@ -1,4 +1,5 @@
 import { bindBuilderExport } from './builder-export';
+import { bindBuilderHistory } from './builder-history';
 // Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
 // the canonical form, validation, revision, and save handlers retain the same elements.
 type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
@@ -99,11 +100,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				payload_json: JSON.stringify( { id, expected_revision: value } ),
 			} );
 			const response = await fetch( bootstrap.ajaxUrl, { method: 'POST', credentials: 'same-origin', body } );
-			const envelope = await response.json() as { success?: boolean; data?: { created_at?: string; updated_at?: string; revision?: number } };
+			const envelope = await response.json() as { success?: boolean; data?: { created_at?: string; updated_at?: string; revision?: number; created_by?: string; updated_by?: string } };
 			if ( request !== requestNumber ) return;
 			const data = envelope.data;
 			if ( ! response.ok || ! envelope.success || ! data?.created_at || ! data.updated_at || data.revision !== value ) throw new Error( 'Timestamps unavailable' );
-			dates.textContent = 'Created: ' + data.created_at + ' · Updated: ' + data.updated_at;
+			dates.textContent = 'Created: ' + data.created_at + ' · By: ' + ( data.created_by ?? 'Unknown' ) + ' · Updated: ' + data.updated_at + ' · By: ' + ( data.updated_by ?? 'Unknown' );
 		} catch {
 			if ( request !== requestNumber ) return;
 			dates.textContent = 'Revision timestamps unavailable.';
@@ -120,6 +121,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	sidebar.append( sidebarTitle, status, actions, revision, dates, lock, levels );
 	if ( levelHint ) sidebar.append( levelHint );
 	bindBuilderExport( form, prefix, sidebar );
+	bindBuilderHistory( form, prefix, sidebar );
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';
