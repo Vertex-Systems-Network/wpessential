@@ -15,15 +15,18 @@ use RuntimeException;
 use Throwable;
 use WPEssential\Contracts\DefinitionDeletableTableGatewayInterface;
 use WPEssential\Contracts\DefinitionTimestampReaderInterface;
+use WPEssential\Contracts\DefinitionRevisionTableGatewayInterface;
+use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 
-final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewayInterface, DefinitionTimestampReaderInterface {
+final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewayInterface, DefinitionTimestampReaderInterface, DefinitionRevisionTableGatewayInterface {
 
 	private readonly DefinitionTableNames $tables;
 
 	public function __construct(
 		private readonly DatabaseAdapterInterface $database,
 		private readonly DefinitionScope $scope,
+		private readonly bool $trackRevisions = false,
 	) {
 		$this->tables = new DefinitionTableNames( $database );
 	}
@@ -61,7 +64,8 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 		return $row === null ? null : $this->withDependencies( $row );
 	}
 
-	public function insert( array $row, array $dependencies ): void {
+	public function insert( array $row, array $dependencies, ?ExecutionContext $context = null ): void {
+		$this->assertContext( $context );
 		$this->database->beginTransaction();
 		try {
 			$now = gmdate( 'Y-m-d H:i:s' );
@@ -86,6 +90,9 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 			);
 
 			$this->replaceDependencies( (string) ( $row['id'] ?? '' ), $dependencies );
+			if ( $this->tracks( $row ) ) {
+				$this->appendRevision( $row, $dependencies, $now, $context );
+			}
 			$this->database->commit();
 		} catch ( Throwable $exception ) {
 			$this->safeRollback();
@@ -93,9 +100,21 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 		}
 	}
 
-	public function updateIfCurrentRevision( string $id, int $expectedRevision, array $row, array $dependencies ): bool {
+	public function updateIfCurrentRevision( string $id, int $expectedRevision, array $row, array $dependencies, ?ExecutionContext $context = null ): bool {
+		$this->assertContext( $context );
 		$this->database->beginTransaction();
 		try {
+			if ( $this->tracks( $row ) ) {
+				$previous = $this->lockedCurrent( $id, $expectedRevision );
+				if ( $previous === null ) {
+					$this->database->rollBack();
+					return false;
+				}
+				// Retain the real pre-tracking snapshot, but never guess its actor.
+				if ( $this->revisionRow( $id, $expectedRevision ) === null ) {
+					$this->appendRevision( $previous, null, (string) $previous['updated_at'], null );
+				}
+			}
 			$affected = $this->database->query(
 				$this->database->prepare(
 					"UPDATE `{$this->tables->definitions}` SET slug = %s, type = %s, schema_version = %d, owner_surface_id = %d, status = %s, payload_json = %s, revision = %d, checksum = %s, updated_at = UTC_TIMESTAMP(6) WHERE network_id = %d AND site_id = %d AND id = %s AND revision = %d",
@@ -120,6 +139,13 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 			}
 
 			$this->replaceDependencies( $id, $dependencies );
+			if ( $this->tracks( $row ) ) {
+				$dates = $this->timestamps( $id, (int) $row['revision'] );
+				if ( $dates === null ) {
+					throw new RuntimeException( 'Definition revision timestamp is unavailable.' );
+				}
+				$this->appendRevision( $row, $dependencies, $dates['updated_at'], $context );
+			}
 			$this->database->commit();
 			return true;
 		} catch ( Throwable $exception ) {
@@ -145,6 +171,16 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 				return false;
 			}
 			$this->replaceDependencies( $id, [] );
+			if ( $this->trackRevisions ) {
+				$this->database->query(
+					$this->database->prepare(
+						"DELETE FROM `{$this->tables->revisions}` WHERE network_id = %d AND site_id = %d AND id = %s",
+						$this->scope->networkId,
+						$this->scope->databaseSiteId(),
+						$id,
+					)
+				);
+			}
 			$this->database->commit();
 			return true;
 		} catch ( Throwable $exception ) {
@@ -226,6 +262,91 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 				[ '%d', '%d', '%s', '%s', '%s' ]
 			);
 		}
+	}
+
+	/** @param array<string,mixed> $row */
+	private function tracks( array $row ): bool {
+		return $this->trackRevisions && ( ( ( $row['type'] ?? '' ) === 'post_type' && (int) ( $row['owner_surface_id'] ?? 0 ) === 1 ) || ( ( $row['type'] ?? '' ) === 'taxonomy' && (int) ( $row['owner_surface_id'] ?? 0 ) === 2 ) );
+	}
+
+	private function assertContext( ?ExecutionContext $context ): void {
+		if ( $context !== null && ( $context->siteId !== $this->scope->siteId || ( $context->networkId !== null && $context->networkId !== $this->scope->networkId ) ) ) {
+			throw new RuntimeException( 'Definition revision actor scope mismatch.' );
+		}
+	}
+
+	/** @return array<string,scalar|null>|null */
+	private function lockedCurrent( string $id, int $revision ): ?array {
+		$row = $this->database->getRow(
+			$this->database->prepare(
+				"SELECT id, slug, type, schema_version, owner_surface_id, status, payload_json, revision, checksum, updated_at FROM `{$this->tables->definitions}` WHERE network_id = %d AND site_id = %d AND id = %s AND revision = %d FOR UPDATE",
+				$this->scope->networkId,
+				$this->scope->databaseSiteId(),
+				$id,
+				$revision,
+			)
+		);
+		return $row === null ? null : $this->withDependencies( $row );
+	}
+
+	/** @param array<string,mixed> $row @param list<string>|null $dependencies */
+	private function appendRevision( array $row, ?array $dependencies, string $savedAt, ?ExecutionContext $context ): void {
+		$dependenciesJson = $dependencies === null ? (string) ( $row['_dependencies_json'] ?? '[]' ) : json_encode( $dependencies, JSON_THROW_ON_ERROR );
+		$inserted         = $this->database->insert(
+			$this->tables->revisions,
+			[
+				'network_id'        => $this->scope->networkId,
+				'site_id'           => $this->scope->databaseSiteId(),
+				'id'                => (string) $row['id'],
+				'revision'          => (int) $row['revision'],
+				'slug'              => (string) $row['slug'],
+				'type'              => (string) $row['type'],
+				'schema_version'    => (int) $row['schema_version'],
+				'owner_surface_id'  => (int) $row['owner_surface_id'],
+				'status'            => (string) $row['status'],
+				'payload_json'      => (string) $row['payload_json'],
+				'checksum'          => (string) $row['checksum'],
+				'dependencies_json' => $dependenciesJson,
+				'author_id'         => $context?->principal->userId,
+				'actor_type'        => $context?->principal->actorType,
+				'saved_at'          => $savedAt,
+			],
+			[ '%d', '%d', '%s', '%d', '%s', '%s', '%d', '%d', '%s', '%s', '%s', '%s', '%d', '%s', '%s' ]
+		);
+		if ( ! $inserted ) {
+			throw new RuntimeException( 'Definition revision snapshot could not be persisted.' );
+		}
+	}
+
+	public function revisionRows( string $id, int $before, int $limit ): array {
+		if ( ! $this->trackRevisions || $limit < 1 || $limit > 51 || $before < 1 ) {
+			return [];
+		}
+		return $this->database->getResults(
+			$this->database->prepare(
+				"SELECT * FROM `{$this->tables->revisions}` WHERE network_id = %d AND site_id = %d AND id = %s AND revision < %d ORDER BY revision DESC LIMIT %d",
+				$this->scope->networkId,
+				$this->scope->databaseSiteId(),
+				$id,
+				$before,
+				$limit,
+			)
+		);
+	}
+
+	public function revisionRow( string $id, int $revision ): ?array {
+		if ( ! $this->trackRevisions || $revision < 1 ) {
+			return null;
+		}
+		return $this->database->getRow(
+			$this->database->prepare(
+				"SELECT * FROM `{$this->tables->revisions}` WHERE network_id = %d AND site_id = %d AND id = %s AND revision = %d",
+				$this->scope->networkId,
+				$this->scope->databaseSiteId(),
+				$id,
+				$revision,
+			)
+		);
 	}
 
 	private function safeRollback(): void {

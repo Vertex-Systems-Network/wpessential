@@ -84,6 +84,7 @@ use WPEssential\Platform\DataSources\DataSourceRegistry;
 use WPEssential\Platform\Definitions\DefinitionScope;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\Definitions\Migrations\CreateDefinitionTablesMigration;
+use WPEssential\Platform\Definitions\Migrations\CreateDefinitionRevisionsMigration;
 use WPEssential\Platform\Definitions\PersistentDefinitionRepository;
 use WPEssential\Platform\Definitions\WpdbDefinitionTableGateway;
 use WPEssential\Platform\Events\EventBus;
@@ -425,6 +426,7 @@ final class Plugin {
 		$migrationCoordinator = new MigrationCoordinator( $migrationRegistry, $migrationRunner );
 		$migrationCoordinator->register( new CreateCompiledRegistrationTablesMigration( $database ) );
 		$migrationCoordinator->register( new CreateDefinitionTablesMigration( $database ) );
+		$migrationCoordinator->register( new CreateDefinitionRevisionsMigration( $database ) );
 		$migrationCoordinator->register( new CreateAuditEventsTableMigration( $database ) );
 		if ( self::proCustomTablesMigrationsAllowed() ) {
 			$migrationCoordinator->register( new CreateMigrationRunStoreMigration( $database ) );
@@ -438,7 +440,7 @@ final class Plugin {
 		$definitionScope   = DefinitionScope::site( $networkId, $siteId );
 		$registrationScope = CompiledRegistrationScope::site( $networkId, $siteId );
 
-		$definitions   = new PersistentDefinitionRepository( new WpdbDefinitionTableGateway( $database, $definitionScope ) );
+		$definitions   = new PersistentDefinitionRepository( new WpdbDefinitionTableGateway( $database, $definitionScope, trackRevisions: true ) );
 		$registrations = new AtomicCompiledRegistrationStore(
 			new WpdbCompiledRegistrationPersistenceGateway( $database ),
 			$registrationScope,

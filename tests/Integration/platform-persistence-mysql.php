@@ -49,6 +49,7 @@ use WPEssential\Platform\Definitions\DefinitionRowCodec;
 use WPEssential\Platform\Definitions\DefinitionScope;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\DefinitionTableNames;
+use WPEssential\Platform\Definitions\Migrations\CreateDefinitionRevisionsMigration;
 use WPEssential\Platform\Definitions\Migrations\CreateDefinitionTablesMigration;
 use WPEssential\Platform\Definitions\PersistentDefinitionRepository;
 use WPEssential\Platform\Definitions\WpdbDefinitionTableGateway;
@@ -122,7 +123,7 @@ $definitionTables = new DefinitionTableNames($database);
 $auditTables = new AuditTableNames($database);
 $migrationTable = $database->networkTablePrefix() . 'wpe_migrations';
 
-foreach ([$auditTables->events, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
+foreach ([$auditTables->events, $definitionTables->revisions, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
     $pdo->exec("DROP TABLE IF EXISTS `{$table}`");
 }
 
@@ -774,6 +775,30 @@ $context = new ExecutionContext(
     networkId: 7,
     correlationId: 'corr-definition-save-1',
 );
+// Upgrade an existing Definition store: retain a real baseline on first mutation.
+$migration = new CreateDefinitionRevisionsMigration($database);
+$migration->apply();
+$migration->apply();
+$historyId = '78787878-7878-4787-8787-787878787878';
+$oldCpt = new Definition($historyId, 'cpt-history-fixture', 'post_type', 1, 1, DefinitionStatus::Draft, ['label' => 'Original']);
+$repository->save($oldCpt);
+$historyGateway = new WpdbDefinitionTableGateway($database, $scope, trackRevisions: true);
+$history = new PersistentDefinitionRepository($historyGateway);
+$nextCpt = new Definition($historyId, 'cpt-history-fixture', 'post_type', 1, 1, DefinitionStatus::Draft, ['label' => 'Updated'], 2);
+$history->saveWithContext($nextCpt, $context);
+$revisions = $history->revisions($historyId, PHP_INT_MAX, 10);
+platformPersistenceExpect(count($revisions) === 2, 'history retains baseline and committed update');
+platformPersistenceExpect($revisions[0]->definition->payload === $nextCpt->payload && $revisions[0]->authorId === 42, 'updated snapshot records trusted actor and payload');
+platformPersistenceExpect($revisions[1]->definition->payload === $oldCpt->payload && $revisions[1]->authorId === null, 'legacy baseline never fabricates actor');
+platformPersistenceExpect($history->revision($historyId, 1)?->definition->revision === 1, 'exact revision lookup round-trips');
+platformPersistenceExpect(count($history->revisions($historyId, 2, 1)) === 1, 'revision keyset pagination excludes newer revisions');
+platformPersistenceExpect(!$historyGateway->updateIfCurrentRevision($historyId, 1, (new DefinitionRowCodec())->encode($nextCpt), [], $context), 'stale history write rejected');
+platformPersistenceExpect(count($history->revisions($historyId, PHP_INT_MAX, 10)) === 2, 'failed CAS cannot append history');
+$isolatedHistory = new PersistentDefinitionRepository(new WpdbDefinitionTableGateway($database, DefinitionScope::site(7, 702), trackRevisions: true));
+platformPersistenceExpect($isolatedHistory->revision($historyId, 1) === null, 'history lookup is site isolated');
+platformPersistenceExpect($history->deleteIfCurrentRevision($historyId, 2), 'permanent deletion succeeds');
+platformPersistenceExpect($history->revisions($historyId, PHP_INT_MAX, 10) === [], 'permanent deletion removes scoped history');
+
 $audit = new AuditRecord(
     id: '33333333-3333-4333-8333-333333333333',
     context: $context,
@@ -813,7 +838,7 @@ try {
 platformPersistenceExpect($duplicateRejected, 'Audit event UUID uniqueness must reject duplicate appends rather than rewriting history');
 platformPersistenceExpect((int) $database->getVar("SELECT COUNT(*) FROM `{$auditTables->events}`") === 1, 'duplicate Audit append must leave exactly one committed event');
 
-foreach ([$auditTables->events, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
+foreach ([$auditTables->events, $definitionTables->revisions, $definitionTables->dependencies, $definitionTables->definitions, $migrationTable] as $table) {
     $pdo->exec("DROP TABLE IF EXISTS `{$table}`");
 }
 
