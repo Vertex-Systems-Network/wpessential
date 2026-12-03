@@ -985,6 +985,17 @@
 		}
 	}
 
+	.wpe-ui-sitekit--standalone {
+		grid-template-columns: minmax(0, 1fr);
+		width: 100%;
+
+		.wpe-ui-sitekit__panels,
+		.wpe-ui-sitekit__panel,
+		.wpe-ui-sitekit__snippet {
+			min-width: 0;
+		}
+	}
+
 	.wpe-ui-sitekit__nav {
 		position: sticky;
 		top: calc(32px + var(--wpe-space-4));
