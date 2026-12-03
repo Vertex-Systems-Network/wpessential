@@ -1,7 +1,7 @@
 {
-  "schema_version": 220,
+  "schema_version": 221,
   "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8",
+  "queue_anchor_main_sha": "da83337059c06131f28b3e7d46c8beca741916ed",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9059,6 +9059,40 @@
       "terminal_result": "PASS_GUTENBERG_NATIVE_CONTROL_PARITY",
       "terminal_evidence": "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.",
       "terminal_merge_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8"
+    },
+    {
+      "priority": 1224,
+      "slot_id": "custom-code-focused-editor-1659",
+      "title": "Issue #1659 Custom Code focused workspace editing",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-FOCUS",
+      "dependencies": [
+        "T04 merged",
+        "Existing Free Custom Code module"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Focused editor UI, existing form controls, keyboard save, unsaved warning, browser tests and shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-editor-workspace-1659",
+      "runner_benchmark": [
+        "RB-0144"
+      ],
+      "close_condition": "Exact-head required workflows pass and focused editor lifecycle/persistence regression passes; merge first increment; keep issue #1659 open for remaining milestones."
     }
   ],
   "historical_closeout": {

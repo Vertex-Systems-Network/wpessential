@@ -207,11 +207,15 @@ function bindAjaxForm( form: HTMLFormElement ): void {
 			return;
 		}
 		event.preventDefault();
+		if ( form.classList.contains( 'is-busy' ) ) {
+			return;
+		}
 		form.classList.add( 'is-busy' );
 		ajax< { changed?: Record< string, unknown >; reload?: boolean; revision?: string } >( type, formPayload( form ) )
 			.then( ( result ) => {
 			savedKitRevision( result?.revision );
 				if ( result?.reload ) {
+					form.dispatchEvent( new Event( 'wpe-form-saved' ) );
 					window.location.reload();
 					return;
 				}
@@ -231,6 +235,18 @@ function bindSnippetManager( root: HTMLElement ): void {
 		return;
 	}
 	bindSnippetRemoveActions( root );
+	const form = template.closest( 'form' );
+	if ( ! form ) {
+		return;
+	}
+	const toolbar = root.querySelector< HTMLElement >( '.wpe-custom-code__toolbar' );
+	const dirtyNote = root.querySelector< HTMLElement >( '[data-wpe-snippet-dirty]' );
+	let focused: HTMLFieldSetElement | null = null;
+	let dirty = false;
+	const setDirty = ( value: boolean ): void => {
+		dirty = value;
+		if ( dirtyNote ) dirtyNote.hidden = ! value;
+	};
 	const search = root.querySelector< HTMLInputElement >( '[data-wpe-snippet-search]' );
 	const status = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-status]' );
 	const typeFilter = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-type]' );
@@ -251,21 +267,76 @@ function bindSnippetManager( root: HTMLElement ): void {
 				&& ( ! status || status.value === 'all' || ( active ? 'active' : 'inactive' ) === status.value )
 				&& ( ! typeFilter || typeFilter.value === 'all' || type === typeFilter.value )
 				&& ( ! locationFilter || locationFilter.value === 'all' || location === locationFilter.value );
-			row.hidden = ! matches;
+			row.hidden = focused ? focused !== row : ! matches;
 			if ( matches ) visible++;
 		} );
+		root.querySelectorAll< HTMLFieldSetElement >( '[data-wpe-snippet-new]' ).forEach( ( row ) => {
+			row.hidden = focused !== null && focused !== row;
+		} );
+		root.querySelectorAll< HTMLButtonElement >( '[data-wpe-snippet-focus]' ).forEach( ( button ) => {
+			const selected = focused !== null && button.closest( '[data-wpe-snippet-row]' ) === focused;
+			button.hidden = false;
+			button.setAttribute( 'aria-pressed', selected ? 'true' : 'false' );
+			button.textContent = selected ? button.dataset.backLabel ?? '' : button.dataset.editLabel ?? '';
+		} );
+		if ( toolbar ) toolbar.hidden = focused !== null;
+		add.hidden = focused !== null;
 		if ( count ) count.textContent = `${ visible } of ${ total } saved snippets`;
-		if ( empty ) empty.hidden = visible !== 0 || total === 0;
+		if ( empty ) empty.hidden = focused !== null || visible !== 0 || total === 0;
+		form.classList.toggle( 'is-snippet-focused', focused !== null );
 	};
 	search?.addEventListener( 'input', filter );
 	status?.addEventListener( 'change', filter );
 	typeFilter?.addEventListener( 'change', filter );
 	locationFilter?.addEventListener( 'change', filter );
-	root.addEventListener( 'input', ( event ) => {
-		if ( ( event.target as HTMLElement ).closest( '[data-wpe-snippet-row]' ) ) filter();
+	const changed = ( event: Event ): void => {
+		if ( event.target instanceof HTMLElement && event.target.closest( '[data-wpe-snippet-row]' ) ) {
+			setDirty( true );
+			filter();
+		}
+	};
+	root.addEventListener( 'input', changed );
+	root.addEventListener( 'change', changed );
+	form.addEventListener( 'click', ( event ) => {
+		const button = event.target instanceof Element ? event.target.closest< HTMLButtonElement >( '[data-wpe-snippet-focus]' ) : null;
+		const row = button?.closest< HTMLFieldSetElement >( '[data-wpe-snippet-row]' );
+		if ( ! button || ! row ) return;
+		focused = focused === row ? null : row;
+		if ( ! focused ) {
+			// A renamed/retagged row may no longer match the old filter.
+			if ( search ) search.value = '';
+			if ( status ) status.value = 'all';
+			if ( typeFilter ) typeFilter.value = 'all';
+			if ( locationFilter ) locationFilter.value = 'all';
+		}
+		filter();
+		if ( focused ) row.querySelector< HTMLTextAreaElement >( 'textarea[name$="[code]"]' )?.focus();
+		else button.focus();
 	} );
-	root.addEventListener( 'change', ( event ) => {
-		if ( ( event.target as HTMLElement ).closest( '[data-wpe-snippet-row]' ) ) filter();
+	// Do not clear the dirty state until the AJAX save actually succeeds.
+	form.addEventListener( 'wpe-form-saved', () => setDirty( false ) );
+	form.addEventListener( 'submit', ( event ) => {
+		if ( ! event.defaultPrevented ) setDirty( false ); // Native admin-post fallback.
+	} );
+	form.addEventListener( 'invalid', () => {
+		focused = null;
+		if ( search ) search.value = '';
+		if ( status ) status.value = 'all';
+		if ( typeFilter ) typeFilter.value = 'all';
+		if ( locationFilter ) locationFilter.value = 'all';
+		filter();
+	}, true );
+	window.addEventListener( 'beforeunload', ( event ) => {
+		if ( dirty ) {
+			event.preventDefault();
+			event.returnValue = '';
+		}
+	} );
+	form.addEventListener( 'keydown', ( event ) => {
+		if ( ( event.ctrlKey || event.metaKey ) && ! event.altKey && event.key.toLowerCase() === 's' ) {
+			event.preventDefault();
+			if ( ! form.classList.contains( 'is-busy' ) ) form.requestSubmit();
+		}
 	} );
 	filter();
 	let next = Number( template.dataset.nextIndex ?? '0' );
@@ -283,6 +354,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 		}
 		const title = fragment.querySelector< HTMLInputElement >( 'input[name$="[title]"]' );
 		template.before( fragment );
+		setDirty( true );
 		title?.focus();
 		filter();
 	} );

@@ -41,3 +41,10 @@ The current WordPress.org plugin descriptions were reviewed for WPCode 2.4.2, Co
 | AI-Native | Draft proposals, validation, impact preview, approval, audit and rollback | Planned as typed, permissioned abilities; generated code never executes directly. |
 
 Safety boundary: PHP execution remains excluded pending a separate security ADR for fatal recovery, compatibility and rollback. Saved PHP/unknown rows remain inert and preserved. Import and AI proposals must go through the same sanitizer, capability checks and review gates as the UI.
+
+
+## Workspace increment — focused editing (T05, 2026-12-03)
+
+T05 working scope: Issue #1659, bounded focused editor increment. Reuses the existing snippet form, row IDs, capability and nonce checks, and canonical storage; single-row focus mode, return to list, dirty state/leave-page protection, Ctrl/Command+S, duplicate-submit guard and paired browser persistence assertions. No server execution, storage migration, new dependency, or PHP/AI executor; dedicated syntax-aware editing and validation remain open.
+
+Change impact: shared Site Kit admin form enhancement only; unchanged snippet rendering, option shape, authorization and sanitization. Rollback is a source revert. Runner RB-0144 is IMMEDIATE_REQUIRED: exact-head CI including existing Custom Code lifecycle and new focused edit/keyboard save/preservation checks. No parity or release claim before CI and merge.

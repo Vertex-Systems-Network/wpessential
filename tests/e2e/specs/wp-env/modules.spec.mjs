@@ -530,6 +530,27 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(row()).toBeHidden();
       await locationFilter.selectOption('footer');
       await expect(row()).toBeVisible();
+      // Focused editing retains the same form and stable row identities.
+      const other = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });
+      await row().getByRole('button', { name: 'Focus editor', exact: true }).click();
+      await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toBeFocused();
+      await expect(other).toBeHidden();
+      await expect(searchSnippets).toBeHidden();
+      await expect(panel().getByRole('button', { name: 'Add snippet', exact: true })).toBeHidden();
+      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
+      const code = row().getByRole('textbox', { name: 'Code', exact: true });
+      await code.fill(':root { ' + marker + '; } /* focused edit */');
+      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeVisible();
+      await row().getByRole('button', { name: 'Back to snippets', exact: true }).click();
+      await expect(other).toBeVisible();
+      await expect(code).toHaveValue(':root { ' + marker + '; } /* focused edit */');
+      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeVisible();
+      const keyboardSave = page.waitForEvent('load');
+      await code.press('Control+s');
+      await keyboardSave;
+      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
+      await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { ' + marker + '; } /* focused edit */');
+      await expect(other.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { --wpe-wp7-second: 456; }');
       const front = await page.context().newPage();
       try {
         const style = front.locator('#wpessential-site-kit-snippets-inline-css');

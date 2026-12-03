@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8",
+  "anchor_main_sha": "da83337059c06131f28b3e7d46c8beca741916ed",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4355,9 +4355,33 @@
         "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred."
       ],
       "note": "Terminal PASS for T04; no WP14 resumption or product certification."
+    },
+    {
+      "id": "RB-0144",
+      "source": "Issue #1659 / T05 focused editor increment",
+      "category": "CUSTOM_CODE_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI, WordPress E2E Audit Custom Code lifecycle and focused edit/keyboard save; packaged browser/accessibility",
+      "environment": "Disposable WordPress wp-env and supported compatibility matrix",
+      "dependencies": [
+        "T04 main da83337059c06131f28b3e7d46c8beca741916ed",
+        "Existing Free Custom Code baseline",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "custom-code|focused-editor|1659|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Focused editor, dirty-state warning, keyboard save and persistence assertions staged; exact-head CI not executed at checkpoint."
+      ],
+      "note": "Do not close #1659 or claim complete workspace until remaining syntax-aware editor/validation and later roadmap are accepted."
     }
   ],
-  "last_reconciled_issue": "#1656",
+  "last_reconciled_issue": "#1659",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
