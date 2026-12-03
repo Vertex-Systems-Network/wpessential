@@ -1,3 +1,11 @@
+# 2026-12-04 — T08 import merged; editor UX reconciliation underway
+
+- PR #1681 exact head `79856292597c73bd915cb46cfdf403c71b7589cd` passed all 10 required workflows (WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321); no failed or pending checks and no unresolved review threads. It merged as `dcfd6ccace9410621b5026cee9eb730073393f4c`. Import remains one-record preview plus confirmed create-only draft save; it does not execute callbacks/PHP, overwrite, bulk import or publish. Issue #1495 remains open.
+- PR #1683 exact head `cbda17570c7d23ecb7866e31b883122ac4c6002b` had all 7 required workflows green before #1681 merged. The merge advanced main and made #1683 stale/non-mergeable; its scope explicitly requires sibling reconciliation. A clean isolated worktree is integrating both branches. Runtime source and tests auto-merged; shared checkpoint, README, queue, runner and gap-matrix conflicts require truth reconciliation.
+- Manual acceptance audit found the previous #1683 head had no test proving every CPT/Taxonomy setting control receives a meaningful accessible description. Add a paired form-field description coverage assertion and repair any uncovered controls before exact-head CI. No claim of completion until that CI passes.
+- #1684 remains draft. Its previous 11/11 checks passed, but it must be reconciled after #1683 and receive fresh exact-head CI. Trusted provider IDs only; no arbitrary class/callback input. Typed supports arguments remain a later separately bounded T08 task.
+- RB-0152 is PASS for the merged #1681 head; RB-0153 is immediate exact-head verification for reconciled #1683; RB-0154 is captured as blocked on #1683 integration for #1684.
+
 Earlier checkpoint history (including T04 and WP15 acceptance) is retained in immutable main commit `a4c5d63396b8b9cfbc809c881e17928010063742` at `.ai/state/LAST-CHECKPOINT.md` and existing archives.
 
 # 2026-12-03 — T05 / Custom Code workspace start

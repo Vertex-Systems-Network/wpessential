@@ -6,6 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -105,6 +106,12 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 
   await expect(root).toHaveAttribute('data-wpessential-surface', 'taxonomies');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-taxonomy-form'));
+  expect(missingDescriptions, 'Every Taxonomy setting control needs a meaningful accessible description.').toEqual([]);
+  const metaBoxDescription = await page.locator('#wpessential-taxonomy-form [data-wpessential-taxonomy-runtime-provider="meta_box"]').evaluate((control) =>
+    (control.getAttribute('aria-describedby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' '),
+  );
+  expect(metaBoxDescription).toContain('term editing meta box');
 
   const postType = page.locator('[data-wpessential-taxonomy-object-type][value="post"]');
   const postRow = page.locator(

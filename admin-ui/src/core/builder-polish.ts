@@ -167,7 +167,9 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 			const support = control.getAttribute( 'data-wpessential-cpt-support' );
 			const label = control.getAttribute( 'data-wpessential-cpt-label' ) ?? control.getAttribute( 'data-wpessential-taxonomy-label-field' );
 			const cap = control.getAttribute( 'data-wpessential-cpt-cap' ) ?? control.getAttribute( 'data-wpessential-taxonomy-capability' );
-			const text = support ? supports[support] : label ? labels[label] : cap ? capabilities[cap] : control.hasAttribute( 'data-wpessential-cpt-taxonomy' ) ? 'Attach this taxonomy to items of this type.' : control.hasAttribute( 'data-wpessential-taxonomy-object-type' ) ? 'Allow this post type to use terms from this taxonomy.' : descriptions[key] ?? descriptions[key.replaceAll( '-', '_' )];
+			const text = prefix === 'cpt' && key === 'meta_box'
+				? 'Select a trusted registered provider that adds this post type’s editing meta boxes.'
+				: support ? supports[support] : label ? labels[label] : cap ? capabilities[cap] : control.hasAttribute( 'data-wpessential-cpt-taxonomy' ) ? 'Attach this taxonomy to items of this type.' : control.hasAttribute( 'data-wpessential-taxonomy-object-type' ) ? 'Allow this post type to use terms from this taxonomy.' : descriptions[key] ?? descriptions[key.replaceAll( '-', '_' )];
 			const wrapper = control.closest( '.wpe-ui-field, .wpe-ui-check, .wpessential-taxonomy-object-type-option, p' );
 			if ( ! wrapper ) continue;
 			// Existing authored field help is authoritative and must not be duplicated.

@@ -1,7 +1,7 @@
 {
   "schema_version": 225,
-  "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
+  "snapshot_date": "2026-12-04",
+  "queue_anchor_main_sha": "dcfd6ccace9410621b5026cee9eb730073393f4c",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9373,13 +9373,14 @@
       "slot_id": "cptui-import-1495",
       "title": "T08 / #1495 CPT UI compatibility draft import",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CPT_CONTRACT_CLOSURE",
       "source": "Owner T08 #1495 / stacked on PR #1680",
       "work_id": "T08-1495-CPTUI",
       "dependencies": [
-        "PR #1679 REST parent accepted",
-        "PR #1680 labels parent accepted"
+        "PR #1679 REST accepted",
+        "PR #1680 labels accepted",
+        "PR #1681 exact-head CI passed and merged"
       ],
       "runtime_allowed": true,
       "mutation_allowed": true,
@@ -9400,7 +9401,9 @@
       "runner_benchmark": [
         "RB-0152"
       ],
-      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments."
+      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1681 exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed 10/10 required workflows (WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321); merged dcfd6ccace9410621b5026cee9eb730073393f4c. Single-record safe preview, unsupported-field report, native REST field mapping, and confirmed create-only draft save; no arbitrary PHP, callback execution, overwrite, bulk import, or automatic publish. #1495 remains open for meta-box provider and typed support schemas."
     },
     {
       "priority": 1233,
@@ -9412,9 +9415,9 @@
       "source": "Owner screenshots / issue #1682 / PR #1683",
       "work_id": "CPT-TAXONOMY-UX-1682",
       "dependencies": [
-        "bb310b2ef2320624c50b40ec5386c7b15e038c7c",
-        "Prior workspace/history merges",
-        "Sibling T08 branch conflict reconciliation"
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconcile overlapping T08 source and shared records before merge"
       ],
       "runtime_allowed": true,
       "mutation_allowed": false,
@@ -9435,7 +9438,7 @@
       "runner_benchmark": [
         "RB-0153"
       ],
-      "close_condition": "Exact-head required CI; both builders geometry, navigation, keyboard, tooltip, validation and revision highlight pass; review descriptions and incremental changelog completeness; reconcile siblings, merge and close #1682."
+      "close_condition": "Exact-head required CI after sibling reconciliation; paired CPT/Taxonomy layout, navigation, keyboard, tooltip, validation, description completeness and revision-highlight assertions pass; changelog updates complete; merge and close #1682."
     }
   ],
   "historical_closeout": {

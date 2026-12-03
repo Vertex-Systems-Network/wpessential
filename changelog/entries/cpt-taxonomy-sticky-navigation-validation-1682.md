@@ -19,6 +19,8 @@
 
 - Reconcile the accepted adaptive-label branch into the editor UX branch, preserving generated/default/explicit label states, server policy and both sets of tests. Record accepted #1680 and pending #1681 in the development checkpoint and queue.
 
+- Reconcile the merged CPT UI import branch, add a paired browser audit that every non-radio CPT and Taxonomy setting control has a meaningful accessible description, and prepare context-specific CPT meta-box provider copy while preserving the Taxonomy provider description.
+
 
 #### Exact-head CI follow-up
 

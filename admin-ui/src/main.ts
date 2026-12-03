@@ -1,5 +1,6 @@
 import { revealBuilderReport } from './core/builder-polish';
 import { CPT_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
+import { bindCptUiImport } from './cptui-import';
 import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { CPT_WIZARD_EXPLANATIONS, bindWizard } from './core/wizard';
@@ -62,6 +63,8 @@ type CptBootstrap = {
 		trash?: CptRoute;
 		restore?: CptRoute;
 		lock?: CptRoute;
+		importPreview?: CptRoute;
+		importCommit?: CptRoute;
 	};
 	definitions: CptDefinition[];
 	/** Which page this is: the list or the Add/Edit editor. */
@@ -190,6 +193,8 @@ function parseCptBootstrap( value: unknown ): CptBootstrap | null {
 			...( isCptRoute( value.routes.trash ) ? { trash: value.routes.trash } : {} ),
 			...( isCptRoute( value.routes.restore ) ? { restore: value.routes.restore } : {} ),
 			...( isCptRoute( value.routes.lock ) ? { lock: value.routes.lock } : {} ),
+			...( isCptRoute( value.routes.importPreview ) ? { importPreview: value.routes.importPreview } : {} ),
+			...( isCptRoute( value.routes.importCommit ) ? { importCommit: value.routes.importCommit } : {} ),
 		},
 		definitions: value.definitions,
 		view: value.view === 'list' ? 'list' : 'editor',
@@ -715,6 +720,14 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindCptDefaults( cptForm );
 		bindBuilderWorkspace( cptForm, 'cpt' );
 		bindWizard( cptForm, { prefix: 'cpt', explanations: CPT_WIZARD_EXPLANATIONS } );
+	}
+	const previewRoute = bootstrap.routes.importPreview;
+	const commitRoute = bootstrap.routes.importCommit;
+	const importButton = root.querySelector< HTMLButtonElement >( '[data-wpe-cptui-import]' );
+	if ( importButton && previewRoute && commitRoute ) {
+		bindCptUiImport( importButton, ( commit, payload ) => postCptRoute( bootstrap, commit ? commitRoute : previewRoute, payload ), ( id ) => {
+			window.location.assign( cptEditorUrl( bootstrap, id ) );
+		} );
 	}
 	let definitions = [ ...bootstrap.definitions ];
 	let busy = false;

@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "a4c5d63396b8b9cfbc809c881e17928010063742",
+  "anchor_main_sha": "dcfd6ccace9410621b5026cee9eb730073393f4c",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4570,9 +4570,9 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|cptui-import|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
-        "T08 third bounded tranche: CPT UI JSON single-record preview and confirmed create-only draft import staged at 94016fb. Strict input validation, native REST controller identity mapping, unsupported-field report, canonical validation/save/history, source hash recheck and collision rejection. No overwrite, automatic publish, executable callback or bulk import. PHP and real WordPress/browser regression assertions added; exact-head CI required. Stacked on #1680 (labels) and #1679 (REST); 14/16 option families covered in source, including 8 existing. Trusted meta-box provider and typed support feature arguments remain open."
+        "Exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed all 10 required workflows: WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321. PR #1681 merged as dcfd6ccace9410621b5026cee9eb730073393f4c. Preview/no-write/create-only/collision/unsafe-input coverage passed in WordPress E2E run 47200423557; no production mutation."
       ],
       "note": "Disposable site only; no overwrite, publish, executable provider or bulk import."
     },
@@ -4584,8 +4584,9 @@
       "command_or_workflow": "Exact-head Browser E2E Accessibility, WordPress E2E Audit, Architecture, Package, Governance, Changelog and aggregate CI; paired rail, report, timeline, diff and description tests",
       "environment": "Disposable WordPress Playground and wp-env",
       "dependencies": [
-        "bb310b2ef2320624c50b40ec5386c7b15e038c7c",
-        "Reconcile overlapping T08 branches before merge"
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconcile overlapping T08 source before merge"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
       "merge_blocking": true,
@@ -4595,12 +4596,36 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Owner screenshots / issue #1682 / PR #1683: shared CPT/Taxonomy UI refinement staged in 7e288eb and 6dc3e1d. Independent content/settings/navigation grid cards, sticky vertical sections and Wizard timeline, validation focus/scroll/dismiss and flat disclosure, viewport-anchored help arrow, field-specific descriptions, highlighted revision setting changes, existing canonical form and policies preserved. Mandatory incremental changelog rule in AGENTS.md and changelog/README.md plus CI synchronize gate; no released entries rewritten. Changelog 1/7 initially passed; exact-head remaining browser/runtime/architecture CI needed; audit all descriptions and responsive visual geometry. No production changes. #1680/1681 remain open; #1681 0ec295c repairs 20 PHPCS array errors with changelog. Integrate sibling branches in verified order, reconcile shared source/state without losing changes."
+        "Previous exact head cbda17570c7d23ecb7866e31b883122ac4c6002b passed all 7 listed workflows before main advanced. PR #1681 now merged at dcfd6ccace9410621b5026cee9eb730073393f4c; #1683 became stale/non-mergeable. Reconciliation is in progress; add paired description-coverage regression assertions, then exact-head Browser E2E Accessibility, WordPress E2E, Architecture, Package, Governance, Changelog and CI Complete are required."
       ],
       "note": "Source staged; no local site or production verification."
+    },
+    {
+      "id": "RB-0154",
+      "source": "Issue #1495 / PR #1684 trusted meta-box provider registry",
+      "category": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E provider resolution/fail-closed/export behavior, package, browser, governance, architecture and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1681 merged",
+        "PR #1683 reconciled and merged",
+        "Reconcile #1684 with fresh main"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|trusted-metabox-provider|exact-head-after-1683",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "BLOCKED_DEPENDENCY",
+      "evidence": [
+        "Previous #1684 head 086f43c9a10271de110937bc49c53d15667fe99a passed 11/11 before sibling merges; exact-head re-run is required after reconciling both #1681 and #1683. Only stable trusted provider IDs are allowed; arbitrary callbacks/classes remain forbidden.",
+        "This task is queued behind exact-head acceptance and merge of #1683; do not rebase or certify early."
+      ]
     }
   ],
-  "last_reconciled_issue": "#1677",
+  "last_reconciled_issue": "#1682",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",

@@ -128,10 +128,10 @@ Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective 
 | URL preview | `cpt-defaults.ts` and `cpt-url-preview-1495.md` |
 | Custom fields, page attributes, post formats | Existing support switches |
 | Rewrite enabled, rewrite slug | Existing web address controls |
-| REST controller, autosave controller, revisions controller, late route registration | Candidate native-only provider controls; RB-0150 pending |
-| CPT UI import | Pending safe preview and validated create flow |
-| Meta box callback | Pending trusted PHP provider catalog; raw callbacks forbidden |
-| Labels auto-generation | Existing form selector; verify server semantics / reset and explicit overrides |
+| REST controller, autosave controller, revisions controller, late route registration | Merged #1679; native registered provider IDs only |
+| CPT UI import | Merged #1681; single-record preview and create-only draft save |
+| Meta box callback | Draft #1684 implements trusted provider IDs; reconcile and re-run exact-head CI |
+| Labels auto-generation | Merged #1680; generated labels, explicit overrides and reset |
 | Feature arguments | Pending trusted typed provider schemas, no arbitrary payload |
 
 - T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.

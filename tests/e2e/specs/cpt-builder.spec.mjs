@@ -5,6 +5,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -101,6 +102,8 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('link', { name: '‹ All post types' })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-cpt-form'));
+  expect(missingDescriptions, 'Every CPT setting control needs a meaningful accessible description.').toEqual([]);
 
   await page.getByLabel('Post type key').fill('book');
   await page.getByLabel('Has archive').check();

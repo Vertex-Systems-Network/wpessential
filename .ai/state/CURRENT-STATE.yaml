@@ -1,18 +1,18 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: WAITING_EXTERNAL
-observed_main_sha: 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86
-observed_main_source: "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open."
+state_status: VERIFYING
+observed_main_sha: dcfd6ccace9410621b5026cee9eb730073393f4c
+observed_main_source: "PR #1681 exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed 10/10 workflows (WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321); merged dcfd6ccace9410621b5026cee9eb730073393f4c. #1495 remains open; #1683 is being reconciled against this main."
 active_issue: "#1682"
 active_work_item: "Shared CPT/Taxonomy editor polish and mandatory incremental changelog"
 active_pr: "#1683"
 active_branch: feat/builder-sticky-navigation-validation-1682
 current_milestone: "CPT/Taxonomy editor usability and changelog governance / #1682"
-milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open."
-next_safe_action: "Verify reconciled #1683 exact head; reconcile #1681 import upon acceptance; remaining #1495 trusted meta-box and typed feature arguments."
-waiting_external: "RB-0153 #1683 reconciled candidate; RB-0152 #1681 latest 6679478 awaits exact-head CI."
+milestone_status: VERIFYING
+last_completed_milestone: "PR #1681 exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed 10/10 exact-head workflows and merged dcfd6ccace9410621b5026cee9eb730073393f4c; safe CPT UI single-record import and create-only draft flow accepted. #1495 remains open for trusted meta-box provider and typed support arguments."
+next_safe_action: "Push reconciled #1683 with description audit and wait for exact-head CI; merge when green; then reconcile #1684 and continue typed support schemas."
+waiting_external: "RB-0153 #1683 exact-head browser/runtime/aggregate CI will start after reconciled branch push; RB-0154 #1684 is dependency-blocked until #1683 integrates."
 next_planned_slot: builder-sticky-navigation-validation-1682
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
@@ -21,9 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0152
     - RB-0153
   terminal_pass:
+    - RB-0152
     - RB-0151
     - RB-0150
     - RB-0148
