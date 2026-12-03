@@ -188,6 +188,7 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     const containerId = await page.evaluate(() => {
       const block = window.wp.blocks.createBlock('wpessential/container', {
         anchor: 'wp9-anchor',
+        className: 'legacy-block-class',
         direction: { base: 'column' },
         layout: 'grid',
         advPadding: { top: { base: '12px', mobile: '8px' }, right: { base: '16px' } },
@@ -214,9 +215,12 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await styleTab.click();
     await expect(inspector.getByText('Layout mode', { exact: true })).toBeVisible();
     await advancedTab.click();
-    const advancedPanel = inspector.getByRole('button', { name: 'Layout & effects', exact: true });
+    await expect(inspector.getByRole('button', { name: 'Advanced', exact: true })).toHaveCount(0);
+    const advancedPanel = inspector.getByRole('button', { name: 'Layout & positioning', exact: true });
     await expect(advancedPanel).toBeVisible();
     await expect(advancedPanel).toHaveAttribute('aria-expanded', 'true');
+    const motionPanel = inspector.getByRole('button', { name: 'Motion & effects', exact: true });
+    await motionPanel.click();
     await expect(inspector.getByText('Entrance animation', { exact: true })).toBeVisible();
     const offsetTop = inspector.getByRole('group', { name: 'Offset top', exact: true });
     await expect(offsetTop.locator('.wpek-range__head .wpek-breakpoint-picker--compact')).toBeVisible();
@@ -224,6 +228,8 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
     await units.locator('summary').click();
     await expect(units.getByRole('button', { name: 'rem', exact: true })).toBeVisible();
     await units.getByRole('button', { name: 'rem', exact: true }).click();
+    await inspector.getByRole('button', { name: 'Attributes', exact: true }).click();
+    await expect(inspector.getByRole('textbox', { name: 'HTML anchor', exact: true })).toHaveValue('wp9-anchor');
     const paddingPanel = inspector.getByRole('button', { name: 'Padding', exact: true });
     await paddingPanel.click();
     const paddingControl = inspector.getByRole('group', { name: 'Padding', exact: true });
@@ -237,11 +243,13 @@ test('Kit block inspector tabs map settings and reset defaults without touching 
       const block = window.wp.data.select('core/block-editor').getBlock(id);
       return {
         anchor: block.attributes.anchor,
+        className: block.attributes.className,
         direction: block.attributes.direction,
         layout: block.attributes.layout,
       };
     }, containerId)).toEqual({
       anchor: 'wp9-anchor',
+      className: 'legacy-block-class',
       direction: { base: 'row' },
       layout: 'flex',
     });
