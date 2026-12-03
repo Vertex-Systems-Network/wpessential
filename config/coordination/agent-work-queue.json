@@ -1,7 +1,7 @@
 {
-  "schema_version": 221,
+  "schema_version": 222,
   "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "da83337059c06131f28b3e7d46c8beca741916ed",
+  "queue_anchor_main_sha": "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9065,7 +9065,7 @@
       "slot_id": "custom-code-focused-editor-1659",
       "title": "Issue #1659 Custom Code focused workspace editing",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_WORKSPACE",
       "source": "Owner T05 start 2026-12-03; working mapping #1659",
       "work_id": "T05-1659-FOCUS",
@@ -9092,7 +9092,47 @@
       "runner_benchmark": [
         "RB-0144"
       ],
-      "close_condition": "Exact-head required workflows pass and focused editor lifecycle/persistence regression passes; merge first increment; keep issue #1659 open for remaining milestones."
+      "close_condition": "Exact-head required workflows pass and focused editor lifecycle/persistence regression passes; merge first increment; keep issue #1659 open for remaining milestones.",
+      "terminal_result": "PASS_FOCUSED_EDITOR",
+      "terminal_evidence": "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open.",
+      "terminal_merge_sha": "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe"
+    },
+    {
+      "priority": 1225,
+      "slot_id": "custom-code-native-editor-validation-1659",
+      "title": "Issue #1659 Custom Code native syntax editor and validation",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-SYNTAX",
+      "dependencies": [
+        "PR #1670 merged",
+        "Existing Custom Code storage and sanitizer"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Native code editor on Custom Code screen",
+        "Server-side preflight through existing sanitizer",
+        "Unit and paired browser tests",
+        "Shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-syntax-validation-1659",
+      "runner_benchmark": [
+        "RB-0145"
+      ],
+      "close_condition": "Required exact-head checks pass, native editor and no-write invalid save verified, candidate merged. Keep #1659 open for subsequent roadmap."
     }
   ],
   "historical_closeout": {
