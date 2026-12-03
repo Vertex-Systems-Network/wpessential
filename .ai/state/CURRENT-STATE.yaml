@@ -6,13 +6,13 @@ observed_main_sha: 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe
 observed_main_source: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
 active_issue: "#1659"
 active_work_item: "T05 Custom Code native editor and preflight increment"
-active_pr: null
+active_pr: "#1671"
 active_branch: implementation/custom-code-syntax-validation-1659
 current_milestone: "T05 / #1659 native editor and preflight"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
-next_safe_action: "Resolve PR from active branch; verify exact-head CI and merge when green. Keep #1659 open for remaining roadmap. WP14 deferred."
-waiting_external: "RB-0145 native syntax editor and validation source staged; fresh exact-head CI pending."
+next_safe_action: "Verify corrected exact head of PR #1671, repair any remaining failures and merge only with all required checks green. Keep #1659 open for remaining roadmap. WP14 deferred."
+waiting_external: "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required."
 next_planned_slot: custom-code-native-editor-validation-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

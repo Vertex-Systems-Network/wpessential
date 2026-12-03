@@ -73,7 +73,12 @@ final class SiteKitAdmin {
 		}
 		$settings = [];
 		foreach ( $types as $key => $mime ) {
-			$config = wp_enqueue_code_editor( [ 'type' => $mime, 'codemirror' => [ 'lineNumbers' => true ] ] );
+			$config = wp_enqueue_code_editor(
+				[
+					'type'       => $mime,
+					'codemirror' => [ 'lineNumbers' => true ],
+				]
+			);
 			if ( is_array( $config ) ) {
 				$settings[ $key ] = $config;
 			}
@@ -199,7 +204,14 @@ final class SiteKitAdmin {
 		try {
 			$this->snippets->save( array_values( array_filter( (array) $rows, 'is_array' ) ), current_user_can( 'unfiltered_html' ) );
 		} catch ( \InvalidArgumentException ) {
-			wp_die( esc_html__( 'A snippet is invalid. Check its code, language, placement and page IDs. No snippets were saved.', 'wpessential' ), 'WPEssential', [ 'response' => 422, 'back_link' => true ] );
+			wp_die(
+				esc_html__( 'A snippet is invalid. Check its code, language, placement and page IDs. No snippets were saved.', 'wpessential' ),
+				'WPEssential',
+				[
+					'response'  => 422,
+					'back_link' => true,
+				]
+			);
 		}
 		wp_safe_redirect( AdminUrl::page( self::CODE_PAGE_SLUG, [ 'wpe-notice' => 'saved' ] ) );
 		exit;

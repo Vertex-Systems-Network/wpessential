@@ -4383,7 +4383,7 @@
     },
     {
       "id": "RB-0145",
-      "source": "Issue #1659 native editor and validation",
+      "source": "Issue #1659 / PR #1671 native editor and validation",
       "category": "CUSTOM_CODE_WORKSPACE",
       "runner": "GitHub Actions",
       "command_or_workflow": "Exact-head required CI; PHP unit validation, native editor and rejected invalid save browser checks",
@@ -4401,7 +4401,8 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Source and focused tests staged; runtime pending."
+        "Source and focused tests staged; runtime pending.",
+        "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required."
       ],
       "note": "Verify exact-head CI and no-write invalid submission; no product-wide certification."
     }
