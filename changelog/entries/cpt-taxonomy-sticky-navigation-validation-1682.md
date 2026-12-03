@@ -10,3 +10,5 @@
 
 - Add incremental CI enforcement on PR synchronization and a smoke regression for an undocumented versus documented small fix; reviewers still verify semantic completeness.
 - Associate existing field descriptions with their controls, close associated Taxonomy diagnostics with the report, ensure hidden level navigation stays hidden, and extend paired validation focus/dismiss and sticky rail tests.
+
+- Reconcile the accepted REST policy merge and record issue #1682, PR #1683, RB-0153 and pending sibling CI in README, queue and compact resume state.

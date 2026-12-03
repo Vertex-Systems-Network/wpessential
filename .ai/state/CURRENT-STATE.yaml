@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: WAITING_EXTERNAL
-observed_main_sha: e9c48a82c770e856dbfa02ced57e83ba0698db00
-observed_main_source: "PR #1676 exact head 98c8ef1b87d9024aba6e5755d3428420dbdf9258 passed all 11 workflows (PHP Quality 47174285856, Changelog 47174286067, Architecture 47174285916, Compatibility 47174285997, Taxonomy 47174286023, Governance 47174285922, Package 47174286069, CPT 47174286138, Browser 47174286013 45/45, WordPress E2E 47174285996, CI Complete 47174286022); merged b410bd815268fd37ee003525b4b7a094b3b5068d; #1675 closed. PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
-active_issue: "#1495"
-active_work_item: "T08 CPT native REST controller providers and route ordering"
-active_pr: "#1679"
-active_branch: feat/cpt-rest-provider-policy-1495
-current_milestone: "T08 / #1495 native REST provider policy"
+observed_main_sha: bb310b2ef2320624c50b40ec5386c7b15e038c7c
+observed_main_source: "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open."
+active_issue: "#1682"
+active_work_item: "Shared CPT/Taxonomy editor polish and mandatory incremental changelog"
+active_pr: "#1683"
+active_branch: feat/builder-sticky-navigation-validation-1682
+current_milestone: "CPT/Taxonomy editor usability and changelog governance / #1682"
 milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
-next_safe_action: "Run exact-head RB-0150; continue remaining T08 provider/import/labels/features scope independently if safe. Keep #1495 open until all 16 are verified or documented."
-waiting_external: "RB-0150 candidate source/tests; exact-head CI pending."
-next_planned_slot: cpt-rest-provider-policy-1495
+last_completed_milestone: "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open."
+next_safe_action: "Verify exact-head PR #1683 (RB-0153), review option descriptions, layout, validation, tooltip and revision diff browser results; reconcile stacked #1680/#1681 and remaining T08 scope before merge. Keep #1495 open."
+waiting_external: "RB-0153 UI/governance candidate awaiting CI; #1680 RB-0151 and #1681 RB-0152 pending on sibling branches."
+next_planned_slot: builder-sticky-navigation-validation-1682
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0150
+    - RB-0153
   terminal_pass:
+    - RB-0150
     - RB-0148
     - RB-0149
     - RB-0146

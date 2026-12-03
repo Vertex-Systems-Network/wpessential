@@ -9297,7 +9297,7 @@
       "slot_id": "cpt-rest-provider-policy-1495",
       "title": "T08 / #1495 native CPT REST controller providers and late route ordering",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "CPT_CONTRACT_CLOSURE",
       "source": "Owner T08 confirmation / Issue #1495",
       "work_id": "T08-1495-REST",
@@ -9326,7 +9326,45 @@
       "runner_benchmark": [
         "RB-0150"
       ],
-      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options."
+      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open.",
+      "terminal_merge_sha": "bb310b2ef2320624c50b40ec5386c7b15e038c7c"
+    },
+    {
+      "priority": 1233,
+      "slot_id": "builder-sticky-navigation-validation-1682",
+      "title": "Issue #1682 shared editor rails, validation and incremental changelog",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "source": "Owner screenshots / issue #1682 / PR #1683",
+      "work_id": "CPT-TAXONOMY-UX-1682",
+      "dependencies": [
+        "bb310b2ef2320624c50b40ec5386c7b15e038c7c",
+        "Prior workspace/history merges",
+        "Sibling T08 branch conflict reconciliation"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared UI rails, validation, tooltips, descriptions, revision differences",
+        "Changelog rules and CI smoke tests",
+        "Paired browser regression and shared truth"
+      ],
+      "forbidden_scope": [
+        "Backend save/restore policy changes",
+        "Production release or data mutation",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "claim_branch": "feat/builder-sticky-navigation-validation-1682",
+      "runner_benchmark": [
+        "RB-0153"
+      ],
+      "close_condition": "Exact-head required CI; both builders geometry, navigation, keyboard, tooltip, validation and revision highlight pass; review descriptions and incremental changelog completeness; reconcile siblings, merge and close #1682."
     }
   ],
   "historical_closeout": {

@@ -4524,11 +4524,35 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|rest-provider-policy|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim.",
+        "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open."
+      ],
+      "note": "Accepted and merged; no production release."
+    },
+    {
+      "id": "RB-0153",
+      "source": "Issue #1682 / PR #1683",
+      "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Browser E2E Accessibility, WordPress E2E Audit, Architecture, Package, Governance, Changelog and aggregate CI; paired rail, report, timeline, diff and description tests",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "bb310b2ef2320624c50b40ec5386c7b15e038c7c",
+        "Reconcile overlapping T08 branches before merge"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "builder|1682|editor-ux-changelog|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim."
+        "Owner screenshots / issue #1682 / PR #1683: shared CPT/Taxonomy UI refinement staged in 7e288eb and 6dc3e1d. Independent content/settings/navigation grid cards, sticky vertical sections and Wizard timeline, validation focus/scroll/dismiss and flat disclosure, viewport-anchored help arrow, field-specific descriptions, highlighted revision setting changes, existing canonical form and policies preserved. Mandatory incremental changelog rule in AGENTS.md and changelog/README.md plus CI synchronize gate; no released entries rewritten. Changelog 1/7 initially passed; exact-head remaining browser/runtime/architecture CI needed; audit all descriptions and responsive visual geometry. No production changes. #1680/1681 remain open; #1681 0ec295c repairs 20 PHPCS array errors with changelog. Integrate sibling branches in verified order, reconcile shared source/state without losing changes."
       ],
-      "note": "Native-only provider allowlist; no arbitrary PHP or live changes."
+      "note": "Source staged; no local site or production verification."
     }
   ],
   "last_reconciled_issue": "#1677",
