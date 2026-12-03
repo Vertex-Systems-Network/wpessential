@@ -439,7 +439,7 @@
 
 	function advancedCategory( key ) {
 		if ( 'customCss' === key ) return 'Custom CSS';
-		if ( 'cssClass' === key || 'attributes' === key ) return 'Attributes';
+		if ( 'anchor' === key || 'cssClass' === key || 'attributes' === key ) return 'Attributes';
 		if ( /^rootAria|^rootRole|^focusRing/.test( key ) ) return 'Accessibility';
 		if ( /^condition|^hide|^containerQuery/.test( key ) ) return 'Responsive & visibility';
 		if ( 'advBackground' === key ) return 'Background';
@@ -455,6 +455,7 @@
 		var hasInner = isContainer || !! def.innerBlocks;
 		var blockSettings = {
 			apiVersion: 3,
+			supports: { anchor: false, customClassName: false, html: false },
 			title: def.title,
 			icon: def.icon || 'star-filled',
 			category: 'wpessential',
