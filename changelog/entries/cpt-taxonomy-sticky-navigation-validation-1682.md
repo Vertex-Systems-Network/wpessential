@@ -30,3 +30,5 @@
 #### Exact-head paired Free + Pro audit follow-up
 
 - Compare client-exposed Free block examples against the server registry as a subset, because the paired Pro plugin can add server registrations under the shared namespace.
+
+- Correct the E2E whitespace-token regex escaping in the `aria-describedby` assertion.

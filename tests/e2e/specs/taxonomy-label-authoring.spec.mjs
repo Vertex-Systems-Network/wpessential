@@ -99,10 +99,10 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   const menuName = labelInput(page, 'menu_name');
   await expect(menuName).toHaveAttribute(
     'aria-describedby',
-    /(?:^|\\s)wpessential-taxonomy-label-menu-name-state(?:\\s|$)/,
+    /(?:^|\s)wpessential-taxonomy-label-menu-name-state(?:\s|$)/,
   );
   expect(await menuName.evaluate((input) =>
-    input.getAttribute('aria-describedby').split(/\\s+/).every((id) => document.getElementById(id)),
+    input.getAttribute('aria-describedby').split(/\s+/).every((id) => document.getElementById(id)),
   )).toBe(true);
   await expect(page.getByRole('button', { name: 'Reset Menu name' })).toBeVisible();
 
