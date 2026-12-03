@@ -30,6 +30,20 @@ async function visitTaxonomies(page, slug = 'wpessential-taxonomy') {
   return root;
 }
 
+// Compare the actual panel to its layout, not to the viewport (WP admin has its own sidebar).
+async function expectFullBuilderWidth(root, panelClass) {
+  const layout = root.locator('.wpe-ui-builder__layout');
+  const panel = layout.locator(panelClass).first();
+  await expect(panel).toBeVisible();
+  await expect.poll(async () => {
+    const outer = await layout.boundingBox();
+    const inner = await panel.boundingBox();
+    if (!outer || !inner || outer.width === 0) return false;
+    return Math.abs(inner.x - outer.x) <= 2 &&
+      Math.abs(inner.width - outer.width) <= 2;
+  }).toBe(true);
+}
+
 test.beforeAll(async () => {
   playground = await runCLI({
     command: 'server',
@@ -68,7 +82,13 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
     pageErrors.push(error.message);
   });
 
+  await page.setViewportSize({ width: 1920, height: 1080 });
   const root = await visitTaxonomies(page);
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
 
   await expect(page.getByRole('heading', { name: 'Taxonomies', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
@@ -115,7 +135,8 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(postRow).toBeVisible();
   await expect(postType).toBeChecked();
 
-  await visitTaxonomies(page, 'wpessential-taxonomies');
+  const listRoot = await visitTaxonomies(page, 'wpessential-taxonomies');
+  await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
   await expect(page.getByRole('table', { name: 'Saved taxonomies' })).toBeVisible();
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Runtime health' })).toBeVisible();
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Dependencies' })).toBeVisible();
@@ -199,6 +220,8 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
 
   await row.getByRole('button', { name: 'Edit' }).click();
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
   await expect(postType).toBeChecked();
   await expect(externalTypes).toHaveValue('external_book');
   await expect(preservedGroup).toBeVisible();

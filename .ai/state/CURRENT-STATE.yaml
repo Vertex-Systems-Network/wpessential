@@ -2,17 +2,17 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: WAITING_EXTERNAL
-observed_main_sha: 8b013c4f289a7843d1811ea38ef6f8174acdf541
-observed_main_source: "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
+observed_main_sha: 978c3e0f4802e9633eb693683ff757350c759516
+observed_main_source: "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted."
 active_issue: "#1659"
 active_work_item: "T05 Custom Code workspace counters and filter reset"
-active_pr: null
+active_pr: "#1672"
 active_branch: implementation/custom-code-workspace-counts-1659
 current_milestone: "T05 / #1659 workspace counters"
 milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
-next_safe_action: "Resolve PR from active branch; check required exact-head CI and merge if green. Keep #1659 open for portability, placement, history, AI and security review; WP14 deferred."
-waiting_external: "RB-0146 workspace counters and browser regression staged; exact-head CI pending."
+last_completed_milestone: "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted."
+next_safe_action: "Verify #1672 combined exact head, repair any remaining failures, merge when all required checks pass. Keep #1659 open for remaining roadmap; WP14 deferred."
+waiting_external: "PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened."
 next_planned_slot: custom-code-workspace-counts-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
@@ -23,6 +23,7 @@ runner_benchmark:
   immediate_pending:
     - RB-0146
   terminal_pass:
+    - RB-0147
     - RB-0145
     - RB-0144
     - RB-0143

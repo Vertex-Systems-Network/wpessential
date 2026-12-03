@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "8b013c4f289a7843d1811ea38ef6f8174acdf541",
+  "anchor_main_sha": "978c3e0f4802e9633eb693683ff757350c759516",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4409,14 +4409,14 @@
     },
     {
       "id": "RB-0146",
-      "source": "Issue #1659 workspace counters",
+      "source": "Issue #1659 / PR #1672 workspace counters",
       "category": "CUSTOM_CODE_WORKSPACE",
       "runner": "GitHub Actions",
       "command_or_workflow": "Exact-head required CI; WordPress E2E snippet filter counts and reset",
       "environment": "Disposable WordPress wp-env and supported compatibility matrix",
       "dependencies": [
-        "8b013c4f289a7843d1811ea38ef6f8174acdf541",
-        "Exact candidate head"
+        "978c3e0f4802e9633eb693683ff757350c759516",
+        "Exact combined candidate head"
       ],
       "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
       "merge_blocking": true,
@@ -4426,9 +4426,32 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Source and focused browser regression staged; runtime pending."
+        "Source and focused browser regression staged; runtime pending.",
+        "PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened."
       ],
       "note": "No full product certification."
+    },
+    {
+      "id": "RB-0147",
+      "source": "Issue #1673 / PR #1674",
+      "category": "CONTENT_MODELING_LAYOUT_REGRESSION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy desktop and narrow-width browser geometry",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "Separate CPT and Taxonomy list/editor views"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "builder|cpt-taxonomy-full-width|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted."
+      ],
+      "note": "Bounded CSS regression; no production release."
     }
   ],
   "last_reconciled_issue": "#1659",

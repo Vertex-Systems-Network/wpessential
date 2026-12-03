@@ -1,19 +1,4 @@
-# 2026-11-30 — WP15 exact-head validation in progress
-
-- Draft PR #1628 implements all 11 Site Tools Kit and block editor UI findings. Head `b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27` passed PHP Quality, Governance, Platform Compatibility (3 cells), and Distributable Package; Architecture Guards exposed compact-state contract defects, with all source quality checks passing.
-- Compact state was corrected and older evidence archived. Repaired head `56870630176c1bd1d73a9b29f025e9ce7bc70a11` passed its gates after the compact-state repair. Next exact head `9cdfcc1bfeac99387cdc329e61b995b10aac2f75` passed Governance, PHP Quality, Architecture, Compatibility, Package and Browser E2E; WordPress E2E `46360480304` failed 3/54. Two failures were stale tests for the new Light/Dark and Remove snippet controls; the third exposed a real responsive value refresh defect on breakpoint switching. Added device-change field refresh and updated assertions; fresh exact-head RB-0142 pending. WP14 #1627 / RB-0141 stays pending per owner instruction.
-
-Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAST-CHECKPOINT-2026-11-29-pre-wp15.md` and prior archives.
-
-
-# 2026-11-30 — WP15 custom viewport acceptance batch
-
-- Updated Draft PR #1628 to head `15a3f59d5204b4de2864970a7a2652ea4983da64` with a focused WordPress E2E covering custom viewport persistence, WordPress Media Library icon selection, responsive CSS compilation, and Gutenberg breakpoint selector/badge parity.
-- Exact-head RB-0142 workflows are running on this source head. The previous exact head `4ddd990f0003b7bde61c359f52367c0dac4cd1f8` had five required gates pass while WordPress E2E and Browser E2E were still running; the new commit supersedes that batch.
-- Local checks: `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` passed. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
-
-- A large documentation payload was truncated during the first Git contents transfer; the complete README and Runner Benchmark are restored and verified in commit `15a3f59d5204b4de2864970a7a2652ea4983da64`. That repair commit is now the exact-head validation candidate.
-
+Earlier WP15 checkpoint details are preserved in immutable Git commit `ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa` (`.ai/state/LAST-CHECKPOINT.md`) and existing checkpoint archives.
 
 # 2026-11-30 — WP15 E2E failure repair
 
@@ -84,3 +69,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted.
 - Workspace counters increment: status, language and location option labels count the editable saved rows (including pending metadata edits, excluding new unsaved placeholders and protected rows); counts remain independent of current filters. Clear filters resets search and all three selectors, restores list and focus. No storage or execution change. Full JavaScript syntax rejection is not claimed. RB-0146 exact-head CI required. WP14 remains deferred; #1659 remains open.
+
+
+# 2026-12-03 — Independent full-width fix accepted; T05 integration
+
+- PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted.
+- PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened.
