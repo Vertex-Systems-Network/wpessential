@@ -74,12 +74,15 @@ final readonly class RegistrationRevisionInfoAbilityHandler implements AbilityHa
 			'revision'    => $current->revision,
 			'created_by'  => self::author( $creator ),
 			'updated_by'  => self::author( $latest ),
-			'items'       => array_map( static fn ( DefinitionRevision $item ): array => [
-				'revision' => $item->definition->revision,
-				'status'   => $item->definition->status->value,
-				'author'   => self::author( $item ),
-				'saved_at' => get_date_from_gmt( substr( $item->savedAt, 0, 19 ), $format ),
-			], $page ),
+			'items'       => array_map(
+				static fn ( DefinitionRevision $item ): array => [
+					'revision' => $item->definition->revision,
+					'status'   => $item->definition->status->value,
+					'author'   => self::author( $item ),
+					'saved_at' => get_date_from_gmt( substr( $item->savedAt, 0, 19 ), $format ),
+				],
+				$page,
+			),
 			'next_before' => $next,
 			'can_restore' => ( $current->payload['locked'] ?? false ) !== true && ( $current->payload['trashed'] ?? false ) !== true,
 		];
