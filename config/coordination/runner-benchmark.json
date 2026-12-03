@@ -4474,7 +4474,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
-        "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed."
+        "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed.",
+        "PR #1676 head 6759060: WordPress E2E, PHP, Architecture, Package, Governance, Changelog, Compatibility and both runtime workflows passed (9/11); packaged Browser Accessibility 47170717889 reported 41/45, with 4 failures from ambiguous Editor support selector, duplicate revision/timestamp selector in both workspace tests, and REST policy test interacting with a control hidden by the selected section. Correct the locators and explicitly switch to Essential behavior before toggling REST; preserve all assertions and existing section isolation. Fresh exact-head CI required."
       ],
       "note": "Actor attribution and history remain incomplete; no production release or parity certification."
     }
