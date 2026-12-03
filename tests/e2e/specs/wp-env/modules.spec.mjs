@@ -607,6 +607,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
     const response = await page.goto(url, { waitUntil: 'load' });
     expect(response?.status()).toBe(200);
     await expect(page.locator('#customize-controls')).toBeVisible();
+    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_' + section);
   };
   try {
     await audit('site-kit', 'Customizer reads admin changes and publishes scalar and responsive settings', async () => {
@@ -1016,7 +1017,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       const compiledFonts = JSON.parse(run('echo wp_json_encode(wp_get_global_settings(["typography","fontFamilies"]));'));
       const allFonts = Object.values(compiledFonts).flat();
       expect(allFonts.find((font) => font.slug === 'hi-wpessential-inter')?.fontFamily).toBe('Inter, system-ui, sans-serif');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_type', { waitUntil: 'load' });
+      await openCustomizer('type');
       const pairedSize = page.locator('[data-wpe-setting="wpessential_site_kit[values][size_body]"]');
       await expect(pairedSize).toBeVisible();
       const themeFontRefs = await page.locator('#wpe-controls-config').evaluate((node) => JSON.parse(node.textContent).themeFonts.map((font) => font.value));
@@ -1036,7 +1037,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await expect(preview).not.toHaveClass(/wpe-c-preview-sized/);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_layout', { waitUntil: 'load' });
+      await openCustomizer('layout');
       const bpControl = page.locator('[data-wpe-setting="wpessential_site_kit[values][breakpoints]"]');
       const tinyWidth = bpControl.getByRole('spinbutton', {name: 'Smallest phone width', exact: true});
       await expect(tinyWidth).toBeVisible();
@@ -1051,13 +1052,13 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(kitCSS()).toContain('@media (max-width: 340px)');
       expect(read().canonical.values.menu_gap).toEqual({mobile_small: 12, mobile_tiny: 8});
       expect(read().legacy).toEqual(original);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_button', { waitUntil: 'load' });
+      await openCustomizer('button');
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       await expect(states.getByRole('tab', { name: 'Focus', exact: true })).toBeVisible();
       await states.getByRole('tab', { name: 'Focus', exact: true }).click();
       await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]')).toBeVisible();
       await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]')).toBeHidden();
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_colors', { waitUntil: 'load' });
+      await openCustomizer('colors');
       const field = page.locator('[data-wpe-setting="wpessential_site_kit[values][color_secondary]"]');
       await expect(field.locator('.wpec-color__hex')).toHaveValue('#112233');
       await expect.poll(() => page.evaluate(() => Boolean(window.wp?.customize?.('wpessential_site[color_secondary]')))).toBe(false);
@@ -1069,7 +1070,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(reset.legacy).toEqual(original);
       expect(reset.effective.color_secondary).toBeUndefined();
       expect(reset.handed).toContain('color_secondary');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await openCustomizer('type');
       const font = page.locator('[data-wpe-setting="wpessential_site_kit[values][font_body]"]');
       await expect(font).toBeVisible();
       await font.getByRole('button', { name: /Reset .* to the theme default/ }).click();
