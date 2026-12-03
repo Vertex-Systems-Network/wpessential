@@ -1,5 +1,7 @@
 # WPEssential
 
+**2026-12-03 — Custom Code workspace filters in progress:** The Free snippet list now filters saved rows by type and placement as well as search and status. Existing code and storage stay unchanged; dedicated editing and validation remain planned.
+
 **2026-12-03 — Kit Advanced organization in progress:** Advanced controls are grouped by layout, motion, background, border, responsive visibility, accessibility, attributes and custom CSS. The HTML anchor and legacy custom classes are preserved while duplicate native Advanced controls are disabled.
 
 **2026-12-03 — Free Custom Code workspace:** Reference-plugin research is mapped to the Free implementation plan. The first workspace increment adds live search, status filtering and concise help above the existing snippet editor; saved rows and runtime semantics remain unchanged.

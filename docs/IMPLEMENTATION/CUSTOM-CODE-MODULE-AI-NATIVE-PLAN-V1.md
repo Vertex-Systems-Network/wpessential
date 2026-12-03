@@ -33,7 +33,7 @@ The current WordPress.org plugin descriptions were reviewed for WPCode 2.4.2, Co
 
 | User workflow | Reference capabilities | WPEssential status / next implementation |
 |---|---|---|
-| Find and organize | Search, status/type filters, tags, pins, notes, counts, card/table views | Live search and status filter are the first workspace increment; tags, pins, notes and bulk actions follow. |
+| Find and organize | Search, status/type filters, tags, pins, notes, counts, card/table views | Live search, status, type and location filters with counts are the first workspace increments; tags, pins, notes and bulk actions follow. |
 | Write and validate | Syntax-aware editor, linting, code checking, keyboard save, unsaved warning | Existing plain textarea and SCSS-lite validator; dedicated editor and per-language validation follow. |
 | Place code | Header/footer/body/content hooks, conditional rules, shortcode and block placement, typed attributes | Existing hooks and basic page/device rules; shortcode/block, attributes and advanced rule groups follow. |
 | Reuse and move | Snippet templates, import/export, library, history and restore | Planned with dry-run conflict review, bounded files and rollback. |
