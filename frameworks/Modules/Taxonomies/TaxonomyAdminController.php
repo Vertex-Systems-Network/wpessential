@@ -132,6 +132,18 @@ final class TaxonomyAdminController {
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
+				'exportPhp' => [
+					'type'  => 'taxonomy.export_php',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.export_php' ),
+				],
+				'emailPhp' => [
+					'type'  => 'taxonomy.email_php',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.email_php' ),
+				],
+				'revisionInfo' => [
+					'type'  => 'taxonomy.revision_info',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.revision_info' ),
+				],
 				'list'     => [
 					'type'  => 'taxonomy.list',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.list' ),
@@ -246,7 +258,7 @@ final class TaxonomyAdminController {
 		$this->renderAdvancedVisibility();
 		$this->renderExpertBoundary();
 
-		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Lifecycle status', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
 		echo '<select id="wpessential-taxonomy-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),

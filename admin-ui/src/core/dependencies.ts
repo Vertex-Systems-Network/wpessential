@@ -115,6 +115,8 @@ export function applyDependencies( rules: Dependency[], prefix: string ): void {
 /** Re-applies the rules whenever the form changes or the level switch is used. */
 export function bindDependencies( form: HTMLElement, rules: Dependency[], prefix: string ): () => void {
 	const run = (): void => applyDependencies( rules, prefix );
+	form.addEventListener( 'wpe:builder-tab', run );
+	form.addEventListener( 'wpe:builder-level', run );
 	form.addEventListener( 'change', run );
 	form.addEventListener( 'input', run );
 	form.addEventListener( 'reset', () => window.setTimeout( run ) );

@@ -104,7 +104,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
 
   await page.getByLabel('Post type key').fill('book');
   await page.getByLabel('Has archive').check();
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   const urlPreview = page.locator('[data-wpessential-cpt-url-preview]');
   await expect(urlPreview).toContainText('Archive: /book/');
   await expect(urlPreview).toContainText('Single: /book/example/');
@@ -222,10 +222,10 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
   await expect(page.getByLabel('Title')).toBeChecked();
-  await expect(page.getByLabel('Editor')).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
 
   await page.getByLabel('Plural name').fill('RC Books Updated');
-  await page.getByLabel('Editor').uncheck();
+  await page.getByRole('switch', { name: 'Editor', exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
@@ -415,7 +415,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await visitCpts(page);
   await page.getByRole('switch', { name: 'Wizard mode' }).check();
   const wizard = page.locator('.wpe-ui-wizard');
-  await expect(wizard).toContainText('Step 1 of 4');
+  await expect(wizard).toContainText('Step 1 of 3');
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
   await expect(page.getByLabel('Plural name')).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public' })).toBeHidden();
@@ -426,10 +426,59 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(page.getByLabel('Plural name')).toBeHidden();
 
   // More steps at the Advanced level.
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
-  await expect(wizard).toContainText('Step 2 of 9');
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await expect(wizard).toContainText('Step 2 of 8');
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
   await expect(page.getByLabel('Plural name')).toBeVisible();
   await expect(wizard).toBeHidden();
+});
+
+test('CPT workspace keeps Basics and sticky settings while section counts follow the level', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await visitCpts(page);
+  const form = page.locator('#wpessential-cpt-form');
+  const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
+  const tabs = form.getByRole('group', { name: 'Editor sections' });
+  await expect(sidebar.getByLabel('Status')).toBeVisible();
+  await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  await sidebar.getByRole('button', { name: 'About Essential' }).hover();
+  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
+  await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
+  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
+  await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
+  await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
+  await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
+  const supports = tabs.getByRole('button', { name: 'Editor supports', exact: true });
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
+  await supports.click();
+  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Behavior' })).toBeHidden();
+  await expect(page.getByLabel('Title')).toBeVisible();
+  await page.getByLabel('Title').uncheck();
+  await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');
+  await tabs.getByRole('button', { name: 'Web address', exact: true }).click();
+  await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
+  await expect(page.getByLabel('Title')).toBeHidden();
+  await tabs.getByRole('button', { name: 'Editor supports', exact: true }).click();
+  await expect(page.getByLabel('Title')).not.toBeChecked();
+  await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
+  await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeVisible();
+  await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
+  await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeHidden();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
+  await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();
+  await expect(tabs).toBeHidden();
+  await expect(page.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
+  await sidebar.getByRole('switch', { name: 'Wizard mode' }).uncheck();
+  await expect(tabs).toBeVisible();
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expect(sidebar).toHaveCSS('position', 'static');
+  await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });

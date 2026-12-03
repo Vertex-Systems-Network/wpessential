@@ -67,23 +67,23 @@ test.afterAll(async () => {
 test('packaged Taxonomy tier navigation preserves hidden values and authors truthful inherited visibility', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const essential = page.getByRole('button', { name: 'Essential', exact: true });
-  const advanced = page.getByRole('button', { name: 'Advanced', exact: true });
-  const expert = page.getByRole('button', { name: 'Expert', exact: true });
+  const essential = page.getByRole('radio', { name: 'Essential', exact: true });
+  const advanced = page.getByRole('radio', { name: 'Advanced', exact: true });
+  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const tierStatus = page.locator('#wpessential-taxonomy-tier-status');
 
-  await expect(essential).toHaveAttribute('aria-pressed', 'true');
-  await expect(advanced).toHaveAttribute('aria-pressed', 'false');
-  await expect(expert).toHaveAttribute('aria-pressed', 'false');
+  await expect(essential).toBeChecked();
+  await expect(advanced).not.toBeChecked();
+  await expect(expert).not.toBeChecked();
   await expect(advancedSection).toBeHidden();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential controls are shown');
 
   await advanced.click();
-  await expect(essential).toHaveAttribute('aria-pressed', 'false');
-  await expect(advanced).toHaveAttribute('aria-pressed', 'true');
+  await expect(essential).not.toBeChecked();
+  await expect(advanced).toBeChecked();
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential and Advanced controls are shown');
@@ -152,7 +152,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expert.click();
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
-  await expect(expert).toHaveAttribute('aria-pressed', 'true');
+  await expect(expert).toBeChecked();
   await expect(expertSection).toContainText(
     'Controlled providers, bounded runtime defaults, portability and guarded key migration',
   );
@@ -188,7 +188,7 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await page.getByLabel('Plural name').fill('Dormant Policy Genres');
   await page.getByLabel('Singular name').fill('Dormant Policy Genre');
 
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   const showUi = page.getByLabel('Show Admin UI');
   const publiclyQueryable = page.getByLabel('Publicly queryable');
   const showInMenu = page.getByLabel('Show in menu');
@@ -196,7 +196,7 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await showInMenu.selectOption('true');
   await publiclyQueryable.selectOption('false');
 
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   const queryVarMode = page.getByLabel('Query variable mode');
   const queryVarName = page.getByLabel('Custom query variable name');
   await queryVarMode.selectOption('custom');

@@ -73,10 +73,7 @@ test('Find Setting reveals tiered and collapsed Taxonomy controls accessibly', a
   await expect(results).toBeVisible();
   await page.getByRole('button', { name: 'Publicly queryable', exact: true }).click();
   await expect(advancedSection).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Advanced', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('radio', { name: 'Advanced', exact: true })).toBeChecked();
   await expect(page.getByLabel('Publicly queryable')).toBeFocused();
 
   await search.fill('search items');
@@ -85,9 +82,9 @@ test('Find Setting reveals tiered and collapsed Taxonomy controls accessibly', a
   await expect(labels).toHaveAttribute('open', '');
   await expect(page.locator('#wpessential-taxonomy-label-search-items')).toBeFocused();
 
-  await search.fill('lifecycle status');
+  await search.fill('wpessential-taxonomy-status');
   await search.press('Enter');
-  await expect(page.getByLabel('Lifecycle status')).toBeFocused();
+  await expect(page.getByLabel('Status')).toBeFocused();
 
   await search.fill('not-a-real-taxonomy-setting');
   await expect(status).toHaveText('No taxonomy settings matched your search.');

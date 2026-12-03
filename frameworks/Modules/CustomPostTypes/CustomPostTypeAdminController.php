@@ -134,6 +134,18 @@ final class CustomPostTypeAdminController {
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
+				'exportPhp' => [
+					'type'  => 'cpt.export_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.export_php' ),
+				],
+				'emailPhp' => [
+					'type'  => 'cpt.email_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.email_php' ),
+				],
+				'revisionInfo' => [
+					'type'  => 'cpt.revision_info',
+					'nonce' => $this->ajax->createNonce( 'cpt.revision_info' ),
+				],
 				'list'     => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),
@@ -262,7 +274,7 @@ final class CustomPostTypeAdminController {
 
 		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 
-		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Lifecycle status', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
 		echo '<select id="wpessential-cpt-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),

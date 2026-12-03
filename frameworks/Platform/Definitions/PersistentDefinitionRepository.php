@@ -16,8 +16,9 @@ use WPEssential\Contracts\DefinitionCreateOnlyRepositoryInterface;
 use WPEssential\Contracts\DefinitionDeletableRepositoryInterface;
 use WPEssential\Contracts\DefinitionDeletableTableGatewayInterface;
 use WPEssential\Contracts\DefinitionTableGatewayInterface;
+use WPEssential\Contracts\DefinitionTimestampReaderInterface;
 
-final class PersistentDefinitionRepository implements DefinitionCreateOnlyRepositoryInterface, DefinitionDeletableRepositoryInterface {
+final class PersistentDefinitionRepository implements DefinitionCreateOnlyRepositoryInterface, DefinitionDeletableRepositoryInterface, DefinitionTimestampReaderInterface {
 
 	public function __construct(
 		private readonly DefinitionTableGatewayInterface $gateway,
@@ -72,6 +73,10 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 		}
 
 		return $this->gateway->deleteIfCurrentRevision( $id, $expectedRevision );
+	}
+
+	public function timestamps( string $id, int $revision ): ?array {
+		return $this->gateway instanceof DefinitionTimestampReaderInterface ? $this->gateway->timestamps( $id, $revision ) : null;
 	}
 
 	public function get( string $id ): ?Definition {

@@ -32,7 +32,7 @@ for (const builder of [
     await audit(builder.module, 'create with every option set', async () => {
       await openAdmin(page, builder.list);
       await page.getByRole('link', { name: builder.add }).click();
-      await page.getByRole('button', { name: 'Expert', exact: true }).click();
+      await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await fillAll(form, {
         [`${builder.prefix}-name`]: builder.plural,
         [`${builder.prefix}-singular`]: builder.singular,
@@ -49,8 +49,34 @@ for (const builder of [
       await row.getByRole('button', { name: 'Edit' }).click();
       // The editor loads the definition after the click; read it only once it is filled in.
       await expect(page.locator(`#${builder.prefix}-name`)).toHaveValue(builder.plural);
-      await page.getByRole('button', { name: 'Expert', exact: true }).click();
+      await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Created:' })).toContainText('Updated:');
+      await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       expect(changed(entered, await snapshot(form), /-(id|revision|key)$/)).toEqual([]);
+    });
+
+    await audit(builder.module, 'export saved registration as PHP', async () => {
+      await page.getByRole('button', { name: 'Export PHP code' }).click();
+      const exported = page.getByRole('dialog', { name: 'Export PHP code' });
+      await expect(exported).toBeVisible();
+      const code = await exported.getByLabel('PHP registration code', { exact: true }).inputValue();
+      const highlighted = exported.getByLabel('Highlighted PHP registration code');
+      await expect(highlighted).toBeVisible();
+      expect(await highlighted.textContent()).toBe(code);
+      await expect(highlighted.locator('.wpe-ui-builder-export__token--function').first()).toBeVisible();
+      await exported.getByRole('button', { name: 'Plain text' }).click();
+      await expect(exported.getByLabel('PHP registration code', { exact: true })).toBeVisible();
+      await exported.getByRole('button', { name: 'Plain text' }).click();
+      await exported.getByRole('button', { name: 'Send via email' }).click();
+      const email = exported.getByRole('form', { name: 'Email PHP export' });
+      await expect(email.getByLabel('Recipient email')).toBeVisible();
+      await expect(email.getByLabel('Subject')).toHaveValue('WPEssential PHP registration export');
+      await expect(email.getByRole('button', { name: 'Send email' })).toBeVisible();
+      expect(code).toContain(builder.cli === 'taxonomy' ? 'register_taxonomy(' : 'register_post_type(');
+      expect(code).toContain(builder.key);
+      expect(code).toContain("add_action( 'init'");
+      await expect(exported.getByRole('button', { name: 'Copy code' })).toBeVisible();
+      await exported.getByRole('button', { name: 'Close' }).click();
+      await expect(exported).toHaveCount(0);
     });
 
     await audit(builder.module, 'edit and save again', async () => {

@@ -74,7 +74,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime defaults', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const expert = page.getByRole('button', { name: 'Expert', exact: true });
+  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const runtimeDefaults = page.locator('#wpessential-taxonomy-runtime-defaults');
 
@@ -88,7 +88,7 @@ test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime d
   await page
     .getByRole('button', { name: 'Default term name', exact: true })
     .click();
-  await expect(expert).toHaveAttribute('aria-pressed', 'true');
+  await expect(expert).toBeChecked();
   await expect(expertSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
   await expect(page.getByLabel('Default term name')).toBeFocused();

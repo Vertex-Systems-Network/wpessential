@@ -98,10 +98,7 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
     page.getByRole('button', { name: 'Manage terms capability', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Manage terms capability', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Expert', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
   await expect(page.getByLabel('Manage terms capability')).toBeFocused();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');
@@ -111,7 +108,7 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await page.getByLabel('Edit terms capability').fill('edit_library_genres');
   await page.getByLabel('Delete terms capability').fill('delete_library_genres');
   await page.getByLabel('Assign terms capability').fill('assign_library_genres');
-  await page.getByLabel('Lifecycle status').selectOption('published');
+  await page.getByLabel('Status').selectOption('published');
   await validate(page);
 
   const issues = page.locator('[data-wpessential-taxonomy-validation-issues]');
@@ -146,14 +143,14 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Manage terms capability')).toHaveValue('manage_library_genres');
   await expect(page.getByLabel('Edit terms capability')).toHaveValue('edit_library_genres');
   await expect(page.getByLabel('Delete terms capability')).toHaveValue('delete_library_genres');
   await expect(page.getByLabel('Assign terms capability')).toHaveValue('assign_library_genres');
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('cap_topic');
   await page.getByLabel('Plural name').fill('Capability Topics');
   await page.getByLabel('Singular name').fill('Capability Topic');
