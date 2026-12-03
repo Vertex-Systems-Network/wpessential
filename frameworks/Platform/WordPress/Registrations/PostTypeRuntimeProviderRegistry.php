@@ -58,6 +58,7 @@ final class PostTypeRuntimeProviderRegistry {
 				continue;
 			}
 			if ( array_key_exists( $id, $this->metaBoxProviders ) ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- This is an exception message, not HTML output.
 				throw new InvalidArgumentException( sprintf( 'Post type meta-box provider id "%s" is already registered.', $id ) );
 			}
 			$this->metaBoxProviders[ $id ] = $provider;
@@ -88,7 +89,6 @@ final class PostTypeRuntimeProviderRegistry {
 	 * Resolve a persisted provider ID only at the WordPress registration boundary.
 	 *
 	 * @param array<string,mixed> $args
-	 * @param array<string,mixed> $providerIds
 	 * @return array<string,mixed>
 	 */
 	public function apply( array $args ): array {
@@ -99,6 +99,7 @@ final class PostTypeRuntimeProviderRegistry {
 		}
 		foreach ( array_keys( $providers ) as $slot ) {
 			if ( ! is_string( $slot ) || $slot !== 'meta_box' ) {
+				// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- This is an exception message, not HTML output.
 				throw new InvalidArgumentException( sprintf( 'Unknown post type runtime provider slot "%s".', (string) $slot ) );
 			}
 		}
@@ -113,10 +114,12 @@ final class PostTypeRuntimeProviderRegistry {
 		$id = $this->providerId( $id );
 		$provider = $this->metaBoxProviders[ $id ] ?? null;
 		if ( ! is_array( $provider ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- This is an exception message, not HTML output.
 			throw new RuntimeException( sprintf( 'Post type meta-box provider "%s" is unavailable. Install or enable its registering plugin.', $id ) );
 		}
 		$callback = $provider['callback'];
 		if ( $callback !== false && ! is_callable( $callback ) ) {
+			// phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- This is an exception message, not HTML output.
 			throw new RuntimeException( sprintf( 'Post type meta-box provider "%s" is not callable at runtime.', $id ) );
 		}
 		$args['register_meta_box_cb'] = $callback;
