@@ -1105,10 +1105,19 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(await page.evaluate(() => Boolean(window.wp.customize.section('wpessential_site_kit_button')))).toBe(false);
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       await expect(states.getByRole('tab')).toHaveCount(5);
-      await expect(states.getByRole('tab', { name: 'Focus', exact: true })).toBeVisible();
+      const focus = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]');
+      const hover = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]');
+      const buttonSection = page.locator('#sub-accordion-section-wpessential_site_button');
+      await expect(buttonSection.locator('.wpe-c-statebar')).toHaveCount(0);
+      await expect(buttonSection.locator('[data-wpec-tab]')).toHaveCount(0);
+      for (const [state, key] of [['Hover', 'btn_hover_bg'], ['Focus', 'btn_focus_bg'], ['Active', 'btn_active_bg'], ['Disabled', 'btn_disabled_bg'], ['Normal', 'btn_bg']]) {
+        await states.getByRole('tab', { name: state, exact: true }).click();
+        await expect(states.getByRole('tab', { name: state, exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][' + key + ']"]')).toBeVisible();
+      }
       await states.getByRole('tab', { name: 'Focus', exact: true }).click();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]')).toBeVisible();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]')).toBeHidden();
+      await expect(focus).toBeVisible();
+      await expect(hover).toBeHidden();
       await openCustomizerSection(page, 'color_secondary');
       const field = page.locator('[data-wpe-setting="wpessential_site_kit[values][color_secondary]"]');
       await expect(field.locator('.wpec-color__hex')).toHaveValue('#112233');
