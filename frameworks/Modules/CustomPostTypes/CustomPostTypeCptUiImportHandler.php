@@ -18,9 +18,19 @@ use WPEssential\Platform\Auth\ExecutionContext;
 final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerInterface {
 
 	private const BOOLEAN_FIELDS = [
-		'public', 'hierarchical', 'exclude_from_search', 'publicly_queryable', 'show_ui',
-		'show_in_menu', 'show_in_nav_menus', 'show_in_admin_bar', 'show_in_rest',
-		'can_export', 'delete_with_user', 'map_meta_cap', 'late_route_registration',
+		'public',
+		'hierarchical',
+		'exclude_from_search',
+		'publicly_queryable',
+		'show_ui',
+		'show_in_menu',
+		'show_in_nav_menus',
+		'show_in_admin_bar',
+		'show_in_rest',
+		'can_export',
+		'delete_with_user',
+		'map_meta_cap',
+		'late_route_registration',
 	];
 
 	private const NATIVE_PROVIDERS = [
@@ -30,9 +40,17 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 	];
 
 	private const REJECTED = [
-		'register_meta_box_cb', 'meta_box_cb', 'meta_box_callback', 'callback',
-		'rest_controller', 'rest_autosave_controller', 'rest_revisions_controller',
-		'feature_args', 'supports_feature_args', '_builtin', '_edit_link',
+		'register_meta_box_cb',
+		'meta_box_cb',
+		'meta_box_callback',
+		'callback',
+		'rest_controller',
+		'rest_autosave_controller',
+		'rest_revisions_controller',
+		'feature_args',
+		'supports_feature_args',
+		'_builtin',
+		'_edit_link',
 	];
 
 	public function __construct(
@@ -129,7 +147,11 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 			}
 		}
 
-		foreach ( [ 'has_archive' => 'has_archive_string', 'query_var' => 'query_var_slug', 'show_in_menu' => 'show_in_menu_string' ] as $field => $textField ) {
+		foreach ( [
+			'has_archive'  => 'has_archive_string',
+			'query_var'    => 'query_var_slug',
+			'show_in_menu' => 'show_in_menu_string',
+		] as $field => $textField ) {
 			$used[] = $field;
 			$used[] = $textField;
 			if ( isset( $source[ $field ] ) && $source[ $field ] !== '' ) {
@@ -147,7 +169,11 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 				if ( isset( $source['rewrite_slug'] ) && $source['rewrite_slug'] !== '' ) {
 					$map['slug'] = trim( $this->text( $source['rewrite_slug'] ), '/' );
 				}
-				foreach ( [ 'rewrite_withfront' => 'with_front', 'rewrite_feeds' => 'feeds', 'rewrite_pages' => 'pages' ] as $field => $target ) {
+				foreach ( [
+					'rewrite_withfront' => 'with_front',
+					'rewrite_feeds'     => 'feeds',
+					'rewrite_pages'     => 'pages',
+				] as $field => $target ) {
 					if ( isset( $source[ $field ] ) && $source[ $field ] !== '' ) {
 						$map[ $target ] = $this->boolean( $source[ $field ] );
 					}
