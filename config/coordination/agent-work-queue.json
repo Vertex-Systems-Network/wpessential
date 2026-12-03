@@ -9248,6 +9248,43 @@
         "RB-0148"
       ],
       "close_condition": "Exact-head required CI and packaged browser geometry, tier counts, tab switching, form persistence and accessibility pass; merge PR #1676; close #1675.; verify staged export/metadata behavior; track author and revision history as separate incomplete persistence scope rather than claiming full owner request."
+    },
+    {
+      "priority": 1229,
+      "slot_id": "cpt-taxonomy-revision-history-1677",
+      "title": "Issue #1677 CPT and Taxonomy canonical author attribution and revision history",
+      "role": "SUPERVISOR",
+      "status": "WAITING_EXTERNAL",
+      "work_mode": "CONTENT_MODELING_REVISION_PERSISTENCE",
+      "source": "Owner continuation / Issue #1677 / draft PR #1678",
+      "work_id": "CPT-TAXONOMY-HISTORY-1677",
+      "dependencies": [
+        "PR #1676 baseline exact-head CI and merge",
+        "ADR-0218 canonical persistence"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "Canonical Definition revision table, scoped gateway and repository",
+        "CPT/Taxonomy save/lifecycle actor attribution, read/restore abilities",
+        "Shared builder history UI and regression tests",
+        "Non-destructive disposable migration and shared truth"
+      ],
+      "forbidden_scope": [
+        "Production database or deployment",
+        "Live communications",
+        "Permission weakening",
+        "Other module storage changes",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner continuation",
+      "claim_branch": "feat/cpt-taxonomy-revision-history-1677",
+      "runner_benchmark": [
+        "RB-0149"
+      ],
+      "close_condition": "Parent PR accepted; exact-head MySQL/packaged browser/required CI PASS; zero unresolved blockers; expected-head merge; #1677 closed only after verification."
     }
   ],
   "historical_closeout": {
