@@ -4475,7 +4475,8 @@
       "evidence": [
         "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
         "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed.",
-        "PR #1676 exact head 675906068c1bcfe633d054d81c70e30194e7c83e: 8/11 workflows passed (PHP Quality 47170717428, Platform Compatibility 47170717477, Architecture 47170717416, Changelog 47170717346, Governance 47170717504, CPT Runtime 47170717229, Taxonomy Runtime 47170717518, Package 47170717410); WordPress E2E 47170717408, Browser Accessibility 47170717889 and CI Complete 47170717396 still running at last observation."
+        "PR #1676 exact head 675906068c1bcfe633d054d81c70e30194e7c83e: 8/11 workflows passed (PHP Quality 47170717428, Platform Compatibility 47170717477, Architecture 47170717416, Changelog 47170717346, Governance 47170717504, CPT Runtime 47170717229, Taxonomy Runtime 47170717518, Package 47170717410); WordPress E2E 47170717408, Browser Accessibility 47170717889 and CI Complete 47170717396 still running at last observation.",
+        "PR #1676 head 6759060: WordPress E2E and eight other workflows passed (9/11); Browser Accessibility 47170717889 reported 41/45. Fixed ambiguous Editor support and duplicate revision metadata selectors, and explicitly selected Essential behavior for REST interactions after search. Parent repair 98c8ef1 integrated into history branch; all assertions preserved; fresh exact-head CI required."
       ],
       "note": "Actor attribution and history remain incomplete; no production release or parity certification."
     },

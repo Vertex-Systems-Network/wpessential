@@ -277,7 +277,7 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
   await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
-  await expect(sidebar.locator('.wpe-ui-builder-workspace__revision')).toContainText('not saved yet');
+  await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);

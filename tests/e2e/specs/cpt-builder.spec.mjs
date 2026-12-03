@@ -222,10 +222,10 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
   await expect(page.getByLabel('Title')).toBeChecked();
-  await expect(page.getByLabel('Editor')).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
 
   await page.getByLabel('Plural name').fill('RC Books Updated');
-  await page.getByLabel('Editor').uncheck();
+  await page.getByRole('switch', { name: 'Editor', exact: true }).uncheck();
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
@@ -446,7 +446,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
   await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
-  await expect(sidebar.locator('.wpe-ui-builder-workspace__revision')).toContainText('not saved yet');
+  await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();

@@ -134,6 +134,8 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     rest_namespace: 'acme/v1',
   });
 
+  await page.getByRole('group', { name: 'Editor sections' }).getByRole('button', { name: 'Essential behavior', exact: true }).click();
+  await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').uncheck();
   await validate(page);
   const issues = page.locator('[data-wpessential-taxonomy-validation-issues]');
@@ -142,6 +144,8 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     page.locator('[data-wpessential-taxonomy-diagnostic="rest-route"]'),
   ).toHaveText('Disabled');
 
+  await page.getByRole('group', { name: 'Editor sections' }).getByRole('button', { name: 'Essential behavior', exact: true }).click();
+  await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').check();
   await validate(page);
   const saved = captureTaxonomySave(page);
