@@ -505,7 +505,7 @@ class Kit {
 	 * Register every element as a block, plus the shared editor script and styles.
 	 */
 	public static function register_blocks() {
-		wp_register_script( 'wpessential-kit-editor', self::url( 'kit/editor/editor.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n', 'wp-data' ), self::$version, true );
+		wp_register_script( 'wpessential-kit-editor', self::url( 'kit/editor/editor.js' ), array( 'wp-blocks', 'wp-element', 'wp-block-editor', 'wp-components', 'wp-server-side-render', 'wp-i18n', 'wp-data', 'wp-api-fetch' ), self::$version, true );
 		wp_register_script( 'wpessential-kit-motion', self::url( 'kit/motion.js' ), array(), self::$version, true );
 		wp_register_script( 'wpessential-kit-motion-layout', self::url( 'kit/motion-layout.js' ), array(), self::$version, true );
 		wp_register_script( 'wpessential-kit-swipe-nav', self::url( 'kit/swipe-nav.js' ), array(), self::$version, true );
@@ -605,6 +605,7 @@ class Kit {
 					'elements'    => $editor,
 					'breakpoints' => self::editor_breakpoints(),
 					'palette'     => self::palette(),
+					'paletteColors' => self::palette_colors(),
 					'groupFields' => Groups::fields(),
 					'icons'       => self::icons(),
 					'lengthUnits' => self::editor_length_units(),
@@ -697,6 +698,20 @@ class Kit {
 		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'wpessential_kit_global_palette', $out ) : $out;
 	}
 
+	/** Actual swatches for native BorderControl; values still save as palette slugs. */
+	private static function palette_colors(): array {
+		if ( ! function_exists( 'wp_get_global_settings' ) ) {
+			return array();
+		}
+		$out = array();
+		foreach ( array_merge( (array) wp_get_global_settings( array( 'color', 'palette', 'theme' ) ), (array) wp_get_global_settings( array( 'color', 'palette', 'custom' ) ) ) as $color ) {
+			if ( is_array( $color ) && isset( $color['slug'], $color['name'], $color['color'] ) && is_string( $color['color'] ) ) {
+				$out[ $color['slug'] ] = array( 'slug' => $color['slug'], 'name' => $color['name'], 'color' => $color['color'] );
+			}
+		}
+		return array_values( $out );
+	}
+
 	/** Global typography names and properties, provided by the enabled Site Tools Kit. */
 	public static function typography_presets(): array {
 		return function_exists( 'apply_filters' ) ? (array) apply_filters( 'wpessential_kit_typography_presets', array() ) : array();
@@ -734,6 +749,9 @@ class Kit {
 		$attrs = self::attributes( $def );
 		foreach ( self::defaults( $def ) as $key => $default ) {
 			$value = $attributes[ $key ] ?? $default;
+			if ( ! empty( $attrs[ $key ]['responsive'] ) && is_array( $value ) && ! array_key_exists( 'base', $value ) && array_key_exists( 'desktop', $value ) ) {
+				$value['base'] = $value['desktop'];
+			}
 			// A list of items is taken as saved: merging it with the default items would bring them back.
 			if ( 'repeater' === ( $attrs[ $key ]['type'] ?? '' ) ) {
 				$a[ $key ] = is_array( $value ) ? array_values( array_filter( $value, 'is_array' ) ) : array();
@@ -1216,7 +1234,7 @@ class Kit {
 	 * @param mixed $value Value.
 	 * @return string
 	 */
-	private static function css_value( array $opt, $value ) {
+	public static function css_value( array $opt, $value ) {
 		if ( 'color' === $opt['type'] ) {
 			return 'var(--wp--preset--color--' . sanitize_key( $value ) . ')';
 		}
