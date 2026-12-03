@@ -136,6 +136,17 @@ final class TaxonomyModule implements ModuleInterface {
 			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID ),
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.export_php', 'wpessential/taxonomy/export-php', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/taxonomy/email-php',
+				ownerSurfaceId: TaxonomyDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), TaxonomyDefinitionProjector::DEFINITION_TYPE, TaxonomyDefinitionProjector::OWNER_SURFACE_ID, email: true ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'taxonomy.email_php', 'wpessential/taxonomy/email-php', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

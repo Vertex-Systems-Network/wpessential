@@ -136,6 +136,10 @@ final class TaxonomyAdminController {
 					'type'  => 'taxonomy.export_php',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.export_php' ),
 				],
+				'emailPhp' => [
+					'type'  => 'taxonomy.email_php',
+					'nonce' => $this->ajax->createNonce( 'taxonomy.email_php' ),
+				],
 				'list'     => [
 					'type'  => 'taxonomy.list',
 					'nonce' => $this->ajax->createNonce( 'taxonomy.list' ),

@@ -111,6 +111,17 @@ final class CustomPostTypeModule implements ModuleInterface {
 			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID ),
 		);
 		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.export_php', 'wpessential/cpt/export-php', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/email-php',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID, email: true ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.email_php', 'wpessential/cpt/email-php', NonceOperation::Apply );
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 

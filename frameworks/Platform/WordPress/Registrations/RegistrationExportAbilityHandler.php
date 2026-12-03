@@ -22,6 +22,7 @@ final readonly class RegistrationExportAbilityHandler implements AbilityHandlerI
 		private Closure $project,
 		private string $type,
 		private int $owner,
+		private bool $email = false,
 	) {}
 
 	public function handle( array $input, ExecutionContext $context ): mixed {
@@ -46,7 +47,27 @@ final readonly class RegistrationExportAbilityHandler implements AbilityHandlerI
 		);
 		$registration = ( $this->project )( $preview );
 
-		return RegistrationPhpExport::build( $registration ) + [
+		$export = RegistrationPhpExport::build( $registration );
+		if ( $this->email ) {
+			$recipient = $input['recipient'] ?? null;
+			$subject   = $input['subject'] ?? null;
+			$message   = $input['message'] ?? '';
+			if ( ! is_string( $recipient ) || strlen( $recipient ) > 254 || ! is_email( $recipient )
+				|| ! is_string( $subject ) || strlen( $subject ) > 160 || trim( $subject ) === '' || preg_match( '/[\\r\\n]/', $subject )
+				|| ! is_string( $message ) || strlen( $message ) > 4000 ) {
+				return [ 'error' => 'Enter one valid email address, a subject and an optional short message.' ];
+			}
+
+			// Only server-generated code is sent, with no custom headers or attachments.
+			$body = sanitize_textarea_field( $message ) . "\\n\\nSaved revision " . $current->revision . "\\n\\n" . implode( "\\n", $export['warnings'] ) . "\\n\\n" . $export['code'];
+			if ( ! wp_mail( $recipient, sanitize_text_field( $subject ), $body ) ) {
+				return [ 'error' => 'The site mail service could not accept the export.' ];
+			}
+
+			return [ 'sent' => true ];
+		}
+
+		return $export + [
 			'key'      => $registration->key,
 			'revision' => $current->revision,
 		];

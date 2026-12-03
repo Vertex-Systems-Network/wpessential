@@ -900,3 +900,30 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	overflow: auto;
 	resize: vertical;
 }
+
+/* Shared read-only export preview: theme-aware, selectable and safe text tokens. */
+.wpe-ui .wpe-ui-builder-export {
+	[hidden] { display: none !important; }
+	&__highlight {
+		margin: 0;
+		border: 1px solid var(--wpe-line);
+		border-radius: var(--wpe-radius);
+		background: var(--wpe-surface);
+		color: var(--wpe-text);
+		resize: none;
+		code { font: inherit; background: transparent; padding: 0; color: inherit; }
+	}
+	&__token--comment { color: var(--wpe-text-2); font-style: italic; }
+	&__token--string { color: var(--wpe-text); }
+	&__token--number { color: var(--wpe-indigo); }
+	&__token--keyword { color: var(--wpe-indigo); font-weight: 700; }
+	&__token--function { color: var(--wpe-blue); font-weight: 600; }
+	&__email {
+		display: grid;
+		gap: var(--wpe-space-3);
+		margin-top: var(--wpe-space-4);
+		label { display: grid; gap: var(--wpe-space-2); }
+		input, textarea { width: 100%; box-sizing: border-box; }
+		button { justify-self: start; }
+	}
+}

@@ -138,6 +138,10 @@ final class CustomPostTypeAdminController {
 					'type'  => 'cpt.export_php',
 					'nonce' => $this->ajax->createNonce( 'cpt.export_php' ),
 				],
+				'emailPhp' => [
+					'type'  => 'cpt.email_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.email_php' ),
+				],
 				'list'     => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),
