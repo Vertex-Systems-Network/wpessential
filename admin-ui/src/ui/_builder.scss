@@ -1,25 +1,25 @@
-// Builder screens (Custom Post Types, Taxonomies): list beside a sectioned editor.
+// Builder screens (Custom Post Types, Taxonomies): separate full-width list and editor pages.
 // Scoped to `.wpe-ui.wrap` so it wins over the legacy admin.scss rules regardless of load order.
 
 .wpe-ui.wrap {
 
 	.wpe-ui-builder__layout {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+		// Both builders navigate to a separate editor page. Never reserve a
+		// second empty desktop column, even without a view modifier.
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--wpe-space-5);
 		align-items: start;
-
-		// List and Add/Edit are separate pages, each full width.
-		&--list,
-		&--editor {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		@media (max-width: 1280px) {
-			grid-template-columns: minmax(0, 1fr);
-		}
+		width: 100%;
+		min-width: 0;
 
 		> .wpe-ui-panel {
+			grid-column: 1 / -1;
+			justify-self: stretch;
+			box-sizing: border-box;
+			width: 100%;
+			min-width: 0;
+			max-width: none;
 			margin: 0;
 		}
 	}
@@ -63,11 +63,12 @@
 
 	.wpe-ui-field-grid {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
 		gap: 0 var(--wpe-space-5);
 		align-items: start;
 
 		.wpe-ui-field {
+			min-width: 0;
 			align-content: start;
 		}
 
@@ -167,6 +168,7 @@
 		bottom: 0;
 		display: flex;
 		justify-content: flex-end;
+		flex-wrap: wrap;
 		gap: var(--wpe-space-3);
 		margin: var(--wpe-space-6) calc(-1 * var(--wpe-space-6)) calc(-1 * var(--wpe-space-6));
 		padding: var(--wpe-space-4) var(--wpe-space-6);
@@ -175,7 +177,10 @@
 		background: var(--wpe-card);
 	}
 
-	#wpessential-admin-root {
+	#wpessential-admin-root,
+	#wpessential-taxonomy-root {
+		width: 100%;
+		min-width: 0;
 		max-width: none;
 	}
 
