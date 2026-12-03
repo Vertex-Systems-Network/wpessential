@@ -27,6 +27,8 @@ export function bindBuilderReport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 	close.append( svg );
 	close.addEventListener( 'click', () => {
 		report.hidden = true;
+		const diagnostics = form.querySelector<HTMLElement>( '#wpessential-taxonomy-diagnostics' );
+		if ( diagnostics ) diagnostics.hidden = true;
 		form.querySelector<HTMLElement>( '#wpessential-' + prefix + '-validate' )?.focus();
 	} );
 	report.prepend( close );
@@ -63,6 +65,9 @@ export function bindBuilderHelp( form: HTMLFormElement ): void {
 }
 
 const descriptions: Record<string, string> = {
+	key: 'Permanent machine identifier stored with the content or terms. It cannot be renamed after saving.',
+	locked: 'Prevent moving this definition to Trash or deleting it until the lock is cleared.',
+	'setting-search': 'Search setting names and jump to their matching controls.',
 	name: 'Plural display name used in lists and navigation.',
 	singular: 'Name for one item, used in edit and create actions.',
 	description: 'Explain the purpose of this content type or classification.',
@@ -163,9 +168,19 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 			const label = control.getAttribute( 'data-wpessential-cpt-label' ) ?? control.getAttribute( 'data-wpessential-taxonomy-label-field' );
 			const cap = control.getAttribute( 'data-wpessential-cpt-cap' ) ?? control.getAttribute( 'data-wpessential-taxonomy-capability' );
 			const text = support ? supports[support] : label ? labels[label] : cap ? capabilities[cap] : control.hasAttribute( 'data-wpessential-cpt-taxonomy' ) ? 'Attach this taxonomy to items of this type.' : control.hasAttribute( 'data-wpessential-taxonomy-object-type' ) ? 'Allow this post type to use terms from this taxonomy.' : descriptions[key] ?? descriptions[key.replaceAll( '-', '_' )];
-			if ( ! text ) continue;
 			const wrapper = control.closest( '.wpe-ui-field, .wpe-ui-check, .wpessential-taxonomy-object-type-option, p' );
 			if ( ! wrapper ) continue;
+			// Existing authored field help is authoritative and must not be duplicated.
+			const help = Array.from( wrapper.querySelectorAll<HTMLElement>( '.description, .wpe-ui-field__help' ) ).find( ( el ) => el.textContent?.trim() && ! el.matches( '[role="status"], [data-wpessential-taxonomy-inheritance-state], [data-wpessential-taxonomy-label-state], [data-wpessential-taxonomy-provider-state]' ) );
+			if ( help && ! wrapper.matches( 'label' ) && ! label && ! support ) {
+				if ( ! help.id ) help.id = 'wpe-' + prefix + '-option-description-' + ++sequence;
+				const ids = new Set( ( control.getAttribute( 'aria-describedby' ) ?? '' ).split( /\s+/ ).filter( Boolean ) );
+				ids.add( help.id );
+				control.setAttribute( 'aria-describedby', Array.from( ids ).join( ' ' ) );
+				control.dataset.wpeDescriptionBound = '1';
+				if ( ! text ) continue;
+			}
+			if ( ! text ) continue;
 			const note = document.createElement( 'span' );
 			note.className = 'wpe-ui-builder-option-description';
 			note.id = 'wpe-' + prefix + '-option-description-' + ++sequence;

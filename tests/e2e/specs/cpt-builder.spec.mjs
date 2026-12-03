@@ -484,3 +484,22 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });
+
+
+test('CPT validation report has accessible dismiss and flat disclosure', async ({ page }) => {
+  await visitCpts(page);
+  await page.getByLabel('Plural name').fill('Report Books');
+  await page.getByLabel('Post type key').fill('report_book');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  const report = page.locator('#wpessential-cpt-validation');
+  await expect(report).toBeVisible();
+  await expect(report).toBeFocused();
+  await expect(report.locator('summary')).toBeVisible();
+  await report.locator('summary').click();
+  await expect(report.locator('details')).toHaveAttribute('open', '');
+  await report.getByRole('button', { name: 'Dismiss validation report' }).click();
+  await expect(report).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(report).toBeVisible();
+});

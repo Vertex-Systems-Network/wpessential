@@ -110,7 +110,7 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 						const caption = document.createElement( 'strong' );
 						caption.textContent = side === 'old' ? 'Selected revision' : 'Current revision';
 						const pre = document.createElement( 'pre' );
-						pre.textContent = present ? JSON.stringify( value, null, 2 ) : 'Not set';
+						pre.textContent = present ? ( JSON.stringify( value, null, 2 ) ?? 'Not set' ) : 'Not set';
 						box.append( caption, pre );
 						values.append( box );
 					}

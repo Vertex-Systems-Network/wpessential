@@ -814,6 +814,7 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		gap: var(--wpe-space-1);
 		margin: 0;
 		.wpe-ui-tab { display: flex; justify-content: space-between; text-align: start; width: 100%; }
+		.wpe-ui-tab[hidden] { display: none; }
 	}
 	.wpe-ui-builder-workspace__navigation .wpe-ui-wizard__steps {
 		display: grid;

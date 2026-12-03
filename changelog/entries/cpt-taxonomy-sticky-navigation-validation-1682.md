@@ -7,3 +7,6 @@
 - Highlight added, removed and changed revision settings with selected/current values; keep complete snapshots and restore guards.
 - Make incremental changelog updates mandatory for every change, including follow-up fixes within an open PR; preserve released entries.
 - Update desktop/narrow navigation, Wizard and history browser assertions. Exact-head CI pending; no backend semantics or production operations changed.
+
+- Add incremental CI enforcement on PR synchronization and a smoke regression for an undocumented versus documented small fix; reviewers still verify semantic completeness.
+- Associate existing field descriptions with their controls, close associated Taxonomy diagnostics with the report, ensure hidden level navigation stays hidden, and extend paired validation focus/dismiss and sticky rail tests.

@@ -180,6 +180,10 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(validation).toBeVisible();
   await expect(validation).toContainText(/Validation blocked by \d+ issue/);
   await expect(validation).toContainText('reserved by WordPress');
+  await expect(validation).toBeFocused();
+  await validation.getByRole('button', { name: 'Dismiss validation report' }).click();
+  await expect(validation).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
   await expect(diagnostics).toBeHidden();
 
   await page.getByLabel('Taxonomy key').fill('library_genre');
@@ -270,7 +274,7 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   const form = page.locator('#wpessential-taxonomy-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
   const tabs = form.getByRole('group', { name: 'Editor sections' });
-  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   await expect(sidebar.getByLabel('Status')).toBeVisible();
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
@@ -298,6 +302,6 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   await expect(rest).toBeHidden();
   await expect(tabs.getByRole('button', { name: 'All sections' })).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 760, height: 900 });
-  await expect(sidebar).toHaveCSS('position', 'static');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
 });
