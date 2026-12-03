@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WPEssential\Tests\Unit\Modules\CustomPostTypes;
+
+use InvalidArgumentException;
+use PHPUnit\Framework\TestCase;
+use WPEssential\Modules\CustomPostTypes\CustomPostTypeAbilityHandler;
+use WPEssential\Modules\CustomPostTypes\CustomPostTypeCptUiImportHandler;
+use WPEssential\Modules\CustomPostTypes\CustomPostTypeDefinitionProjector;
+use WPEssential\Modules\CustomPostTypes\CustomPostTypeValidationService;
+use WPEssential\Platform\Auth\ExecutionChannel;
+use WPEssential\Platform\Auth\ExecutionContext;
+use WPEssential\Platform\Auth\Principal;
+use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
+
+final class CptUiImportTest extends TestCase
+{
+    public function testPreviewIsReadOnlyAndCommitCreatesOnlyCanonicalDraft(): void
+    {
+        $repository = new InMemoryDefinitionRepository();
+        $projector = new CustomPostTypeDefinitionProjector();
+        $validation = new CustomPostTypeValidationService($repository, $projector);
+        $save = new CustomPostTypeAbilityHandler($repository, $projector, $validation, CustomPostTypeAbilityHandler::SAVE);
+        $preview = new CustomPostTypeCptUiImportHandler($validation, $save);
+        $commit = new CustomPostTypeCptUiImportHandler($validation, $save, true);
+        $context = new ExecutionContext(new Principal(42), 1, ExecutionChannel::Ui);
+        $source = json_encode(['import_book' => [
+            'name' => 'import_book', 'label' => 'Books', 'singular_label' => 'Book',
+            'public' => 'true', 'has_archive' => 'true', 'has_archive_string' => 'books',
+            'rewrite' => 'true', 'rewrite_slug' => 'library/books', 'rewrite_withfront' => 'false',
+            'rest_controller_class' => 'WP_REST_Posts_Controller',
+            'supports' => ['title', 'editor'], 'unknown_option' => 'ignored',
+        ]], JSON_THROW_ON_ERROR);
+        $result = $preview->handle(['source' => $source], $context);
+        self::assertTrue($result['valid']);
+        self::assertSame([], $repository->byType('post_type'));
+        self::assertSame(['unknown_option'], $result['unsupported_fields']);
+        self::assertSame('wordpress.posts', $result['payload']['rest_controller']);
+        self::assertSame(['slug' => 'library/books', 'with_front' => false], $result['payload']['rewrite']);
+        self::assertSame('books', $result['payload']['has_archive']);
+
+        foreach ([
+            ['source' => $source, 'confirmed' => true, 'source_hash' => str_repeat('0', 64)],
+            ['source' => $source, 'confirmed' => false, 'source_hash' => $result['source_hash']],
+            ['source' => $source, 'confirmed' => true, 'source_hash' => $result['source_hash'], 'status' => 'published'],
+        ] as $invalid) {
+            try {
+                $commit->handle($invalid, $context);
+                self::fail('Import accepted without valid create-only confirmation');
+            } catch (InvalidArgumentException) {
+                self::assertSame([], $repository->byType('post_type'));
+            }
+        }
+        $saved = $commit->handle(['source' => $source, 'confirmed' => true, 'source_hash' => $result['source_hash']], $context);
+        self::assertSame('draft', $saved['definition']['status']);
+        self::assertSame(1, $saved['definition']['revision']);
+        self::assertCount(1, $repository->byType('post_type'));
+        self::assertFalse($preview->handle(['source' => $source], $context)['valid']);
+        $this->expectException(InvalidArgumentException::class);
+        $commit->handle(['source' => $source, 'confirmed' => true, 'source_hash' => $result['source_hash']], $context);
+    }
+
+    public function testRejectsArbitraryClassesCallbacksAndMultipleDefinitions(): void
+    {
+        $repository = new InMemoryDefinitionRepository();
+        $projector = new CustomPostTypeDefinitionProjector();
+        $validation = new CustomPostTypeValidationService($repository, $projector);
+        $save = new CustomPostTypeAbilityHandler($repository, $projector, $validation, CustomPostTypeAbilityHandler::SAVE);
+        $preview = new CustomPostTypeCptUiImportHandler($validation, $save);
+        $context = new ExecutionContext(new Principal(42), 1, ExecutionChannel::Ui);
+        $base = ['name' => 'book', 'label' => 'Books', 'singular_label' => 'Book'];
+        foreach ([
+            $base + ['rest_controller_class' => 'My_Executable_Class'],
+            $base + ['register_meta_box_cb' => 'unsafe_callback'],
+            ['one' => $base, 'two' => $base],
+            $base + ['public' => 'maybe'],
+        ] as $invalid) {
+            try {
+                $preview->handle(['source' => json_encode($invalid, JSON_THROW_ON_ERROR)], $context);
+                self::fail('Unsafe source was accepted');
+            } catch (InvalidArgumentException) {
+                self::assertSame([], $repository->byType('post_type'));
+            }
+        }
+    }
+}

@@ -147,3 +147,36 @@ for (const builder of [
     });
   });
 }
+
+test('CPT UI JSON preview and create-only draft import', async ({ page, audit }) => {
+  const key = `e2e_import_${RUN}`;
+  const source = { name: key, label: 'Imported Books', singular_label: 'Imported Book', public: 'true', supports: ['title', 'editor'], rewrite: 'true', rewrite_slug: 'import-books', rest_controller_class: 'WP_REST_Posts_Controller', unsupported_note: 'review' };
+  await audit('custom-post-types', 'CPT UI safe preview and draft import', async () => {
+    await openAdmin(page, 'wpessential-post-types');
+    await page.getByRole('button', { name: 'Import CPT UI JSON' }).click();
+    const panel = page.getByRole('dialog', { name: 'Import CPT UI JSON' });
+    const input = panel.getByLabel('CPT UI JSON source');
+    await input.fill(JSON.stringify({ ...source, register_meta_box_cb: 'unsafe_callback' }));
+    await panel.getByRole('button', { name: 'Preview import' }).click();
+    await expect(panel.getByRole('status')).toContainText('not importable');
+    await expect(panel.getByRole('button', { name: 'Create draft' })).toBeDisabled();
+    await input.fill(JSON.stringify({ [key]: source }));
+    await panel.getByRole('button', { name: 'Preview import' }).click();
+    await expect(panel.getByRole('status')).toContainText('Preview valid');
+    await expect(panel.getByLabel('Import preview report')).toContainText('unsupported_note');
+    await expect(panel.getByLabel('Import preview report')).toContainText('wordpress.posts');
+    page.once('dialog', confirmation => confirmation.accept());
+    await panel.getByRole('button', { name: 'Create draft' }).click();
+    await expect(page.locator('#wpessential-cpt-name')).toHaveValue('Imported Books');
+    await expect(page.locator('#wpessential-cpt-status')).toHaveValue('draft');
+    await openAdmin(page, 'wpessential-post-types');
+    const row = page.locator('tr[data-wpessential-cpt-row]').filter({ hasText: key });
+    await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await row.getByRole('button', { name: 'Trash' }).click();
+    await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
+    await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();
+    await row.getByRole('button', { name: 'Delete permanently' }).click();
+    await dialog(page).getByRole('button', { name: 'Delete permanently' }).click();
+    await expect(row).toHaveCount(0);
+  });
+});
