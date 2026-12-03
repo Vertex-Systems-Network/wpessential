@@ -10,9 +10,9 @@ active_pr: "#1684"
 active_branch: feat/cpt-metabox-provider-1495
 current_milestone: "T08 trusted meta-box provider / #1495"
 milestone_status: RECONCILING
-last_completed_milestone: "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required exact-head workflows and merged ba854301aaf19c706c3d30d4c6b5ad7d70061662; CPT/Taxonomy editor UX, field-description audit and incremental changelog requirements accepted. #1495 remains open for trusted meta-box provider and typed support arguments."
-next_safe_action: "Commit and push the CPT/Taxonomy layout correction and #1684 reconciliation on the open PR; fix any exact-head failures, then continue the next bounded #1495 contract."
-waiting_external: "RB-0154 exact-head GitHub Actions after the layout correction and checkpoint compaction are pushed. Prior head 33b07b8c failed only the compact-state byte-limit smoke gate; its checkpoint is now compressed."
+last_completed_milestone: "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required exact-head workflows and merged ba854301aaf19c706c3d30d4c6b5ad7d70061662; CPT/Taxonomy editor UX, field-description audit and incremental changelog requirements accepted. PR #1684 layout correction and complete README/runner JSON restore are published; fresh exact-head verification is active."
+next_safe_action: "Push the incremental changelog/state follow-up, then fix any fresh exact-head #1684 CI failures and continue the next bounded #1495 contract."
+waiting_external: "RB-0154 exact-head CI on PR #1684 after layout correction, compact-state fix, and full README/benchmark restoration. Previous intermediate Changelog failure identified a missing entry touch on the restore commit; incremental entry is now updated."
 next_planned_slot: cpt-metabox-provider-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

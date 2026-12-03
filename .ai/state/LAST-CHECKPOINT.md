@@ -78,3 +78,8 @@ Earlier checkpoint history (including T04 and WP15 acceptance) is retained in im
 
 - PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open.
 - Owner layout correction: keep Basic first in the main column; move only Editor sections out of the right settings rail into a sticky left nav beside the selected option panels. The Editor settings rail remains unchanged.
+
+# 2026-12-04 — PR #1684 layout pushed; fresh CI active
+
+- Pushed layout correction, CPT/Taxonomy assertions, changelog and compact-state fix to #1684. Basic is first; Other Options contains the sticky left Editor sections nav and selected option panel; far-right Editor settings stays intact.
+- An initial API update truncated the large README/runner benchmark blobs; both complete files were restored and remote tree verified against the local review tree. Intermediate CI found that the README restore commit lacked an incremental changelog touch; this follow-up records it. Fresh RB-0154 exact-head CI is required before merge.
