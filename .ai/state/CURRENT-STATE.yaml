@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: WAITING_EXTERNAL
-observed_main_sha: 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe
-observed_main_source: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
+observed_main_sha: 8b013c4f289a7843d1811ea38ef6f8174acdf541
+observed_main_source: "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
 active_issue: "#1659"
-active_work_item: "T05 Custom Code native editor and preflight increment"
-active_pr: "#1671"
-active_branch: implementation/custom-code-syntax-validation-1659
-current_milestone: "T05 / #1659 native editor and preflight"
+active_work_item: "T05 Custom Code workspace counters and filter reset"
+active_pr: null
+active_branch: implementation/custom-code-workspace-counts-1659
+current_milestone: "T05 / #1659 workspace counters"
 milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
-next_safe_action: "Verify corrected exact head of PR #1671, repair any remaining failures and merge only with all required checks green. Keep #1659 open for remaining roadmap. WP14 deferred."
-waiting_external: "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required."
-next_planned_slot: custom-code-native-editor-validation-1659
+last_completed_milestone: "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
+next_safe_action: "Resolve PR from active branch; check required exact-head CI and merge if green. Keep #1659 open for portability, placement, history, AI and security review; WP14 deferred."
+waiting_external: "RB-0146 workspace counters and browser regression staged; exact-head CI pending."
+next_planned_slot: custom-code-workspace-counts-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0145
+    - RB-0146
   terminal_pass:
+    - RB-0145
     - RB-0144
     - RB-0143
     - RB-0142

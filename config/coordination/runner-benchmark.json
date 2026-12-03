@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe",
+  "anchor_main_sha": "8b013c4f289a7843d1811ea38ef6f8174acdf541",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4399,12 +4399,36 @@
       "expected_minutes": 25,
       "dedup_key": "custom-code|native-editor-preflight|1659|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Source and focused tests staged; runtime pending.",
-        "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required."
+        "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required.",
+        "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
       ],
-      "note": "Verify exact-head CI and no-write invalid submission; no product-wide certification."
+      "note": "Native editor/preflight accepted; #1659 remains open."
+    },
+    {
+      "id": "RB-0146",
+      "source": "Issue #1659 workspace counters",
+      "category": "CUSTOM_CODE_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI; WordPress E2E snippet filter counts and reset",
+      "environment": "Disposable WordPress wp-env and supported compatibility matrix",
+      "dependencies": [
+        "8b013c4f289a7843d1811ea38ef6f8174acdf541",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "custom-code|workspace-counts|1659|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Source and focused browser regression staged; runtime pending."
+      ],
+      "note": "No full product certification."
     }
   ],
   "last_reconciled_issue": "#1659",
