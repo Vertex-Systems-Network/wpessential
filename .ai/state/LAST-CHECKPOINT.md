@@ -58,3 +58,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 - Initial candidate Governance and Platform Compatibility passed; PHP Quality and Architecture rejected the new one-line associative palette array. Corrected formatting and strengthened custom-unit, metadata, and compatibility coverage in the follow-up. Exact-head CI remains mandatory; no completion claim. RB-0143 tracks this lane. Local git checkout unavailable due network restriction; editor JS and E2E body syntax checked in V8. WP14 #1627 remains deferred.
 
 - PR #1668 head 628a5b8fff006ccf34bdd95247aac6fa290f2bc8: seven workflows PASS; WordPress E2E 47109857447 55/57; WP11 width role timed out and native BorderControl locator matched two groups; CI Complete 47109857714 failed. Follow-up fixes both locator paths, guards meta hydration and restores Elementor selector compatibility. Fresh exact-head verification required.
+
+
+# 2026-12-03 — T04 complete
+
+- PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.
+- Corrected candidate passed native spacing/border and responsive legacy/custom-unit tests; WP11 content width also passed. No production or Pro release. Historical failed candidates retained in RB-0143.

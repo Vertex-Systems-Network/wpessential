@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "6babb96affff92132e7e30ad881f7cf9c6faed8f",
+  "anchor_main_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4348,12 +4348,13 @@
       "expected_minutes": 25,
       "dedup_key": "kit|gutenberg-native-control-parity|1656|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Initial PR #1668 head ebff3baba9df5066693cfb216f879611e0713db6: Governance 47108981231 PASS; Platform Compatibility 47108981029 PASS; PHP Quality 47108981210 and Architecture 47108980941 failed PHPCS associative array formatting in Kit.php; corrected in follow-up. No terminal result.",
-        "PR #1668 head 628a5b8fff006ccf34bdd95247aac6fa290f2bc8: seven workflows PASS; WordPress E2E 47109857447 55/57; WP11 width role timed out and native BorderControl locator matched two groups; CI Complete 47109857714 failed. Follow-up fixes both locator paths, guards meta hydration and restores Elementor selector compatibility. Fresh exact-head verification required."
+        "PR #1668 head 628a5b8fff006ccf34bdd95247aac6fa290f2bc8: seven workflows PASS; WordPress E2E 47109857447 55/57; WP11 width role timed out and native BorderControl locator matched two groups; CI Complete 47109857714 failed. Follow-up fixes both locator paths, guards meta hydration and restores Elementor selector compatibility. Fresh exact-head verification required.",
+        "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred."
       ],
-      "note": "Verify fresh exact-head required CI and merge only if all gates pass; do not advance WP14."
+      "note": "Terminal PASS for T04; no WP14 resumption or product certification."
     }
   ],
   "last_reconciled_issue": "#1656",

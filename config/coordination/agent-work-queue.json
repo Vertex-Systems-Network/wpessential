@@ -1,7 +1,7 @@
 {
-  "schema_version": 219,
+  "schema_version": 220,
   "snapshot_date": "2026-12-03",
-  "queue_anchor_main_sha": "6babb96affff92132e7e30ad881f7cf9c6faed8f",
+  "queue_anchor_main_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9029,7 +9029,7 @@
       "slot_id": "gutenberg-native-control-parity-1656",
       "title": "Issue #1656 Gutenberg spacing, border and Advanced parity",
       "role": "SUPERVISOR",
-      "status": "WAITING_EXTERNAL",
+      "status": "COMPLETE",
       "work_mode": "GUTENBERG_NATIVE_CONTROL_PARITY",
       "source": "Owner request 2026-12-03 / Issue #1656 / PR #1668",
       "work_id": "T04-1656",
@@ -9055,7 +9055,10 @@
       "runner_benchmark": [
         "RB-0143"
       ],
-      "close_condition": "Exact-head required workflows pass; paired E2E proves native spacing/border, unit conversion, legacy persistence and editor/frontend parity; PR #1668 merged; issue #1656 closed."
+      "close_condition": "Exact-head required workflows pass; paired E2E proves native spacing/border, unit conversion, legacy persistence and editor/frontend parity; PR #1668 merged; issue #1656 closed.",
+      "terminal_result": "PASS_GUTENBERG_NATIVE_CONTROL_PARITY",
+      "terminal_evidence": "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.",
+      "terminal_merge_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8"
     }
   ],
   "historical_closeout": {
