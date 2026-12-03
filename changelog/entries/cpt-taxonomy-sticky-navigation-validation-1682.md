@@ -25,3 +25,8 @@
 - Make the scrollable taxonomy diagnostics code panels keyboard-focusable so Axe can verify them without suppressing the accessibility rule.
 - Assert taxonomy label state descriptions as a token and verify all referenced description IDs resolve, allowing the additional field-specific help text.
 - Exclude Essential/Expert editor-level radio preferences from persisted definition-value comparisons; those are local authoring preferences, not saved definition data.
+
+
+#### Exact-head paired Free + Pro audit follow-up
+
+- Compare client-exposed Free block examples against the server registry as a subset, because the paired Pro plugin can add server registrations under the shared namespace.

@@ -165,7 +165,9 @@ test('Free Kit blocks expose matching server and client inserter examples and th
       }));
 
     expect(clientExamples.length).toBeGreaterThan(0);
-    expect(Object.keys(serverExamples).sort()).toEqual(clientExamples.map(({ name }) => name).sort());
+    const clientNames = clientExamples.map(({ name }) => name).sort();
+    // In the paired Free + Pro audit, Pro may register additional server-side blocks under the shared namespace.
+    expect(Object.keys(serverExamples).sort()).toEqual(expect.arrayContaining(clientNames));
     for (const { name, example, attributes } of clientExamples) {
       expect(example?.attributes, `${name} client example attributes`).toBeTruthy();
       expect(Object.keys(example.attributes).length, `${name} client example is populated`).toBeGreaterThan(0);
