@@ -77,10 +77,7 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
     .click();
 
   const metaBox = page.getByLabel('Meta-box provider');
-  await expect(page.getByRole('button', { name: 'Expert', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
   await expect(metaBox).toBeFocused();
 
   await expect(metaBox.locator('option[value="wordpress.disabled"]')).toContainText(
@@ -116,7 +113,7 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Meta-box provider')).toHaveValue('wordpress.disabled');
 
   const accessibility = await new AxeBuilder({ page })

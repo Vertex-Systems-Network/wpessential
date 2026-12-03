@@ -246,7 +246,7 @@ final class TaxonomyAdminController {
 		$this->renderAdvancedVisibility();
 		$this->renderExpertBoundary();
 
-		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Lifecycle status', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
 		echo '<select id="wpessential-taxonomy-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),

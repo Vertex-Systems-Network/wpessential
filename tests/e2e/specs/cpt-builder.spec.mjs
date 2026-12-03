@@ -104,7 +104,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
 
   await page.getByLabel('Post type key').fill('book');
   await page.getByLabel('Has archive').check();
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   const urlPreview = page.locator('[data-wpessential-cpt-url-preview]');
   await expect(urlPreview).toContainText('Archive: /book/');
   await expect(urlPreview).toContainText('Single: /book/example/');
@@ -426,7 +426,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(page.getByLabel('Plural name')).toBeHidden();
 
   // More steps at the Advanced level.
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(wizard).toContainText('Step 2 of 8');
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
@@ -440,7 +440,13 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const form = page.locator('#wpessential-cpt-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
   const tabs = form.getByRole('group', { name: 'Editor sections' });
-  await expect(sidebar.getByLabel('Lifecycle status')).toBeVisible();
+  await expect(sidebar.getByLabel('Status')).toBeVisible();
+  await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  await sidebar.getByRole('button', { name: 'About Essential' }).hover();
+  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
+  await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
+  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  await expect(sidebar.locator('.wpe-ui-builder-workspace__revision')).toContainText('not saved yet');
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
@@ -455,16 +461,16 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByRole('group', { name: 'Behavior' })).toBeHidden();
   await expect(page.getByLabel('Title')).toBeVisible();
   await page.getByLabel('Title').uncheck();
-  await sidebar.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');
   await tabs.getByRole('button', { name: 'Web address', exact: true }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
   await expect(page.getByLabel('Title')).toBeHidden();
   await tabs.getByRole('button', { name: 'Editor supports', exact: true }).click();
   await expect(page.getByLabel('Title')).not.toBeChecked();
-  await sidebar.getByRole('button', { name: 'Expert', exact: true }).click();
+  await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeVisible();
-  await sidebar.getByRole('button', { name: 'Essential', exact: true }).click();
+  await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
   await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeHidden();
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();

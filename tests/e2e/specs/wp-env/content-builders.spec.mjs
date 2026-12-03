@@ -32,7 +32,7 @@ for (const builder of [
     await audit(builder.module, 'create with every option set', async () => {
       await openAdmin(page, builder.list);
       await page.getByRole('link', { name: builder.add }).click();
-      await page.getByRole('button', { name: 'Expert', exact: true }).click();
+      await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await fillAll(form, {
         [`${builder.prefix}-name`]: builder.plural,
         [`${builder.prefix}-singular`]: builder.singular,
@@ -49,7 +49,7 @@ for (const builder of [
       await row.getByRole('button', { name: 'Edit' }).click();
       // The editor loads the definition after the click; read it only once it is filled in.
       await expect(page.locator(`#${builder.prefix}-name`)).toHaveValue(builder.plural);
-      await page.getByRole('button', { name: 'Expert', exact: true }).click();
+      await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       expect(changed(entered, await snapshot(form), /-(id|revision|key)$/)).toEqual([]);
     });
 

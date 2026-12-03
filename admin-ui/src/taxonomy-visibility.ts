@@ -769,14 +769,14 @@ function isRecord( value: unknown ): value is RecordValue {
 
 export function setTaxonomyTier( tier: TaxonomyTier ): void {
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			'[data-wpessential-taxonomy-tier]'
 		)
 	) ) {
 		const buttonTier = button.dataset.wpessentialTaxonomyTier;
 		const active = buttonTier === tier;
-		button.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
-		button.parentElement?.classList.toggle( 'is-active', active );
+		button.checked = active;
+		button.closest( '.wpe-ui-levels__item' )?.classList.toggle( 'is-active', active );
 	}
 
 	for ( const section of Array.from(
@@ -846,13 +846,13 @@ export function bindTaxonomyVisibility(): void {
 	ensureRuntimeDefaults();
 	bindRuntimeProviders();
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			'[data-wpessential-taxonomy-tier]'
 		)
 	) ) {
-		button.addEventListener( 'click', () => {
+		button.addEventListener( 'change', () => {
 			const tier = button.dataset.wpessentialTaxonomyTier;
-			if ( isTier( tier ) ) {
+			if ( button.checked && isTier( tier ) ) {
 				setTaxonomyTier( tier );
 			}
 		} );

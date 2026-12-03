@@ -103,10 +103,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
     page.getByRole('button', { name: 'Rewrite mode', exact: true }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'Rewrite mode', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Expert', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
   await expect(page.getByLabel('Rewrite mode')).toBeFocused();
 
   await authorRoutingPolicy(page, {
@@ -114,7 +111,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
     plural: 'Routing Genres',
     singular: 'Routing Genre',
   });
-  await page.getByLabel('Lifecycle status').selectOption('published');
+  await page.getByLabel('Status').selectOption('published');
   await validate(page);
 
   const effective = await diagnosticJson(
@@ -153,7 +150,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('custom');
   await expect(page.getByLabel('Rewrite slug')).toHaveValue('library/genre');
   await expect(page.getByLabel('Use front base')).toHaveValue('false');
@@ -165,7 +162,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   );
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('routing_topic');
   await page.getByLabel('Plural name').fill('Routing Topics');
   await page.getByLabel('Singular name').fill('Routing Topic');

@@ -34,7 +34,39 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	sidebarTitle.className = 'wpe-ui-builder__section';
 	sidebarTitle.textContent = 'Editor settings';
 	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
-	sidebar.append( sidebarTitle, status, actions, lock, levels );
+	// Move the existing lock explanation into a focusable tooltip.
+	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
+	const lockLabel = lock.querySelector< HTMLElement >( '.wpe-ui-check' );
+	if ( lockHint && lockLabel ) {
+		const help = document.createElement( 'span' );
+		help.className = 'wpe-ui-builder-help';
+		const icon = document.createElement( 'button' );
+		icon.type = 'button';
+		icon.className = 'wpe-ui-builder-help__icon';
+		icon.textContent = '?';
+		icon.setAttribute( 'aria-label', 'About Lock this entry' );
+		const tip = document.createElement( 'span' );
+		tip.textContent = lockHint.textContent;
+		tip.id = 'wpessential-' + prefix + '-lock-help';
+		tip.className = 'wpe-ui-builder-help__tooltip';
+		tip.setAttribute( 'role', 'tooltip' );
+		icon.setAttribute( 'aria-describedby', tip.id );
+		help.append( icon, tip );
+		lockLabel.after( help );
+		lockHint.remove();
+	}
+	const revision = document.createElement( 'p' );
+	revision.className = 'wpe-ui-builder-workspace__revision';
+	revision.setAttribute( 'aria-live', 'polite' );
+	const refreshRevision = (): void => {
+		const value = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-revision' )?.value;
+		const id = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' )?.value;
+		revision.textContent = id && value ? 'Revision: ' + value : 'Revisions: not saved yet';
+	};
+	form.addEventListener( 'change', refreshRevision );
+	form.addEventListener( 'reset', () => window.setTimeout( refreshRevision ) );
+	refreshRevision();
+	sidebar.append( sidebarTitle, status, actions, revision, lock, levels );
 	if ( levelHint ) sidebar.append( levelHint );
 
 	const basics = document.createElement( 'section' );
@@ -127,7 +159,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	let selected: Entry | null = null;
 	const rank = (): number => {
-		const active = levels.querySelector( '[aria-pressed="true"]' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
+		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
 		return LEVEL_RANK[ active ] ?? 0;
 	};
 	const available = ( node: HTMLElement ): boolean => {
@@ -183,7 +215,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( ! entry ) return;
 		if ( ! available( entry.panel ) ) {
 			const min = entry.panel.closest( '[' + tierAttr + ']' )?.getAttribute( tierAttr );
-			if ( min ) levels.querySelector< HTMLButtonElement >( '[data-wpessential-' + prefix + '-tier="' + min + '"]' )?.click();
+			if ( min ) levels.querySelector< HTMLInputElement >( '[data-wpessential-' + prefix + '-tier="' + min + '"]' )?.click();
 		}
 		if ( entry.panel instanceof HTMLDetailsElement ) entry.panel.open = true;
 		choose( entry );

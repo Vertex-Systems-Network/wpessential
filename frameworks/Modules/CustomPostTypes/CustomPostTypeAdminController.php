@@ -262,7 +262,7 @@ final class CustomPostTypeAdminController {
 
 		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 
-		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Lifecycle status', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
 		echo '<select id="wpessential-cpt-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),

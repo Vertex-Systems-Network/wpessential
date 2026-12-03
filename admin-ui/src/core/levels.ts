@@ -55,14 +55,14 @@ function statusText( prefix: string, level: Level ): string {
 
 export function setLevel( prefix: string, level: Level ): void {
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			`[data-wpessential-${ prefix }-tier]`
 		)
 	) ) {
 		const active =
 			button.getAttribute( `data-wpessential-${ prefix }-tier` ) === level;
-		button.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
-		button.parentElement?.classList.toggle( 'is-active', active );
+		button.checked = active;
+		button.closest( '.wpe-ui-levels__item' )?.classList.toggle( 'is-active', active );
 	}
 	for ( const section of Array.from(
 		document.querySelectorAll< HTMLElement >(
@@ -86,7 +86,7 @@ export function setLevel( prefix: string, level: Level ): void {
 
 export function currentLevel( prefix: string ): Level {
 	const pressed = document.querySelector(
-		`[data-wpessential-${ prefix }-tier][aria-pressed="true"]`
+		`[data-wpessential-${ prefix }-tier]:checked`
 	);
 	const value = pressed?.getAttribute( `data-wpessential-${ prefix }-tier` );
 	return isLevel( value ) ? value : 'essential';
@@ -99,13 +99,13 @@ export function refreshLevel( prefix: string ): void {
 
 export function bindLevels( prefix: string ): void {
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			`[data-wpessential-${ prefix }-tier]`
 		)
 	) ) {
-		button.addEventListener( 'click', () => {
+		button.addEventListener( 'change', () => {
 			const level = button.getAttribute( `data-wpessential-${ prefix }-tier` );
-			if ( isLevel( level ) ) {
+			if ( button.checked && isLevel( level ) ) {
 				setLevel( prefix, level );
 			}
 		} );

@@ -58,7 +58,7 @@ test.afterAll(async () => {
 
 test('CPT UI import preview maps safely and commits only after explicit valid preview', async ({ page }) => {
   await visitTaxonomies(page);
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
 
   const section = page.locator('#wpessential-taxonomy-cptui-preview');
   await expect(section).toBeVisible();
