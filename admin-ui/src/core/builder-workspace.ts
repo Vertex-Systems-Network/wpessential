@@ -1,5 +1,6 @@
 import { bindBuilderExport } from './builder-export';
 import { bindBuilderHistory } from './builder-history';
+import { bindBuilderReport, bindBuilderHelp, bindBuilderDescriptions } from './builder-polish';
 // Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
 // the canonical form, validation, revision, and save handlers retain the same elements.
 type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
@@ -32,9 +33,23 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const sidebar = document.createElement( 'aside' );
 	sidebar.className = 'wpe-ui-builder-workspace__sidebar';
 	sidebar.setAttribute( 'aria-label', 'Editor settings' );
-	const sidebarTitle = document.createElement( 'h3' );
-	sidebarTitle.className = 'wpe-ui-builder__section';
-	sidebarTitle.textContent = 'Editor settings';
+	// Group by the purpose of each control, not by its original DOM order.
+	const card = ( key: string, title: string ): HTMLElement => {
+		const section = document.createElement( 'section' );
+		section.className = 'wpe-ui-builder-workspace__card';
+		section.dataset.wpeBuilderCard = key;
+		const label = document.createElement( 'h3' );
+		label.className = 'wpe-ui-builder__section';
+		label.id = 'wpessential-' + prefix + '-card-' + key;
+		label.textContent = title;
+		section.setAttribute( 'aria-labelledby', label.id );
+		section.append( label );
+		return section;
+	};
+	const publishing = card( 'publishing', 'Publishing' );
+	const preferences = card( 'preferences', 'Editor preferences' );
+	const activity = card( 'activity', 'Revision & activity' );
+	const tools = card( 'tools', 'Export & tools' );
 	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
 	// Move the existing lock explanation into a focusable tooltip.
 	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
@@ -53,6 +68,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		tip.className = 'wpe-ui-builder-help__tooltip';
 		tip.setAttribute( 'role', 'tooltip' );
 		icon.setAttribute( 'aria-describedby', tip.id );
+		lock.querySelector( 'input' )?.setAttribute( 'aria-describedby', tip.id );
 		help.append( icon, tip );
 		lockLabel.after( help );
 		lockHint.remove();
@@ -104,7 +120,23 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			if ( request !== requestNumber ) return;
 			const data = envelope.data;
 			if ( ! response.ok || ! envelope.success || ! data?.created_at || ! data.updated_at || data.revision !== value ) throw new Error( 'Timestamps unavailable' );
-			dates.textContent = 'Created: ' + data.created_at + ' · By: ' + ( data.created_by ?? 'Unknown' ) + ' · Updated: ' + data.updated_at + ' · By: ' + ( data.updated_by ?? 'Unknown' );
+			dates.replaceChildren();
+			for ( const [ label, timestamp, author ] of [
+				[ 'Created:', data.created_at, data.created_by ],
+				[ 'Updated:', data.updated_at, data.updated_by ],
+			] as const ) {
+				const row = document.createElement( 'span' );
+				row.className = 'wpe-ui-builder-workspace__activity-row';
+				const caption = document.createElement( 'strong' );
+				caption.textContent = label;
+				const date = document.createElement( 'span' );
+				date.textContent = timestamp ?? '';
+				const byline = document.createElement( 'span' );
+				byline.className = 'wpe-ui-builder-workspace__byline';
+				byline.textContent = 'By: ' + ( author ?? 'Unknown' );
+				row.append( caption, date, byline );
+				dates.append( row );
+			}
 		} catch {
 			if ( request !== requestNumber ) return;
 			dates.textContent = 'Revision timestamps unavailable.';
@@ -118,10 +150,26 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	form.addEventListener( 'change', () => { void refreshDates(); } );
 	form.addEventListener( 'reset', () => window.setTimeout( () => { void refreshDates(); } ) );
 	void refreshDates();
-	sidebar.append( sidebarTitle, status, actions, revision, dates, lock, levels );
-	if ( levelHint ) sidebar.append( levelHint );
-	bindBuilderExport( form, prefix, sidebar );
-	bindBuilderHistory( form, prefix, sidebar );
+	const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
+	const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
+	const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
+	// Preserve the original elements and listeners; primary action comes first.
+	for ( const control of [ save, validate, cancel ] ) {
+		if ( control ) actions.append( control );
+	}
+	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
+	publishing.append( status, actions, lock );
+	const levelTitle = document.createElement( 'p' );
+	levelTitle.className = 'wpe-ui-builder-workspace__field-title';
+	levelTitle.textContent = 'Settings level';
+	preferences.append( levelTitle, levels );
+	if ( levelHint ) preferences.append( levelHint );
+	activity.append( revision, dates );
+	bindBuilderHistory( form, prefix, activity );
+	bindBuilderExport( form, prefix, tools );
+	// An absent export route must not leave an empty tools card.
+	tools.hidden = tools.childElementCount === 1;
+	sidebar.append( publishing, preferences, activity, tools );
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';
@@ -147,7 +195,15 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	all.textContent = 'All sections';
 	all.dataset.wpeBuilderOverview = '';
 	tabs.append( all );
-	content.append( tabs );
+	const navigation = document.createElement( 'section' );
+	navigation.className = 'wpe-ui-builder-workspace__navigation wpe-ui-builder-workspace__card';
+	navigation.dataset.wpeBuilderCard = 'navigation';
+	navigation.setAttribute( 'aria-labelledby', 'wpessential-' + prefix + '-card-navigation' );
+	const navigationTitle = document.createElement( 'h3' );
+	navigationTitle.className = 'wpe-ui-builder__section';
+	navigationTitle.id = 'wpessential-' + prefix + '-card-navigation';
+	navigationTitle.textContent = 'Editor sections';
+	navigation.append( navigationTitle, tabs );
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
 
@@ -199,8 +255,15 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			content.append( node );
 		}
 	}
-	layout.append( content, sidebar );
+	const rail = document.createElement( 'div' );
+	rail.className = 'wpe-ui-builder-workspace__rail';
+	preferences.after( navigation );
+	rail.append( sidebar );
+	layout.append( content, rail );
 	form.append( layout );
+	bindBuilderReport( form, prefix );
+	bindBuilderHelp( form );
+	bindBuilderDescriptions( form, prefix );
 
 	for ( const control of form.querySelectorAll< HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement >( 'input[required], select[required], textarea[required]' ) ) {
 		const label = Array.from( control.labels ?? [] )[ 0 ];

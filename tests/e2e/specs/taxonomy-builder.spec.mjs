@@ -6,6 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -105,6 +106,12 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 
   await expect(root).toHaveAttribute('data-wpessential-surface', 'taxonomies');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-taxonomy-form'));
+  expect(missingDescriptions, 'Every Taxonomy setting control needs a meaningful accessible description.').toEqual([]);
+  const metaBoxDescription = await page.locator('#wpessential-taxonomy-form [data-wpessential-taxonomy-runtime-provider="meta_box"]').evaluate((control) =>
+    (control.getAttribute('aria-describedby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' '),
+  );
+  expect(metaBoxDescription).toContain('term editing meta box');
 
   const postType = page.locator('[data-wpessential-taxonomy-object-type][value="post"]');
   const postRow = page.locator(
@@ -180,6 +187,10 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(validation).toBeVisible();
   await expect(validation).toContainText(/Validation blocked by \d+ issue/);
   await expect(validation).toContainText('reserved by WordPress');
+  await expect(validation).toBeFocused();
+  await validation.getByRole('button', { name: 'Dismiss validation report' }).click();
+  await expect(validation).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
   await expect(diagnostics).toBeHidden();
 
   await page.getByLabel('Taxonomy key').fill('library_genre');
@@ -270,8 +281,23 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   const form = page.locator('#wpessential-taxonomy-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
   const tabs = form.getByRole('group', { name: 'Editor sections' });
-  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   await expect(sidebar.getByLabel('Status')).toBeVisible();
+  const publishing = sidebar.getByRole('region', { name: 'Publishing', exact: true });
+  const preferences = sidebar.getByRole('region', { name: 'Editor preferences' });
+  const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
+  const tools = sidebar.getByRole('region', { name: 'Export & tools' });
+  await expect(publishing.getByLabel('Status')).toBeVisible();
+  await expect(publishing.getByRole('button', { name: 'Save taxonomy', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  await expect(preferences.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
+  await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'navigation', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-taxonomy-save', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
@@ -298,6 +324,6 @@ test('Taxonomy workspace tabs expose tier-specific counts and keep settings in o
   await expect(rest).toBeHidden();
   await expect(tabs.getByRole('button', { name: 'All sections' })).toHaveAttribute('aria-pressed', 'true');
   await page.setViewportSize({ width: 760, height: 900 });
-  await expect(sidebar).toHaveCSS('position', 'static');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
 });

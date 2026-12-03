@@ -128,12 +128,10 @@ Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective 
 | URL preview | `cpt-defaults.ts` and `cpt-url-preview-1495.md` |
 | Custom fields, page attributes, post formats | Existing support switches |
 | Rewrite enabled, rewrite slug | Existing web address controls |
-| REST controller, autosave controller, revisions controller, late route registration | Candidate native-only provider controls; RB-0150 pending |
-| CPT UI import | Pending safe preview and validated create flow |
-| Meta box callback | Pending trusted PHP provider catalog; raw callbacks forbidden |
-| Labels auto-generation | Existing form selector; verify server semantics / reset and explicit overrides |
+| REST controller, autosave controller, revisions controller, late route registration | Merged #1679; native registered provider IDs only |
+| CPT UI import | Merged #1681; single-record preview and create-only draft save |
+| Meta box callback | Draft #1684 implements trusted provider IDs; reconcile and re-run exact-head CI |
+| Labels auto-generation | Merged #1680; generated labels, explicit overrides and reset |
 | Feature arguments | Pending trusted typed provider schemas, no arbitrary payload |
 
 - T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.
-
-- T08 third bounded tranche: CPT UI JSON single-record preview and confirmed create-only draft import staged at 94016fb. Strict input validation, native REST controller identity mapping, unsupported-field report, canonical validation/save/history, source hash recheck and collision rejection. No overwrite, automatic publish, executable callback or bulk import. PHP and real WordPress/browser regression assertions added; exact-head CI required. Stacked on #1680 (labels) and #1679 (REST); 14/16 option families covered in source, including 8 existing. Trusted meta-box provider and typed support feature arguments remain open.

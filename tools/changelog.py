@@ -39,6 +39,19 @@ def check_pr(base: str) -> None:
     print(f"Validated {len(files)} new changelog entry file(s).")
 
 
+def check_update(base: str, before: str, head: str) -> None:
+    """Check each newly pushed, non-merge PR commit; exclude already integrated base commits."""
+    owned = set(entries_changed(git("merge-base", base, head), head))
+    commits = git("rev-list", "--no-merges", head, "^" + base, "^" + before).splitlines()
+    for commit in commits:
+        paths = set(git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
+        if not paths:
+            continue
+        if not paths.intersection(owned):
+            raise ValueError(f"Incremental PR commit {commit} must update its own changelog entry in the same commit")
+    print(f"Validated incremental changelog coverage for {len(commits)} new non-merge commit(s).")
+
+
 def release_notes(tag: str, existing: str) -> str:
     git("rev-parse", "--verify", f"refs/tags/{tag}^{{commit}}")
     try:
@@ -66,6 +79,10 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("check-pr").add_argument("--base", required=True)
+    update = commands.add_parser("check-update")
+    update.add_argument("--base", required=True)
+    update.add_argument("--before", required=True)
+    update.add_argument("--head", required=True)
     release = commands.add_parser("release-notes")
     release.add_argument("--tag", required=True)
     release.add_argument("--existing", default="")
@@ -73,6 +90,8 @@ def main() -> None:
     try:
         if args.command == "check-pr":
             check_pr(args.base)
+        elif args.command == "check-update":
+            check_update(args.base, args.before, args.head)
         else:
             sys.stdout.write(release_notes(args.tag, args.existing))
     except (ValueError, subprocess.CalledProcessError) as error:

@@ -75,7 +75,7 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
   await expect(commandBar).toBeVisible();
   await expect(commandBar).toContainText('Validate');
   await expect(commandBar).toContainText('Save taxonomy');
-  expect(await commandBar.evaluate((element) => getComputedStyle(element.closest('.wpe-ui-builder-workspace__sidebar')).position)).toBe('sticky');
+  expect(await commandBar.evaluate((element) => getComputedStyle(element.closest('.wpe-ui-builder-workspace__rail')).position)).toBe('sticky');
 
   await page.getByLabel('Taxonomy key').fill('final_ux_genre');
   await page.getByLabel('Plural name').fill('Final UX Genres');
