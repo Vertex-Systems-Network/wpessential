@@ -26,3 +26,18 @@ Server-side PHP execution is excluded until a dedicated security ADR and recover
 4. Build the new editor, import/export, history, preview and AI proposal flow as separate reviewed milestones. Test permissions, output escaping, rollback and safe mode before release claims.
 
 References: https://wordpress.org/plugins/insert-headers-and-footers/ ; https://wordpress.org/plugins/code-snippets/ ; https://wordpress.org/plugins/wp-coder/
+
+## Reference research and gap map (2026-12-03)
+
+The current WordPress.org plugin descriptions were reviewed for WPCode 2.4.2, Code Snippets 4.1.1 and WP Coder 5.0.2. Their editions differ; this map is a product inventory, not a claim that their source code is reused. Every approved WPEssential implementation below is Free.
+
+| User workflow | Reference capabilities | WPEssential status / next implementation |
+|---|---|---|
+| Find and organize | Search, status/type filters, tags, pins, notes, counts, card/table views | Live search and status filter are the first workspace increment; tags, pins, notes and bulk actions follow. |
+| Write and validate | Syntax-aware editor, linting, code checking, keyboard save, unsaved warning | Existing plain textarea and SCSS-lite validator; dedicated editor and per-language validation follow. |
+| Place code | Header/footer/body/content hooks, conditional rules, shortcode and block placement, typed attributes | Existing hooks and basic page/device rules; shortcode/block, attributes and advanced rule groups follow. |
+| Reuse and move | Snippet templates, import/export, library, history and restore | Planned with dry-run conflict review, bounded files and rollback. |
+| Preview and operate | Test mode, live preview, scheduling, role controls, diagnostics, active-on-page insights | Planned with scoped preview and explicit activation; no visitor-visible preview until approved. |
+| AI-Native | Draft proposals, validation, impact preview, approval, audit and rollback | Planned as typed, permissioned abilities; generated code never executes directly. |
+
+Safety boundary: PHP execution remains excluded pending a separate security ADR for fatal recovery, compatibility and rollback. Saved PHP/unknown rows remain inert and preserved. Import and AI proposals must go through the same sanitizer, capability checks and review gates as the UI.

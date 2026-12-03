@@ -229,6 +229,35 @@ function bindSnippetManager( root: HTMLElement ): void {
 		return;
 	}
 	bindSnippetRemoveActions( root );
+	const search = root.querySelector< HTMLInputElement >( '[data-wpe-snippet-search]' );
+	const status = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-status]' );
+	const count = root.querySelector< HTMLElement >( '[data-wpe-snippet-count]' );
+	const empty = root.querySelector< HTMLElement >( '[data-wpe-snippet-empty]' );
+	const filter = (): void => {
+		const query = search?.value.trim().toLocaleLowerCase() ?? '';
+		let total = 0;
+		let visible = 0;
+		root.querySelectorAll< HTMLFieldSetElement >( '[data-wpe-snippet-row]:not([data-wpe-snippet-new])' ).forEach( ( row ) => {
+			total++;
+			const title = row.querySelector< HTMLInputElement >( 'input[name$="[title]"]' )?.value ?? '';
+			const type = row.querySelector< HTMLSelectElement >( 'select[name$="[type]"]' )?.value ?? '';
+			const active = row.querySelector< HTMLInputElement >( 'input[type="checkbox"][name$="[enabled]"]' )?.checked ?? false;
+			const matches = ( ! query || ( title + ' ' + type ).toLocaleLowerCase().includes( query ) ) && ( ! status || status.value === 'all' || ( active ? 'active' : 'inactive' ) === status.value );
+			row.hidden = ! matches;
+			if ( matches ) visible++;
+		} );
+		if ( count ) count.textContent = `${ visible } of ${ total } saved snippets`;
+		if ( empty ) empty.hidden = visible !== 0 || total === 0;
+	};
+	search?.addEventListener( 'input', filter );
+	status?.addEventListener( 'change', filter );
+	root.addEventListener( 'input', ( event ) => {
+		if ( ( event.target as HTMLElement ).closest( '[data-wpe-snippet-row]' ) ) filter();
+	} );
+	root.addEventListener( 'change', ( event ) => {
+		if ( ( event.target as HTMLElement ).closest( '[data-wpe-snippet-row]' ) ) filter();
+	} );
+	filter();
 	let next = Number( template.dataset.nextIndex ?? '0' );
 	add.hidden = false;
 	add.addEventListener( 'click', () => {
@@ -245,6 +274,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 		const title = fragment.querySelector< HTMLInputElement >( 'input[name$="[title]"]' );
 		template.before( fragment );
 		title?.focus();
+		filter();
 	} );
 }
 
