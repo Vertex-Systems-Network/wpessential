@@ -129,7 +129,14 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	const back = button( '← Back', 'ghost' );
 	const next = button( 'Next →', 'primary' );
 	nav.append( back, next );
-	panel.append( list, body );
+	const navigation = form.querySelector( '.wpe-ui-builder-workspace__navigation' );
+	if ( navigation ) {
+		list.setAttribute( 'aria-label', 'Wizard steps' );
+		navigation.append( list );
+		panel.append( body );
+	} else {
+		panel.append( list, body );
+	}
 	// After the level picker and its hint: the level decides how many steps there are.
 	const levelHint = levels?.nextElementSibling;
 	const basics = form.querySelector( '[data-wpe-builder-basics]' );
@@ -145,6 +152,9 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		const on = toggle.checked;
 		form.classList.toggle( 'is-wizard', on );
 		panel.hidden = ! on;
+		list.hidden = ! on;
+		const navigationTitle = navigation?.querySelector( 'h3' );
+		if ( navigationTitle ) navigationTitle.textContent = on ? 'Wizard steps' : 'Editor sections';
 		footer.hidden = ! on;
 		const steps = visibleSteps();
 		index = Math.min( index, steps.length - 1 );

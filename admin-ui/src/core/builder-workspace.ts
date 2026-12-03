@@ -1,5 +1,6 @@
 import { bindBuilderExport } from './builder-export';
 import { bindBuilderHistory } from './builder-history';
+import { bindBuilderReport, bindBuilderHelp, bindBuilderDescriptions } from './builder-polish';
 // Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
 // the canonical form, validation, revision, and save handlers retain the same elements.
 type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
@@ -147,7 +148,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	all.textContent = 'All sections';
 	all.dataset.wpeBuilderOverview = '';
 	tabs.append( all );
-	content.append( tabs );
+	const navigation = document.createElement( 'section' );
+	navigation.className = 'wpe-ui-builder-workspace__navigation';
+	const navigationTitle = document.createElement( 'h3' );
+	navigationTitle.className = 'wpe-ui-builder__section';
+	navigationTitle.textContent = 'Editor sections';
+	navigation.append( navigationTitle, tabs );
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
 
@@ -199,8 +205,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			content.append( node );
 		}
 	}
-	layout.append( content, sidebar );
+	const rail = document.createElement( 'div' );
+	rail.className = 'wpe-ui-builder-workspace__rail';
+	rail.append( navigation, sidebar );
+	layout.append( content, rail );
 	form.append( layout );
+	bindBuilderReport( form, prefix );
+	bindBuilderHelp( form );
+	bindBuilderDescriptions( form, prefix );
 
 	for ( const control of form.querySelectorAll< HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement >( 'input[required], select[required], textarea[required]' ) ) {
 		const label = Array.from( control.labels ?? [] )[ 0 ];

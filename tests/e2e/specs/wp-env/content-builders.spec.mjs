@@ -103,6 +103,9 @@ for (const builder of [
       await expect(history.getByRole('heading', { name: 'Selected revision 1' })).toBeVisible();
       await expect(history.getByRole('heading', { name: 'Current revision 2' })).toBeVisible();
       await expect(history.getByText(/Changed settings:/)).toBeVisible();
+      const difference = history.locator('.wpe-ui-builder-history__diff-row').filter({ hasText: 'name — Changed' }).first();
+      await expect(difference.locator('.wpe-ui-builder-history__old')).toContainText(builder.plural);
+      await expect(difference.locator('.wpe-ui-builder-history__new')).toContainText(builder.plural + ' Edited');
       page.once('dialog', confirmation => confirmation.accept());
       await Promise.all([
         page.waitForNavigation({ waitUntil: 'domcontentloaded' }),

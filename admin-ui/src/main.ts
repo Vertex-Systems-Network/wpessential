@@ -1,3 +1,4 @@
+import { revealBuilderReport } from './core/builder-polish';
 import { CPT_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
 import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -785,6 +786,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				const editor = collectCptEditorRequest( definitions );
 				const report = await validate( editor );
 				if ( ! report.valid ) {
+					revealBuilderReport( 'cpt' );
 					setNotice(
 						'Custom post type was not saved because validation found blocking issues.',
 						true
@@ -826,6 +828,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		() => {
 			void run( async () => {
 				await validate( collectCptEditorRequest( definitions ) );
+				revealBuilderReport( 'cpt' );
 			} );
 		}
 	);

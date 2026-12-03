@@ -1,3 +1,4 @@
+import { revealBuilderReport } from './core/builder-polish';
 import { TAXONOMY_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
 import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -1242,6 +1243,7 @@ function boot(): void {
 				const editor = collectEditor( definitions );
 				const report = await validate( editor );
 				if ( ! report.valid ) {
+					revealBuilderReport( 'taxonomy' );
 					setNotice(
 						'Taxonomy was not saved because validation found blocking issues.',
 						true
@@ -1278,6 +1280,7 @@ function boot(): void {
 		() => {
 			void run( async () => {
 				await validate( collectEditor( definitions ) );
+				revealBuilderReport( 'taxonomy' );
 			} );
 		}
 	);

@@ -450,7 +450,8 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
-  await expect(sidebar).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
+  await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('group', { name: 'Editor sections' })).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
   await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
@@ -475,10 +476,11 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();
   await expect(tabs).toBeHidden();
+  await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('list', { name: 'Wizard steps' })).toBeVisible();
   await expect(page.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).uncheck();
   await expect(tabs).toBeVisible();
   await page.setViewportSize({ width: 760, height: 900 });
-  await expect(sidebar).toHaveCSS('position', 'static');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });
