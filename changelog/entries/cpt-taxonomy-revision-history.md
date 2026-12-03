@@ -14,4 +14,4 @@
 - Create the scoped Definition revision history table using the non-destructive migration `090.create-definition-revisions`; snapshots share the canonical save transaction and rollback on a failed write.
 - Retain the last known pre-tracking snapshot on the first tracked edit; do not invent previous overwritten revisions or unrecorded authors. Permanent deletion also removes scoped history.
 - Add disposable MySQL and browser regression coverage for migration ledger idempotency, attribution, isolation, stale writes, rollback, pagination, comparison and restoration for both editors.
-- Candidate changes are awaiting exact-head CI acceptance; no live data migration or production release was performed.
+- Accepted in PR #1678 after all 11 exact-head CI workflows passed; no live data migration or production release was performed.

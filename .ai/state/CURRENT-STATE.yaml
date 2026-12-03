@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: WAITING_EXTERNAL
-observed_main_sha: a4c5d63396b8b9cfbc809c881e17928010063742
-observed_main_source: "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows."
-active_issue: "#1675"
-active_work_item: "CPT and Taxonomy editor sticky settings rail, required markers and section tabs"
-active_pr: "#1676"
-active_branch: feat/cpt-taxonomy-editor-sidebar-tabs-1675
-current_milestone: "CPT/Taxonomy editor workspace redesign / #1675"
+observed_main_sha: e9c48a82c770e856dbfa02ced57e83ba0698db00
+observed_main_source: "PR #1676 exact head 98c8ef1b87d9024aba6e5755d3428420dbdf9258 passed all 11 workflows (PHP Quality 47174285856, Changelog 47174286067, Architecture 47174285916, Compatibility 47174285997, Taxonomy 47174286023, Governance 47174285922, Package 47174286069, CPT 47174286138, Browser 47174286013 45/45, WordPress E2E 47174285996, CI Complete 47174286022); merged b410bd815268fd37ee003525b4b7a094b3b5068d; #1675 closed. PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
+active_issue: "#1495"
+active_work_item: "T08 CPT native REST controller providers and route ordering"
+active_pr: "candidate PR pending creation"
+active_branch: feat/cpt-rest-provider-policy-1495
+current_milestone: "T08 / #1495 native REST provider policy"
 milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows."
-next_safe_action: "Finish RB-0148 for PR #1676, merge only after exact-head green, then reconcile stacked draft PR #1678 (#1677) against fresh main and verify RB-0149. Do not claim history accepted until tests pass."
-waiting_external: "RB-0148: 8/11 passed at last observation; three browser/final workflows running. RB-0149: draft history candidate staged and dependent on #1676."
-next_planned_slot: cpt-taxonomy-editor-workspace-1675
+last_completed_milestone: "PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
+next_safe_action: "Run exact-head RB-0150; continue remaining T08 provider/import/labels/features scope independently if safe. Keep #1495 open until all 16 are verified or documented."
+waiting_external: "RB-0150 candidate source/tests; exact-head CI pending."
+next_planned_slot: cpt-rest-provider-policy-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,9 +21,10 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
+    - RB-0150
+  terminal_pass:
     - RB-0148
     - RB-0149
-  terminal_pass:
     - RB-0146
     - RB-0147
     - RB-0145
