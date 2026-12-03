@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: WAITING_EXTERNAL
-observed_main_sha: da83337059c06131f28b3e7d46c8beca741916ed
-observed_main_source: "T04 implementation #1668 and docs #1669 merged; 9/9 runtime and 4/4 docs workflows PASS; issue #1656 closed."
+observed_main_sha: 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe
+observed_main_source: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
 active_issue: "#1659"
-active_work_item: "T05 Custom Code workspace focused editing increment"
+active_work_item: "T05 Custom Code native editor and preflight increment"
 active_pr: null
-active_branch: implementation/custom-code-editor-workspace-1659
-current_milestone: "T05 / Issue #1659 workspace first increment"
+active_branch: implementation/custom-code-syntax-validation-1659
+current_milestone: "T05 / #1659 native editor and preflight"
 milestone_status: WAITING_EXTERNAL
-last_completed_milestone: "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred."
-next_safe_action: "Resolve PR from active branch; verify exact-head CI, repair failures and merge when green. Keep #1659 open for syntax-aware editor, validation and remaining roadmap; WP14 deferred."
-waiting_external: "Focused editor source and browser assertions staged; required CI pending (RB-0144). T05 label inferred from open #1659; original audit mapping not available."
-next_planned_slot: custom-code-focused-editor-1659
+last_completed_milestone: "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
+next_safe_action: "Resolve PR from active branch; verify exact-head CI and merge when green. Keep #1659 open for remaining roadmap. WP14 deferred."
+waiting_external: "RB-0145 native syntax editor and validation source staged; fresh exact-head CI pending."
+next_planned_slot: custom-code-native-editor-validation-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0144
+    - RB-0145
   terminal_pass:
+    - RB-0144
     - RB-0143
     - RB-0142
     - RB-0139

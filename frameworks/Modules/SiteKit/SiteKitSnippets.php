@@ -51,10 +51,53 @@ final class SiteKitSnippets {
 	 * @return list<array<string,mixed>>
 	 */
 	public function save( array $snippets, bool $canJs ): array {
-		$out = self::mergeRows( $this->all(), $snippets, $canJs );
+		$existing = $this->all();
+		if ( ! self::validSubmission( $existing, $snippets, $canJs ) ) {
+			throw new \InvalidArgumentException( 'Invalid snippet submission.' );
+		}
+		$out = self::mergeRows( $existing, $snippets, $canJs );
 		update_option( self::OPTION, $out );
 
 		return $out;
+	}
+
+	/**
+	 * Reject a malformed editable row before any update. Blank placeholders and
+	 * protected stored rows are not edits; their existing merge rules still apply.
+	 *
+	 * @param list<array<string,mixed>> $existing
+	 * @param list<array<string,mixed>> $submitted
+	 */
+	public static function validSubmission( array $existing, array $submitted, bool $canJs ): bool {
+		$stored = [];
+		foreach ( $existing as $row ) {
+			if ( is_string( $row['id'] ?? null ) ) {
+				$stored[ $row['id'] ] = $row;
+			}
+		}
+		$seen = [];
+		foreach ( $submitted as $row ) {
+			$id = self::id( $row['id'] ?? '' );
+			if ( isset( $stored[ $id ] ) && ( ! self::isFreeType( $stored[ $id ]['type'] ?? null ) || ( ! $canJs && self::privileged( $stored[ $id ] ) ) ) ) {
+				continue;
+			}
+			if ( $id !== '' ) {
+				if ( isset( $seen[ $id ] ) ) {
+					return false;
+				}
+				$seen[ $id ] = true;
+			}
+			if ( ( $row['remove'] ?? '' ) === '1' ) {
+				continue;
+			}
+			if ( $id === '' && empty( $row['enabled'] ) && is_string( $row['code'] ?? '' ) && trim( $row['code'] ?? '' ) === '' && is_string( $row['title'] ?? '' ) && trim( $row['title'] ?? '' ) === '' ) {
+				continue;
+			}
+			if ( self::clean( $row, $canJs ) === null ) {
+				return false;
+			}
+		}
+		return true;
 	}
 
 	/**

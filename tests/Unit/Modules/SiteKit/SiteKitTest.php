@@ -162,6 +162,34 @@ final class SiteKitTest extends TestCase
         ], true));
     }
 
+    public function testSnippetSubmissionValidationPreservesBlankAndProtectedRows(): void
+    {
+        $css = ['id' => 'css1', 'type' => 'css', 'code' => 'body{color:red}'];
+        $php = ['id' => 'php1', 'type' => 'php', 'code' => 'opaque'];
+        $js = ['id' => 'js1', 'type' => 'js', 'code' => 'console.log(1);'];
+        $existing = [$css, $php, $js];
+        $blank = ['id' => '', 'title' => '', 'code' => '', 'type' => 'css'];
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [$blank, $css], false));
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            ['id' => 'php1', 'remove' => '1'], ['id' => 'js1', 'remove' => '1'],
+        ], false));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            $css, ['type' => 'scss', 'code' => '.a { color: $undefined; }'],
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            $css, array_replace($css, ['code' => 'body{color:blue}']),
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            array_replace($css, ['code' => '']),
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            array_replace($blank, ['title' => 'Empty draft']),
+        ], true));
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            ['id' => 'css1', 'remove' => '1'],
+        ], false));
+    }
+
     public function testSnippetConditionAndLocationValidation(): void
     {
         $css = ['type' => 'css', 'code' => 'body{color:red}'];

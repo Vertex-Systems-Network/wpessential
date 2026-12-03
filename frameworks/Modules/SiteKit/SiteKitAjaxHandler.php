@@ -34,12 +34,22 @@ final class SiteKitAjaxHandler implements AjaxHandlerInterface {
 					'reload' => true,
 				]
 				: throw new InvalidArgumentException( 'Unknown Site Kit group.' ),
-			SiteKitAdmin::AJAX_SNIPPETS => [
-				'snippets' => count( $this->snippets->save( array_values( array_filter( (array) ( $payload['snippets'] ?? [] ), 'is_array' ) ), function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) ),
-				'reload'   => true,
-			],
+			SiteKitAdmin::AJAX_SNIPPETS => $this->saveSnippets( $payload ),
 			default                     => throw new InvalidArgumentException( 'Unknown Site Kit operation.' ),
 		};
+	}
+
+	/** @param array<string,mixed> $payload @return array<string,mixed> */
+	private function saveSnippets( array $payload ): array {
+		try {
+			$rows = $this->snippets->save( array_values( array_filter( (array) ( $payload['snippets'] ?? [] ), 'is_array' ) ), function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) );
+			return [
+				'snippets' => count( $rows ),
+				'reload'   => true,
+			];
+		} catch ( InvalidArgumentException ) {
+			return [ 'validationError' => __( 'A snippet is invalid. Check its code, language, placement and page IDs. No snippets were saved.', 'wpessential' ) ];
+		}
 	}
 
 	/** @param array<string,mixed> $payload @return array<string,mixed> */

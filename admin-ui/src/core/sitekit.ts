@@ -211,9 +211,13 @@ function bindAjaxForm( form: HTMLFormElement ): void {
 			return;
 		}
 		form.classList.add( 'is-busy' );
-		ajax< { changed?: Record< string, unknown >; reload?: boolean; revision?: string } >( type, formPayload( form ) )
+		ajax< { changed?: Record< string, unknown >; reload?: boolean; revision?: string; validationError?: string } >( type, formPayload( form ) )
 			.then( ( result ) => {
 			savedKitRevision( result?.revision );
+				if ( result?.validationError ) {
+					toast( result.validationError, 'error' );
+					return;
+				}
 				if ( result?.reload ) {
 					form.dispatchEvent( new Event( 'wpe-form-saved' ) );
 					window.location.reload();
@@ -241,8 +245,30 @@ function bindSnippetManager( root: HTMLElement ): void {
 	}
 	const toolbar = root.querySelector< HTMLElement >( '.wpe-custom-code__toolbar' );
 	const dirtyNote = root.querySelector< HTMLElement >( '[data-wpe-snippet-dirty]' );
+	type NativeEditor = {
+		save: () => void;
+		focus: () => void;
+		toTextArea: () => void;
+		on: ( event: 'change', listener: () => void ) => void;
+		getOption: ( key: string ) => unknown;
+		setOption: ( key: string, value: unknown ) => void;
+	};
+	const native = window as unknown as {
+		wpeSnippetEditorSettings?: Record< string, Record< string, unknown > >;
+		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record< string, unknown > ) => { codemirror: NativeEditor } } };
+	};
+	let activeEditor: NativeEditor | null = null;
+	let editorRow: HTMLFieldSetElement | null = null;
 	let focused: HTMLFieldSetElement | null = null;
 	let dirty = false;
+	const closeNative = (): void => {
+		if ( activeEditor ) {
+			activeEditor.save();
+			activeEditor.toTextArea();
+			activeEditor = null;
+			editorRow = null;
+		}
+	};
 	const setDirty = ( value: boolean ): void => {
 		dirty = value;
 		if ( dirtyNote ) dirtyNote.hidden = ! value;
@@ -279,6 +305,14 @@ function bindSnippetManager( root: HTMLElement ): void {
 			button.setAttribute( 'aria-pressed', selected ? 'true' : 'false' );
 			button.textContent = selected ? button.dataset.backLabel ?? '' : button.dataset.editLabel ?? '';
 		} );
+		root.querySelectorAll< HTMLButtonElement >( '[data-wpe-snippet-syntax]' ).forEach( ( button ) => {
+			const row = button.closest< HTMLFieldSetElement >( '[data-wpe-snippet-row]' );
+			const type = row?.querySelector< HTMLSelectElement >( 'select[name$="[type]"]' )?.value ?? '';
+			const enabled = row === editorRow && activeEditor !== null;
+			button.hidden = row !== focused || ! native.wp?.codeEditor || ! native.wpeSnippetEditorSettings?.[ type ];
+			button.setAttribute( 'aria-pressed', enabled ? 'true' : 'false' );
+			button.textContent = enabled ? button.dataset.offLabel ?? '' : button.dataset.onLabel ?? '';
+		} );
 		if ( toolbar ) toolbar.hidden = focused !== null;
 		add.hidden = focused !== null;
 		if ( count ) count.textContent = `${ visible } of ${ total } saved snippets`;
@@ -291,6 +325,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 	locationFilter?.addEventListener( 'change', filter );
 	const changed = ( event: Event ): void => {
 		if ( event.target instanceof HTMLElement && event.target.closest( '[data-wpe-snippet-row]' ) ) {
+			if ( event.target.matches( 'select[name$="[type]"]' ) ) closeNative();
 			setDirty( true );
 			filter();
 		}
@@ -298,9 +333,35 @@ function bindSnippetManager( root: HTMLElement ): void {
 	root.addEventListener( 'input', changed );
 	root.addEventListener( 'change', changed );
 	form.addEventListener( 'click', ( event ) => {
-		const button = event.target instanceof Element ? event.target.closest< HTMLButtonElement >( '[data-wpe-snippet-focus]' ) : null;
+		const button = event.target instanceof Element ? event.target.closest< HTMLButtonElement >( '[data-wpe-snippet-focus], [data-wpe-snippet-syntax]' ) : null;
 		const row = button?.closest< HTMLFieldSetElement >( '[data-wpe-snippet-row]' );
 		if ( ! button || ! row ) return;
+		if ( button.hasAttribute( 'data-wpe-snippet-syntax' ) ) {
+			const area = row.querySelector< HTMLTextAreaElement >( 'textarea[name$="[code]"]' );
+			const type = row.querySelector< HTMLSelectElement >( 'select[name$="[type]"]' )?.value ?? '';
+			const settings = native.wpeSnippetEditorSettings?.[ type ];
+			if ( activeEditor ) {
+				closeNative();
+				area?.focus();
+			} else if ( area && settings && native.wp?.codeEditor ) {
+				activeEditor = native.wp.codeEditor.initialize( area, settings ).codemirror;
+				editorRow = row;
+				const cm = activeEditor;
+				cm.on( 'change', () => {
+					cm.save();
+					area.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				} );
+				const save = (): void => {
+					cm.save();
+					if ( ! form.classList.contains( 'is-busy' ) ) form.requestSubmit();
+				};
+				cm.setOption( 'extraKeys', { ...( cm.getOption( 'extraKeys' ) as Record< string, unknown > | null ), 'Ctrl-S': save, 'Cmd-S': save } );
+				cm.focus();
+			}
+			filter();
+			return;
+		}
+		closeNative();
 		focused = focused === row ? null : row;
 		if ( ! focused ) {
 			// A renamed/retagged row may no longer match the old filter.
@@ -319,6 +380,7 @@ function bindSnippetManager( root: HTMLElement ): void {
 		if ( ! event.defaultPrevented ) setDirty( false ); // Native admin-post fallback.
 	} );
 	form.addEventListener( 'invalid', () => {
+		closeNative();
 		focused = null;
 		if ( search ) search.value = '';
 		if ( status ) status.value = 'all';

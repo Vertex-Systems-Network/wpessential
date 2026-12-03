@@ -1101,6 +1101,7 @@
 
 	.wpe-custom-code__toolbar[hidden],
 	[data-wpe-snippet-focus][hidden],
+	[data-wpe-snippet-syntax][hidden],
 	[data-wpe-snippet-dirty][hidden] {
 		display: none;
 	}
@@ -1116,6 +1117,12 @@
 	.is-snippet-focused .wpe-ui-sitekit__code {
 		min-height: 22rem;
 		resize: vertical;
+	}
+
+	.is-snippet-focused .CodeMirror {
+		min-height: 22rem;
+		border: 1px solid var(--wpe-line);
+		border-radius: var(--wpe-radius-sm);
 	}
 
 	.wpe-custom-code__help {

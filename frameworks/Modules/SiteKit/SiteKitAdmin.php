@@ -53,7 +53,34 @@ final class SiteKitAdmin {
 	}
 
 	public function customCodeMenu(): void {
-		add_submenu_page( PlatformAdminController::PAGE_SLUG, __( 'Custom Code', 'wpessential' ), __( 'Custom Code', 'wpessential' ), SiteKitAbilities::CAPABILITY, self::CODE_PAGE_SLUG, [ $this, 'renderCustomCode' ] );
+		$hook = add_submenu_page( PlatformAdminController::PAGE_SLUG, __( 'Custom Code', 'wpessential' ), __( 'Custom Code', 'wpessential' ), SiteKitAbilities::CAPABILITY, self::CODE_PAGE_SLUG, [ $this, 'renderCustomCode' ] );
+		if ( $hook ) {
+			add_action( 'load-' . $hook, [ $this, 'enqueueSnippetEditor' ] );
+		}
+	}
+
+	/** Native editor assets are loaded only for the independent Custom Code screen. */
+	public function enqueueSnippetEditor(): void {
+		$types = [
+			'css'  => 'text/css',
+			'scss' => 'text/x-scss',
+		];
+		if ( current_user_can( 'unfiltered_html' ) ) {
+			$types += [
+				'js'   => 'text/javascript',
+				'html' => 'text/html',
+			];
+		}
+		$settings = [];
+		foreach ( $types as $key => $mime ) {
+			$config = wp_enqueue_code_editor( [ 'type' => $mime, 'codemirror' => [ 'lineNumbers' => true ] ] );
+			if ( is_array( $config ) ) {
+				$settings[ $key ] = $config;
+			}
+		}
+		if ( $settings !== [] ) {
+			wp_add_inline_script( 'code-editor', 'window.wpeSnippetEditorSettings = ' . wp_json_encode( $settings, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ';', 'after' );
+		}
 	}
 
 	public function renderCustomCode(): void {
@@ -169,7 +196,11 @@ final class SiteKitAdmin {
 		}
 		check_admin_referer( self::SNIPPETS_ACTION );
 		$rows = isset( $_POST['snippets'] ) && is_array( $_POST['snippets'] ) ? wp_unslash( $_POST['snippets'] ) : []; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitized by SiteKitSnippets::clean().
-		$this->snippets->save( array_values( array_filter( (array) $rows, 'is_array' ) ), current_user_can( 'unfiltered_html' ) );
+		try {
+			$this->snippets->save( array_values( array_filter( (array) $rows, 'is_array' ) ), current_user_can( 'unfiltered_html' ) );
+		} catch ( \InvalidArgumentException ) {
+			wp_die( esc_html__( 'A snippet is invalid. Check its code, language, placement and page IDs. No snippets were saved.', 'wpessential' ), 'WPEssential', [ 'response' => 422, 'back_link' => true ] );
+		}
 		wp_safe_redirect( AdminUrl::page( self::CODE_PAGE_SLUG, [ 'wpe-notice' => 'saved' ] ) );
 		exit;
 	}
@@ -502,7 +533,7 @@ final class SiteKitAdmin {
 			$rowStart = strlen( $html );
 			$html  .= '<fieldset class="wpe-ui-sitekit__snippet" data-wpe-snippet-row' . ( $isNew ? ' data-wpe-snippet-new' : '' ) . '><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
 			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[id]' ) . '" value="' . esc_attr( (string) $row['id'] ) . '">';
-			$html  .= '<div class="wpe-custom-code__editor-actions"><button type="button" class="button" data-wpe-snippet-focus data-edit-label="' . esc_attr__( 'Focus editor', 'wpessential' ) . '" data-back-label="' . esc_attr__( 'Back to snippets', 'wpessential' ) . '" aria-pressed="false" hidden>' . esc_html__( 'Focus editor', 'wpessential' ) . '</button><span class="wpe-ui-muted">' . esc_html__( 'Ctrl/Command + S to save', 'wpessential' ) . '</span></div>';
+			$html  .= '<div class="wpe-custom-code__editor-actions"><button type="button" class="button" data-wpe-snippet-focus data-edit-label="' . esc_attr__( 'Focus editor', 'wpessential' ) . '" data-back-label="' . esc_attr__( 'Back to snippets', 'wpessential' ) . '" aria-pressed="false" hidden>' . esc_html__( 'Focus editor', 'wpessential' ) . '</button><button type="button" class="button" data-wpe-snippet-syntax data-on-label="' . esc_attr__( 'Enable syntax highlighting', 'wpessential' ) . '" data-off-label="' . esc_attr__( 'Plain text editor', 'wpessential' ) . '" aria-pressed="false" hidden>' . esc_html__( 'Enable syntax highlighting', 'wpessential' ) . '</button><span class="wpe-ui-muted">' . esc_html__( 'Ctrl/Command + S to save', 'wpessential' ) . '</span></div>';
 			$html  .= '<div class="wpe-ui-sitekit__row">';
 			$html  .= '<span class="wpe-ui-sitekit__mini wpe-ui-sitekit__grow"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Title', 'wpessential' ) . '</span><input type="text" name="' . esc_attr( $prefix . '[title]' ) . '" value="' . esc_attr( (string) $row['title'] ) . '" aria-label="' . esc_attr__( 'Snippet title', 'wpessential' ) . '"></span>';
 			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Type', 'wpessential' ) . '</span>' . self::select(

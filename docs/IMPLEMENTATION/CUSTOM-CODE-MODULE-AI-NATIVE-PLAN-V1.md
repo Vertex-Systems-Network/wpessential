@@ -48,3 +48,12 @@ Safety boundary: PHP execution remains excluded pending a separate security ADR 
 T05 working scope: Issue #1659, bounded focused editor increment. Reuses the existing snippet form, row IDs, capability and nonce checks, and canonical storage; single-row focus mode, return to list, dirty state/leave-page protection, Ctrl/Command+S, duplicate-submit guard and paired browser persistence assertions. No server execution, storage migration, new dependency, or PHP/AI executor; dedicated syntax-aware editing and validation remain open.
 
 Change impact: shared Site Kit admin form enhancement only; unchanged snippet rendering, option shape, authorization and sanitization. Rollback is a source revert. Runner RB-0144 is IMMEDIATE_REQUIRED: exact-head CI including existing Custom Code lifecycle and new focused edit/keyboard save/preservation checks. No parity or release claim before CI and merge.
+
+
+## Workspace increment — native editor and preflight
+
+PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open.
+
+Second workspace increment: optional native WordPress CodeMirror in focused mode, language settings limited to permitted Free types, plain-text fallback, text synchronization, keyboard save, and server-side preflight rejecting invalid editable rows before option writes. Existing protected rows, IDs, nonce/capability checks and frontend execution semantics remain unchanged. No PHP executor, full JS parser, or new dependency.
+
+Reference: https://developer.wordpress.org/reference/functions/wp_enqueue_code_editor/ (native settings and user preference). RB-0145 immediate merge gate; PHP unit and paired browser regression cover protected/blank rows, invalid SCSS no-write, syntax editor round trip, and prior lifecycle. Runtime verification pending.

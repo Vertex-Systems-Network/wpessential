@@ -70,3 +70,9 @@ Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAS
 
 - Fresh base da83337059c06131f28b3e7d46c8beca741916ed (T04 docs #1669 merged). T05 working scope: Issue #1659, bounded focused editor increment. Reuses the existing snippet form, row IDs, capability and nonce checks, and canonical storage; single-row focus mode, return to list, dirty state/leave-page protection, Ctrl/Command+S, duplicate-submit guard and paired browser persistence assertions. No server execution, storage migration, new dependency, or PHP/AI executor; dedicated syntax-aware editing and validation remain open.
 - Original conversational T05 mapping not recoverable; #1659 is the latest open directly related roadmap and working assumption. WP14 remains owner-deferred. Exact-head CI and merge remain required; keep #1659 open. RB-0144 records focused editor merge gate.
+
+
+# 2026-12-03 — T05 first increment accepted; second staged
+
+- PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open.
+- Second workspace increment: optional native WordPress CodeMirror in focused mode, language settings limited to permitted Free types, plain-text fallback, text synchronization, keyboard save, and server-side preflight rejecting invalid editable rows before option writes. Existing protected rows, IDs, nonce/capability checks and frontend execution semantics remain unchanged. No PHP executor, full JS parser, or new dependency. RB-0145 exact-head gate pending. T05 working mapping #1659; WP14 remains deferred.
