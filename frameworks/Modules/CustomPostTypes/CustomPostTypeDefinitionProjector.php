@@ -12,6 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use InvalidArgumentException;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
 use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinition;
@@ -41,6 +42,10 @@ final class CustomPostTypeDefinitionProjector {
 		'show_in_rest',
 		'rest_base',
 		'rest_namespace',
+		'rest_controller',
+		'rest_autosave_controller',
+		'rest_revisions_controller',
+		'late_route_registration',
 		'supports',
 		'menu_position',
 		'menu_icon',
@@ -185,6 +190,18 @@ final class CustomPostTypeDefinitionProjector {
 		if ( array_key_exists( 'rest_namespace', $payload ) && $payload['rest_namespace'] !== null ) {
 			$args['rest_namespace'] = $this->restNamespace( $payload['rest_namespace'] );
 		}
+		$restProviders = [];
+		foreach ( PostTypeRestProviderRegistry::SLOTS as $slot => $native ) {
+			if ( ! array_key_exists( $slot, $payload ) || $payload[ $slot ] === null ) {
+				continue;
+			}
+			PostTypeRestProviderRegistry::nativeClass( $slot, $payload[ $slot ] );
+			$restProviders[ $slot ] = $payload[ $slot ];
+		}
+		if ( $restProviders !== [] ) {
+			$args[ PostTypeRestProviderRegistry::ARG ] = $restProviders;
+		}
+		$this->copyOptionalBool( $payload, $args, 'late_route_registration' );
 		if ( array_key_exists( 'menu_position', $payload ) && $payload['menu_position'] !== null ) {
 			if ( ! is_int( $payload['menu_position'] ) || $payload['menu_position'] < 0 || $payload['menu_position'] > 999 ) {
 				throw new InvalidArgumentException( 'menu_position must be an integer from 0 to 999.' );

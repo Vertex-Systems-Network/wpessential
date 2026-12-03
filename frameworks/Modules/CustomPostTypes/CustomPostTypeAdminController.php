@@ -530,6 +530,31 @@ final class CustomPostTypeAdminController {
 			. $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'Used when "Show in REST API" is on.', 'wpessential' ) )
 		);
 
+		// Native REST provider IDs only: arbitrary PHP class names are not user input.
+		$restProviders = '';
+		foreach ( [
+			'rest_controller'           => [ __( 'REST controller', 'wpessential' ), 'wordpress.posts', __( 'WordPress posts controller', 'wpessential' ) ],
+			'rest_autosave_controller'  => [ __( 'REST autosave controller', 'wpessential' ), 'wordpress.autosaves', __( 'WordPress autosaves controller', 'wpessential' ) ],
+			'rest_revisions_controller' => [ __( 'REST revisions controller', 'wpessential' ), 'wordpress.revisions', __( 'WordPress revisions controller', 'wpessential' ) ],
+		] as $slot => [$label, $id, $providerLabel] ) {
+			$restProviders .= Field::select(
+				'wpessential-cpt-opt-' . $slot,
+				$label,
+				[
+					''  => __( 'Default (WordPress)', 'wpessential' ),
+					$id => $providerLabel,
+				],
+				'',
+				[
+					'data-wpessential-cpt-opt' => $slot,
+					'data-kind'                => 'text',
+				],
+				__( 'Only the registered native controller is supported. No arbitrary PHP classes.', 'wpessential' )
+			);
+		}
+		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Use WordPress late registration ordering for the main REST controller. Applies only when REST is enabled.', 'wpessential' ) );
+		$html .= $section( 'advanced', __( 'REST controllers', 'wpessential' ), __( 'Choose native controller providers and route registration order. Turning REST off preserves your selections.', 'wpessential' ), $restProviders );
+
 		// Expert: developer settings.
 		$developer  = $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
 		$developer .= Field::input(

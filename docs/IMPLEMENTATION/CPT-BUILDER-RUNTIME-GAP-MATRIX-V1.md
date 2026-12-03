@@ -115,3 +115,21 @@ At the planning boundary represented by Issue #473:
 - reviewed UX contract: `docs/PRODUCT/CPT-BUILDER-UX-CONTRACT-V1.md`.
 
 These facts justify `UX_CONTRACT_COMPLETE` only after machine validation. They do **not** justify `RUNTIME_CERTIFIED`, `PRODUCT_PARITY_CERTIFIED`, deployment or release approval.
+
+
+## T08 / #1495 refreshed source audit — 2026-12-03
+
+Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim.
+
+| Original issue option | Current source evidence |
+|---|---|
+| Template lock | Projector allowlist, block template validation, Expert control |
+| Effective args preview | Validation report |
+| URL preview | `cpt-defaults.ts` and `cpt-url-preview-1495.md` |
+| Custom fields, page attributes, post formats | Existing support switches |
+| Rewrite enabled, rewrite slug | Existing web address controls |
+| REST controller, autosave controller, revisions controller, late route registration | Candidate native-only provider controls; RB-0150 pending |
+| CPT UI import | Pending safe preview and validated create flow |
+| Meta box callback | Pending trusted PHP provider catalog; raw callbacks forbidden |
+| Labels auto-generation | Existing form selector; verify server semantics / reset and explicit overrides |
+| Feature arguments | Pending trusted typed provider schemas, no arbitrary payload |

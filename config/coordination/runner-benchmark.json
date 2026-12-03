@@ -4471,14 +4471,15 @@
       "expected_minutes": 25,
       "dedup_key": "builder|cpt-taxonomy-editor-workspace|1675|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
         "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed.",
         "PR #1676 exact head 675906068c1bcfe633d054d81c70e30194e7c83e: 8/11 workflows passed (PHP Quality 47170717428, Platform Compatibility 47170717477, Architecture 47170717416, Changelog 47170717346, Governance 47170717504, CPT Runtime 47170717229, Taxonomy Runtime 47170717518, Package 47170717410); WordPress E2E 47170717408, Browser Accessibility 47170717889 and CI Complete 47170717396 still running at last observation.",
-        "PR #1676 head 6759060: WordPress E2E and eight other workflows passed (9/11); Browser Accessibility 47170717889 reported 41/45. Fixed ambiguous Editor support and duplicate revision metadata selectors, and explicitly selected Essential behavior for REST interactions after search. Parent repair 98c8ef1 integrated into history branch; all assertions preserved; fresh exact-head CI required."
+        "PR #1676 head 6759060: WordPress E2E and eight other workflows passed (9/11); Browser Accessibility 47170717889 reported 41/45. Fixed ambiguous Editor support and duplicate revision metadata selectors, and explicitly selected Essential behavior for REST interactions after search. Parent repair 98c8ef1 integrated into history branch; all assertions preserved; fresh exact-head CI required.",
+        "PR #1676 exact head 98c8ef1b87d9024aba6e5755d3428420dbdf9258 passed all 11 workflows (PHP Quality 47174285856, Changelog 47174286067, Architecture 47174285916, Compatibility 47174285997, Taxonomy 47174286023, Governance 47174285922, Package 47174286069, CPT 47174286138, Browser 47174286013 45/45, WordPress E2E 47174285996, CI Complete 47174286022); merged b410bd815268fd37ee003525b4b7a094b3b5068d; #1675 closed."
       ],
-      "note": "Actor attribution and history remain incomplete; no production release or parity certification."
+      "note": "Accepted exact-head and merged; no production release or parity promotion."
     },
     {
       "id": "RB-0149",
@@ -4497,13 +4498,37 @@
       "expected_minutes": 25,
       "dedup_key": "builder|cpt-taxonomy-revision-history|1677|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Issue #1677 / draft PR #1678 stacks on #1676: scoped Definition history migration, transactional snapshots with trusted actor attribution, author display, paginated history, comparison and settings restore via existing save policy staged in 012d0b7, a5e8c31 and 173e1487. MySQL and packaged browser regression assertions added; not executed locally or certified. Old overwritten revisions and pre-tracking authors cannot be reconstructed. Keep draft; merge #1676 first only when exact-head green, reconcile against fresh main, then verify history candidate under RB-0149 before merge. No live database or mail operation.",
         "PR #1678 initial exact head 173e1487: PHP Quality 47172582140 and Taxonomy Runtime 47172581965 stopped on PHPCS multiline array_map call signature (three errors); formatting corrected, fresh exact-head evidence required.",
-        "PR #1678 head 41b9e235: PHP Quality/Architecture failed on redundant nullsafe property access; WordPress E2E/Package failed at boot because migration ID 007a violates canonical NNN.slug. Corrected author lookup and assigned canonical 090.create-definition-revisions / sequence 900. Added persisted migration-ledger regression and expanded feature/fix/compatibility changelog. Fresh exact-head CI required. PR #1676 head 6759060 WordPress E2E 47170717408 now PASS; 9/11 workflows passed, Browser Accessibility and CI Complete still running at observation."
+        "PR #1678 head 41b9e235: PHP Quality/Architecture failed on redundant nullsafe property access; WordPress E2E/Package failed at boot because migration ID 007a violates canonical NNN.slug. Corrected author lookup and assigned canonical 090.create-definition-revisions / sequence 900. Added persisted migration-ledger regression and expanded feature/fix/compatibility changelog. Fresh exact-head CI required. PR #1676 head 6759060 WordPress E2E 47170717408 now PASS; 9/11 workflows passed, Browser Accessibility and CI Complete still running at observation.",
+        "PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
       ],
-      "note": "No production database changes or certified history runtime. Do not advance until parent merge and exact-head verification."
+      "note": "Accepted exact-head and merged; no production release or parity promotion."
+    },
+    {
+      "id": "RB-0150",
+      "source": "Issue #1495 / T08 native REST provider policy",
+      "category": "CPT_REST_PROVIDER_POLICY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI, CPT runtime, PHP projector/provider rejection/export tests, WordPress browser save/reload and restore",
+      "environment": "Disposable WordPress / MySQL CI",
+      "dependencies": [
+        "e9c48a82c770e856dbfa02ced57e83ba0698db00",
+        "Native REST API classes"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|rest-provider-policy|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim."
+      ],
+      "note": "Native-only provider allowlist; no arbitrary PHP or live changes."
     }
   ],
   "last_reconciled_issue": "#1677",
