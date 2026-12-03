@@ -504,6 +504,16 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(row()).toBeHidden();
       await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
       await statusFilter.selectOption('all');
+      const typeFilter = panel().getByRole('combobox', { name: 'Type', exact: true });
+      const locationFilter = panel().getByRole('combobox', { name: 'Location', exact: true });
+      await typeFilter.selectOption('html');
+      await expect(row()).toBeHidden();
+      await expect(panel().locator('[data-wpe-snippet-count]')).toHaveText('0 of 2 saved snippets');
+      await typeFilter.selectOption('css');
+      await locationFilter.selectOption('head');
+      await expect(row()).toBeHidden();
+      await locationFilter.selectOption('footer');
+      await expect(row()).toBeVisible();
       const front = await page.context().newPage();
       try {
         const style = front.locator('#wpessential-site-kit-snippets-inline-css');

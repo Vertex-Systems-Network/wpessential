@@ -231,6 +231,8 @@ function bindSnippetManager( root: HTMLElement ): void {
 	bindSnippetRemoveActions( root );
 	const search = root.querySelector< HTMLInputElement >( '[data-wpe-snippet-search]' );
 	const status = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-status]' );
+	const typeFilter = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-type]' );
+	const locationFilter = root.querySelector< HTMLSelectElement >( '[data-wpe-snippet-location]' );
 	const count = root.querySelector< HTMLElement >( '[data-wpe-snippet-count]' );
 	const empty = root.querySelector< HTMLElement >( '[data-wpe-snippet-empty]' );
 	const filter = (): void => {
@@ -241,8 +243,12 @@ function bindSnippetManager( root: HTMLElement ): void {
 			total++;
 			const title = row.querySelector< HTMLInputElement >( 'input[name$="[title]"]' )?.value ?? '';
 			const type = row.querySelector< HTMLSelectElement >( 'select[name$="[type]"]' )?.value ?? '';
+			const location = row.querySelector< HTMLSelectElement >( 'select[name$="[location]"]' )?.value ?? '';
 			const active = row.querySelector< HTMLInputElement >( 'input[type="checkbox"][name$="[enabled]"]' )?.checked ?? false;
-			const matches = ( ! query || ( title + ' ' + type ).toLocaleLowerCase().includes( query ) ) && ( ! status || status.value === 'all' || ( active ? 'active' : 'inactive' ) === status.value );
+			const matches = ( ! query || ( title + ' ' + type ).toLocaleLowerCase().includes( query ) )
+				&& ( ! status || status.value === 'all' || ( active ? 'active' : 'inactive' ) === status.value )
+				&& ( ! typeFilter || typeFilter.value === 'all' || type === typeFilter.value )
+				&& ( ! locationFilter || locationFilter.value === 'all' || location === locationFilter.value );
 			row.hidden = ! matches;
 			if ( matches ) visible++;
 		} );
@@ -251,6 +257,8 @@ function bindSnippetManager( root: HTMLElement ): void {
 	};
 	search?.addEventListener( 'input', filter );
 	status?.addEventListener( 'change', filter );
+	typeFilter?.addEventListener( 'change', filter );
+	locationFilter?.addEventListener( 'change', filter );
 	root.addEventListener( 'input', ( event ) => {
 		if ( ( event.target as HTMLElement ).closest( '[data-wpe-snippet-row]' ) ) filter();
 	} );
