@@ -51,7 +51,7 @@
 		] );
 	}
 
-	function breakpointPicker( selected, onChange, values, defaults ) {
+	function breakpointPicker( selected, onChange, values, defaults, compact ) {
 		var breakpoints = ( kit.breakpoints || [] ).map( function ( item ) {
 			if ( 'object' === typeof item ) {
 				return item;
@@ -103,7 +103,7 @@
 		var resizeHandler = null;
 		var outsideHandler = null;
 		return el( 'details', {
-			className: 'wpek-breakpoint-picker',
+			className: 'wpek-breakpoint-picker' + ( compact ? ' wpek-breakpoint-picker--compact' : '' ),
 			onToggle: function ( event ) {
 				var details = event.currentTarget;
 				if ( details.open ) {
@@ -138,7 +138,7 @@
 				}
 			},
 		},
-			el( 'summary', { className: 'wpek-breakpoint-picker__trigger', 'aria-label': __( 'Editing breakpoint', 'wpessential' ) },
+			el( 'summary', { className: 'wpek-breakpoint-picker__trigger', 'aria-label': __( 'Editing breakpoint', 'wpessential' ) + ': ' + ( BP_LABEL[ current.key ] || current.label || current.key ), title: BP_LABEL[ current.key ] || current.label || current.key },
 				viewportIcon( current ),
 				el( 'span', { className: 'wpek-breakpoint-picker__current' }, BP_LABEL[ current.key ] || current.label || current.key ),
 				customizedCount ? el( 'span', { className: 'wpek-breakpoint-picker__total', 'aria-label': customizedCount + ' ' + __( 'customized sizes', 'wpessential' ) }, String( customizedCount ) ) : null,
@@ -163,6 +163,20 @@
 	}
 
 	var LENGTH = kit.lengthUnits || [ 'px', 'em', 'rem', '%', 'vw', 'vh' ];
+
+	function unitPicker( units, selected, onChange ) {
+		if ( ! units.length || ( 1 === units.length && ! units[ 0 ] ) ) return null;
+		if ( 1 === units.length ) return el( 'span', { className: 'wpek-unit-picker__fixed', title: __( 'Fixed unit', 'wpessential' ) }, selected || units[ 0 ] );
+		return el( 'details', { className: 'wpek-unit-picker' },
+			el( 'summary', { className: 'wpek-unit-picker__trigger', 'aria-label': __( 'Unit', 'wpessential' ) + ': ' + ( selected || __( 'None', 'wpessential' ) ), title: __( 'Choose unit', 'wpessential' ) }, selected || '–', '⌄' ),
+			el( 'div', { className: 'wpek-unit-picker__menu', role: 'group', 'aria-label': __( 'Units', 'wpessential' ) }, units.map( function ( unit ) {
+				return el( 'button', { key: unit, type: 'button', className: 'wpek-unit-picker__option' + ( unit === selected ? ' is-active' : '' ), 'aria-pressed': unit === selected, onClick: function ( event ) {
+					onChange( unit );
+					event.currentTarget.closest( 'details' ).open = false;
+				} }, unit || '–' );
+			} ) )
+		);
+	}
 
 	// Units an option offers; mirrors Kit::units() in PHP.
 	function unitsOf( opt ) {
@@ -218,14 +232,10 @@
 		return el( 'div', { className: 'wpek-range' },
 			el( 'div', { className: 'wpek-range__head' },
 				p.label ? el( 'span', { className: 'wpek-label' }, p.label ) : null,
-				units.length > 1 ? el( 'div', { className: 'wpek-units', role: 'group', 'aria-label': __( 'Unit', 'wpessential' ) }, units.map( function ( u ) {
-					return el( 'button', { key: u, type: 'button', className: 'wpek-unit' + ( u === unit ? ' is-active' : '' ), 'aria-pressed': u === unit, onClick: function () {
-						unitState[ 1 ]( u );
-						if ( undefined !== cur.n ) {
-							emit( cur.n, u );
-						}
-					} }, u || '–' );
-				} ) ) : ( own ? el( 'span', { className: 'wpek-unit is-active' }, own ) : null )
+				el( 'span', { className: 'wpek-range__actions' }, p.breakpointControl || null, unitPicker( units, unit, function ( nextUnit ) {
+					unitState[ 1 ]( nextUnit );
+					if ( undefined !== cur.n ) emit( cur.n, nextUnit );
+				} ) )
 			),
 			el( c.RangeControl, { value: cur.n, min: min, max: max, step: step, allowReset: true, withInputField: true, onChange: function ( v ) {
 				emit( v, unit );
@@ -497,21 +507,29 @@
 						// Older Elementor and imported block values may still use `desktop`;
 						// the shared picker calls that same base viewport `base`.
 						var fieldValue = Object.prototype.hasOwnProperty.call( obj, fieldDevice ) ? obj[ fieldDevice ] : ( 'base' === fieldDevice ? obj.desktop : undefined );
+						var chooseBreakpoint = function ( nextDevice ) {
+							var nextBps = Object.assign( {}, fieldBps );
+							nextBps[ key ] = nextDevice;
+							setFieldBps( nextBps );
+							setDevice( nextDevice );
+						};
+						var updateField = function ( v ) {
+							var next = Object.assign( {}, obj );
+							next[ fieldDevice ] = v;
+							onChange( next );
+						};
+						var picker = breakpointPicker( fieldDevice, chooseBreakpoint, obj, def.defaults && def.defaults[ key ], true );
+						if ( 'range' === opt.type ) {
+							return el( 'div', { key: key, className: 'wpek-responsive-field', role: 'group', 'aria-label': opt.label || key },
+								el( RangeField, { label: opt.label || key, opt: opt, value: fieldValue, onChange: updateField, breakpointControl: picker } )
+							);
+						}
 						return el( 'div', { key: key, className: 'wpek-responsive-field', role: 'group', 'aria-label': opt.label || key },
 							el( 'div', { className: 'wpek-responsive-field__head' },
 								el( 'span', { className: 'wpek-label' }, opt.label || key ),
-								breakpointPicker( fieldDevice, function ( nextDevice ) {
-								var nextBps = Object.assign( {}, fieldBps );
-								nextBps[ key ] = nextDevice;
-								setFieldBps( nextBps );
-								setDevice( nextDevice );
-								}, obj, def.defaults && def.defaults[ key ] )
+								picker
 							),
-							control( key, opt, fieldValue, function ( v ) {
-								var next = Object.assign( {}, obj );
-								next[ fieldDevice ] = v;
-								onChange( next );
-							}, true )
+							control( key, opt, fieldValue, updateField, true )
 						);
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );
@@ -542,7 +560,7 @@
 								nextBps[ key ] = nextDevice;
 								setFieldBps( nextBps );
 								setDevice( nextDevice );
-							}, perDevice, {} )
+							}, perDevice, {}, true )
 						),
 						el( BoxControl, { label: '', values: current, units: units, inputProps: { min: -200 }, allowReset: true, onChange: function ( nextValues ) {
 							var next = Object.assign( {}, values );

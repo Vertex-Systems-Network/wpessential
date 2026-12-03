@@ -1,6 +1,8 @@
 # WPEssential
 
-**2026-12-03 — Kit Advanced organization in progress:** Advanced controls are grouped by layout, motion, background, border, responsive visibility, accessibility, attributes and custom CSS. The HTML anchor and legacy custom classes are preserved while the duplicate native Advanced controls are disabled.
+**2026-12-03 — Kit Advanced organization in progress:** Advanced controls are grouped by layout, motion, background, border, responsive visibility, accessibility, attributes and custom CSS. The HTML anchor and legacy custom classes are preserved while duplicate native Advanced controls are disabled.
+
+**2026-12-03 — Kit inspector field controls:** Responsive breakpoint icons and unit menus sit beside each range label, matching the Site Tools Kit interaction while retaining Kit-defined units and saved responsive values.
 
 **2026-12-03 — Custom Code UI correction in progress:** The standalone Custom Code screen now uses the full admin content width. A browser geometry assertion guards against the former 240px column layout.
 
