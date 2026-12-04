@@ -4,6 +4,7 @@
 // above and below the table, and sortable column headers. Works on the rows the page script
 // renders and re-applies itself whenever they are re-rendered (refresh, status change).
 import { icon } from './controls';
+import { createDateRangePicker } from './date-range-picker';
 
 export interface TableOptions {
 	/** Rows that are data (not the empty-state row). */
@@ -279,20 +280,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	};
 	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
 	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
-	const dateFrom = options.dateRange ? makeDateInput( 'From', 'date-from' ) : null;
-	const dateTo = options.dateRange ? makeDateInput( 'To', 'date-to' ) : null;
-	let dateRangeWrapper: HTMLDivElement | null = null;
-	if ( dateFrom && dateTo ) {
-		dateRangeWrapper = el( 'div', { class: 'wpe-ui-tablenav__date-range', 'aria-label': options.dateRange?.label ?? 'Date range' } );
-		dateRangeWrapper.append( el( 'span', { class: 'wpe-ui-tablenav__date-range-label' }, options.dateRange?.label ?? 'Date range' ), dateFrom.wrapper, dateTo.wrapper );
-		filterBox.append( dateRangeWrapper );
-	}
+	const dateRangePicker = options.dateRange ? createDateRangePicker( options.dateRange.label ) : null;
+	if ( dateRangePicker ) filterBox.append( dateRangePicker.element );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
 	const bulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
 	bulkBox.append( bulkSelect, bulkApply );
 	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
-	if ( selects.length || dateFilter || dateFrom || dateTo ) {
+	if ( selects.length || dateFilter || dateRangePicker ) {
 		filterBox.append( filterButton );
 	}
 	const syncFilterVisibility = (): void => {
@@ -309,12 +304,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			dateFilter.setVisible( visible );
 			if ( ! visible ) { dateFilter.input.value = ''; state.date = ''; }
 		}
-		if ( dateRangeWrapper && dateFrom && dateTo ) {
+		if ( dateRangePicker ) {
 			const visible = filterPrefs.dateRange !== false;
-			dateRangeWrapper.hidden = ! visible;
-			if ( ! visible ) { dateFrom.input.value = ''; dateTo.input.value = ''; state.dateFrom = ''; state.dateTo = ''; }
+			dateRangePicker.setVisible( visible );
+			if ( ! visible ) { dateRangePicker.clear(); state.dateFrom = ''; state.dateTo = ''; }
 		}
-		filterButton.hidden = ! ( selects.some( ( item ) => ! item.wrapper.hidden ) || Boolean( dateFilter && ! dateFilter.wrapper.hidden ) || Boolean( dateRangeWrapper && ! dateRangeWrapper.hidden ) );
+		filterButton.hidden = ! ( selects.some( ( item ) => ! item.wrapper.hidden ) || Boolean( dateFilter && ! dateFilter.wrapper.hidden ) || Boolean( dateRangePicker && ! dateRangePicker.element.hidden ) );
 	};
 	settingsPanel?.querySelectorAll<HTMLInputElement>( '[data-wpe-filter-setting]' ).forEach( ( check ) => {
 		check.addEventListener( 'change', () => {
@@ -570,8 +565,10 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			};
 			if ( options.dateFilter && state.date !== '' && dateAt( options.dateFilter.column ) !== state.date ) return false;
 			if ( options.dateRange && ( state.dateFrom !== '' || state.dateTo !== '' ) ) {
-				const date = dateAt( options.dateRange.column );
-				if ( date === '' || ( state.dateFrom !== '' && date < state.dateFrom ) || ( state.dateTo !== '' && date > state.dateTo ) ) return false;
+				const timestamp = Date.parse( text( row, options.dateRange.column ) );
+				const from = state.dateFrom === '' ? Number.NEGATIVE_INFINITY : Date.parse( state.dateFrom );
+				const to = state.dateTo === '' ? Number.POSITIVE_INFINITY : Date.parse( state.dateTo );
+				if ( Number.isNaN( timestamp ) || timestamp < from || timestamp > to ) return false;
 			}
 			return true;
 		} );
@@ -645,8 +642,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			state.filters.set( column, select.value );
 		}
 		state.date = dateFilter?.input.value ?? '';
-		state.dateFrom = dateFrom?.input.value ?? '';
-		state.dateTo = dateTo?.input.value ?? '';
+		state.dateFrom = dateRangePicker?.fromValue() ?? '';
+		state.dateTo = dateRangePicker?.toValue() ?? '';
 		state.page = 1;
 		state.shown = state.size;
 		apply();
