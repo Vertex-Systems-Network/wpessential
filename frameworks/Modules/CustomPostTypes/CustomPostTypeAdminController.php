@@ -721,11 +721,32 @@ final class CustomPostTypeAdminController {
 		foreach ( $definitions as $definition ) {
 			$payload = is_array( $definition['payload'] ?? null ) ? $definition['payload'] : [];
 			$key = is_string( $payload['post_type_key'] ?? null ) ? $payload['post_type_key'] : '';
-			if ( $key === '' ) continue;
+			if ( $key === '' ) {
+				continue;
+			}
 			$items = [];
 			foreach ( function_exists( 'get_object_taxonomies' ) ? get_object_taxonomies( $key, 'objects' ) : [] as $taxonomy ) {
-				$count = function_exists( 'get_terms' ) ? get_terms( [ 'taxonomy' => $taxonomy->name, 'hide_empty' => false, 'fields' => 'count' ] ) : 0;
-				$items[] = [ 'label' => (string) $taxonomy->label, 'url' => add_query_arg( [ 'taxonomy' => $taxonomy->name, 'post_type' => $key ], admin_url( 'edit-tags.php' ) ), 'count' => is_numeric( $count ) ? (int) $count : 0 ];
+				$count = function_exists( 'get_terms' )
+					? get_terms(
+						[
+							'taxonomy'   => $taxonomy->name,
+							'hide_empty' => false,
+							'fields'     => 'count',
+						]
+					)
+					: 0;
+				$url   = add_query_arg(
+					[
+						'taxonomy' => $taxonomy->name,
+						'post_type' => $key,
+					],
+					admin_url( 'edit-tags.php' )
+				);
+				$items[] = [
+					'label' => (string) $taxonomy->label,
+					'url'   => $url,
+					'count' => is_numeric( $count ) ? (int) $count : 0,
+				];
 			}
 			$out[ $key ] = $items;
 		}
