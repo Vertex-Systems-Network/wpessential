@@ -99,7 +99,11 @@ final class TaxonomyRuntimeProviderRegistry {
 		foreach ( [ 'restControllers', 'metaBoxCallbacks', 'metaBoxSanitizeCallbacks', 'termCountCallbacks', 'argumentSchemas' ] as $property ) {
 			foreach ( $providers->{$property} as $id => $value ) {
 				if ( $property === 'metaBoxCallbacks' && $id === 'wordpress.disabled' ) continue;
-				if ( isset( $this->{$property}[ $id ] ) || ( $property === 'metaBoxCallbacks' && array_key_exists( $id, $this->{$property} ) ) ) {
+				$exists = in_array( $property, [ 'metaBoxCallbacks', 'metaBoxSanitizeCallbacks', 'termCountCallbacks' ], true )
+					? array_key_exists( $id, $this->{$property} )
+					: isset( $this->{$property}[ $id ] );
+				if ( $exists ) {
+					if ( $this->{$property}[ $id ] === $value ) continue;
 					throw new InvalidArgumentException( sprintf( 'Taxonomy provider ID "%s" is already registered.', $id ) );
 				}
 				$this->{$property}[ $id ] = $value;

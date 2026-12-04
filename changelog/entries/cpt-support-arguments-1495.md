@@ -4,7 +4,6 @@
 - Core-owned taxonomy argument names are reserved, so plugin schemas cannot override core visibility, labels, rewrite, capabilities, REST or callback settings.
 
 - Added trusted plugin registered typed schemas for native CPT editor support arguments, with strict schema/value validation and editor controls for registered boolean, integer, string and enum settings.
-- Added trusted plugin registered typed schemas for native CPT editor support arguments, with strict schema/value validation and editor controls for registered boolean, integer, string and enum settings.
 
 - Support arguments reject unknown providers, fields, types and values; arbitrary maps, callbacks and executable descriptors are not accepted.
 
@@ -15,3 +14,4 @@
 - The bootstrap fix was published in draft PR #1685; rerun exact-head PHP, package, browser and WordPress CI before merge.
 - Refined CPT and Taxonomy builder spacing, aligned schema argument fields in a responsive grid, and removed repeated helper descriptions from controls whose labels are self-explanatory.
 - Updated both CPT and Taxonomy listings with WordPress-style row actions, active/inactive count tabs, configurable columns, pagination or infinite loading, and Add New/table settings controls.
+- Made taxonomy runtime-provider merges idempotent for identical built-in registrations, preventing duplicate core defaults from blocking WordPress startup.

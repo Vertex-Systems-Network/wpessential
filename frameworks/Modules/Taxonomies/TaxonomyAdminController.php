@@ -223,6 +223,7 @@ final class TaxonomyAdminController {
 
 	/** @param list<array{key:string,label:string,source:string,status:string,runtime_registered:bool}> $objectTypes */
 	private function renderEditor( array $objectTypes ): void {
+		$isNew = isset( $_GET['wpe-new-taxonomy'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-new-taxonomy'] ) ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the initial editor status; no write is performed.
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-taxonomy-editor-title">';
 		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'tag', 20 ) . '</span><h2 id="wpessential-taxonomy-editor-title">' . esc_html__( 'Add taxonomy', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<form id="wpessential-taxonomy-form">';
@@ -271,7 +272,7 @@ final class TaxonomyAdminController {
 			'disabled'  => __( 'Inactive', 'wpessential' ),
 			'archived'  => __( 'Archived', 'wpessential' ),
 		] as $value => $label ) {
-			echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
+				echo '<option value="' . esc_attr( $value ) . '"' . selected( $isNew ? $value === 'draft' : $value === 'published', true, false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		echo '</select></p>';
 
@@ -481,7 +482,7 @@ final class TaxonomyAdminController {
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-taxonomy-list-title">';
 		echo '<div class="wpessential-cpt-list-heading wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'layers', 20 ) . '</span><h2 id="wpessential-taxonomy-list-title">' . esc_html__( 'Saved taxonomies', 'wpessential' ) . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<div class="wpe-ui-list-heading__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( self::PAGE_SLUG ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-taxonomy-table-settings-panel" hidden></aside>' . Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-taxonomy-refresh' ], true, 'refresh' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '<div class="wpe-ui-list-heading__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-taxonomy-table-settings-panel" hidden></aside>' . Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-taxonomy-refresh' ], true, 'refresh' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<table class="widefat striped" id="wpessential-taxonomy-table" aria-label="' . esc_attr__( 'Saved taxonomies', 'wpessential' ) . '" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '" data-wpessential-taxonomy-counts="' . esc_attr( (string) wp_json_encode( self::termCounts( $definitions ) ) ) . '">';
 		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="types" scope="col">Post Types</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="terms" scope="col">Terms</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-taxonomy-rows">';

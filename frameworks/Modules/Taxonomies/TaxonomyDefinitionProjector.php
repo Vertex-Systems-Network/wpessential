@@ -179,7 +179,12 @@ final class TaxonomyDefinitionProjector {
 			if ( ! is_array( $custom ) || array_diff( array_keys( $custom ), [ 'schema_id', 'values' ] ) !== [] || ! is_string( $custom['schema_id'] ?? null ) || ! is_array( $custom['values'] ?? null ) ) {
 				throw new InvalidArgumentException( 'custom_arguments must contain a registered schema_id and typed values.' );
 			}
-			$args['args'] = array_merge( $args['args'] ?? [], $this->runtimeProviders->validateArguments( $custom['schema_id'], $custom['values'] ) );
+			$typed = $this->runtimeProviders->validateArguments( $custom['schema_id'], $custom['values'] );
+			$existingArgs = $args['args'] ?? [];
+			if ( array_intersect( array_keys( $typed ), array_keys( $existingArgs ) ) !== [] ) {
+				throw new InvalidArgumentException( 'Typed taxonomy arguments cannot replace existing object-term argument keys.' );
+			}
+			$args['args'] = array_merge( $existingArgs, $typed );
 		}
 
 		if ( array_key_exists( 'permalink', $payload ) && $payload['permalink'] !== null ) {
