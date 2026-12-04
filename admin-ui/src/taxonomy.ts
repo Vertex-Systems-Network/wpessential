@@ -31,6 +31,7 @@ import {
 	bindTaxonomyVisibility,
 	collectTaxonomyVisibility,
 	resetTaxonomyVisibility,
+	runtimeProvidersFromInputs,
 	setTaxonomyVisibility,
 } from './taxonomy-visibility';
 
@@ -124,11 +125,56 @@ type Bootstrap = {
 	};
 	definitions: TaxonomyDefinition[];
 	objectTypes: ObjectTypeOption[];
+	argumentSchemas: TaxonomyArgumentSchema[];
 	/** Which page this is: the list or the Add/Edit editor. */
 	view: 'list' | 'editor';
 	listUrl: string;
 	editorUrl: string;
 };
+type TaxonomyArgumentSchema = { id: string; label: string; description: string; fields: Record<string, { label: string; type: 'boolean'|'integer'|'string'|'enum'; required: boolean; min?: number; max?: number; max_length?: number; options?: string[] }> };
+
+function renderTaxonomyArgumentSchemas(schemas: TaxonomyArgumentSchema[]): void {
+	const root = document.getElementById('wpessential-taxonomy-argument-schemas');
+	if (!root || schemas.length === 0) return;
+	for (const schema of schemas) {
+		const fieldset = document.createElement('fieldset');
+		fieldset.className = 'wpessential-cpt-options';
+		const legend = document.createElement('legend'); legend.textContent = schema.label; fieldset.append(legend);
+		if (schema.description) { const help = document.createElement('p'); help.className = 'description'; help.textContent = schema.description; fieldset.append(help); }
+		for (const [key, field] of Object.entries(schema.fields)) {
+			const label = document.createElement('label'); label.className = 'wpe-ui-field'; label.append(document.createTextNode(field.label));
+			let input: HTMLInputElement | HTMLSelectElement;
+			if (field.type === 'boolean' || field.type === 'enum') {
+				const select = document.createElement('select');
+				const empty = document.createElement('option'); empty.value = ''; empty.textContent = field.required ? 'Choose an option' : 'Default'; select.append(empty);
+				for (const value of (field.type === 'boolean' ? ['true','false'] : field.options ?? [])) { const option = document.createElement('option'); option.value = value; option.textContent = field.type === 'boolean' ? (value === 'true' ? 'Enabled' : 'Disabled') : value; select.append(option); }
+				input = select;
+			} else {
+				const text = document.createElement('input'); text.type = field.type === 'integer' ? 'number' : 'text';
+				if (field.type === 'integer') { text.step = '1'; if (field.min !== undefined) text.min = String(field.min); if (field.max !== undefined) text.max = String(field.max); }
+				if (field.max_length !== undefined) text.maxLength = field.max_length; input = text;
+			}
+			input.dataset.wpeTaxonomySchemaValue = schema.id + ':' + key; input.required = field.required; label.append(input); fieldset.append(label);
+		}
+		root.append(fieldset);
+	}
+	root.hidden = false;
+}
+
+function setTaxonomyArguments(value: unknown, schemas: TaxonomyArgumentSchema[]): void {
+	if (!isRecord(value) || typeof value.schema_id !== 'string' || !isRecord(value.values)) return;
+	const schema = schemas.find(item => item.id === value.schema_id); if (!schema) return;
+	for (const key of Object.keys(schema.fields)) { const control = document.querySelector<HTMLInputElement|HTMLSelectElement>('[data-wpe-taxonomy-schema-value="' + schema.id + ':' + key + '"]'); const saved = value.values[key]; if (control && saved !== undefined) control.value = String(saved); }
+}
+
+function collectTaxonomyArguments(schemas: TaxonomyArgumentSchema[]): RecordValue | undefined {
+	for (const schema of schemas) {
+		const values: RecordValue = {};
+		for (const [key, field] of Object.entries(schema.fields)) { const control = document.querySelector<HTMLInputElement|HTMLSelectElement>('[data-wpe-taxonomy-schema-value="' + schema.id + ':' + key + '"]'); if (!control || control.value === '') continue; values[key] = field.type === 'boolean' ? control.value === 'true' : field.type === 'integer' ? Number(control.value) : control.value; }
+		if (Object.keys(values).length) return { schema_id: schema.id, values };
+	}
+	return undefined;
+}
 type EditorRequest = {
 	id: string;
 	revision: number;
@@ -285,6 +331,7 @@ function parseBootstrap( value: unknown ): Bootstrap | null {
 		},
 		definitions: value.definitions,
 		objectTypes: value.objectTypes,
+		argumentSchemas: Array.isArray(value.argumentSchemas) ? value.argumentSchemas as TaxonomyArgumentSchema[] : [],
 		view: value.view === 'list' ? 'list' : 'editor',
 		listUrl: typeof value.listUrl === 'string' ? value.listUrl : '',
 		editorUrl: typeof value.editorUrl === 'string' ? value.editorUrl : '',
@@ -1048,6 +1095,8 @@ function resetForm(): void {
 	document.getElementById( 'wpessential-taxonomy-form' )?.dispatchEvent( new Event( 'change' ) );
 }
 
+let activeTaxonomySchemas: TaxonomyArgumentSchema[] = [];
+
 function editDefinition( definition: TaxonomyDefinition ): void {
 	const id = textInput( 'wpessential-taxonomy-id' );
 	const revision = textInput( 'wpessential-taxonomy-revision' );
@@ -1084,6 +1133,7 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 	setBoolInput( 'wpessential-taxonomy-locked', definition.payload.locked );
 	setTaxonomyLabels( definition.payload );
 	setTaxonomyVisibility( definition.payload );
+	setTaxonomyArguments(definition.payload.custom_arguments, activeTaxonomySchemas);
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
 		status.value = definition.status;
@@ -1127,6 +1177,8 @@ function collectEditor( definitions: TaxonomyDefinition[] ): EditorRequest {
 			description: fieldValue( 'description' ),
 			...collectTaxonomyLabels(),
 			...collectTaxonomyVisibility(),
+			...(collectTaxonomyArguments(activeTaxonomySchemas) ? { custom_arguments: collectTaxonomyArguments(activeTaxonomySchemas) } : {}),
+			...(runtimeProvidersFromInputs() ? { runtime_providers: runtimeProvidersFromInputs() } : {}),
 			public: boolInput( 'wpessential-taxonomy-public' ),
 			show_in_rest: boolInput( 'wpessential-taxonomy-rest' ),
 			hierarchical: boolInput( 'wpessential-taxonomy-hierarchical' ),
@@ -1177,6 +1229,8 @@ function boot(): void {
 		root.dataset.wpessentialEnhanced = 'invalid-bootstrap';
 		return;
 	}
+	activeTaxonomySchemas = bootstrap.argumentSchemas;
+	renderTaxonomyArgumentSchemas(activeTaxonomySchemas);
 
 	let definitions = sortedDefinitions( bootstrap.definitions );
 	let busy = false;

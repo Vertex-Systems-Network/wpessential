@@ -129,6 +129,7 @@ final class TaxonomyAdminController {
 		$objectTypes               = $this->objectTypes->entries();
 		$bootstrap                 = [
 			'surface'     => 'taxonomies',
+			'argumentSchemas' => $this->runtimeProviders->argumentSchemaCatalog(),
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
@@ -260,6 +261,7 @@ final class TaxonomyAdminController {
 		$this->renderLabelEditor();
 		$this->renderAdvancedVisibility();
 		$this->renderExpertBoundary();
+		echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>';
 
 		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
 		echo '<select id="wpessential-taxonomy-status">';

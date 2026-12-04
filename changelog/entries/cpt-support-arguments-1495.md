@@ -1,5 +1,8 @@
 # Typed CPT support feature arguments
 
+- Added a taxonomy runtime-provider extension filter and typed plugin argument schemas with bounded boolean, integer, string and enum controls; schema values validate server-side and compile to native taxonomy registration args.
+- Core-owned taxonomy argument names are reserved, so plugin schemas cannot override core visibility, labels, rewrite, capabilities, REST or callback settings.
+
 - Added trusted plugin registered typed schemas for native CPT editor support arguments, with strict schema/value validation and editor controls for registered boolean, integer, string and enum settings.
 - Added trusted plugin registered typed schemas for native CPT editor support arguments, with strict schema/value validation and editor controls for registered boolean, integer, string and enum settings.
 

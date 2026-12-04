@@ -634,7 +634,7 @@ function updateRuntimeProviderState( slot: string ): void {
 	}
 }
 
-function runtimeProvidersFromInputs(): RecordValue | undefined {
+export function runtimeProvidersFromInputs(): RecordValue | undefined {
 	const providers: RecordValue = {};
 	for ( const slot of RUNTIME_PROVIDER_SLOTS ) {
 		const value = providerSelect( slot )?.value.trim() ?? '';
