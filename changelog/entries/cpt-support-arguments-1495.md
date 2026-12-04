@@ -59,3 +59,4 @@
 - Reconciled the QA follow-up changelog with registered-row relationship links and the full-size governance state files; verify the combined source at its current exact head.
 - Reformatted the taxonomy-link metadata builder to satisfy the strict WordPress coding standards gate.
 - Added translator context to localized taxonomy and post-count tooltip labels reported by the PHP quality gate.
+- Updated the shared date-range picker to show full month names and select a month/year from each calendar heading; fixed the time menu toggle, aligned row checkboxes with names, and made registered-row Trash hover red. Added a browser regression for the calendar and time-menu interactions.

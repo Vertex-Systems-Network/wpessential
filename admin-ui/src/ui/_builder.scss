@@ -689,11 +689,39 @@
 }
 
 .wpe-ui-date-range__month-title {
-	display: block;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
 	margin-bottom: 8px;
+	padding: 2px 8px;
+	border: 1px solid transparent;
+	border-radius: var(--wpe-radius-sm);
+	background: transparent;
+	color: var(--wpe-text);
+	font: inherit;
 	font-size: 12px;
 	text-align: center;
+	cursor: pointer;
+	&:hover, &[aria-expanded="true"] { border-color: var(--wpe-line); background: var(--wpe-blue-tint); color: var(--wpe-indigo); }
 }
+
+.wpe-ui-date-range__month { position: relative; min-width: 0; text-align: center; }
+
+.wpe-ui-date-range__month-picker {
+	position: absolute;
+	z-index: 6;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 88px;
+	gap: 8px;
+	width: 270px;
+	padding: 10px;
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius-md);
+	background: var(--wpe-card);
+	box-shadow: var(--wpe-shadow-lg);
+	.wpe-ui-input { min-width: 0; width: 100%; }
+}
+.wpe-ui-date-range__month-picker[hidden] { display: none; }
 
 .wpe-ui-date-range__grid {
 	display: grid;
@@ -1076,6 +1104,11 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	.wpe-ui-button:hover,
 	.wpe-ui-inline-form .wpe-ui-button:hover { color: var(--wpe-link-hover, #135e96) !important; }
 	.wpe-ui-button--danger:hover { color: var(--wpe-danger, #b32d2e) !important; }
+	.wpe-ui-locked-action .wpe-ui-button--danger:hover,
+	.wpe-ui-locked-action .wpe-ui-button--danger:focus-visible {
+		color: var(--wpe-danger, #b32d2e) !important;
+		text-decoration: underline;
+	}
 
 	> a:hover,
 	> button:hover,
@@ -1326,7 +1359,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 tbody .wpe-ui-table__check {
 	vertical-align: top !important;
-	padding-top: 9px !important;
+	padding-top: 13px !important;
 }
 
 // Footer: the column headings again, as in WordPress list tables.

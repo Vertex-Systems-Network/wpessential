@@ -4644,7 +4644,8 @@
         "Exact-head merge gate for declarative typed schemas and the accepted shared CPT/Taxonomy listing follow-up. No free-form maps, callbacks or migration.",
         "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
         "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required.",
-        "Latest local source adds Show Default, footer bulk actions, Duplicate, taxonomy import access, linked count tooltips and shared spacing; typecheck, JS/CSS lint, package lint, admin build and git diff --check passed. PHP is unavailable in the local shell; require the full exact-head GitHub CI matrix before merge."
+        "Latest local source adds Show Default, footer bulk actions, Duplicate, taxonomy import access, linked count tooltips and shared spacing; typecheck, JS/CSS lint, package lint, admin build and git diff --check passed. PHP is unavailable in the local shell; require the full exact-head GitHub CI matrix before merge.",
+        "Previous exact head cfa29178fadf48c058f558056a1084bd01e711c6 passed WordPress E2E Audit, but Browser E2E Accessibility was cancelled and CI Complete failed; refresh the full exact-head matrix after current calendar and table QA fixes."
       ]
     }
   ],

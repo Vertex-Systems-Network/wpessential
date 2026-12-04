@@ -360,6 +360,30 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
 });
 
+test('shared date range picker shows full months, selects calendar month/year and closes time menus', async ({ page }) => {
+  await visitCpts(page, 'wpessential-post-types');
+  await page.getByRole('button', { name: 'Table settings' }).click();
+  const settings = page.locator('#wpessential-cpt-table-settings-panel');
+  await settings.getByRole('checkbox', { name: 'Date range' }).check();
+
+  await page.getByRole('button', { name: 'Choose date range' }).click();
+  const picker = page.getByRole('dialog', { name: 'Date range' });
+  await expect(picker.locator('.wpe-ui-date-range__months')).toContainText(/[A-Z][a-z]+ \d{4} – [A-Z][a-z]+ \d{4}/);
+
+  await picker.locator('.wpe-ui-date-range__month-title').first().click();
+  await picker.getByLabel('Month').first().selectOption('1');
+  await picker.locator('.wpe-ui-date-range__month-title').first().click();
+  await picker.getByLabel('Year').first().selectOption('2025');
+  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
+
+  const startTime = picker.getByRole('button', { name: /Start time.*Choose time/ });
+  const timeMenu = picker.locator('.wpe-ui-timepicker__panel').first();
+  await startTime.click();
+  await expect(timeMenu).toBeVisible();
+  await startTime.click();
+  await expect(timeMenu).toBeHidden();
+});
+
 test('CPT list trashes, restores, locks and deletes like WordPress, with our confirm dialog', async ({ page }) => {
   const make = (index, status, extra = {}) => ({
     id: `33333333-3333-4333-8333-${String(index).padStart(12, '0')}`,

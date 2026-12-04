@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IMPLEMENTING
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Publish the tested CPT/Taxonomy Show Default, spacing, hover, tooltip and pagination QA fixes on PR #1685; inspect exact-head RB-0155 CI and repair any failures."
-waiting_external: "Exact-head RB-0155 CI after the latest CPT/Taxonomy listing QA commit; PHP and WordPress browser/runtime checks run in GitHub CI because PHP is unavailable locally."
+next_safe_action: "Publish the full-month and month/year calendar selectors, time picker toggle fix, checkbox alignment and registered-row Trash hover fix on PR #1685; inspect exact-head RB-0155 CI and repair any failures."
+waiting_external: "Exact-head RB-0155 CI after the latest CPT/Taxonomy list and date-picker QA source; PHP and WordPress browser/runtime checks run in GitHub CI because PHP and Composer are unavailable locally."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

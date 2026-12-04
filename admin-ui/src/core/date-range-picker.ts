@@ -25,10 +25,6 @@ function dateKey(date: Date): string {
 	return String(date.getFullYear()) + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 }
 
-function displayDate(key: string): string {
-	return new Date(`${ key }T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-}
-
 function localDate(key: string, time: string): string {
 	return key && time ? key + 'T' + time : '';
 }
@@ -118,7 +114,9 @@ function createTimeControl( label: string, initial: string, changed: () => void,
 	}
 	const close = (): void => { panel.hidden = true; trigger.setAttribute( 'aria-expanded', 'false' ); };
 	trigger.addEventListener( 'click', () => {
-		beforeOpen();
+		// Close the other time picker only when opening this one. Calling beforeOpen
+		// on every click closed this panel immediately before the toggle reopened it.
+		if ( panel.hidden ) beforeOpen();
 		panel.hidden = ! panel.hidden;
 		trigger.setAttribute( 'aria-expanded', String( ! panel.hidden ) );
 		if ( ! panel.hidden ) {
@@ -190,9 +188,39 @@ export function createDateRangePicker(label: string): DateRangePicker {
 		[ 'year', 'This year' ], [ 'previousYear', 'Previous year' ], [ 'custom', 'Custom' ],
 	];
 
-	const calendar = (monthDate: Date): HTMLDivElement => {
+	const calendar = (monthDate: Date, calendarIndex: number): HTMLDivElement => {
 		const month = el('div', { class: 'wpe-ui-date-range__month' });
-		month.append(el('strong', { class: 'wpe-ui-date-range__month-title' }, monthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })));
+		const title = el( 'button', { type: 'button', class: 'wpe-ui-date-range__month-title', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
+		title.textContent = monthDate.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+		const picker = el( 'div', { class: 'wpe-ui-date-range__month-picker', role: 'dialog', 'aria-label': 'Choose month and year', hidden: '' } );
+		const monthSelect = el( 'select', { class: 'wpe-ui-input', 'aria-label': 'Month', 'data-wpe-native': '' } );
+		const yearSelect = el( 'select', { class: 'wpe-ui-input', 'aria-label': 'Year', 'data-wpe-native': '' } );
+		for ( let index = 0; index < 12; index++ ) {
+			const option = el( 'option', { value: String( index ) }, new Date( 2020, index, 1 ).toLocaleDateString( undefined, { month: 'long' } ) );
+			option.selected = index === monthDate.getMonth();
+			monthSelect.append( option );
+		}
+		for ( let year = 1900; year <= 2100; year++ ) {
+			const option = el( 'option', { value: String( year ) }, String( year ) );
+			option.selected = year === monthDate.getFullYear();
+			yearSelect.append( option );
+		}
+		const selectMonth = (): void => {
+			const chosen = new Date( Number( yearSelect.value ), Number( monthSelect.value ), 1 );
+			shownMonth = calendarIndex === 0 ? chosen : new Date( chosen.getFullYear(), chosen.getMonth() - 1, 1 );
+			render();
+		};
+		monthSelect.addEventListener( 'change', selectMonth );
+		yearSelect.addEventListener( 'change', selectMonth );
+		picker.append( monthSelect, yearSelect );
+		title.addEventListener( 'click', () => {
+			const opening = picker.hidden;
+			for ( const other of calendars.querySelectorAll< HTMLElement >( '.wpe-ui-date-range__month-picker' ) ) other.hidden = true;
+			for ( const other of calendars.querySelectorAll< HTMLButtonElement >( '.wpe-ui-date-range__month-title' ) ) other.setAttribute( 'aria-expanded', 'false' );
+			picker.hidden = ! opening;
+			title.setAttribute( 'aria-expanded', String( opening ) );
+		} );
+		month.append( title, picker );
 		const grid = el('div', { class: 'wpe-ui-date-range__grid', role: 'grid' });
 		for ( const weekday of [ 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa' ] ) grid.append(el('span', { class: 'wpe-ui-datepicker__weekday', role: 'columnheader' }, weekday));
 		const first = new Date(monthDate.getFullYear(), monthDate.getMonth(), 1).getDay();
@@ -235,12 +263,8 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	const render = (): void => {
 		const firstMonth = shownMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 		const secondMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-		monthLabel.textContent = from && to
-			? `${ displayDate(from) } – ${ displayDate(to) }`
-			: from
-				? `${ displayDate(from) } – Choose end date`
-				: firstMonth + ' – ' + secondMonth;
-		calendars.replaceChildren(calendar(shownMonth), calendar(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1)));
+		monthLabel.textContent = firstMonth + ' – ' + secondMonth;
+		calendars.replaceChildren(calendar(shownMonth, 0), calendar(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1), 1));
 		for ( const [ key, button ] of presetButtons ) {
 			const selected = key === activePreset;
 			button.classList.toggle('is-active', selected);

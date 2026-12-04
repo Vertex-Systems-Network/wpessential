@@ -4,7 +4,8 @@
 - Repaired the Show Default input binding (the ID belongs to the switch input), and added paired CPT/Taxonomy browser regression coverage for hiding and restoring registered WordPress rows. Balanced body gutters, preserved the edge-to-edge header, reinforced WPE hover styles for selects, inputs, row actions, tooltips and pagination, and made page-number commits restore a minimum of 1.
 - Added taxonomy import access from the Taxonomy list and count tooltips/links for attached taxonomy and post-type cells. Shared header and toolbar geometry now preserves body gutters while the WPE topbar reaches the viewport edges.
 - Local verification passed on this revision: TypeScript, Biome, CSS lint, package lint, admin build, E2E spec syntax checks and git diff --check. PHP is not installed locally; exact-head CI remains the required PHP/runtime/browser gate.
-- Pending: publish the new source and state checkpoint on PR #1685, then reconcile RB-0155 exact-head CI.
+- Latest owner QA follow-up: full month names and month/year selectors in each date-range calendar, time menu closes on a repeated click, table row checkbox is top-aligned with the name, and default registered-row Trash turns red on hover. Shared list lifecycle shows bulk actions only for editable custom definitions; WordPress-registered rows are outside that handler.
+- Local TypeScript, JS/CSS lint and admin build pass. Composer/PHP are unavailable locally. Publish this source and state checkpoint on PR #1685, then reconcile RB-0155 exact-head CI (previous cfa head's Browser Accessibility run was cancelled and CI Complete failed as a result).
 
 # 2026-12-04 — #1683 merged; trusted provider reconciliation active
 
