@@ -216,12 +216,18 @@ final class CustomPostTypeAdminController {
 			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button>';
 			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" data-wpe-cptui-import aria-label="' . esc_attr__( 'Import CPT UI JSON', 'wpessential' ) . '" title="' . esc_attr__( 'Import CPT UI JSON', 'wpessential' ) . '" hidden>' . Icon::render( 'upload', 18 ) . '</button>';
 			$controls .= '<aside id="wpessential-cpt-table-settings-panel" hidden></aside>';
-			$controls .= Button::button( '', 'ghost', [
-				'id'          => 'wpessential-cpt-refresh',
-				'class'       => 'wpe-ui-button--icon',
-				'aria-label'  => __( 'Refresh', 'wpessential' ),
-				'title'       => __( 'Refresh', 'wpessential' ),
-			], false, 'refresh' ) . '</div>';
+			$controls .= Button::button(
+				'',
+				'ghost',
+				[
+					'id'         => 'wpessential-cpt-refresh',
+					'class'      => 'wpe-ui-button--icon',
+					'aria-label' => __( 'Refresh', 'wpessential' ),
+					'title'      => __( 'Refresh', 'wpessential' ),
+				],
+				false,
+				'refresh',
+			) . '</div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';

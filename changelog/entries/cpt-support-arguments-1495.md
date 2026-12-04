@@ -25,3 +25,4 @@
 - Shrunk the list panel to its visible table width so hiding columns does not leave a blank side area.
 - Placed CPT and Taxonomy controls directly beside the page title, added an icon-only CPT UI import control, and matched refresh/settings button heights.
 - Portaled the settings drawer to the document viewport so it stays pinned across the full screen height; corrected WordPress registered-row action link spacing and button styles.
+- Formatted the page-title refresh controls to the repository's strict WordPress PHP coding standards.

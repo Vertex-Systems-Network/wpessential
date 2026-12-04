@@ -204,12 +204,18 @@ final class TaxonomyAdminController {
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
 			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button>';
 			$controls .= '<aside id="wpessential-taxonomy-table-settings-panel" hidden></aside>';
-			$controls .= Button::button( '', 'ghost', [
-				'id'          => 'wpessential-taxonomy-refresh',
-				'class'       => 'wpe-ui-button--icon',
-				'aria-label'  => __( 'Refresh', 'wpessential' ),
-				'title'       => __( 'Refresh', 'wpessential' ),
-			], false, 'refresh' ) . '</div>';
+			$controls .= Button::button(
+				'',
+				'ghost',
+				[
+					'id'         => 'wpessential-taxonomy-refresh',
+					'class'      => 'wpe-ui-button--icon',
+					'aria-label' => __( 'Refresh', 'wpessential' ),
+					'title'      => __( 'Refresh', 'wpessential' ),
+				],
+				false,
+				'refresh',
+			) . '</div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential taxonomies. Object-type links are saved only through the taxonomy definition, so there is one source of truth.', 'wpessential' ) . '</p></div>';
