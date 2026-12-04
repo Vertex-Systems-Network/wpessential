@@ -232,14 +232,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		wrapper.append( select );
 		filterBox.append( wrapper );
 	}
-	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLLabelElement; input: HTMLInputElement; setVisible: ( visible: boolean ) => void } => {
-		const wrapper = el( 'label', { class: 'wpe-ui-tablenav__date-filter' } );
-		wrapper.append( el( 'span', { class: 'wpe-ui-tablenav__date-label' }, label ) );
+	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLDivElement; input: HTMLInputElement; setVisible: ( visible: boolean ) => void } => {
+		const wrapper = el( 'div', { class: 'wpe-ui-tablenav__date-filter' } );
 		const picker = el( 'div', { class: 'wpe-ui-datepicker' } );
 		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'YYYY-MM-DD', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
-		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }`, title: `Choose ${ label.toLowerCase() }` } );
+		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
 		trigger.innerHTML = icon( 'calendar', 16 );
-		const clear = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon wpe-ui-datepicker__clear', 'aria-label': `Clear ${ label.toLowerCase() }`, title: `Clear ${ label.toLowerCase() }` } );
+		const clear = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__clear', 'aria-label': `Clear ${ label.toLowerCase() }`, hidden: '' } );
 		clear.innerHTML = icon( 'x', 14 );
 		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
 		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
@@ -253,6 +252,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		panel.append( header, grid );
 		let shownMonth = new Date();
 		const formatDate = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
+		const syncIcons = (): void => { trigger.hidden = Boolean( input.value ); clear.hidden = ! input.value; };
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
 			grid.replaceChildren();
@@ -264,17 +264,20 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
 				const key = formatDate( date );
 				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ key === input.value ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': key === input.value ? 'true' : 'false' }, String( day ) );
-				button.addEventListener( 'click', () => { input.value = key; input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				button.addEventListener( 'click', () => { input.value = key; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
 				grid.append( button );
 			}
 		};
 		previous.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1 ); renderMonth(); } );
 		next.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1 ); renderMonth(); } );
-		trigger.addEventListener( 'click', () => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; } );
-		clear.addEventListener( 'click', () => { input.value = ''; input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); renderMonth(); } );
+		const togglePanel = (): void => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
+		trigger.addEventListener( 'click', togglePanel );
+		input.addEventListener( 'click', togglePanel );
+		clear.addEventListener( 'click', () => { input.value = ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); renderMonth(); } );
 		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
 		picker.append( input, trigger, clear, panel );
 		wrapper.append( picker );
+		syncIcons();
 		renderMonth();
 		return { wrapper, input, setVisible: ( visible ) => { wrapper.hidden = ! visible; } };
 	};

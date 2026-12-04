@@ -202,20 +202,20 @@ final class TaxonomyAdminController {
 			$addNewUrl = add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
-			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" title="' . esc_attr__( 'Settings', 'wpessential' ) . '" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button>';
-			$controls .= '<aside id="wpessential-taxonomy-table-settings-panel" hidden></aside>';
-			$controls .= Button::button(
+			$controls .= '<span class="wpe-ui-icon-tooltip">' . Button::button(
 				'',
 				'ghost',
 				[
 					'id'         => 'wpessential-taxonomy-refresh',
 					'class'      => 'wpe-ui-button--icon',
 					'aria-label' => __( 'Refresh', 'wpessential' ),
-					'title'      => __( 'Refresh', 'wpessential' ),
+					'aria-describedby' => 'wpessential-taxonomy-refresh-tip',
 				],
 				false,
 				'refresh',
-			) . '</div>';
+			) . '<span id="wpessential-taxonomy-refresh-tip" role="tooltip">' . esc_html__( 'Refresh', 'wpessential' ) . '</span></span>';
+			$controls .= '<span class="wpe-ui-icon-tooltip"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-describedby="wpessential-taxonomy-settings-tip" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><span id="wpessential-taxonomy-settings-tip" role="tooltip">' . esc_html__( 'Settings', 'wpessential' ) . '</span></span>';
+			$controls .= '<aside id="wpessential-taxonomy-table-settings-panel" hidden></aside></div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential taxonomies. Object-type links are saved only through the taxonomy definition, so there is one source of truth.', 'wpessential' ) . '</p></div>';

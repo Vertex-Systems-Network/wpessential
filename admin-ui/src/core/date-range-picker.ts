@@ -29,12 +29,114 @@ function localDate(key: string, time: string): string {
 	return key && time ? key + 'T' + time : '';
 }
 
+interface TimeControl {
+	element: HTMLDivElement;
+	value: () => string;
+	setValue: ( value: string ) => void;
+	close: () => void;
+}
+
+function formatTime( value: string ): string {
+	const [ rawHour, rawMinute ] = value.split( ':' );
+	const hour = Number( rawHour );
+	return `${ hour % 12 || 12 }:${ rawMinute ?? '00' } ${ hour < 12 ? 'AM' : 'PM' }`;
+}
+
+function createTimeControl( label: string, initial: string, changed: () => void, beforeOpen: () => void ): TimeControl {
+	const element = el( 'div', { class: 'wpe-ui-timepicker' } );
+	const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-timepicker__trigger', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
+	const labelText = el( 'span', { class: 'wpe-ui-timepicker__label' }, label );
+	const valueText = el( 'strong', { class: 'wpe-ui-timepicker__value' } );
+	const clock = el( 'span', { class: 'wpe-ui-timepicker__clock', 'aria-hidden': 'true' } );
+	clock.innerHTML = icon( 'clock', 14 );
+	trigger.append( labelText, valueText, clock );
+	const panel = el( 'div', { class: 'wpe-ui-timepicker__panel', role: 'dialog', 'aria-label': `${ label } time`, hidden: '' } );
+	const lists = el( 'div', { class: 'wpe-ui-timepicker__lists' } );
+	const hours = el( 'div', { class: 'wpe-ui-timepicker__list', role: 'group', 'aria-label': 'Hour' } );
+	const minutes = el( 'div', { class: 'wpe-ui-timepicker__list', role: 'group', 'aria-label': 'Minute' } );
+	const periods = el( 'div', { class: 'wpe-ui-timepicker__period' } );
+	const done = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm' }, 'Done' );
+	lists.append( hours, minutes, periods );
+	panel.append( lists, done );
+	element.append( trigger, panel );
+	let selected = initial || '00:00';
+	let hour12 = Number( selected.slice( 0, 2 ) ) % 12 || 12;
+	let minute = selected.slice( 3, 5 );
+	let period = Number( selected.slice( 0, 2 ) ) < 12 ? 'AM' : 'PM';
+	const hourButtons: HTMLButtonElement[] = [];
+	const minuteButtons: HTMLButtonElement[] = [];
+	const periodButtons = new Map<string, HTMLButtonElement>();
+	const sync = (): void => {
+		const hour24 = ( hour12 % 12 ) + ( period === 'PM' ? 12 : 0 );
+		selected = String( hour24 ).padStart( 2, '0' ) + ':' + minute;
+		valueText.textContent = formatTime( selected );
+		trigger.setAttribute( 'aria-label', `${ label } ${ formatTime( selected ) }. Choose time` );
+		for ( const [ index, button ] of hourButtons.entries() ) {
+			const active = index + 1 === hour12;
+			button.classList.toggle( 'is-active', active );
+			button.setAttribute( 'aria-pressed', String( active ) );
+		}
+		for ( const [ index, button ] of minuteButtons.entries() ) {
+			const active = String( index ).padStart( 2, '0' ) === minute;
+			button.classList.toggle( 'is-active', active );
+			button.setAttribute( 'aria-pressed', String( active ) );
+		}
+		for ( const [ value, button ] of periodButtons ) {
+			const active = value === period;
+			button.classList.toggle( 'is-active', active );
+			button.setAttribute( 'aria-pressed', String( active ) );
+		}
+	};
+	for ( let hour = 1; hour <= 12; hour++ ) {
+		const button = el( 'button', { type: 'button', class: 'wpe-ui-timepicker__option', 'aria-label': `${ label} hour ${ hour }`, 'aria-pressed': 'false' }, String( hour ) );
+		button.addEventListener( 'click', () => { hour12 = hour; sync(); changed(); } );
+		hourButtons.push( button );
+		hours.append( button );
+	}
+	for ( let value = 0; value < 60; value++ ) {
+		const text = String( value ).padStart( 2, '0' );
+		const button = el( 'button', { type: 'button', class: 'wpe-ui-timepicker__option', 'aria-label': `${ label} minute ${ text }`, 'aria-pressed': 'false' }, text );
+		button.addEventListener( 'click', () => { minute = text; sync(); changed(); } );
+		minuteButtons.push( button );
+		minutes.append( button );
+	}
+	for ( const value of [ 'AM', 'PM' ] ) {
+		const button = el( 'button', { type: 'button', class: 'wpe-ui-timepicker__option', 'aria-pressed': 'false' }, value );
+		button.addEventListener( 'click', () => { period = value; sync(); changed(); } );
+		periodButtons.set( value, button );
+		periods.append( button );
+	}
+	const close = (): void => { panel.hidden = true; trigger.setAttribute( 'aria-expanded', 'false' ); };
+	trigger.addEventListener( 'click', () => {
+		beforeOpen();
+		panel.hidden = ! panel.hidden;
+		trigger.setAttribute( 'aria-expanded', String( ! panel.hidden ) );
+		if ( ! panel.hidden ) minuteButtons[ Number( minute ) ]?.scrollIntoView( { block: 'nearest' } );
+	} );
+	done.addEventListener( 'click', close );
+	sync();
+	return {
+		element,
+		value: () => selected,
+		setValue: ( value ) => {
+			selected = value || '00:00';
+			const hour = Number( selected.slice( 0, 2 ) );
+			hour12 = hour % 12 || 12;
+			minute = selected.slice( 3, 5 ) || '00';
+			period = hour < 12 ? 'AM' : 'PM';
+			sync();
+		},
+		close,
+	};
+}
+
 export function createDateRangePicker(label: string): DateRangePicker {
 	const element = el('div', { class: 'wpe-ui-date-range' });
 	const summary = el('input', { type: 'text', class: 'wpe-ui-input wpe-ui-date-range__summary', readonly: '', placeholder: label, 'aria-label': label });
-	const trigger = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Choose ' + label.toLowerCase(), title: 'Choose ' + label.toLowerCase() });
+	const control = el( 'div', { class: 'wpe-ui-date-range__control' } );
+	const trigger = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-date-range__icon', 'aria-label': 'Choose ' + label.toLowerCase() });
 	trigger.innerHTML = icon('calendar', 16);
-	const clearButton = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Clear ' + label.toLowerCase(), title: 'Clear ' + label.toLowerCase() });
+	const clearButton = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-date-range__icon', 'aria-label': 'Clear ' + label.toLowerCase(), hidden: '' });
 	clearButton.innerHTML = icon('x', 14);
 	const panel = el('div', { class: 'wpe-ui-date-range__panel', role: 'dialog', 'aria-label': label, hidden: '' });
 	const sidebar = el('aside', { class: 'wpe-ui-date-range__sidebar', 'aria-label': 'Date range presets' });
@@ -48,26 +150,26 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	calendarHeader.append(previous, monthLabel, next);
 	const calendars = el('div', { class: 'wpe-ui-date-range__calendars' });
 	const times = el('div', { class: 'wpe-ui-date-range__times' });
-	const startLabel = el('label', { class: 'wpe-ui-date-range__time' }, 'Start time');
-	const startTime = el('input', { type: 'time', class: 'wpe-ui-input', 'aria-label': 'Start time' });
-	const endLabel = el('label', { class: 'wpe-ui-date-range__time' }, 'End time');
-	const endTime = el('input', { type: 'time', class: 'wpe-ui-input', 'aria-label': 'End time' });
-	startLabel.append(startTime);
-	endLabel.append(endTime);
-	times.append(startLabel, endLabel);
 	const footer = el('div', { class: 'wpe-ui-date-range__footer' });
 	const selection = el('span', { class: 'wpe-ui-date-range__selection', 'aria-live': 'polite' });
 	const done = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm' }, 'Done');
 	footer.append(selection, done);
 	content.append(calendarHeader, calendars, times, footer);
 	panel.append(sidebar, content);
-	element.append(summary, trigger, clearButton, panel);
+	control.append( summary, trigger, clearButton );
+	element.append( control, panel );
 
 	let from = '';
 	let to = '';
 	let activePreset: Preset | '' = '';
 	let shownMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
 	const presetButtons = new Map<Preset, HTMLButtonElement>();
+	const timeControls: TimeControl[] = [];
+	const closeTimeControls = (): void => { for ( const picker of timeControls ) picker.close(); };
+	const startTime = createTimeControl( 'Start time', '00:00', () => render(), closeTimeControls );
+	const endTime = createTimeControl( 'End time', '23:59', () => render(), closeTimeControls );
+	timeControls.push( startTime, endTime );
+	times.append( startTime.element, endTime.element );
 	const presets: Array<[Preset, string]> = [
 		[ 'today', 'Today' ], [ 'yesterday', 'Yesterday' ], [ 'week', 'This week' ],
 		[ 'month', 'This month' ], [ 'year', 'This year' ], [ 'custom', 'Custom' ],
@@ -93,18 +195,19 @@ export function createDateRangePicker(label: string): DateRangePicker {
 				'aria-pressed': String(edge !== ''),
 			}, String(day));
 			button.addEventListener('click', () => {
+				closeTimeControls();
 				activePreset = 'custom';
 				if ( from === '' || to !== '' ) {
 					from = key;
 					to = '';
-					if ( startTime.value === '' ) startTime.value = '00:00';
+					if ( startTime.value() === '' ) startTime.setValue( '00:00' );
 				} else if ( key < from ) {
 					to = from;
 					from = key;
-					if ( endTime.value === '' ) endTime.value = '23:59';
+					if ( endTime.value() === '' ) endTime.setValue( '23:59' );
 				} else {
 					to = key;
-					if ( endTime.value === '' ) endTime.value = '23:59';
+					if ( endTime.value() === '' ) endTime.setValue( '23:59' );
 				}
 				render();
 			});
@@ -124,15 +227,18 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			button.classList.toggle('is-active', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
-		const fromText = from ? from + ' ' + (startTime.value || '00:00') : 'Choose a start date';
-		const toText = to ? to + ' ' + (endTime.value || '23:59') : 'Choose an end date';
+		const fromText = from ? from + ' ' + startTime.value() : 'Choose a start date';
+		const toText = to ? to + ' ' + endTime.value() : 'Choose an end date';
 		selection.textContent = fromText + ' – ' + toText;
 		summary.value = from && to ? fromText + ' – ' + toText : from ? fromText + ' – …' : '';
+		trigger.hidden = Boolean( from || to );
+		clearButton.hidden = ! ( from || to );
 	};
 
 	for ( const [ key, title ] of presets ) {
 		const button = el('button', { type: 'button', class: 'wpe-ui-date-range__preset', 'aria-pressed': 'false' }, title);
 		button.addEventListener('click', () => {
+			closeTimeControls();
 			const now = new Date();
 			const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
 			let start = today;
@@ -146,43 +252,51 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			if ( key === 'year' ) start = new Date(today.getFullYear(), 0, 1);
 			if ( key === 'custom' ) {
 				if ( activePreset === '' ) { from = ''; to = ''; }
-				if ( startTime.value === '' ) startTime.value = '00:00';
-				if ( endTime.value === '' ) endTime.value = '23:59';
+				if ( startTime.value() === '' ) startTime.setValue( '00:00' );
+				if ( endTime.value() === '' ) endTime.setValue( '23:59' );
 				activePreset = 'custom';
 			} else {
 				from = dateKey(start);
 				to = dateKey(finish);
-				startTime.value = '00:00';
-				endTime.value = dateKey(finish) === dateKey(today)
+				startTime.setValue( '00:00' );
+				endTime.setValue( dateKey(finish) === dateKey(today)
 					? String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')
-					: '23:59';
+					: '23:59' );
 				activePreset = key;
 			}
-			shownMonth = new Date(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, 1);
+			shownMonth = from
+				? new Date(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, 1)
+				: new Date(today.getFullYear(), today.getMonth(), 1);
 			render();
 		});
 		presetButtons.set(key, button);
 		sidebar.append(button);
 	}
 
-	previous.addEventListener('click', () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1); render(); });
-	next.addEventListener('click', () => { shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1); render(); });
-	startTime.addEventListener('change', render);
-	endTime.addEventListener('change', render);
-	trigger.addEventListener('click', () => {
+	previous.addEventListener('click', () => { closeTimeControls(); shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1); render(); });
+	next.addEventListener('click', () => { closeTimeControls(); shownMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1); render(); });
+	const toggleCalendar = (): void => {
+		closeTimeControls();
 		if ( from ) shownMonth = new Date(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, 1);
 		render();
 		panel.hidden = ! panel.hidden;
-	});
-	clearButton.addEventListener('click', () => { from = ''; to = ''; activePreset = ''; startTime.value = ''; endTime.value = ''; render(); });
+	};
+	trigger.addEventListener('click', toggleCalendar);
+	summary.addEventListener( 'click', toggleCalendar );
+	clearButton.addEventListener('click', () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); });
 	done.addEventListener('click', () => { panel.hidden = true; });
-	document.addEventListener('click', (event) => { if ( ! element.contains(event.target as Node) ) panel.hidden = true; });
+	panel.addEventListener( 'keydown', ( event ) => { if ( event.key === 'Escape' ) { panel.hidden = true; closeTimeControls(); trigger.focus(); } } );
+	document.addEventListener('click', (event) => {
+		const target = event.target as Element | null;
+		if ( ! target || ! element.contains( target ) ) { panel.hidden = true; closeTimeControls(); }
+		else if ( ! target.closest( '.wpe-ui-timepicker' ) ) closeTimeControls();
+	});
 	render();
 	return {
 		element,
 		setVisible: (visible) => { element.hidden = ! visible; },
-		clear: () => { from = ''; to = ''; activePreset = ''; startTime.value = ''; endTime.value = ''; render(); },
-		fromValue: () => localDate(from, startTime.value || '00:00'),
-		toValue: () => localDate(to, endTime.value || '23:59'),
+		clear: () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); },
+		fromValue: () => localDate(from, startTime.value()),
+		toValue: () => localDate(to, endTime.value()),
 	};
 }

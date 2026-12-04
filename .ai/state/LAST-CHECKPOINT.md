@@ -2,6 +2,7 @@
 
 - Status views and filter controls now render as transparent siblings above the CPT and Taxonomy table panel, rather than appearing inside the table card.
 - CPT UI JSON editor Enter handling preserves the caret and current indentation, indents one level after `{` or `[`, and expands paired closing brackets onto a separate line. Changelog entry updated for each commit.
+- Date-range toolbar is compact and aligned, removes redundant labels, and swaps the calendar icon for an inline clear/reset icon once a date is selected. Range time selection uses WPE-styled hour/minute/AM-PM lists; title actions are right-aligned with Refresh before Settings and arrow tooltips.
 - Local verification: Biome, TypeScript, CSS lint, admin build, and `git diff --check`; exact-head GitHub CI runs on each push.
 
 # 2026-12-04 — #1683 merged; trusted provider reconciliation active

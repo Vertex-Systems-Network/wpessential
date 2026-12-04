@@ -457,42 +457,34 @@
 .wpe-ui-tablenav__date-filter {
 	display: inline-flex;
 	align-items: center;
-	gap: var(--wpe-space-2);
-	color: var(--wpe-muted);
-	font-size: 12px;
-}
-
-.wpe-ui-tablenav__date-filter {
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 3px;
-}
-
-.wpe-ui-tablenav__date-label {
-	color: var(--wpe-muted);
-	font-size: 11px;
+	gap: 0;
 }
 
 .wpe-ui-datepicker {
 	position: relative;
 	display: flex;
 	align-items: center;
-	gap: 4px;
+	width: 156px;
 }
 
 .wpe-ui-datepicker__input {
-	width: 116px;
+	width: 156px;
 	min-height: 40px;
-	padding-inline: 8px;
+	padding: 0 42px 0 10px;
 }
 
 .wpe-ui-datepicker__trigger,
 .wpe-ui-datepicker__clear {
-	width: 36px;
-	min-width: 36px;
+	position: absolute;
+	right: 0;
+	width: 40px;
+	min-width: 40px;
 	min-height: 40px;
 	padding: 0;
 }
+
+.wpe-ui-datepicker__trigger[hidden],
+.wpe-ui-datepicker__clear[hidden] { display: none; }
 
 .wpe-ui-datepicker__panel {
 	position: absolute;
@@ -557,24 +549,35 @@
 
 .wpe-ui-date-range {
 	position: relative;
-	display: flex;
+	display: inline-flex;
 	align-items: center;
-	gap: 4px;
+}
+
+.wpe-ui-date-range__control {
+	position: relative;
+	width: 220px;
+	min-width: 0;
 }
 
 .wpe-ui-date-range__summary {
-	width: 240px;
+	box-sizing: border-box;
+	width: 220px;
 	min-height: 40px;
-	padding-inline: 10px;
+	padding: 0 46px 0 10px;
 	font-size: 12px;
 }
 
-.wpe-ui-date-range > .wpe-ui-button {
+.wpe-ui-date-range__icon {
+	position: absolute;
+	top: 0;
+	right: 0;
 	width: 40px;
 	min-width: 40px;
 	min-height: 40px;
 	padding: 0;
 }
+
+.wpe-ui-date-range__icon[hidden] { display: none; }
 
 .wpe-ui-date-range__panel {
 	position: absolute;
@@ -582,14 +585,14 @@
 	left: 0;
 	z-index: 1000200;
 	display: grid;
-	grid-template-columns: 148px minmax(0, 1fr);
-	width: min(760px, calc(100vw - 48px));
-	max-height: min(78vh, 720px);
+	grid-template-columns: 116px minmax(0, 1fr);
+	width: min(640px, calc(100vw - 32px));
+	max-height: calc(100vh - 40px);
 	border: 1px solid var(--wpe-line);
 	border-radius: var(--wpe-radius-lg);
 	background: var(--wpe-card);
 	box-shadow: var(--wpe-shadow-lg);
-	overflow: auto;
+	overflow: visible;
 }
 
 .wpe-ui-date-range__panel[hidden] {
@@ -600,14 +603,14 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	padding: 12px;
+	padding: 10px;
 	border-right: 1px solid var(--wpe-line);
 	background: var(--wpe-surface);
 }
 
 .wpe-ui-date-range__preset {
-	min-height: 36px;
-	padding: 0 10px;
+	min-height: 32px;
+	padding: 0 8px;
 	border: 0;
 	border-radius: var(--wpe-radius-sm);
 	background: transparent;
@@ -627,7 +630,7 @@
 
 .wpe-ui-date-range__content {
 	min-width: 0;
-	padding: 14px;
+	padding: 12px;
 }
 
 .wpe-ui-date-range__calendar-header {
@@ -652,7 +655,7 @@
 .wpe-ui-date-range__calendars {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 16px;
+	gap: 10px;
 }
 
 .wpe-ui-date-range__month-title {
@@ -670,7 +673,7 @@
 
 .wpe-ui-date-range__day {
 	min-width: 0;
-	min-height: 32px;
+	min-height: 28px;
 	padding: 0;
 	border: 0;
 	border-radius: var(--wpe-radius-sm);
@@ -695,23 +698,51 @@
 .wpe-ui-date-range__times {
 	display: flex;
 	flex-wrap: wrap;
-	gap: 12px;
-	margin-top: 14px;
-	padding-top: 12px;
+	gap: 8px;
+	margin-top: 10px;
+	padding-top: 10px;
 	border-top: 1px solid var(--wpe-line);
 }
 
-.wpe-ui-date-range__time {
-	display: grid;
-	gap: 5px;
-	color: var(--wpe-muted);
+.wpe-ui-timepicker {
+	position: relative;
+	min-width: 0;
+}
+
+.wpe-ui-timepicker__trigger {
+	justify-content: flex-start;
+	gap: 8px;
+	width: 142px;
+	min-height: 40px;
+	padding: 0 8px;
 	font-size: 12px;
 }
 
-.wpe-ui-date-range__time input {
-	width: 132px;
-	min-height: 40px;
+.wpe-ui-timepicker__label { color: var(--wpe-muted); font-size: 11px; }
+.wpe-ui-timepicker__value { margin-left: auto; color: var(--wpe-text); font-variant-numeric: tabular-nums; }
+.wpe-ui-timepicker__clock { display: inline-flex; color: var(--wpe-muted); }
+
+.wpe-ui-timepicker__panel {
+	position: absolute;
+	left: 0;
+	bottom: calc(100% + 6px);
+	z-index: 1000300;
+	width: min(264px, calc(100vw - 48px));
+	padding: 10px;
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius);
+	background: var(--wpe-card);
+	box-shadow: var(--wpe-shadow-lg);
 }
+
+.wpe-ui-timepicker__panel[hidden] { display: none; }
+.wpe-ui-timepicker__lists { display: grid; grid-template-columns: 54px minmax(0, 1fr) 44px; gap: 6px; }
+.wpe-ui-timepicker__list { display: flex; flex-direction: column; max-height: 160px; overflow: auto; overscroll-behavior: contain; }
+.wpe-ui-timepicker__option { min-height: 28px; padding: 2px 6px; border: 0; border-radius: var(--wpe-radius-sm); background: transparent; color: var(--wpe-text); font: inherit; font-size: 12px; cursor: pointer; }
+.wpe-ui-timepicker__option:hover,
+.wpe-ui-timepicker__option.is-active { background: var(--wpe-blue-tint); color: var(--wpe-indigo); font-weight: 600; }
+.wpe-ui-timepicker__period { display: flex; flex-direction: column; gap: 4px; }
+.wpe-ui-timepicker__panel > .wpe-ui-button { display: flex; margin: 8px 0 0 auto; }
 
 .wpe-ui-date-range__footer {
 	display: flex;
@@ -719,8 +750,8 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: 10px;
-	margin-top: 14px;
-	padding-top: 12px;
+	margin-top: 10px;
+	padding-top: 10px;
 	border-top: 1px solid var(--wpe-line);
 }
 
@@ -959,7 +990,84 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 	align-items: center;
 	gap: var(--wpe-space-4);
 
-	.wpe-ui-list-heading__actions { margin-left: 0; }
+	.wpe-ui-list-heading__actions { margin-left: auto; }
+}
+
+.wpe-ui-icon-tooltip {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+}
+
+.wpe-ui-icon-tooltip [role="tooltip"] {
+	position: absolute;
+	top: calc(100% + 8px);
+	left: 50%;
+	z-index: 100100;
+	width: max-content;
+	max-width: min(220px, 70vw);
+	padding: 7px 10px;
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius-sm);
+	background: var(--wpe-card);
+	color: var(--wpe-text);
+	font-size: 12px;
+	line-height: 1.35;
+	box-shadow: var(--wpe-shadow);
+	white-space: nowrap;
+	transform: translateX(-50%);
+	opacity: 0;
+	visibility: hidden;
+	pointer-events: none;
+}
+
+.wpe-ui-icon-tooltip [role="tooltip"]::before {
+	position: absolute;
+	top: -5px;
+	left: 50%;
+	width: 8px;
+	height: 8px;
+	border-top: 1px solid var(--wpe-line);
+	border-left: 1px solid var(--wpe-line);
+	background: var(--wpe-card);
+	content: '';
+	transform: translateX(-50%) rotate(45deg);
+}
+
+.wpe-ui-icon-tooltip:hover [role="tooltip"],
+.wpe-ui-icon-tooltip:focus-within [role="tooltip"] {
+	opacity: 1;
+	visibility: visible;
+}
+
+.wpe-ui-list-heading__actions > .wpe-ui-icon-tooltip:last-of-type [role="tooltip"] {
+	right: 0;
+	left: auto;
+	transform: none;
+}
+
+.wpe-ui-list-heading__actions > .wpe-ui-icon-tooltip:last-of-type [role="tooltip"]::before {
+	right: 12px;
+	left: auto;
+}
+
+@media (max-width: 782px) {
+	.wpe-ui-date-range__panel {
+		left: auto;
+		right: 0;
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wpe-ui-date-range__sidebar {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		border-right: 0;
+		border-bottom: 1px solid var(--wpe-line);
+	}
+
+	.wpe-ui-date-range__calendars { grid-template-columns: minmax(0, 1fr); }
+	.wpe-ui-page-title-row { align-items: flex-start; }
+	.wpe-ui-list-heading__actions { flex-wrap: wrap; }
 }
 
 .wpe-ui-inactive-badge {
