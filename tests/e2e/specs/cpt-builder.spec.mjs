@@ -348,6 +348,8 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await page.getByRole('button', { name: 'First page' }).first().click();
 
   // Sortable columns.
+  await page.getByRole('button', { name: 'Table settings' }).click();
+  await page.locator('#wpessential-cpt-table-settings-panel').getByRole('checkbox', { name: 'Revision' }).check();
   const revision = page.locator('thead').getByRole('columnheader', { name: 'Revision' });
   await revision.getByRole('button').click();
   await revision.getByRole('button').click();
@@ -374,7 +376,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(singleMonth).toHaveText('February 2026');
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
-  await singleDate.getByRole('gridcell', { name: 'February 14, 2025' }).click();
+  await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
   await expect(page.getByLabel('On date')).toHaveValue('2025-02-14');
 
   await page.getByRole('button', { name: 'Choose date range' }).click();

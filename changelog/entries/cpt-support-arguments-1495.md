@@ -71,3 +71,4 @@
 - Updated a taxonomy tier browser assertion to check the current expert section headings instead of removed helper copy.
 - Tightened browser selectors for typed support fields and month/year dropdowns, and made the Show Default pagination audit navigate to the page containing registered rows.
 - Scoped that browser audit's first/last-page actions to the top pager so duplicate footer controls cannot make the selector ambiguous.
+- Fixed Browser E2E selectors discovered on exact head `2c420e9b94ccfea1b7ad1550cbb03c0364dce711`: enable the hidden Revision column through table Settings before sorting, and select the calendar day independently of browser locale formatting.
