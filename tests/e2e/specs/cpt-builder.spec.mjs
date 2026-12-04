@@ -379,7 +379,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
   await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
-  await expect(page.getByLabel('On date')).toHaveValue('2025-02-14');
+  await expect(page.getByRole('textbox', { name: 'On date' })).toHaveValue('2025-02-14');
 
   await page.getByRole('button', { name: 'Choose date range' }).click();
   const picker = page.getByRole('dialog', { name: 'Date range' });
