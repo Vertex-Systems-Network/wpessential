@@ -385,10 +385,16 @@ test('shared date range picker shows full months, selects calendar month/year an
   const picker = page.getByRole('dialog', { name: 'Date range' });
   await expect(picker.locator('.wpe-ui-date-range__months')).toContainText(/[A-Z][a-z]+ \d{4} – [A-Z][a-z]+ \d{4}/);
 
-  await picker.locator('.wpe-ui-date-range__month-title').first().click();
-  await picker.locator('.wpe-ui-date-range__month-picker select[aria-label="Month"]').first().selectOption('1');
-  await picker.locator('.wpe-ui-date-range__month-title').first().click();
-  await picker.locator('.wpe-ui-date-range__month-picker select[aria-label="Year"]').first().selectOption('2025');
+  const firstMonthTitle = picker.locator('.wpe-ui-date-range__month-title').first();
+  await firstMonthTitle.click();
+  const firstMonthPicker = picker.locator('.wpe-ui-date-range__month-picker').first();
+  await firstMonthPicker.locator('select[aria-label="Month"]').selectOption('1');
+  await expect(firstMonthPicker).toBeHidden();
+  const updatedFirstMonthTitle = picker.locator('.wpe-ui-date-range__month-title').first();
+  await updatedFirstMonthTitle.click();
+  const updatedFirstMonthPicker = picker.locator('.wpe-ui-date-range__month-picker').first();
+  await updatedFirstMonthPicker.locator('select[aria-label="Year"]').selectOption('2025');
+  await expect(updatedFirstMonthPicker).toBeHidden();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();
