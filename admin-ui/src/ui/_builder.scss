@@ -445,6 +445,10 @@
 	flex-wrap: wrap;
 }
 
+.wpe-ui-tablenav__filter {
+	min-width: 0;
+}
+
 .wpe-ui-tablenav__date-filter {
 	display: inline-flex;
 	align-items: center;
@@ -453,8 +457,97 @@
 	font-size: 12px;
 }
 
-.wpe-ui-tablenav__date-filter input {
+.wpe-ui-tablenav__date-filter {
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 3px;
+}
+
+.wpe-ui-tablenav__date-label {
+	color: var(--wpe-muted);
+	font-size: 11px;
+}
+
+.wpe-ui-datepicker {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.wpe-ui-datepicker__input {
+	width: 116px;
 	min-height: 36px;
+	padding-inline: 8px;
+}
+
+.wpe-ui-datepicker__trigger,
+.wpe-ui-datepicker__clear {
+	width: 36px;
+	min-width: 36px;
+	min-height: 36px;
+	padding: 0;
+}
+
+.wpe-ui-datepicker__panel {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	z-index: 1000100;
+	width: 252px;
+	padding: 10px;
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius);
+	background: var(--wpe-card);
+	box-shadow: var(--wpe-shadow-lg);
+}
+
+.wpe-ui-datepicker__panel[hidden] {
+	display: none;
+}
+
+.wpe-ui-datepicker__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 8px;
+}
+
+.wpe-ui-datepicker__month {
+	font-size: 13px;
+}
+
+.wpe-ui-datepicker__grid {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 2px;
+}
+
+.wpe-ui-datepicker__weekday,
+.wpe-ui-datepicker__blank {
+	display: grid;
+	min-height: 30px;
+	place-items: center;
+}
+
+.wpe-ui-datepicker__weekday {
+	color: var(--wpe-muted);
+	font-size: 11px;
+}
+
+.wpe-ui-datepicker__day {
+	min-height: 30px;
+	border: 0;
+	border-radius: var(--wpe-radius-sm);
+	background: transparent;
+	color: var(--wpe-text);
+	cursor: pointer;
+}
+
+.wpe-ui-datepicker__day:hover,
+.wpe-ui-datepicker__day.is-selected {
+	background: var(--wpe-indigo);
+	color: #fff;
 }
 
 .wpe-ui-tablenav__date-range {

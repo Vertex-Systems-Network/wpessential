@@ -29,3 +29,4 @@
 - Renamed the list settings drawer, kept the Name column fixed, added title-control tooltips, and aligned taxonomy list filters with CPT controls, including field group, count, and date range.
 - Removed the status-filter capsule background and kept bulk actions plus the table frame visible when infinite loading is selected.
 - Kept inactive eye-off indicators consistent when CPT and Taxonomy rows are refreshed and re-rendered.
+- Added saved per-filter visibility controls to list settings, defaulting Taxonomies/Post Types and Status on; filter dropdowns now always use the searchable house menu, and date filters use a custom calendar picker.

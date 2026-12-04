@@ -11,10 +11,10 @@ export interface TableOptions {
 	/** Column (0-based) whose values become the status views above the table. */
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
-	filters?: Array< { column: number; label: string; split?: boolean } >;
+	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean } >;
 	/** A specific date and optional date range for the same date column. */
-	dateFilter?: { column: number; label: string };
-	dateRange?: { column: number; label: string };
+	dateFilter?: { column: number; label: string; visible?: boolean };
+	dateRange?: { column: number; label: string; visible?: boolean };
 	/** Columns (0-based) that can be sorted; numeric columns sort as numbers. */
 	sortable?: Array< { column: number; numeric?: boolean } >;
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
@@ -120,15 +120,20 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	};
 	const settingsKey = 'wpe-list-settings:' + id;
 	const columnPrefs: Record<string, boolean> = {};
+	const filterPrefs: Record<string, boolean> = {};
 	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
+	for (const filter of options.filters ?? []) filterPrefs[ `column:${ filter.column }` ] = filter.visible ?? true;
+	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
+	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	try {
-		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; columns?: Record<string, boolean>};
+		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if (Number.isInteger(saved.size) && saved.size! >= 5 && saved.size! <= 200) state.size = saved.size!;
 		Object.assign(columnPrefs, saved.columns ?? {});
+		Object.assign(filterPrefs, saved.filters ?? {});
 	} catch {}
 	columnPrefs.name = true;
-	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs})); } catch {} };
+	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs,filters:filterPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
@@ -157,6 +162,18 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
 			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
 		}
+		settingsPanel.append(el('h4',{},'Filters'));
+		const addFilterSetting = ( key: string, labelText: string ): void => {
+			const label = el( 'label', { class: 'wpe-ui-table-settings__row' } );
+			const check = el( 'input', { type: 'checkbox' } );
+			check.checked = filterPrefs[ key ] !== false;
+			check.dataset.wpeFilterSetting = key;
+			label.append( check, document.createTextNode( labelText ) );
+			settingsPanel.append( label );
+		};
+		for ( const filter of options.filters ?? [] ) addFilterSetting( `column:${ filter.column }`, filter.label );
+		if ( options.dateFilter ) addFilterSetting( 'date', options.dateFilter.label );
+		if ( options.dateRange ) addFilterSetting( 'dateRange', options.dateRange.label );
 		settingsPanel.append(el('h4',{},'Loading'));
 		const mode=el('select',{class:'wpe-ui-select','aria-label':'Loading type'});
 		mode.append(el('option',{value:'pagination'},'Pagination'),el('option',{value:'infinite'},'Infinite Load More')); mode.value=state.mode;
@@ -185,31 +202,74 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// Row 2: filter dropdowns + Filter button (left), item count and paging (right).
 	const nav = el( 'div', { class: 'wpe-ui-tablenav' } );
 	const filterBox = el( 'div', { class: 'wpe-ui-tablenav__filters' } );
-	const selects: Array< { column: number; label: string; split: boolean; select: HTMLSelectElement } > = [];
+	const selects: Array< { column: number; label: string; split: boolean; select: HTMLSelectElement; wrapper: HTMLDivElement } > = [];
 	// "a, b" cells (several taxonomies or post types) filter on each value, not the whole text.
 	const cellValues = ( row: HTMLTableRowElement, column: number, split: boolean ): string[] => {
 		const value = text( row, column );
 		return split ? value.split( ',' ).map( ( part ) => part.trim() ).filter( Boolean ) : [ value ];
 	};
 	for ( const filter of options.filters ?? [] ) {
-		const select = el( 'select', { class: 'wpe-ui-select', 'aria-label': `Filter by ${ filter.label.toLowerCase() }` } );
-		selects.push( { column: filter.column, label: filter.label, split: filter.split ?? false, select } );
-		filterBox.append( select );
+		const select = el( 'select', { class: 'wpe-ui-select', 'aria-label': `Filter by ${ filter.label.toLowerCase() }`, 'data-wpe-search': '' } );
+		const wrapper = el( 'div', { class: 'wpe-ui-tablenav__filter' } );
+		selects.push( { column: filter.column, label: filter.label, split: filter.split ?? false, select, wrapper } );
+		wrapper.append( select );
+		filterBox.append( wrapper );
 	}
-	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLLabelElement; input: HTMLInputElement } => {
-		const wrapper = el( 'label', { class: 'wpe-ui-tablenav__date-filter' }, label );
-		const input = el( 'input', { type: 'date', class: 'wpe-ui-input', 'aria-label': label, id: `${ id }-${ suffix }` } );
-		wrapper.append( input );
-		return { wrapper, input };
+	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLLabelElement; input: HTMLInputElement; setVisible: ( visible: boolean ) => void } => {
+		const wrapper = el( 'label', { class: 'wpe-ui-tablenav__date-filter' } );
+		wrapper.append( el( 'span', { class: 'wpe-ui-tablenav__date-label' }, label ) );
+		const picker = el( 'div', { class: 'wpe-ui-datepicker' } );
+		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'YYYY-MM-DD', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
+		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }`, title: `Choose ${ label.toLowerCase() }` } );
+		trigger.innerHTML = icon( 'calendar', 16 );
+		const clear = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon wpe-ui-datepicker__clear', 'aria-label': `Clear ${ label.toLowerCase() }`, title: `Clear ${ label.toLowerCase() }` } );
+		clear.innerHTML = icon( 'x', 14 );
+		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
+		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
+		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
+		previous.innerHTML = icon( 'chevron-left', 16 );
+		const month = el( 'strong', { class: 'wpe-ui-datepicker__month' } );
+		const next = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Next month' } );
+		next.innerHTML = icon( 'chevron-right', 16 );
+		header.append( previous, month, next );
+		const grid = el( 'div', { class: 'wpe-ui-datepicker__grid', role: 'grid' } );
+		panel.append( header, grid );
+		let shownMonth = new Date();
+		const formatDate = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
+		const renderMonth = (): void => {
+			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
+			grid.replaceChildren();
+			for ( const weekday of [ 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa' ] ) grid.append( el( 'span', { class: 'wpe-ui-datepicker__weekday', role: 'columnheader' }, weekday ) );
+			const first = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), 1 ).getDay();
+			for ( let blank = 0; blank < first; blank++ ) grid.append( el( 'span', { class: 'wpe-ui-datepicker__blank', role: 'presentation' } ) );
+			const days = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0 ).getDate();
+			for ( let day = 1; day <= days; day++ ) {
+				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
+				const key = formatDate( date );
+				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ key === input.value ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': key === input.value ? 'true' : 'false' }, String( day ) );
+				button.addEventListener( 'click', () => { input.value = key; input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				grid.append( button );
+			}
+		};
+		previous.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1 ); renderMonth(); } );
+		next.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1 ); renderMonth(); } );
+		trigger.addEventListener( 'click', () => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; } );
+		clear.addEventListener( 'click', () => { input.value = ''; input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); renderMonth(); } );
+		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
+		picker.append( input, trigger, clear, panel );
+		wrapper.append( picker );
+		renderMonth();
+		return { wrapper, input, setVisible: ( visible ) => { wrapper.hidden = ! visible; } };
 	};
 	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
 	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
 	const dateFrom = options.dateRange ? makeDateInput( 'From', 'date-from' ) : null;
 	const dateTo = options.dateRange ? makeDateInput( 'To', 'date-to' ) : null;
+	let dateRangeWrapper: HTMLDivElement | null = null;
 	if ( dateFrom && dateTo ) {
-		const range = el( 'div', { class: 'wpe-ui-tablenav__date-range', 'aria-label': options.dateRange?.label ?? 'Date range' } );
-		range.append( el( 'span', { class: 'wpe-ui-tablenav__date-range-label' }, options.dateRange?.label ?? 'Date range' ), dateFrom.wrapper, dateTo.wrapper );
-		filterBox.append( range );
+		dateRangeWrapper = el( 'div', { class: 'wpe-ui-tablenav__date-range', 'aria-label': options.dateRange?.label ?? 'Date range' } );
+		dateRangeWrapper.append( el( 'span', { class: 'wpe-ui-tablenav__date-range-label' }, options.dateRange?.label ?? 'Date range' ), dateFrom.wrapper, dateTo.wrapper );
+		filterBox.append( dateRangeWrapper );
 	}
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
@@ -219,6 +279,38 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( selects.length || dateFilter || dateFrom || dateTo ) {
 		filterBox.append( filterButton );
 	}
+	const syncFilterVisibility = (): void => {
+		for ( const item of selects ) {
+			const visible = filterPrefs[ `column:${ item.column }` ] !== false;
+			item.wrapper.hidden = ! visible;
+			if ( ! visible ) {
+				item.select.value = '';
+				state.filters.delete( item.column );
+			}
+		}
+		if ( dateFilter ) {
+			const visible = filterPrefs.date !== false;
+			dateFilter.setVisible( visible );
+			if ( ! visible ) { dateFilter.input.value = ''; state.date = ''; }
+		}
+		if ( dateRangeWrapper && dateFrom && dateTo ) {
+			const visible = filterPrefs.dateRange !== false;
+			dateRangeWrapper.hidden = ! visible;
+			if ( ! visible ) { dateFrom.input.value = ''; dateTo.input.value = ''; state.dateFrom = ''; state.dateTo = ''; }
+		}
+		filterButton.hidden = ! ( selects.some( ( item ) => ! item.wrapper.hidden ) || Boolean( dateFilter && ! dateFilter.wrapper.hidden ) || Boolean( dateRangeWrapper && ! dateRangeWrapper.hidden ) );
+	};
+	settingsPanel?.querySelectorAll<HTMLInputElement>( '[data-wpe-filter-setting]' ).forEach( ( check ) => {
+		check.addEventListener( 'change', () => {
+			filterPrefs[ check.dataset.wpeFilterSetting ?? '' ] = check.checked;
+			saveSettings();
+			syncFilterVisibility();
+			state.page = 1;
+			state.shown = state.size;
+			apply();
+		} );
+	} );
+	syncFilterVisibility();
 	const goTo = ( page: number ): void => {
 		state.page = page;
 		apply();
