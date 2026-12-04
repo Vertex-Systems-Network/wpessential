@@ -199,6 +199,9 @@ function parseCptBootstrap( value: unknown ): CptBootstrap | null {
 			...( isCptRoute( value.routes.importCommit ) ? { importCommit: value.routes.importCommit } : {} ),
 		},
 		definitions: value.definitions,
+		supportArgumentSchemas: Array.isArray( value.supportArgumentSchemas )
+			? value.supportArgumentSchemas as SupportArgumentSchema[]
+			: [],
 		view: value.view === 'list' ? 'list' : 'editor',
 		listUrl: typeof value.listUrl === 'string' ? value.listUrl : '',
 		editorUrl: typeof value.editorUrl === 'string' ? value.editorUrl : '',
@@ -617,6 +620,7 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 }
 
 function collectCptEditorRequest(
+	bootstrap: CptBootstrap,
 	definitions: CptDefinition[]
 ): CptEditorRequest {
 	const id = textInput( 'wpessential-cpt-id' )?.value ?? '';
@@ -808,7 +812,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		form.addEventListener( 'submit', ( event ) => {
 			event.preventDefault();
 			void run( async () => {
-				const editor = collectCptEditorRequest( definitions );
+				const editor = collectCptEditorRequest( bootstrap, definitions );
 				const report = await validate( editor );
 				if ( ! report.valid ) {
 					revealBuilderReport( 'cpt' );
@@ -852,7 +856,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		'click',
 		() => {
 			void run( async () => {
-				await validate( collectCptEditorRequest( definitions ) );
+				await validate( collectCptEditorRequest( bootstrap, definitions ) );
 				revealBuilderReport( 'cpt' );
 			} );
 		}

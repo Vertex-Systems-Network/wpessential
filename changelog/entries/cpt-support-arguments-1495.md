@@ -8,3 +8,4 @@
 - CPT definitions without `support_arguments` retain their existing `supports` list. No storage migration is required.
 
 - The initial PR changelog gate required a top-level entry title; the entry heading was corrected.
+- The first browser workflow typecheck exposed a missing bootstrap argument at the request collector; wired the parsed schema catalog through both collector call sites.

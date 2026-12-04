@@ -4642,7 +4642,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "Exact-head merge gate for declarative typed schemas only. No free-form maps, callbacks or migration.",
-        "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun."
+        "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
+        "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required."
       ]
     }
   ],
