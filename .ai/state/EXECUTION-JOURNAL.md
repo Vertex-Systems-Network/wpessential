@@ -111,3 +111,8 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - PR #1684 layout correction merged as `18e69046c00e13c4467949a979aec60b922ecb34` after exact head `6b24045e4e8baea7fce3f38cb88bb837e31f9cbb` passed 11/11 required workflows, including WordPress E2E Audit and CI Complete after retries. RB-0154 PASS.
 - T08 #1495 typed support feature arguments are staged separately: trusted plugin-registered schemas, allowlisted built-in support keys, strict boolean/integer/bounded-string/enum values, UI and projector/export assertions. No free-form maps, executable values or storage migration. RB-0155 immediate exact-head merge gate; candidate PR pending push.
+
+
+# 2026-12-04 — PR #1685 opened; initial changelog gate repaired
+
+- Draft PR #1685 head `d7b202c87964997eae33b8db19ad6c8056d76b3d` opened from main `18e69046c00e13c4467949a979aec60b922ecb34`. Initial CI started; Changelog 47233400359 failed because the new entry used a section heading instead of the required top-level `#` heading. Corrected the entry and updated queue/runner/README/state; fresh exact-head CI is required.

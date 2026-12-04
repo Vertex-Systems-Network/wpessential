@@ -9486,7 +9486,7 @@
       "role": "SUPERVISOR",
       "status": "IN_PROGRESS",
       "work_mode": "CPT_TYPED_SUPPORT_ARGUMENTS",
-      "source": "Owner T08 #1495 / continuation after #1684 merge",
+      "source": "Owner T08 #1495 / draft PR #1685",
       "work_id": "T08-1495-SUPPORT-ARGS",
       "dependencies": [
         "PR #1684 merged at 18e69046c00e13c4467949a979aec60b922ecb34"
@@ -9510,7 +9510,8 @@
       "runner_benchmark": [
         "RB-0155"
       ],
-      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E schema registration/validation/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for remaining accepted T08 work."
+      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E schema registration/validation/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for remaining accepted T08 work.",
+      "claim_pr": "#1685"
     }
   ],
   "historical_closeout": {

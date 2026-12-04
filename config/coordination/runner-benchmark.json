@@ -4625,7 +4625,7 @@
     },
     {
       "id": "RB-0155",
-      "source": "Issue #1495 / typed CPT support feature arguments",
+      "source": "Issue #1495 / draft PR #1685 typed CPT support feature arguments",
       "category": "CPT_TYPED_SUPPORT_ARGUMENTS",
       "runner": "GitHub Actions",
       "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
@@ -4641,7 +4641,8 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Exact-head merge gate for declarative typed schemas only. No free-form maps, callbacks or migration."
+        "Exact-head merge gate for declarative typed schemas only. No free-form maps, callbacks or migration.",
+        "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun."
       ]
     }
   ],
