@@ -156,10 +156,11 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 
   const listRoot = await visitTaxonomies(page, 'wpessential-taxonomies');
   await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
-  await expect(page.getByRole('table', { name: 'Saved taxonomies' })).toBeVisible();
-  await expect(page.locator('thead').getByRole('columnheader', { name: 'Runtime health' })).toBeVisible();
-  await expect(page.locator('thead').getByRole('columnheader', { name: 'Dependencies' })).toBeVisible();
-  await expect(page.locator('#wpessential-taxonomy-table tbody [data-wpessential-taxonomy-row]')).toHaveCount(0);
+  await expect(page.locator('#wpessential-taxonomy-table')).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Name' })).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Post Types' })).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Status' })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-table tbody tr[data-wpessential-taxonomy-row]:not([data-wpe-existing])')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Add New', exact: true })).toBeVisible();
   expect(pageErrors, `Unexpected Taxonomy Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });

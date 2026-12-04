@@ -118,7 +118,7 @@ test('packaged Custom Post Types Builder renders canonical management controls',
 
   await visitCustomPostTypeList(page);
   await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
-  await expect(page.locator('#wpessential-cpt-table tbody [data-wpessential-cpt-row]')).toHaveCount(0);
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
 
@@ -145,7 +145,7 @@ test('packaged CPT preflight blocks invalid candidates without persisting and pa
 
   // Validation never saves: the list still has no plugin-owned definitions.
   await visitCustomPostTypeList(page);
-  await expect(page.locator('#wpessential-cpt-table tbody [data-wpessential-cpt-row]')).toHaveCount(0);
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
 });
 
 test('plugin-owned Runtime Observatory has zero axe violations', async ({ page }) => {

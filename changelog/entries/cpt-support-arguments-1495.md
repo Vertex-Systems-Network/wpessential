@@ -64,3 +64,5 @@
 - Corrected stale Browser E2E assumptions for the removed saved-list heading, default WordPress rows, active status labels, taxonomy Name-cell hover actions and current taxonomy column markers; fixed the row-action focus regression in taxonomy list navigation.
 - Strengthened danger-link hover/focus color specificity for built-in CPT/Taxonomy rows and aligned row selection checkbox top padding with the Name cell.
 - Added the missing shared lock explanation tooltip so the CPT and Taxonomy lock control explains its Trash/delete restriction and supports the existing keyboard-accessible WPE tooltip behavior.
+- Reconciled the QA checkpoint, runner benchmark and README against exact-head workflow runs; no pending CI outcome is reported as passed.
+- Replaced the remaining CPT/Taxonomy browser assumptions for legacy saved-list headings, empty messages, runtime-only table columns and Published/Draft wording with the current table selectors and Active status labels; kept accessibility checks focused on semantic labels and authored help rather than requiring filler descriptions for every field.

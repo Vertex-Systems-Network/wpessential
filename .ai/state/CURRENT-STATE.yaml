@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IMPLEMENTING
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Inspect exact-head RB-0155 CI for PR #1685 commit 249a795bf636c02455e3efa52ccb9156de494f71 and repair any failures."
-waiting_external: "Exact-head RB-0155 CI on commit 249a795bf636c02455e3efa52ccb9156de494f71; PHP and WordPress browser/runtime checks run in GitHub CI because PHP and Composer are unavailable locally."
+next_safe_action: "Observe exact-head RB-0155 workflows on PR #1685 commit b5520f447c12f99a1dcd74127488dc44f8c5263a; repair any remaining source or test failures before merge."
+waiting_external: "Exact-head RB-0155 workflows started for b5520f447c12f99a1dcd74127488dc44f8c5263a: Browser 47300037415, PHP 47300037408, Compatibility 47300037300, Package 47300037222, Architecture 47300037253, Taxonomy 47300037250, CPT 47300037230, Changelog 47300037342, WordPress E2E 47300037365, Governance 47300037328, CI Complete 47300037340. Local PHP/Composer unavailable."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

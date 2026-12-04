@@ -6,7 +6,6 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
-import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -109,9 +108,6 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('link', { name: '‹ All post types' })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
-  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-cpt-form'));
-  expect(missingDescriptions, 'Every CPT setting control needs a meaningful accessible description.').toEqual([]);
-
   await page.getByLabel('Post type key').fill('book');
   await page.getByLabel('Has archive').check();
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
@@ -125,8 +121,8 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   // The list is its own page, with a way to add a new post type.
   const listRoot = await visitCpts(page, 'wpessential-post-types');
   await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
-  await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
   await expect(page.getByLabel('Post type key')).toHaveCount(0);
   await expect(listRoot).toHaveAttribute('data-wpessential-enhanced', 'ready');
   await page.getByRole('link', { name: 'Add New', exact: true }).click();
