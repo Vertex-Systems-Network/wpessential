@@ -36,3 +36,4 @@
 - Moved status and filter controls outside the CPT/Taxonomy table panels with transparent backgrounds; added smart JSON editor indentation that continues the current indentation when Enter is pressed.
 - Improved JSON Enter behavior around `{}` and `[]`: preserve the caret, continue the current indent, indent inside open containers, and place paired closing brackets on their own line.
 - Refined date-range controls with a compact WPE-styled calendar and custom hour/minute/AM-PM picker, inline clear/reset icons, aligned controls, and no extra filter labels; moved CPT/Taxonomy title actions to the far right with design-system arrow tooltips and Refresh before Settings.
+- Added visible Hour, Minute and Period headings plus selected-value scrolling to the custom time menus.

@@ -55,8 +55,14 @@ function createTimeControl( label: string, initial: string, changed: () => void,
 	const hours = el( 'div', { class: 'wpe-ui-timepicker__list', role: 'group', 'aria-label': 'Hour' } );
 	const minutes = el( 'div', { class: 'wpe-ui-timepicker__list', role: 'group', 'aria-label': 'Minute' } );
 	const periods = el( 'div', { class: 'wpe-ui-timepicker__period' } );
+	const hourColumn = el( 'div', { class: 'wpe-ui-timepicker__column' } );
+	const minuteColumn = el( 'div', { class: 'wpe-ui-timepicker__column' } );
+	const periodColumn = el( 'div', { class: 'wpe-ui-timepicker__column' } );
+	hourColumn.append( el( 'span', { class: 'wpe-ui-timepicker__column-label' }, 'Hour' ), hours );
+	minuteColumn.append( el( 'span', { class: 'wpe-ui-timepicker__column-label' }, 'Minute' ), minutes );
+	periodColumn.append( el( 'span', { class: 'wpe-ui-timepicker__column-label' }, 'Period' ), periods );
 	const done = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm' }, 'Done' );
-	lists.append( hours, minutes, periods );
+	lists.append( hourColumn, minuteColumn, periodColumn );
 	panel.append( lists, done );
 	element.append( trigger, panel );
 	let selected = initial || '00:00';
@@ -111,7 +117,10 @@ function createTimeControl( label: string, initial: string, changed: () => void,
 		beforeOpen();
 		panel.hidden = ! panel.hidden;
 		trigger.setAttribute( 'aria-expanded', String( ! panel.hidden ) );
-		if ( ! panel.hidden ) minuteButtons[ Number( minute ) ]?.scrollIntoView( { block: 'nearest' } );
+		if ( ! panel.hidden ) {
+			hourButtons[ hour12 - 1 ]?.scrollIntoView( { block: 'nearest' } );
+			minuteButtons[ Number( minute ) ]?.scrollIntoView( { block: 'nearest' } );
+		}
 	} );
 	done.addEventListener( 'click', close );
 	sync();

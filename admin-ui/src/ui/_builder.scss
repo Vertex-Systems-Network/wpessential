@@ -736,7 +736,8 @@
 }
 
 .wpe-ui-timepicker__panel[hidden] { display: none; }
-.wpe-ui-timepicker__lists { display: grid; grid-template-columns: 54px minmax(0, 1fr) 44px; gap: 6px; }
+.wpe-ui-timepicker__lists { display: grid; grid-template-columns: 54px minmax(0, 1fr) 54px; gap: 6px; }
+.wpe-ui-timepicker__column-label { display: block; margin-bottom: 4px; color: var(--wpe-muted); font-size: 10px; font-weight: 600; }
 .wpe-ui-timepicker__list { display: flex; flex-direction: column; max-height: 160px; overflow: auto; overscroll-behavior: contain; }
 .wpe-ui-timepicker__option { min-height: 28px; padding: 2px 6px; border: 0; border-radius: var(--wpe-radius-sm); background: transparent; color: var(--wpe-text); font: inherit; font-size: 12px; cursor: pointer; }
 .wpe-ui-timepicker__option:hover,
