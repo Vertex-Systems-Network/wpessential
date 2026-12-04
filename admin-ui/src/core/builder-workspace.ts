@@ -153,8 +153,16 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
 	const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
 	const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
+	const reset = document.createElement( 'button' );
+	reset.type = 'button';
+	reset.className = 'wpe-ui-button wpe-ui-button--secondary';
+	reset.textContent = 'Reset to Default';
+	reset.addEventListener( 'click', () => {
+		if ( prefix === 'taxonomy' ) form.closest< HTMLElement >( '[data-wpessential-surface="taxonomies"]' )?.setAttribute( 'data-wpessential-taxonomy-dirty', 'false' );
+		window.location.reload();
+	} );
 	// Preserve the original elements and listeners; primary action comes first.
-	for ( const control of [ save, validate, cancel ] ) {
+	for ( const control of [ save, reset, validate, cancel ] ) {
 		if ( control ) actions.append( control );
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
@@ -169,7 +177,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	bindBuilderExport( form, prefix, tools );
 	// An absent export route must not leave an empty tools card.
 	tools.hidden = tools.childElementCount === 1;
-	sidebar.append( publishing, preferences, activity, tools );
+	sidebar.append( preferences, publishing, activity, tools );
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';

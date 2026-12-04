@@ -29,10 +29,10 @@ function localDate(key: string, time: string): string {
 	return key && time ? key + 'T' + time : '';
 }
 
-function displayDate(key: string): string {
+function displayDate( key: string ): string {
 	if ( ! key ) return '';
 	const [ year = 0, month = 1, day = 1 ] = key.split( '-' ).map( Number );
-	return new Date( year, month - 1, day ).toLocaleDateString( undefined, { month: 'long', day: 'numeric', year: 'numeric' } );
+	return `${ String( day ).padStart( 2, '0' ) }/${ String( month ).padStart( 2, '0' ) }/${ year }`;
 }
 
 interface TimeControl {
@@ -278,9 +278,9 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			button.classList.toggle('is-active', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
-		const fromText = from ? displayDate( from ) + ' ' + formatTime( startTime.value() ) : 'Choose a start date';
-		const toText = to ? displayDate( to ) + ' ' + formatTime( endTime.value() ) : 'Choose an end date';
-		selection.textContent = fromText + ' – ' + toText;
+		const fromText = from ? displayDate( from ) : 'Choose a start date';
+		const toText = to ? displayDate( to ) : 'Choose an end date';
+		selection.textContent = from ? fromText + ' ' + formatTime( startTime.value() ) + ' – ' + ( to ? toText + ' ' + formatTime( endTime.value() ) : 'Choose an end date' ) : fromText + ' – ' + toText;
 		summary.value = from && to ? fromText + ' – ' + toText : from ? fromText + ' – …' : '';
 		trigger.hidden = false;
 	};

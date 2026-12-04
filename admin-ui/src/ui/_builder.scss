@@ -485,11 +485,11 @@
 	position: relative;
 	display: flex;
 	align-items: center;
-	width: 156px;
+	width: max-content;
 }
 
 .wpe-ui-datepicker__input {
-	width: 156px;
+	width: 118px;
 	min-height: 40px;
 	padding: 0 42px 0 10px;
 	box-sizing: border-box;
@@ -606,13 +606,13 @@
 
 .wpe-ui-date-range__control {
 	position: relative;
-	width: 450px;
+	width: 230px;
 	min-width: 0;
 }
 
 .wpe-ui-date-range__summary {
 	box-sizing: border-box;
-	width: 450px;
+	width: 230px;
 	min-height: 40px;
 	padding: 0 46px 0 10px;
 	font-size: 12px;
@@ -1272,6 +1272,41 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 	flex: 0 0 auto;
 }
 
+.wpe-ui-page-title-row > .wpe-ui-list-heading__actions {
+	margin-left: auto;
+}
+
+.wpe-ui-page-title-row > .wpe-ui-check {
+	order: 0;
+	margin-left: 0;
+}
+
+.wpe-ui-page-title-row > .wpe-ui-list-heading__actions {
+	order: 2;
+	margin-left: 0;
+}
+
+.wpe-ui-check-brand {
+	display: inline-flex;
+	align-items: center;
+	gap: 18px;
+	margin-left: auto;
+}
+
+.wpe-ui-check-brand .wpe-ui-brand {
+	color: var(--wpe-muted);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.wpe-ui-page-title-row > .wpe-ui-check {
+	gap: 12px;
+}
+
+.wpe-ui-page-header > .wpe-ui-button { margin-left: auto; font-size: 15px; }
+.wpe-ui-builder-back { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
+.wpe-ui-builder-back .wpe-ui-icon-svg { width: 20px; height: 20px; }
+
 .wpe-ui-page-title-row .wpe-ui-list-heading__actions {
 	margin-left: auto;
 }
@@ -1288,7 +1323,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 @media (max-width: 782px) {
 	.wpe-ui-date-range__control,
-	.wpe-ui-date-range__summary { width: min(450px, calc(100vw - 90px)); }
+	.wpe-ui-date-range__summary { width: min(230px, calc(100vw - 90px)); }
 
 	.wpe-ui-date-range__panel {
 		left: auto;
@@ -1608,8 +1643,8 @@ tbody .wpe-ui-table__check {
 		position: sticky;
 		top: calc(32px + var(--wpe-space-4));
 		min-width: 0;
-		max-height: calc(100vh - 32px - 2 * var(--wpe-space-4));
-		overflow-y: auto;
+		max-height: none;
+		overflow: visible;
 		display: grid;
 		gap: var(--wpe-space-3);
 		align-content: start;

@@ -38,6 +38,8 @@ export interface TableOptions {
 		eligible?: ( row: HTMLTableRowElement ) => boolean;
 		/** Whether an action can run for a row in its current lifecycle state. */
 		canApply?: ( action: string, row: HTMLTableRowElement ) => boolean;
+		/** Keep the bulk selector and Apply available even when current rows have no eligible actions. */
+		keepControlsEnabled?: boolean;
 	};
 }
 
@@ -90,6 +92,21 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	};
 	const settingsKey = 'wpe-list-settings:' + id;
 	const defaultRowsToggle = options.defaultRowsToggle;
+	if ( defaultRowsToggle ) {
+		const label = defaultRowsToggle.closest( 'label' );
+		if ( label ) {
+			if ( label.lastChild?.nodeType === Node.TEXT_NODE ) label.lastChild.textContent = ' Built-in';
+			if ( ! label.parentElement?.classList.contains( 'wpe-ui-check-brand' ) ) {
+				const brand = document.createElement( 'span' );
+				brand.className = 'wpe-ui-brand';
+				brand.textContent = 'WPEssential';
+				const group = document.createElement( 'span' );
+				group.className = 'wpe-ui-check-brand';
+				label.before( group );
+				group.append( brand, label );
+			}
+		}
+	}
 	let showDefaults = true;
 	const columnPrefs: Record<string, boolean> = {};
 	const filterPrefs: Record<string, boolean> = {};
@@ -215,7 +232,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLDivElement; input: HTMLInputElement; setVisible: ( visible: boolean ) => void } => {
 		const wrapper = el( 'div', { class: 'wpe-ui-tablenav__date-filter' } );
 		const picker = el( 'div', { class: 'wpe-ui-datepicker' } );
-		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'YYYY-MM-DD', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
+		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'DD/MM/YYYY', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
 		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
 		trigger.innerHTML = icon( 'calendar', 16 );
 		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
@@ -237,7 +254,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const grid = el( 'div', { class: 'wpe-ui-datepicker__grid', role: 'grid' } );
 		panel.append( header, monthPicker, grid );
 		let shownMonth = new Date();
-		const formatDate = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
+		const formatDate = ( date: Date ): string => `${ String( date.getDate() ).padStart( 2, '0' ) }/${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }/${ date.getFullYear() }`;
+		const dateKey = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
 		const syncIcons = (): void => { trigger.hidden = false; };
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
@@ -251,9 +269,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			const days = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0 ).getDate();
 			for ( let day = 1; day <= days; day++ ) {
 				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
-				const key = formatDate( date );
-				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ key === input.value ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': key === input.value ? 'true' : 'false' }, String( day ) );
-			button.addEventListener( 'click', () => { input.value = input.value === key ? '' : key; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				const selected = dateKey( date ) === ( input.dataset.dateKey ?? '' );
+				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ selected ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': String( selected ) }, String( day ) );
+				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
 				grid.append( button );
 			}
 		};
@@ -266,7 +284,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		};
 		monthSelect.addEventListener( 'change', changeMonth );
 		yearSelect.addEventListener( 'change', changeMonth );
-		const togglePanel = (): void => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
+		const togglePanel = (): void => { shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
 		trigger.addEventListener( 'click', togglePanel );
 		input.addEventListener( 'click', togglePanel );
 		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
@@ -641,7 +659,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const { column, select } of selects ) {
 			state.filters.set( column, select.value );
 		}
-		state.date = dateFilter?.input.value ?? '';
+		state.date = dateFilter?.input.dataset.dateKey ?? '';
 		state.dateFrom = dateRangePicker?.fromValue() ?? '';
 		state.dateTo = dateRangePicker?.toValue() ?? '';
 		state.page = 1;
@@ -681,8 +699,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			const current = select.value;
 			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
 			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-			select.disabled = actions.length === 0;
-			button.disabled = actions.length === 0;
+			select.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
+			button.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
 		}
 		bulkFeedback.textContent = '';
 		for ( const box of selectAll ) {

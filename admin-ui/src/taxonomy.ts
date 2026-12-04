@@ -1518,6 +1518,7 @@ function boot(): void {
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
 				eligible: ( row ) => row.dataset.wpeExisting !== '1',
 				canApply: lifecycleActionApplies,
+				keepControlsEnabled: true,
 			},
 			filters: [
 				{ column: 3, label: 'Post types', split: true, visible: true },

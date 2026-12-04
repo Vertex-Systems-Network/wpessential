@@ -316,7 +316,7 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   const rows = page.locator('[data-wpessential-cpt-row]:visible');
   // WordPress, theme and plugin post types are rows of the same table.
   const existing = await page.locator('[data-wpe-existing]').count();
-  const showDefault = page.getByRole('switch', { name: 'Show Default' });
+  const showDefault = page.getByRole('switch', { name: 'Built-in' });
   await expect(showDefault).toBeChecked();
   await showDefault.uncheck();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
@@ -368,6 +368,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   const settings = page.locator('#wpessential-cpt-table-settings-panel');
   await settings.getByRole('checkbox', { name: 'On date' }).check();
   await settings.getByRole('checkbox', { name: 'Date range' }).check();
+  await settings.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'Choose on date' }).click();
   const singleDate = page.getByRole('dialog', { name: 'On date calendar' });
@@ -379,7 +380,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
   await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
-  await expect(page.getByRole('textbox', { name: 'On date' })).toHaveValue('2025-02-14');
+  await expect(page.getByRole('textbox', { name: 'On date' })).toHaveValue('14/02/2025');
 
   await page.getByRole('button', { name: 'Choose date range' }).click();
   const picker = page.getByRole('dialog', { name: 'Date range' });
@@ -398,7 +399,8 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();
-  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 1, 2025 – February 3, 2025');
+  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
+  await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
 
   const startTime = picker.getByRole('button', { name: /Start time.*Choose time/ });
   const timeMenu = picker.locator('.wpe-ui-timepicker__panel').first();
@@ -550,8 +552,9 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
-  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-cpt-save', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
+  await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();

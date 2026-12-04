@@ -79,7 +79,11 @@ test.afterAll(async () => {
 
 test('packaged Taxonomy list Show Default switch hides and restores registered WordPress rows', async ({ page }) => {
   await visitTaxonomies(page, 'wpessential-taxonomies');
-  const showDefault = page.getByRole('switch', { name: 'Show Default' });
+  await expect(page.locator('.wpe-ui-check-brand').getByText('WPEssential')).toBeVisible();
+  const showDefault = page.getByRole('switch', { name: 'Built-in' });
+  await expect(page.locator('.wpe-ui-tablenav__bulk select')).toHaveCount(2);
+  await expect(page.locator('.wpe-ui-tablenav__bulk select').first()).toBeEnabled();
+  await expect(page.locator('.wpe-ui-tablenav__bulk button').first()).toBeEnabled();
   const registeredRows = page.locator('[data-wpe-existing]:visible');
   await expect(showDefault).toBeChecked();
   const defaultCount = await page.locator('[data-wpe-existing]').count();
@@ -320,8 +324,10 @@ test('Taxonomy workspace tabs expose tier-specific counts beside the sticky edit
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
-  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-taxonomy-save', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
+  await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('overflow', 'visible');
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();

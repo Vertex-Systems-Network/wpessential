@@ -121,3 +121,10 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 # 2026-12-04 — PR #1685 TypeScript build repair
 
 - PR #1685 head `b566fe7068e67cda2be9b09e4a0d80a4541bd088` passed Changelog 47233750241 and Governance 47233750249. Browser E2E Accessibility 47233750070 failed in the admin build typecheck: parsed `CptBootstrap` omitted `supportArgumentSchemas`, and `collectCptEditorRequest` referenced an unpassed `bootstrap`. Fixed parser fallback and both request call sites. Local `npm run lint:package`, `npm run typecheck`, `npm run build:admin`, `npm run lint:js`, `node --check` and `git diff --check` pass. Commit and push this correction with changelog update; fresh exact-head CI required.
+
+
+# 2026-12-04 — PR #1685 date picker CI diagnosis and owner UI follow-up
+
+- Exact remote head `e02e6f5c32c3d02cb0ec633dc86516284f2912ee` completed with nine workflows passing. Browser E2E `47337046559` failed in `cpt-builder.spec.mjs` because the test left the fixed table Settings drawer open; the drawer intercepted the date-range button. CI Complete `47337046418` failed as aggregate. Repaired test by closing the drawer after enabling date filters.
+- Implemented owner follow-up locally: `DD/MM/YYYY` date/range display while retaining ISO filter keys; standard field background and shorter widths; right-aligned editor back link with 20px back icon; Built-in label with WPEssential at the left of its toggle in both lists; Taxonomy bulk controls remain enabled; editor Reset to Default reloads the persisted entry; Editor preferences precedes Publishing; nested settings-rail scrollbar removed. Browser assertions updated for these behaviors.
+- Local TypeScript, Biome, CSS lint, package lint, admin build, modified E2E syntax and whitespace checks pass. PHP/Composer are unavailable, so PHP lint and mandatory `composer gate:local` are not run. The completed batch is committed locally on the PR branch; it is not pushed or merged.
