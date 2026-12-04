@@ -320,6 +320,12 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   const rows = page.locator('[data-wpessential-cpt-row]:visible');
   // WordPress, theme and plugin post types are rows of the same table.
   const existing = await page.locator('[data-wpe-existing]').count();
+  const showDefault = page.getByRole('switch', { name: 'Show Default' });
+  await expect(showDefault).toBeChecked();
+  await showDefault.uncheck();
+  await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
+  await showDefault.check();
+  await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(existing);
   await expect(rows).toHaveCount(20);
   await expect(page.locator('.wpe-ui-tablenav__count').first()).toHaveText(`${25 + existing} items`);
 

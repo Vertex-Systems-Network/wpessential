@@ -1,8 +1,9 @@
 # 2026-12-04 — #1685 CPT/Taxonomy listing UX follow-up
 
 - Continued owner QA on the shared CPT and Taxonomy listing: Show Default controls registered rows; bulk controls are available above and below the table and remain scoped to applicable visible records; Duplicate creates a validated draft copy and opens its editor.
+- Repaired the Show Default input binding (the ID belongs to the switch input), and added paired CPT/Taxonomy browser regression coverage for hiding and restoring registered WordPress rows. Balanced body gutters, preserved the edge-to-edge header, reinforced WPE hover styles for selects, inputs, row actions, tooltips and pagination, and made page-number commits restore a minimum of 1.
 - Added taxonomy import access from the Taxonomy list and count tooltips/links for attached taxonomy and post-type cells. Shared header and toolbar geometry now preserves body gutters while the WPE topbar reaches the viewport edges.
-- Local verification passed: TypeScript, Biome, CSS lint, package lint, admin build, and git diff --check. PHP is not installed locally; exact-head CI remains the required PHP/runtime/browser gate.
+- Local verification passed on this revision: TypeScript, Biome, CSS lint, package lint, admin build, E2E spec syntax checks and git diff --check. PHP is not installed locally; exact-head CI remains the required PHP/runtime/browser gate.
 - Pending: publish the new source and state checkpoint on PR #1685, then reconcile RB-0155 exact-head CI.
 
 # 2026-12-04 — #1683 merged; trusted provider reconciliation active

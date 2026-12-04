@@ -905,6 +905,13 @@
 	color: var(--wpe-text);
 	font: inherit;
 	cursor: pointer;
+	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+
+	&:hover:not(:disabled) {
+		border-color: var(--wpe-blue);
+		background: var(--wpe-blue-tint);
+		color: var(--wpe-indigo);
+	}
 
 	&:disabled {
 		opacity: 0.45;
@@ -972,6 +979,16 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	font-size: 11px;
 	font-weight: 600;
 }
+.wpe-ui.wrap .wpe-ui-tablenav .wpe-ui-pagebtn:hover:not(:disabled) {
+	border-color: var(--wpe-blue);
+	background: var(--wpe-blue-tint);
+	color: var(--wpe-indigo);
+}
+.wpe-ui.wrap .wpe-ui-tablenav .wpe-ui-pagebtn:focus-visible {
+	border-color: var(--wpe-blue);
+	box-shadow: 0 0 0 3px var(--wpe-blue-tint);
+	outline: none;
+}
 .wpe-ui-lock-badge svg { width: 12px; height: 12px; flex: 0 0 12px; }
 
 .wpe-ui .button.is-danger:not(:disabled) {
@@ -1019,9 +1036,10 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		font: inherit;
 		cursor: pointer;
 		text-decoration: none;
+		background: transparent !important;
 
 		&:hover,
-		&:focus-visible { color: var(--wpe-link-hover, #135e96); text-decoration: underline; }
+		&:focus-visible { background: transparent !important; color: var(--wpe-link-hover, #135e96) !important; text-decoration: underline; }
 		&[data-variant="danger"] { color: var(--wpe-danger, #b32d2e); }
 	}
 
@@ -1049,10 +1067,15 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		border: 0 !important;
 		border-radius: 0 !important;
 		background: transparent !important;
+		background-color: transparent !important;
 		box-shadow: none !important;
 		font: inherit !important;
 		line-height: inherit !important;
+		color: var(--wpe-link, #2271b1) !important;
 	}
+	.wpe-ui-button:hover,
+	.wpe-ui-inline-form .wpe-ui-button:hover { color: var(--wpe-link-hover, #135e96) !important; }
+	.wpe-ui-button--danger:hover { color: var(--wpe-danger, #b32d2e) !important; }
 
 	> a:hover,
 	> button:hover,
@@ -1082,8 +1105,9 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui-inactive-badge svg { flex: 0 0 auto; }
 .wpe-ui-lock-badge__icon { display: inline-grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: var(--wpe-surface); }
 .wpe-ui-link-tooltip { position: relative; display: inline-flex; }
-.wpe-ui-link-tooltip [role="tooltip"] { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); padding: 6px 9px; border-radius: 6px; background: var(--wpe-text); color: #fff; font-size: 11px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--wpe-dur-1) var(--wpe-ease); }
-.wpe-ui-link-tooltip:hover [role="tooltip"], .wpe-ui-link-tooltip:focus-within [role="tooltip"] { opacity: 1; }
+.wpe-ui-link-tooltip [role="tooltip"] { position: absolute; z-index: 100100; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 7px 10px; border: 1px solid var(--wpe-line); border-radius: var(--wpe-radius-sm); background: var(--wpe-card); box-shadow: var(--wpe-shadow); color: var(--wpe-text); font-size: 12px; line-height: 1.35; white-space: nowrap; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity var(--wpe-dur-1) var(--wpe-ease), visibility var(--wpe-dur-1) var(--wpe-ease); }
+.wpe-ui-link-tooltip [role="tooltip"]::before { position: absolute; bottom: -5px; left: 50%; width: 8px; height: 8px; border-right: 1px solid var(--wpe-line); border-bottom: 1px solid var(--wpe-line); background: var(--wpe-card); content: ''; transform: translateX(-50%) rotate(45deg); }
+.wpe-ui-link-tooltip:hover [role="tooltip"], .wpe-ui-link-tooltip:focus-within [role="tooltip"] { opacity: 1; visibility: visible; }
 
 .wpe-ui-builder__list table[data-wpe-visible-columns] { width: max-content; min-width: min(100%, 680px); max-width: 100%; }
 
@@ -1155,11 +1179,11 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 }
 
 .wpe-ui.wrap:has(.wpe-ui-builder) {
-	width: 100%;
+	width: auto;
 	max-width: none;
-	margin: 0;
+	margin: 0 20px;
 	box-sizing: border-box;
-	padding-inline: 20px;
+	padding: 0;
 }
 
 .wpe-ui.wrap:has(.wpe-ui-builder) .wpe-ui-topbar {

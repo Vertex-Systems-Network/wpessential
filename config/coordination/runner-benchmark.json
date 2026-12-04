@@ -4628,7 +4628,7 @@
       "source": "Issue #1495 / PR #1685 typed CPT support plus shared CPT/Taxonomy listing UX follow-up",
       "category": "CPT_TYPED_SUPPORT_ARGUMENTS_AND_LISTING_UX",
       "runner": "GitHub Actions",
-      "command_or_workflow": "Exact-head PHP Quality, CPT/Taxonomy Runtime, WordPress E2E definition duplication/default rows/import/registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "command_or_workflow": "Exact-head PHP Quality, CPT/Taxonomy Runtime, WordPress E2E CPT/Taxonomy Show Default visibility, definition duplication, import, registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
       "environment": "Disposable WordPress and PHP CI; fixture plugin registers typed editor support schema",
       "dependencies": [
         "PR #1684 merged as 18e69046c00e13c4467949a979aec60b922ecb34"

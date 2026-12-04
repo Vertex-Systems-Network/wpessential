@@ -19,7 +19,7 @@ export function createPagination(id: string, onPage: (page: number) => void): Pa
 	first.innerHTML = icon('chevrons-left', 14);
 	const prev = el('button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Previous page' });
 	prev.innerHTML = icon('chevron-left', 14);
-	const input = el('input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', min: '1', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page', role: 'spinbutton', 'aria-valuemin': '1' });
+	const input = el('input', { type: 'number', inputmode: 'numeric', min: '1', step: '1', required: '', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page', role: 'spinbutton', 'aria-valuemin': '1' });
 	const total = el('span', { class: 'wpe-ui-tablenav__total' });
 	const next = el('button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Next page' });
 	next.innerHTML = icon('chevron-right', 14);
@@ -33,15 +33,26 @@ export function createPagination(id: string, onPage: (page: number) => void): Pa
 	prev.addEventListener('click', () => onPage(Number(input.value) - 1));
 	next.addEventListener('click', () => onPage(Number(input.value) + 1));
 	last.addEventListener('click', () => onPage(pages));
-	input.addEventListener('input', () => { input.value = input.value.replace(/\D/g, ''); });
-	input.addEventListener('change', () => { if (input.value !== '') onPage(Number(input.value)); });
+	input.addEventListener('keydown', (event) => {
+		if ( [ 'e', 'E', '+', '-', '.' ].includes( event.key ) ) event.preventDefault();
+	});
+	input.addEventListener('input', () => {
+		if ( input.value !== '' && ! /^\d+$/.test( input.value ) ) input.value = input.value.replace( /\D/g, '' );
+	});
+	const commitInput = (): void => {
+		if ( input.value === '' || Number( input.value ) < 1 ) input.value = '1';
+		input.value = String( Math.max( 1, Math.floor( Number( input.value ) ) ) );
+		onPage( Number( input.value ) );
+	};
+	input.addEventListener( 'change', commitInput );
+	input.addEventListener( 'blur', commitInput );
 	input.addEventListener('keydown', (event) => {
 		if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
 			event.preventDefault();
 			onPage(Number(input.value || '1') + (event.key === 'ArrowUp' ? 1 : -1));
-		} else if (event.key === 'Enter' && input.value !== '') {
+		} else if (event.key === 'Enter') {
 			event.preventDefault();
-			onPage(Number(input.value));
+			commitInput();
 		}
 	});
 	return {

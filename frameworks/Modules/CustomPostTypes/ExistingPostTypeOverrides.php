@@ -334,9 +334,21 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 	private function taxonomyLinksMarkup( string $postType ): string {
 		$items = [];
 		foreach ( get_object_taxonomies( $postType, 'objects' ) as $taxonomy ) {
-			$count = get_terms( [ 'taxonomy' => $taxonomy->name, 'hide_empty' => false, 'fields' => 'count' ] );
-			$url = add_query_arg( [ 'taxonomy' => $taxonomy->name, 'post_type' => $postType ], admin_url( 'edit-tags.php' ) );
-			$number = is_numeric( $count ) ? (int) $count : 0;
+			$count = get_terms(
+				[
+					'taxonomy'   => $taxonomy->name,
+					'hide_empty' => false,
+					'fields'     => 'count',
+				]
+			);
+			$url   = add_query_arg(
+				[
+					'taxonomy'  => $taxonomy->name,
+					'post_type' => $postType,
+				],
+				admin_url( 'edit-tags.php' )
+			);
+			$number     = is_numeric( $count ) ? (int) $count : 0;
 			/* translators: %s: Term count. */
 			$countLabel = sprintf( _n( '%s term', '%s terms', $number, 'wpessential' ), number_format_i18n( $number ) );
 			$items[] = '<span class="wpe-ui-link-tooltip"><a href="' . esc_url( $url ) . '" aria-describedby="wpe-native-tax-' . esc_attr( $postType . '-' . $taxonomy->name ) . '">' . esc_html( (string) $taxonomy->label ) . '</a><span id="wpe-native-tax-' . esc_attr( $postType . '-' . $taxonomy->name ) . '" role="tooltip">' . esc_html( $countLabel ) . '</span></span>';

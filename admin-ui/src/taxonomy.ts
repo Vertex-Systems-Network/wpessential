@@ -1043,7 +1043,7 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 			nameCell,
 			cell(typeof definition.payload.description==='string'?definition.payload.description:'','description'),
 			cell(key,'key'),
-			postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [] ),
+			postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [], key ),
 			cell('—','fields'),
 			cell(String(counts[key]??0),'terms'),
 			cell(String(definition.revision),'revision'),
@@ -1422,8 +1422,8 @@ function boot(): void {
 		if ( target.dataset.wpeDuplicate ) {
 			const source = definitions.find( ( item ) => item.id === target.dataset.wpeDuplicate );
 			if ( source ) void run( async () => {
-				const keys = new Set( definitions.map( ( item ) => String( item.payload.taxonomy_key ?? '' ) ) );
-				const names = new Set( definitions.map( ( item ) => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+				const keys = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-taxonomy-table [data-wpe-column="key"]' ), ( cell ) => cell.textContent?.trim() ?? '' ) );
+				const names = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-taxonomy-table [data-wpe-column="name"] strong' ), ( cell ) => cell.textContent?.trim().toLocaleLowerCase() ?? '' ) );
 				const payload = duplicatePayload( source.payload, 'taxonomy_key', keys, names, 32 );
 				const editor = { ...source, id: '', revision: 0, status: 'draft', payload };
 				const report = parseReport( await postRoute( bootstrap, bootstrap.routes.validate, mutationRequest( editor, true ) ) );
@@ -1542,7 +1542,7 @@ function boot(): void {
 			],
 			settingsButton: document.getElementById('wpessential-taxonomy-table-settings'),
 			settingsPanel: document.getElementById('wpessential-taxonomy-table-settings-panel'),
-			defaultRowsToggle: document.querySelector<HTMLInputElement>( '#wpessential-taxonomy-show-default input[type="checkbox"]' ),
+			defaultRowsToggle: document.getElementById( 'wpessential-taxonomy-show-default' ) as HTMLInputElement | null,
 		} );
 	}
 
@@ -1602,15 +1602,16 @@ function postTypeLinks(): Record<string,{label:string;url:string;count:number}> 
 	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string,{label:string;url:string;count:number}> : {}; } catch { return {}; }
 }
 
-function postTypeCell( keys: string[] ): HTMLTableCellElement {
+function postTypeCell( keys: string[], taxonomyKey: string ): HTMLTableCellElement {
 	const cell = document.createElement( 'td' ); cell.dataset.wpeColumn = 'types';
 	for ( const [ index, key ] of keys.entries() ) {
 		if ( index ) cell.append( document.createTextNode( ', ' ) );
 		const item = postTypeLinks()[ key ];
 		if ( ! item ) { cell.append( document.createTextNode( postTypeLabels()[ key ] ?? key ) ); continue; }
 		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
-		const link = document.createElement( 'a' ); link.href = item.url; link.textContent = item.label; link.setAttribute( 'aria-describedby', `wpe-post-count-${key}` );
-		const tip = document.createElement( 'span' ); tip.id = `wpe-post-count-${key}`; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${item.count} ${item.count === 1 ? 'post' : 'posts'}`;
+		const tooltipId = `wpe-post-count-${taxonomyKey}-${key}`;
+		const link = document.createElement( 'a' ); link.href = item.url; link.textContent = item.label; link.setAttribute( 'aria-describedby', tooltipId );
+		const tip = document.createElement( 'span' ); tip.id = tooltipId; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${item.count} ${item.count === 1 ? 'post' : 'posts'}`;
 		wrapper.append( link, tip ); cell.append( wrapper );
 	}
 	return cell;

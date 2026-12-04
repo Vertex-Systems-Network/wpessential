@@ -978,8 +978,8 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		if ( target.dataset.wpeDuplicate ) {
 			const source = definitions.find( ( candidate ) => candidate.id === target.dataset.wpeDuplicate );
 			if ( source ) void run( async () => {
-				const usedKeys = new Set( definitions.map( ( item ) => String( item.payload.post_type_key ?? '' ) ) );
-				const usedNames = new Set( definitions.map( ( item ) => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+				const usedKeys = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="key"]' ), ( cell ) => cell.textContent?.trim() ?? '' ) );
+				const usedNames = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="name"] strong' ), ( cell ) => cell.textContent?.trim().toLocaleLowerCase() ?? '' ) );
 				const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
 				const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
 				if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
@@ -1047,7 +1047,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			],
 			settingsButton: document.getElementById('wpessential-cpt-table-settings'),
 			settingsPanel: document.getElementById('wpessential-cpt-table-settings-panel'),
-			defaultRowsToggle: document.querySelector<HTMLInputElement>( '#wpessential-cpt-show-default input[type="checkbox"]' ),
+			defaultRowsToggle: document.getElementById( 'wpessential-cpt-show-default' ) as HTMLInputElement | null,
 		} );
 	}
 

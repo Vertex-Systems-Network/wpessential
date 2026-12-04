@@ -78,6 +78,20 @@ test.afterAll(async () => {
   await playground?.server?.close();
 });
 
+test('packaged Taxonomy list Show Default switch hides and restores registered WordPress rows', async ({ page }) => {
+  await visitTaxonomies(page, 'wpessential-taxonomies');
+  const showDefault = page.getByRole('switch', { name: 'Show Default' });
+  const registeredRows = page.locator('[data-wpe-existing]:visible');
+  await expect(showDefault).toBeChecked();
+  const defaultCount = await page.locator('[data-wpe-existing]').count();
+  expect(defaultCount).toBeGreaterThan(0);
+  await expect(registeredRows).toHaveCount(defaultCount);
+  await showDefault.uncheck();
+  await expect(registeredRows).toHaveCount(0);
+  await showDefault.check();
+  await expect(registeredRows).toHaveCount(defaultCount);
+});
+
 test('packaged Taxonomy Builder renders searchable grouped object type linking and progressively enhances', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => {

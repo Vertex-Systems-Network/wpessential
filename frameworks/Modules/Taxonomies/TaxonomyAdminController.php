@@ -532,8 +532,14 @@ final class TaxonomyAdminController {
 	private static function postTypeLinks(): array {
 		$links = [];
 		foreach ( function_exists( 'get_post_types' ) ? get_post_types( [], 'objects' ) : [] as $key => $type ) {
-			$counts = function_exists( 'wp_count_posts' ) ? wp_count_posts( (string) $key ) : null;
-			$links[ (string) $key ] = [ 'label' => (string) $type->label, 'url' => add_query_arg( 'post_type', (string) $key, admin_url( 'edit.php' ) ), 'count' => is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0 ];
+			$counts = function_exists( 'wp_count_posts' )
+				? wp_count_posts( (string) $key )
+				: null;
+			$links[ (string) $key ] = [
+				'label' => (string) $type->label,
+				'url'   => add_query_arg( 'post_type', (string) $key, admin_url( 'edit.php' ) ),
+				'count' => is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0,
+			];
 		}
 		return $links;
 	}
