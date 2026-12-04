@@ -332,7 +332,9 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			$counts = wp_count_posts( $key );
 			$number = is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0;
 			$url = add_query_arg( 'post_type', $key, admin_url( 'edit.php' ) );
-			$items[] = '<span class="wpe-ui-link-tooltip"><a href="' . esc_url( $url ) . '" aria-describedby="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '">' . esc_html( (string) $object->label ) . '</a><span id="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '" role="tooltip">' . esc_html( sprintf( _n( '%d post', '%d posts', $number, 'wpessential' ), $number ) ) . '</span></span>';
+			/* translators: %s: Post count. */
+			$countLabel = sprintf( _n( '%s post', '%s posts', $number, 'wpessential' ), number_format_i18n( $number ) );
+			$items[] = '<span class="wpe-ui-link-tooltip"><a href="' . esc_url( $url ) . '" aria-describedby="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '">' . esc_html( (string) $object->label ) . '</a><span id="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '" role="tooltip">' . esc_html( $countLabel ) . '</span></span>';
 		}
 		return implode( ', ', $items );
 	}
