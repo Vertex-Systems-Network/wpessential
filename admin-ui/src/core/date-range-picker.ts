@@ -145,8 +145,7 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			if ( key === 'month' ) start = new Date(today.getFullYear(), today.getMonth(), 1);
 			if ( key === 'year' ) start = new Date(today.getFullYear(), 0, 1);
 			if ( key === 'custom' ) {
-				if ( from === '' ) from = dateKey(today);
-				if ( to === '' ) to = from;
+				if ( activePreset === '' ) { from = ''; to = ''; }
 				if ( startTime.value === '' ) startTime.value = '00:00';
 				if ( endTime.value === '' ) endTime.value = '23:59';
 				activePreset = 'custom';
