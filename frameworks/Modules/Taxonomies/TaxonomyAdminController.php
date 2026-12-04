@@ -251,7 +251,6 @@ final class TaxonomyAdminController {
 			'wpessential-taxonomy-show-ui',
 			__( 'Show Admin UI', 'wpessential' ),
 			'show_ui',
-			__( 'Default inherits from the Public setting in WordPress.', 'wpessential' ),
 		);
 		echo '</fieldset>';
 
@@ -313,11 +312,11 @@ final class TaxonomyAdminController {
 		echo '<section id="wpessential-taxonomy-tier-advanced" data-wpessential-taxonomy-tier-min="advanced" aria-labelledby="wpessential-taxonomy-advanced-title" hidden>';
 		echo '<h3 id="wpessential-taxonomy-advanced-title">' . esc_html__( 'Advanced visibility & admin policy', 'wpessential' ) . '</h3>';
 		echo '<fieldset class="wpessential-cpt-options"><legend class="screen-reader-text">' . esc_html__( 'Advanced visibility controls', 'wpessential' ) . '</legend>';
-		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-publicly-queryable', __( 'Publicly queryable', 'wpessential' ), 'publicly_queryable', __( 'Default inherits from Public.', 'wpessential' ) );
-		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-menu', __( 'Show in menu', 'wpessential' ), 'show_in_menu', __( 'Default inherits from Show Admin UI.', 'wpessential' ) );
-		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-nav-menus', __( 'Show in navigation menus', 'wpessential' ), 'show_in_nav_menus', __( 'Default inherits from Public.', 'wpessential' ) );
-		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-tagcloud', __( 'Show tag cloud', 'wpessential' ), 'show_tagcloud', __( 'Default inherits from Show Admin UI.', 'wpessential' ) );
-		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-quick-edit', __( 'Show in quick edit', 'wpessential' ), 'show_in_quick_edit', __( 'Default inherits from Show Admin UI.', 'wpessential' ) );
+		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-publicly-queryable', __( 'Publicly queryable', 'wpessential' ), 'publicly_queryable' );
+		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-menu', __( 'Show in menu', 'wpessential' ), 'show_in_menu' );
+		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-nav-menus', __( 'Show in navigation menus', 'wpessential' ), 'show_in_nav_menus' );
+		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-tagcloud', __( 'Show tag cloud', 'wpessential' ), 'show_tagcloud' );
+		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-quick-edit', __( 'Show in quick edit', 'wpessential' ), 'show_in_quick_edit' );
 		echo '</fieldset>';
 		echo '</section>';
 	}
