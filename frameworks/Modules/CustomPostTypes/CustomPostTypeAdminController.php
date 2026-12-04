@@ -210,6 +210,7 @@ final class CustomPostTypeAdminController {
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
 		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
 		if ( $view === 'list' ) {
+			echo Check::render( __( 'Show Default', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
@@ -674,7 +675,7 @@ final class CustomPostTypeAdminController {
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-cpt-list-title">';
 		echo '<span id="wpessential-cpt-list-title" class="screen-reader-text">' . esc_html__( 'Custom post type definitions', 'wpessential' ) . '</span>';
-		echo '<table class="widefat striped" id="wpessential-cpt-table" aria-label="' . esc_attr__( 'Saved custom post types', 'wpessential' ) . '" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
+		echo '<table class="widefat striped" id="wpessential-cpt-table" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-taxonomy-links="' . esc_attr( (string) wp_json_encode( self::taxonomyLinks( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
 		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="taxonomies" scope="col">Taxonomies</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="posts" scope="col">Posts</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-cpt-rows">';
 		foreach ( $definitions as $definition ) {
@@ -682,9 +683,6 @@ final class CustomPostTypeAdminController {
 		}
 		// WordPress, theme and plugin ones sit in the same table, locked against deletion.
 		$this->existing?->renderRows( array_values( array_filter( array_map( static fn ( array $definition ): mixed => $definition['payload']['post_type_key'] ?? null, $definitions ), 'is_string' ) ) );
-		if ( $definitions === [] ) {
-			echo '<tr data-wpessential-cpt-empty><td colspan="11">' . esc_html__( 'No custom post types have been created yet.', 'wpessential' ) . '</td></tr>';
-		}
 		echo '</tbody></table>';
 		echo '</section>';
 	}
@@ -714,6 +712,23 @@ final class CustomPostTypeAdminController {
 			$out[ $key ] = implode( ', ', array_filter( $labels ) );
 		}
 
+		return $out;
+	}
+
+	/** @param list<array<string,mixed>> $definitions @return array<string,list<array{label:string,url:string,count:int}>> */
+	public static function taxonomyLinks( array $definitions ): array {
+		$out = [];
+		foreach ( $definitions as $definition ) {
+			$payload = is_array( $definition['payload'] ?? null ) ? $definition['payload'] : [];
+			$key = is_string( $payload['post_type_key'] ?? null ) ? $payload['post_type_key'] : '';
+			if ( $key === '' ) continue;
+			$items = [];
+			foreach ( function_exists( 'get_object_taxonomies' ) ? get_object_taxonomies( $key, 'objects' ) : [] as $taxonomy ) {
+				$count = function_exists( 'get_terms' ) ? get_terms( [ 'taxonomy' => $taxonomy->name, 'hide_empty' => false, 'fields' => 'count' ] ) : 0;
+				$items[] = [ 'label' => (string) $taxonomy->label, 'url' => add_query_arg( [ 'taxonomy' => $taxonomy->name, 'post_type' => $key ], admin_url( 'edit-tags.php' ) ), 'count' => is_numeric( $count ) ? (int) $count : 0 ];
+			}
+			$out[ $key ] = $items;
+		}
 		return $out;
 	}
 

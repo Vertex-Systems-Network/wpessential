@@ -44,6 +44,9 @@ export function rowActions( definition: LifecycleDefinition ): HTMLElement {
 		return wrap;
 	}
 	wrap.append( button( 'Edit', 'secondary', 'edit', id ), document.createTextNode( ' | ' ) );
+	const duplicate = document.createElement( 'button' );
+	duplicate.type = 'button'; duplicate.className = 'wpe-ui-row-action'; duplicate.textContent = 'Duplicate'; duplicate.dataset.wpeDuplicate = id;
+	wrap.append( duplicate, document.createTextNode( ' | ' ) );
 	wrap.append( definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( 'Activate', 'primary', 'publish', id ), document.createTextNode( ' | ' ) );
 	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ), document.createTextNode( ' | ' ) );
 	const trash = button( 'Trash', 'danger', 'trash', id );

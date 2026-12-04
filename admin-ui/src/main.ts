@@ -19,6 +19,7 @@ import {
 } from './cpt-options';
 import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
 import { bindCptUiImport } from './cptui-import';
+import { duplicatePayload } from './core/duplicate';
 import './admin.scss';
 
 type BootstrapRecord = Record< string, unknown >;
@@ -472,6 +473,25 @@ function cptTaxonomyLabels(): Record< string, string > {
 	}
 }
 
+function cptTaxonomyLinkMap(): Record<string, Array<{label:string;url:string;count:number}>> {
+	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset.wpessentialCptTaxonomyLinks;
+	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string, Array<{label:string;url:string;count:number}>> : {}; } catch { return {}; }
+}
+
+function taxonomyCell( key: string ): HTMLTableCellElement {
+	const cell = listingCell( '', 'taxonomies' );
+	const links = cptTaxonomyLinkMap()[ key ] ?? [];
+	for ( const [ index, item ] of links.entries() ) {
+		if ( index ) cell.append( document.createTextNode( ', ' ) );
+		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
+		const anchor = document.createElement( 'a' ); anchor.href = item.url; anchor.textContent = item.label; anchor.setAttribute( 'aria-describedby', `wpe-taxonomy-count-${key}-${index}` );
+		const tip = document.createElement( 'span' ); tip.id = `wpe-taxonomy-count-${key}-${index}`; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${ item.count } ${ item.count === 1 ? 'term' : 'terms' }`;
+		wrapper.append( anchor, tip ); cell.append( wrapper );
+	}
+	if ( ! links.length ) cell.textContent = cptTaxonomyLabels()[ key ] ?? '';
+	return cell;
+}
+
 function renderCptRows( definitions: CptDefinition[] ): void {
 	const rows = document.getElementById( 'wpessential-cpt-rows' );
 	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
@@ -482,7 +502,7 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 	rows.replaceChildren();
 	queueMicrotask( () => rows.append( ...existing ) );
 
-	if ( definitions.length === 0 ) {
+	if ( definitions.length === 0 && existing.length === 0 ) {
 		const row = document.createElement( 'tr' );
 		row.dataset.wpessentialCptEmpty = '';
 		const cell = createCell(
@@ -535,7 +555,7 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 			nameCell,
 			listingCell(typeof definition.payload.description === 'string' ? definition.payload.description : '', 'description'),
 			listingCell(key, 'key'),
-			listingCell(cptTaxonomyLabels()[ key ] ?? '', 'taxonomies'),
+			taxonomyCell( key ),
 			listingCell('—', 'fields'),
 			listingCell(String(counts[key] ?? 0), 'posts'),
 			listingCell(String(definition.revision), 'revision'),
@@ -955,6 +975,22 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
 			return;
 		}
+		if ( target.dataset.wpeDuplicate ) {
+			const source = definitions.find( ( candidate ) => candidate.id === target.dataset.wpeDuplicate );
+			if ( source ) void run( async () => {
+				const usedKeys = new Set( definitions.map( ( item ) => String( item.payload.post_type_key ?? '' ) ) );
+				const usedNames = new Set( definitions.map( ( item ) => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+				const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
+				const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
+				if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
+				await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
+				await refresh();
+				const saved = definitions.find( ( item ) => item.payload.post_type_key === payload.post_type_key );
+				if ( ! saved ) throw new Error( 'The copied post type could not be saved.' );
+				window.location.assign( cptEditorUrl( bootstrap, saved.id ) );
+			} );
+			return;
+		}
 
 		const action = target.dataset.wpeRowAction;
 		const id = target.dataset.wpeRowId ?? '';
@@ -1011,6 +1047,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			],
 			settingsButton: document.getElementById('wpessential-cpt-table-settings'),
 			settingsPanel: document.getElementById('wpessential-cpt-table-settings-panel'),
+			defaultRowsToggle: document.querySelector<HTMLInputElement>( '#wpessential-cpt-show-default input[type="checkbox"]' ),
 		} );
 	}
 

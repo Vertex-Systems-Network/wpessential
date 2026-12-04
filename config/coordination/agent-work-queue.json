@@ -9497,6 +9497,7 @@
       "shared_platform_mutation_allowed": false,
       "allowed_scope": [
         "Trusted plugin-registered declarative schemas attached to allowlisted native CPT editor support features",
+        "Shared CPT and Taxonomy list UX follow-up under owner direction: default rows, duplicate, footer bulk, taxonomy import and linked count affordances",
         "Typed boolean, integer, bounded string and enum fields with strict server-side validation",
         "Persist through existing CPT definition save/preview/export flow without a storage migration"
       ],

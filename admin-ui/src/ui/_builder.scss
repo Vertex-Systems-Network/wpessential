@@ -2,6 +2,24 @@
 // Scoped to `.wpe-ui.wrap` so it wins over the legacy admin.scss rules regardless of load order.
 
 .wpe-ui.wrap {
+	&:has(.wpe-ui-builder) {
+		box-sizing: border-box;
+		padding-inline: 20px;
+	}
+	&:has(.wpe-ui-builder) .wpe-ui-topbar {
+		width: calc(100% + 40px);
+		margin-inline: -20px;
+	}
+	.wpe-ui-page-header { margin-bottom: 32px; }
+	.wpe-ui-page-title-row { gap: 10px; }
+	.wpe-ui-tablesearch .wpe-ui-button { min-height: 40px; height: 40px; box-sizing: border-box; }
+	.wpe-ui-tablesearch .wpe-ui-input { min-height: 40px; height: 40px; box-sizing: border-box; }
+	.wpe-ui-tablenav__filters .wpe-ui-button,
+	.wpe-ui-tablenav__bulk .wpe-ui-button { min-height: 40px; height: 40px; box-sizing: border-box; }
+	.wpe-ui-tablenav__filters select,
+	.wpe-ui-tablenav__bulk select { min-height: 40px; height: 40px; box-sizing: border-box; }
+	.wpe-ui-tablenav--bottom { justify-content: space-between; align-items: center; margin-top: 12px; }
+	.wpe-ui-page-title-row > .wpe-ui-check { margin: 0; white-space: nowrap; }
 
 	.wpe-ui-builder__layout {
 		display: grid;
@@ -954,6 +972,7 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	font-size: 11px;
 	font-weight: 600;
 }
+.wpe-ui-lock-badge svg { width: 12px; height: 12px; flex: 0 0 12px; }
 
 .wpe-ui .button.is-danger:not(:disabled) {
 	border-color: var(--wpe-danger);
@@ -962,7 +981,9 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 
 // Row actions (Edit / Publish / Lock / Trash; Restore / Delete permanently in the Trash).
 .wpe-ui-row-actions {
-	display: block;
+	display: flex;
+	align-items: center;
+	gap: 5px;
 	opacity: 0;
 	pointer-events: none;
 	min-height: 18px;
@@ -976,7 +997,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 
 	// Deactivate / Activate for WordPress, theme and plugin rows posts its own small form.
 	.wpe-ui-inline-form {
-		display: contents;
+		display: inline-flex;
+		align-items: center;
 	}
 
 	// Locked delete: the lock icon sits in the button; the wrapper keeps the tooltip on a disabled button.
@@ -1019,6 +1041,18 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		cursor: pointer;
 		text-decoration: none;
 	}
+	.wpe-ui-button,
+	.wpe-ui-inline-form .wpe-ui-button {
+		min-height: 0 !important;
+		height: auto !important;
+		padding: 0 !important;
+		border: 0 !important;
+		border-radius: 0 !important;
+		background: transparent !important;
+		box-shadow: none !important;
+		font: inherit !important;
+		line-height: inherit !important;
+	}
 
 	> a:hover,
 	> button:hover,
@@ -1034,6 +1068,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		color: var(--wpe-danger, #b32d2e);
 		font: inherit;
 	}
+	.wpe-ui-button,
+	button { line-height: inherit; }
 }
 
 tbody td[data-wpe-column="name"]:hover .wpe-ui-row-actions,
@@ -1044,6 +1080,10 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 .wpe-ui-row-actions > span[aria-hidden="true"] { color: #8c8f94; }
 .wpe-ui-inactive-badge svg { flex: 0 0 auto; }
+.wpe-ui-lock-badge__icon { display: inline-grid; width: 16px; height: 16px; place-items: center; border-radius: 50%; background: var(--wpe-surface); }
+.wpe-ui-link-tooltip { position: relative; display: inline-flex; }
+.wpe-ui-link-tooltip [role="tooltip"] { position: absolute; z-index: 20; left: 50%; bottom: calc(100% + 7px); transform: translateX(-50%); padding: 6px 9px; border-radius: 6px; background: var(--wpe-text); color: #fff; font-size: 11px; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity var(--wpe-dur-1) var(--wpe-ease); }
+.wpe-ui-link-tooltip:hover [role="tooltip"], .wpe-ui-link-tooltip:focus-within [role="tooltip"] { opacity: 1; }
 
 .wpe-ui-builder__list table[data-wpe-visible-columns] { width: max-content; min-width: min(100%, 680px); max-width: 100%; }
 
@@ -1118,12 +1158,14 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 	width: 100%;
 	max-width: none;
 	margin: 0;
+	box-sizing: border-box;
+	padding-inline: 20px;
 }
 
 .wpe-ui.wrap:has(.wpe-ui-builder) .wpe-ui-topbar {
-	width: 100%;
+	width: calc(100% + 40px);
 	box-sizing: border-box;
-	margin: 0 0 var(--wpe-space-5);
+	margin: 0 -20px var(--wpe-space-5);
 	border-radius: 0;
 }
 

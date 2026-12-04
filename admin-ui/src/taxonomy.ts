@@ -8,6 +8,7 @@ import { bindKeyFromName } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
+import { duplicatePayload } from './core/duplicate';
 import { bindWizard } from './core/wizard';
 import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import './admin.scss';
@@ -34,6 +35,7 @@ import {
 	resetTaxonomyVisibility,
 	runtimeProvidersFromInputs,
 	setTaxonomyVisibility,
+	setTaxonomyTier,
 } from './taxonomy-visibility';
 
 type RecordValue = Record< string, unknown >;
@@ -992,6 +994,7 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 	queueMicrotask( () => rows.append( ...existing ) );
 
 	if ( definitions.length === 0 ) {
+		if ( existing.length > 0 ) return;
 		const row = document.createElement( 'tr' );
 		row.dataset.wpessentialTaxonomyEmpty = '';
 		const empty = cell( 'No taxonomies have been created yet.' );
@@ -1012,14 +1015,6 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 			typeof definition.payload.taxonomy_key === 'string'
 				? definition.payload.taxonomy_key
 				: '';
-		const objectTypes = Array.isArray( definition.payload.object_types )
-			? definition.payload.object_types
-					.filter(
-						( value ): value is string => typeof value === 'string'
-					)
-					.map( ( value ) => postTypeLabels()[ value ] ?? value )
-					.join( ', ' )
-			: '';
 		const locked = definition.payload.locked === true;
 		const nameCell = cell( name, 'name' );
 		nameCell.tabIndex = 0;
@@ -1048,7 +1043,7 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 			nameCell,
 			cell(typeof definition.payload.description==='string'?definition.payload.description:'','description'),
 			cell(key,'key'),
-			cell(objectTypes,'types'),
+			postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [] ),
 			cell('—','fields'),
 			cell(String(counts[key]??0),'terms'),
 			cell(String(definition.revision),'revision'),
@@ -1424,6 +1419,23 @@ function boot(): void {
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
 			return;
 		}
+		if ( target.dataset.wpeDuplicate ) {
+			const source = definitions.find( ( item ) => item.id === target.dataset.wpeDuplicate );
+			if ( source ) void run( async () => {
+				const keys = new Set( definitions.map( ( item ) => String( item.payload.taxonomy_key ?? '' ) ) );
+				const names = new Set( definitions.map( ( item ) => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+				const payload = duplicatePayload( source.payload, 'taxonomy_key', keys, names, 32 );
+				const editor = { ...source, id: '', revision: 0, status: 'draft', payload };
+				const report = parseReport( await postRoute( bootstrap, bootstrap.routes.validate, mutationRequest( editor, true ) ) );
+				if ( ! report?.valid ) throw new Error( 'The copied taxonomy did not pass validation.' );
+				await postRoute( bootstrap, bootstrap.routes.save, mutationRequest( editor ) );
+				await refresh();
+				const saved = definitions.find( ( item ) => item.payload.taxonomy_key === payload.taxonomy_key );
+				if ( ! saved ) throw new Error( 'The copied taxonomy could not be saved.' );
+				const url = new URL( bootstrap.editorUrl || window.location.href, window.location.href ); url.searchParams.set( 'definition', saved.id ); window.location.assign( url.toString() );
+			} );
+			return;
+		}
 		const action = target.dataset.wpeRowAction;
 		const id = target.dataset.wpeRowId ?? '';
 		if ( action === 'edit' && bootstrap.view === 'list' ) {
@@ -1448,6 +1460,10 @@ function boot(): void {
 	ensureDiagnosticsPanel();
 	bindTaxonomyLabelEditor();
 	bindTaxonomyVisibility();
+	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
+		setTaxonomyTier( 'advanced' );
+		requestAnimationFrame( () => document.getElementById( 'wpessential-taxonomy-cptui-preview' )?.scrollIntoView( { behavior: 'smooth', block: 'start' } ) );
+	}
 	const keyField = document.getElementById( 'wpessential-taxonomy-key' );
 	const singularField = document.getElementById( 'wpessential-taxonomy-singular' );
 	if (
@@ -1526,6 +1542,7 @@ function boot(): void {
 			],
 			settingsButton: document.getElementById('wpessential-taxonomy-table-settings'),
 			settingsPanel: document.getElementById('wpessential-taxonomy-table-settings-panel'),
+			defaultRowsToggle: document.querySelector<HTMLInputElement>( '#wpessential-taxonomy-show-default input[type="checkbox"]' ),
 		} );
 	}
 
@@ -1578,4 +1595,23 @@ function postTypeLabels(): Record< string, string > {
 	} catch {
 		return {};
 	}
+}
+
+function postTypeLinks(): Record<string,{label:string;url:string;count:number}> {
+	const raw = document.getElementById( 'wpessential-taxonomy-table' )?.dataset.wpessentialPostTypeLinks;
+	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string,{label:string;url:string;count:number}> : {}; } catch { return {}; }
+}
+
+function postTypeCell( keys: string[] ): HTMLTableCellElement {
+	const cell = document.createElement( 'td' ); cell.dataset.wpeColumn = 'types';
+	for ( const [ index, key ] of keys.entries() ) {
+		if ( index ) cell.append( document.createTextNode( ', ' ) );
+		const item = postTypeLinks()[ key ];
+		if ( ! item ) { cell.append( document.createTextNode( postTypeLabels()[ key ] ?? key ) ); continue; }
+		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
+		const link = document.createElement( 'a' ); link.href = item.url; link.textContent = item.label; link.setAttribute( 'aria-describedby', `wpe-post-count-${key}` );
+		const tip = document.createElement( 'span' ); tip.id = `wpe-post-count-${key}`; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${item.count} ${item.count === 1 ? 'post' : 'posts'}`;
+		wrapper.append( link, tip ); cell.append( wrapper );
+	}
+	return cell;
 }

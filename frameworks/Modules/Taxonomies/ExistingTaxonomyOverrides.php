@@ -299,7 +299,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 				admin_url( 'admin.php' )
 			);
 			echo '<tr data-wpessential-taxonomy-row="existing-' . esc_attr( $type->name ) . '" data-wpe-existing="1" data-wpe-status="' . ( $hidden ? 'disabled' : 'published' ) . '" data-wpe-locked="0" data-wpe-trashed="0">';
-			echo '<td data-wpe-column="name"><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge">' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $hidden ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'eye-off', 16 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ) . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '<div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a> <span aria-hidden="true">|</span> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
+			echo '<td data-wpe-column="name"><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge"><span class="wpe-ui-lock-badge__icon" aria-hidden="true">' . Icon::render( 'lock', 12 ) . '</span>' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $hidden ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'eye-off', 16 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ) . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '<div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a> <span aria-hidden="true">|</span> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
 			if ( ! in_array( $type->name, self::CORE_LOCKED, true ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="wpe-ui-inline-form">';
 				wp_nonce_field( self::ACTION );
@@ -307,8 +307,8 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 				echo '<button type="submit" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm">' . esc_html( $hidden ? __( 'Activate', 'wpessential' ) : __( 'Deactivate', 'wpessential' ) ) . '</button></form> <span aria-hidden="true">|</span> ';
 			}
 			// Delete is shown locked: these come from WordPress, the theme or a plugin and are only hidden, never deleted.
-			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Deactivate it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . Icon::render( 'lock', 14 ) . ' ' . esc_html__( 'Trash', 'wpessential' ) . '</button></span></div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
-			echo '<td data-wpe-column="description">' . esc_html( (string) $type->description ) . '</td><td data-wpe-column="key"><code>' . esc_html( $type->name ) . '</code></td><td data-wpe-column="types">' . esc_html( implode( ', ', array_map( static fn ( string $key ): string => (string) ( get_post_type_object( $key )->label ?? $key ), (array) $type->object_type ) ) ) . '</td><td data-wpe-column="fields">—</td>';
+			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Deactivate it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . esc_html__( 'Trash', 'wpessential' ) . '</button></span></div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
+			echo '<td data-wpe-column="description">' . esc_html( (string) $type->description ) . '</td><td data-wpe-column="key"><code>' . esc_html( $type->name ) . '</code></td><td data-wpe-column="types">' . $this->postTypeLinksMarkup( (array) $type->object_type, $type->name ) . '</td><td data-wpe-column="fields">—</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped links and labels are assembled in postTypeLinksMarkup().
 			$termCount = function_exists( 'get_terms' ) ? get_terms(
 				[
 					'taxonomy'   => $type->name,
@@ -319,6 +319,22 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">—</td><td data-wpe-column="by">—</td>';
 			echo '<td data-wpe-column="status">' . StatusPill::render( $hidden ? 'off' : 'running', $hidden ? __( 'Inactive', 'wpessential' ) : __( 'Active', 'wpessential' ) ) . '</td><td data-wpe-column="date">—</td><td data-wpe-column="created">—</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		}
+	}
+
+	/** @param list<string> $postTypes */
+	private function postTypeLinksMarkup( array $postTypes, string $taxonomy ): string {
+		$items = [];
+		foreach ( $postTypes as $key ) {
+			$object = get_post_type_object( $key );
+			if ( ! $object ) {
+				continue;
+			}
+			$counts = wp_count_posts( $key );
+			$number = is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0;
+			$url = add_query_arg( 'post_type', $key, admin_url( 'edit.php' ) );
+			$items[] = '<span class="wpe-ui-link-tooltip"><a href="' . esc_url( $url ) . '" aria-describedby="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '">' . esc_html( (string) $object->label ) . '</a><span id="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '" role="tooltip">' . esc_html( sprintf( _n( '%d post', '%d posts', $number, 'wpessential' ), $number ) ) . '</span></span>';
+		}
+		return implode( ', ', $items );
 	}
 
 	public function renderPage(): void {

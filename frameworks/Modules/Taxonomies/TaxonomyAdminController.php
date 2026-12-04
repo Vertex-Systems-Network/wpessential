@@ -199,6 +199,7 @@ final class TaxonomyAdminController {
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
 		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-taxonomy-title">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h1>';
 		if ( $view === 'list' ) {
+			echo Check::render( __( 'Show Default', 'wpessential' ), [ 'id' => 'wpessential-taxonomy-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
@@ -214,6 +215,8 @@ final class TaxonomyAdminController {
 				false,
 				'refresh',
 			) . '<span id="wpessential-taxonomy-refresh-tip" role="tooltip">' . esc_html__( 'Refresh', 'wpessential' ) . '</span></span>';
+			$importUrl = add_query_arg( 'wpe-taxonomy-import', '1', AdminUrl::page( self::PAGE_SLUG ) );
+			$controls .= '<span class="wpe-ui-icon-tooltip"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" href="' . esc_url( $importUrl ) . '" aria-label="' . esc_attr__( 'Import CPT UI taxonomy JSON', 'wpessential' ) . '" aria-describedby="wpessential-taxonomy-import-tip">' . Icon::render( 'upload', 18 ) . '</a><span id="wpessential-taxonomy-import-tip" role="tooltip">' . esc_html__( 'Import taxonomy JSON', 'wpessential' ) . '</span></span>';
 			$controls .= '<span class="wpe-ui-icon-tooltip"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-describedby="wpessential-taxonomy-settings-tip" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><span id="wpessential-taxonomy-settings-tip" role="tooltip">' . esc_html__( 'Settings', 'wpessential' ) . '</span></span>';
 			$controls .= '<aside id="wpessential-taxonomy-table-settings-panel" hidden></aside></div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
@@ -501,7 +504,7 @@ final class TaxonomyAdminController {
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-taxonomy-list-title">';
 		echo '<span id="wpessential-taxonomy-list-title" class="screen-reader-text">' . esc_html__( 'Taxonomy definitions', 'wpessential' ) . '</span>';
-		echo '<table class="widefat striped" id="wpessential-taxonomy-table" aria-label="' . esc_attr__( 'Saved taxonomies', 'wpessential' ) . '" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '" data-wpessential-taxonomy-counts="' . esc_attr( (string) wp_json_encode( self::termCounts( $definitions ) ) ) . '">';
+		echo '<table class="widefat striped" id="wpessential-taxonomy-table" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '" data-wpessential-post-type-links="' . esc_attr( (string) wp_json_encode( self::postTypeLinks() ) ) . '" data-wpessential-taxonomy-counts="' . esc_attr( (string) wp_json_encode( self::termCounts( $definitions ) ) ) . '">';
 		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="types" scope="col">Post Types</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="terms" scope="col">Terms</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-taxonomy-rows">';
 		foreach ( $definitions as $definition ) {
@@ -509,9 +512,6 @@ final class TaxonomyAdminController {
 		}
 		// WordPress, theme and plugin ones sit in the same table, locked against deletion.
 		$this->existing?->renderRows( array_values( array_filter( array_map( static fn ( array $definition ): mixed => $definition['payload']['taxonomy_key'] ?? null, $definitions ), 'is_string' ) ) );
-		if ( $definitions === [] ) {
-			echo '<tr data-wpessential-taxonomy-empty><td colspan="11">' . esc_html__( 'No taxonomies have been created yet.', 'wpessential' ) . '</td></tr>';
-		}
 		echo '</tbody></table></section>';
 	}
 
@@ -526,6 +526,16 @@ final class TaxonomyAdminController {
 		}
 
 		return $labels;
+	}
+
+	/** @return array<string,array{label:string,url:string,count:int}> */
+	private static function postTypeLinks(): array {
+		$links = [];
+		foreach ( function_exists( 'get_post_types' ) ? get_post_types( [], 'objects' ) : [] as $key => $type ) {
+			$counts = function_exists( 'wp_count_posts' ) ? wp_count_posts( (string) $key ) : null;
+			$links[ (string) $key ] = [ 'label' => (string) $type->label, 'url' => add_query_arg( 'post_type', (string) $key, admin_url( 'edit.php' ) ), 'count' => is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0 ];
+		}
+		return $links;
 	}
 
 	/** @param list<array<string,mixed>> $definitions @return array<string,int> */

@@ -1,15 +1,9 @@
 # 2026-12-04 — #1685 CPT/Taxonomy listing UX follow-up
 
-- Latest visual QA fixes: removed sticky/minimum viewport sizing from the list shell; full-width table; empty tables show a single centered no-results row without duplicate footer headings; footer now contains only pagination and stays outside the table. Pagination is extracted to a shared module.
-- Matched date, select and button field heights; set date fields to the house input background; kept calendar icons visible and removed X controls; added range picker Clear/Close/Done, expanded the preset sidebar and range field, kept square range endpoints, displayed the selected dates at the top, and retained month navigation and functional time toggles.
-- Full-width square builder topbar and far-right title actions apply to both CPT and Taxonomy. Local lint/typecheck/build verification is being rerun; refresh exact-head CI after pushing this correction.
-- Reduced the list grid's inherited row gaps so filter rows sit closer to the status views and table; made time triggers neutral outlined fields and expanded the page-title content column so actions truly reach the far right.
-- Resolved the prior WordPress E2E failures by scoping the new CTA to the title row (native WordPress post-type links can also be named Add New) and teaching shared audit helpers to hover the Name cell before clicking hidden row actions.
-- Status views and filter controls now render as transparent siblings above the CPT and Taxonomy table panel, rather than appearing inside the table card.
-- CPT UI JSON editor Enter handling preserves the caret and current indentation, indents one level after `{` or `[`, and expands paired closing brackets onto a separate line. Changelog entry updated for each commit.
-- Date-range toolbar is compact and aligned, removes redundant labels, and swaps the calendar icon for an inline clear/reset icon once a date is selected. Range time selection uses WPE-styled hour/minute/AM-PM lists; title actions are right-aligned with Refresh before Settings and arrow tooltips.
-- Time menus expose visible Hour/Minute/Period labels and scroll the selected values into view.
-- Local verification: Biome, TypeScript, CSS lint, admin build, and `git diff --check`; exact-head GitHub CI runs on each push.
+- Continued owner QA on the shared CPT and Taxonomy listing: Show Default controls registered rows; bulk controls are available above and below the table and remain scoped to applicable visible records; Duplicate creates a validated draft copy and opens its editor.
+- Added taxonomy import access from the Taxonomy list and count tooltips/links for attached taxonomy and post-type cells. Shared header and toolbar geometry now preserves body gutters while the WPE topbar reaches the viewport edges.
+- Local verification passed: TypeScript, Biome, CSS lint, package lint, admin build, and git diff --check. PHP is not installed locally; exact-head CI remains the required PHP/runtime/browser gate.
+- Pending: publish the new source and state checkpoint on PR #1685, then reconcile RB-0155 exact-head CI.
 
 # 2026-12-04 — #1683 merged; trusted provider reconciliation active
 

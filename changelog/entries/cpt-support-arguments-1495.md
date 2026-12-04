@@ -49,3 +49,8 @@
 - Disabled bulk controls until eligible rows are selected and limited action choices to lifecycle operations that apply to the visible selection, shared by CPT and Taxonomy lists.
 - Updated browser audit selectors for the current Add New, Activate/Deactivate actions and expanded CPT UI import dialog title so acceptance tests follow the shipped interface.
 - Synchronized browser row-action checks with the list's asynchronous busy state so follow-up actions cannot race a refreshed row.
+
+- Added a persisted Show Default switch to both listings, restored footer bulk actions with applicable-operation checks, and matched shared header, search, toolbar and footer spacing.
+- Added Duplicate actions that preserve the full CPT/Taxonomy definition while assigning collision-safe Copy names/keys and opening the new draft in its editor.
+- Added taxonomy import access from the Taxonomy list and linked CPT taxonomy / taxonomy post-type cells with WPE count tooltips.
+- Extended the linked taxonomy and post-type count tooltips to registered WordPress/theme/plugin rows as well as custom definitions.

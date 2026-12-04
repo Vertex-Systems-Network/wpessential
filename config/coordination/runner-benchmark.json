@@ -3128,7 +3128,7 @@
       "authorization": "Exact #1323 27-file source/test/browser/shared-truth scope; trusted manual refresh + loading state + lifecycle_inactive browser reconciliation only; no cache/job/provider/portability/shared-Platform widening.",
       "merge_blocking": true,
       "security_critical": true,
-      "expected_minutes": 30,
+      "expected_minutes": 35,
       "dedup_key": "dashboard-widgets|manual-refresh-loading|issue1323|exact-head",
       "disposition": "TERMINAL_RECONCILED",
       "status": "PASS",
@@ -4625,10 +4625,10 @@
     },
     {
       "id": "RB-0155",
-      "source": "Issue #1495 / draft PR #1685 typed CPT support feature arguments",
-      "category": "CPT_TYPED_SUPPORT_ARGUMENTS",
+      "source": "Issue #1495 / PR #1685 typed CPT support plus shared CPT/Taxonomy listing UX follow-up",
+      "category": "CPT_TYPED_SUPPORT_ARGUMENTS_AND_LISTING_UX",
       "runner": "GitHub Actions",
-      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "command_or_workflow": "Exact-head PHP Quality, CPT/Taxonomy Runtime, WordPress E2E definition duplication/default rows/import/registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
       "environment": "Disposable WordPress and PHP CI; fixture plugin registers typed editor support schema",
       "dependencies": [
         "PR #1684 merged as 18e69046c00e13c4467949a979aec60b922ecb34"
@@ -4641,9 +4641,10 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Exact-head merge gate for declarative typed schemas only. No free-form maps, callbacks or migration.",
+        "Exact-head merge gate for declarative typed schemas and the accepted shared CPT/Taxonomy listing follow-up. No free-form maps, callbacks or migration.",
         "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
-        "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required."
+        "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required.",
+        "Latest local source adds Show Default, footer bulk actions, Duplicate, taxonomy import access, linked count tooltips and shared spacing; typecheck, JS/CSS lint, package lint, admin build and git diff --check passed. PHP is unavailable in the local shell; require the full exact-head GitHub CI matrix before merge."
       ]
     }
   ],

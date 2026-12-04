@@ -25,6 +25,8 @@ export interface TableOptions {
 	columns?: Array<{ key: string; label: string; visible: boolean }>;
 	settingsButton?: HTMLElement | null;
 	settingsPanel?: HTMLElement | null;
+	/** Toggles registered WordPress/theme/plugin rows while keeping custom definitions visible. */
+	defaultRowsToggle?: HTMLInputElement | null;
 	/** Fixed views matched on row state (All / Published / Draft / Locked / Trash); replaces viewsColumn. */
 	views?: Array< { key: string; label: string; match: ( row: HTMLTableRowElement ) => boolean } >;
 	/** Bulk actions: adds a checkbox column with select-all, and a "Bulk actions" select with Apply. */
@@ -67,6 +69,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	}
 	const body: HTMLTableSectionElement = maybeBody;
 	table.dataset.wpeTable = 'ready';
+	// PHP renders a no-script placeholder. Replace it with the shared empty state once enhanced.
+	body.querySelectorAll( '[data-wpessential-cpt-empty], [data-wpessential-taxonomy-empty]' ).forEach( ( row ) => { row.remove(); } );
 	const id = table.id || 'wpe-table';
 	// The bulk checkbox column comes first; option columns count from the first data column.
 	const offset = options.bulk ? 1 : 0;
@@ -85,6 +89,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		dateTo: '',
 	};
 	const settingsKey = 'wpe-list-settings:' + id;
+	const defaultRowsToggle = options.defaultRowsToggle;
+	let showDefaults = true;
 	const columnPrefs: Record<string, boolean> = {};
 	const filterPrefs: Record<string, boolean> = {};
 	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
@@ -92,14 +98,16 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	try {
-		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
+		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
 		Object.assign(columnPrefs, saved.columns ?? {});
 		Object.assign(filterPrefs, saved.filters ?? {});
 	} catch {}
+	if ( defaultRowsToggle ) defaultRowsToggle.checked = showDefaults;
 	columnPrefs.name = true;
-	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs,filters:filterPrefs})); } catch {} };
+	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,columns:columnPrefs,filters:filterPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
@@ -169,6 +177,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		settingsPanel.append(mode,perPageLabel);
 		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
 	}
+	defaultRowsToggle?.addEventListener( 'change', () => {
+		showDefaults = defaultRowsToggle.checked;
+		state.page = 1;
+		state.shown = state.size;
+		saveSettings();
+		apply();
+	} );
 
 	// Row 1: status views (left) and search box (right).
 	const top = el( 'div', { class: 'wpe-ui-tablenav__head' } );
@@ -249,10 +264,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( dateRangePicker ) filterBox.append( dateRangePicker.element );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
-	bulkSelect.disabled = true;
-	bulkApply.disabled = true;
 	const bulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
-	bulkBox.append( bulkSelect, bulkApply );
+	const bulkFeedback = el( 'span', { class: 'wpe-ui-tablenav__bulk-feedback', role: 'status', 'aria-live': 'polite' } );
+	bulkBox.append( bulkSelect, bulkApply, bulkFeedback );
+	const bottomBulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk-bottom`, 'aria-label': 'Bulk actions' } );
+	const bottomBulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
+	const bottomBulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
+	bottomBulkBox.append( bottomBulkSelect, bottomBulkApply );
 	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
 	if ( selects.length || dateFilter || dateRangePicker ) {
 		filterBox.append( filterButton );
@@ -295,10 +313,10 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	};
 	const topPager = createPagination( `${ id }-page`, goTo );
 	nav.append( ...( options.bulk ? [ bulkBox ] : [] ), filterBox, topPager.wrap );
-	// Below the table: shared pagination only. Bulk actions stay in the toolbar above the table.
+	// Footer controls sit outside the table frame, with bulk actions at left and shared paging at right.
 	const bottomNav = el( 'div', { class: 'wpe-ui-tablenav wpe-ui-tablenav--bottom' } );
 	const bottomPager = createPagination( `${ id }-page-bottom`, goTo );
-	bottomNav.append( bottomPager.wrap );
+	bottomNav.append( ...( options.bulk ? [ bottomBulkBox ] : [] ), bottomPager.wrap );
 
 	// Keep the status views and filters outside the white list-table frame.
 	const listPanel = table.closest< HTMLElement >( '.wpe-ui-builder__list' ) ?? table;
@@ -497,7 +515,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	function apply(): void {
 		observer?.disconnect();
-		const all = rows();
+		const allRows = rows();
+		const all = allRows.filter( ( row ) => showDefaults || row.dataset.wpeExisting !== '1' );
+		for ( const row of allRows ) {
+			if ( row.dataset.wpeExisting === '1' && ! showDefaults ) row.hidden = true;
+		}
 		renderBulk( all );
 		renderViews( all );
 		renderFilterOptions( all );
@@ -637,28 +659,38 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		} );
 		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
 		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
-		const canApply = selected.length > 0;
-		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
+		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
 			const current = select.value;
 			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
 			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-			select.disabled = ! canApply || actions.length === 0;
-			button.disabled = ! canApply || select.value === '';
+			select.disabled = actions.length === 0;
+			button.disabled = actions.length === 0;
 		}
+		bulkFeedback.textContent = '';
 		for ( const box of selectAll ) {
 			box.disabled = eligibleRows.length === 0;
 			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
 		}
 	}
-	bulkSelect.addEventListener( 'change', () => { syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
-	bulkApply.addEventListener( 'click', () => {
-		const action = bulkSelect.value;
+	const syncBulkSelection = ( source: HTMLSelectElement, target: HTMLSelectElement ): void => {
+		target.value = source.value;
+		syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+	};
+	bulkSelect.addEventListener( 'change', () => syncBulkSelection( bulkSelect, bottomBulkSelect ) );
+	bottomBulkSelect.addEventListener( 'change', () => syncBulkSelection( bottomBulkSelect, bulkSelect ) );
+	const applyBulk = (): void => {
+		const action = bulkSelect.value || bottomBulkSelect.value;
 		const ids = checkedIds();
-		if ( action === '' || ids.length === 0 || ! options.bulk ) {
+		if ( ! options.bulk ) {
 			return;
 		}
+		if ( action === '' ) { bulkFeedback.textContent = 'Choose a bulk action first.'; return; }
+		if ( ids.length === 0 ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
+		bulkFeedback.textContent = '';
 		void options.bulk.run( action, ids );
-	} );
+	};
+	bulkApply.addEventListener( 'click', applyBulk );
+	bottomBulkApply.addEventListener( 'click', applyBulk );
 
 	// Rows are re-rendered by the page script on refresh and status changes.
 	observer = new MutationObserver( apply );
