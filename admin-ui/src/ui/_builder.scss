@@ -725,7 +725,7 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 .wpe-ui.wrap {
 	.wpe-ui-builder-workspace {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+		grid-template-columns: minmax(0, 1.9fr) minmax(280px, 0.9fr);
 		gap: var(--wpe-space-6);
 		align-items: start;
 
@@ -744,7 +744,7 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 
 	.wpe-ui-builder-workspace__main {
 		min-width: 0;
-		padding: var(--wpe-space-5);
+		padding: var(--wpe-space-6);
 		border: 1px solid var(--wpe-line);
 		border-radius: var(--wpe-radius-lg);
 		background: var(--wpe-card);
@@ -787,8 +787,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 
 	.wpe-ui-builder-workspace__options {
 		display: grid;
-		grid-template-columns: minmax(190px, 230px) minmax(0, 1fr);
-		gap: var(--wpe-space-5);
+		grid-template-columns: minmax(180px, 210px) minmax(0, 1fr);
+		gap: var(--wpe-space-4);
 		align-items: start;
 		@media (max-width: 782px) {
 			grid-template-columns: minmax(0, 1fr);

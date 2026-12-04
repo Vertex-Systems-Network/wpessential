@@ -54,10 +54,6 @@ export function renderSupportArgumentSchemas( schemas: SupportArgumentSchema[] )
 	heading.className = 'wpe-ui-builder__section';
 	heading.textContent = 'Feature arguments';
 	root.append( heading );
-	const intro = document.createElement( 'p' );
-	intro.className = 'wpe-ui-muted';
-	intro.textContent = 'Optional typed settings supplied by trusted integrations. Enabling a schema also enables its editor feature.';
-	root.append( intro );
 	for ( const schema of schemas ) {
 		const fieldset = document.createElement( 'fieldset' );
 		fieldset.className = 'wpessential-cpt-support-argument-schema';
@@ -118,12 +114,6 @@ export function renderSupportArgumentSchemas( schemas: SupportArgumentSchema[] )
 			control.dataset.wpeCptSupportSchemaValue = `${ schema.id }:${ key }`;
 			control.required = field.required;
 			label.append( control );
-			const help = document.createElement( 'span' );
-			help.className = 'wpe-ui-field__help';
-			help.id = `wpe-cpt-support-${ schema.id.replaceAll( '.', '-' ) }-${ key }-help`;
-		help.textContent = field.required ? 'Required value from the registered schema.' : 'Optional; leave at Default to omit this argument.';
-			control.setAttribute( 'aria-describedby', help.id );
-			label.append( help );
 			fieldset.append( label );
 		}
 		root.append( fieldset );

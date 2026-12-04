@@ -254,7 +254,6 @@ final class TaxonomyAdminController {
 		echo '</fieldset>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'A locked entry cannot be deleted until the lock is turned off.', 'wpessential' ) . '</p>';
 		echo Check::render( __( 'Lock this entry', 'wpessential' ), [ 'id' => 'wpessential-taxonomy-locked' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '</fieldset>';
 
@@ -310,7 +309,6 @@ final class TaxonomyAdminController {
 	private function renderAdvancedVisibility(): void {
 		echo '<section id="wpessential-taxonomy-tier-advanced" data-wpessential-taxonomy-tier-min="advanced" aria-labelledby="wpessential-taxonomy-advanced-title" hidden>';
 		echo '<h3 id="wpessential-taxonomy-advanced-title">' . esc_html__( 'Advanced visibility & admin policy', 'wpessential' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'Default keeps the field absent so WordPress inheritance remains authoritative. Explicit choices are preserved even when this section is hidden.', 'wpessential' ) . '</p>';
 		echo '<fieldset class="wpessential-cpt-options"><legend class="screen-reader-text">' . esc_html__( 'Advanced visibility controls', 'wpessential' ) . '</legend>';
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-publicly-queryable', __( 'Publicly queryable', 'wpessential' ), 'publicly_queryable', __( 'Default inherits from Public.', 'wpessential' ) );
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-menu', __( 'Show in menu', 'wpessential' ), 'show_in_menu', __( 'Default inherits from Show Admin UI.', 'wpessential' ) );
@@ -324,7 +322,6 @@ final class TaxonomyAdminController {
 	private function renderExpertBoundary(): void {
 		echo '<section id="wpessential-taxonomy-tier-expert" data-wpessential-taxonomy-tier-min="expert" aria-labelledby="wpessential-taxonomy-expert-title" hidden>';
 		echo '<h3 id="wpessential-taxonomy-expert-title">' . esc_html__( 'Expert controls', 'wpessential' ) . '</h3>';
-		echo '<p class="description">' . esc_html__( 'Controlled providers, bounded runtime defaults, portability and guarded key migration are introduced only through their separately reviewed implementation slices. Existing stored values remain preserved by ordinary edits.', 'wpessential' ) . '</p>';
 		$this->renderRuntimeProviderSelectors();
 		echo '</section>';
 	}
@@ -340,7 +337,6 @@ final class TaxonomyAdminController {
 
 		echo '<section id="wpessential-taxonomy-runtime-providers" aria-labelledby="wpessential-taxonomy-runtime-providers-title">';
 		echo '<h4 id="wpessential-taxonomy-runtime-providers-title">' . esc_html__( 'Controlled runtime providers', 'wpessential' ) . '</h4>';
-		echo '<p class="description">' . esc_html__( 'Only trusted provider IDs registered by PHP modules are shown. Implementation classes and callbacks are never exposed. Unavailable providers remain visible for health diagnostics but cannot be newly selected.', 'wpessential' ) . '</p>';
 
 		foreach ( $slots as $slot => $label ) {
 			$id      = 'wpessential-taxonomy-provider-' . str_replace( '_', '-', $slot );
@@ -370,7 +366,6 @@ final class TaxonomyAdminController {
 		string $id,
 		string $label,
 		string $field,
-		string $help,
 	): void {
 		$stateId = $id . '-state';
 		echo '<p><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
@@ -379,14 +374,12 @@ final class TaxonomyAdminController {
 		echo '<option value="true">' . esc_html__( 'Enabled', 'wpessential' ) . '</option>';
 		echo '<option value="false">' . esc_html__( 'Disabled', 'wpessential' ) . '</option>';
 		echo '</select> ';
-		echo '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-inheritance-state="' . esc_attr( $field ) . '">' . esc_html__( 'Default / inherited', 'wpessential' ) . '</span><br>';
-		echo '<span class="description">' . esc_html( $help ) . '</span></p>';
+		echo '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-inheritance-state="' . esc_attr( $field ) . '">' . esc_html__( 'Default / inherited', 'wpessential' ) . '</span></p>';
 	}
 
 	private function renderLabelEditor(): void {
 		echo '<details id="wpessential-taxonomy-labels">';
 		echo '<summary><strong>' . esc_html__( 'Customize labels', 'wpessential' ) . '</strong></summary>';
-		echo '<p class="description">' . esc_html__( 'Adaptive labels follow Hierarchical mode. Validate to preview the exact server-compiled labels. Explicit overrides always win.', 'wpessential' ) . '</p>';
 		echo '<fieldset class="wpessential-cpt-options"><legend class="screen-reader-text">' . esc_html__( 'Adaptive label generation', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-automatic-labels', __( 'Generate adaptive labels automatically', 'wpessential' ), true );
 		echo ' <span class="description" data-wpessential-taxonomy-label-generation-state aria-live="polite"></span>';
@@ -454,7 +447,6 @@ final class TaxonomyAdminController {
 	private function renderObjectTypeSelector( array $objectTypes ): void {
 		echo '<fieldset class="wpessential-cpt-options" id="wpessential-taxonomy-object-types">';
 		echo '<legend>' . esc_html__( 'Linked post types', 'wpessential' ) . '</legend>';
-		echo '<p class="description">' . esc_html__( 'Select known WordPress or WPEssential post types. Additional external keys are preserved separately and are never removed just because they are not currently registered.', 'wpessential' ) . '</p>';
 
 		if ( $objectTypes === [] ) {
 			echo '<p data-wpessential-taxonomy-object-types-empty>' . esc_html__( 'No runtime or WPEssential post types were discovered. You can still enter an external key below.', 'wpessential' ) . '</p>';
@@ -479,8 +471,7 @@ final class TaxonomyAdminController {
 		}
 
 		echo '<p><label for="wpessential-taxonomy-object-types-extra"><strong>' . esc_html__( 'Additional/external post type keys', 'wpessential' ) . '</strong></label><br>';
-		echo '<input class="regular-text" type="text" id="wpessential-taxonomy-object-types-extra" placeholder="external_book, legacy_item">';
-		echo '<span class="description">' . esc_html__( 'Comma-separated keys that are not in the discovered list. Existing unknown keys are placed here automatically while editing.', 'wpessential' ) . '</span></p>';
+		echo '<input class="regular-text" type="text" id="wpessential-taxonomy-object-types-extra" placeholder="external_book, legacy_item"></p>';
 		echo '</fieldset>';
 	}
 

@@ -243,7 +243,6 @@ final class CustomPostTypeAdminController {
 		echo '<input type="hidden" id="wpessential-cpt-revision" value="">';
 		echo Levels::render( 'cpt', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<h3 class="wpe-ui-builder__section">' . esc_html__( 'Basics', 'wpessential' ) . '</h3>';
-		echo '<p class="wpe-ui-muted">' . esc_html__( 'What are you adding? For example Books, Events or Team members.', 'wpessential' ) . '</p>';
 		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
 		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true );
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true );
@@ -252,7 +251,6 @@ final class CustomPostTypeAdminController {
 		echo '</div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'Public: visitors can see these on the website. Show in REST API: needed for the block editor. Hierarchical: items can have parents, like Pages. Has archive: a listing page such as /books/.', 'wpessential' ) . '</p>';
 		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
@@ -260,7 +258,6 @@ final class CustomPostTypeAdminController {
 		echo '</fieldset>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'The boxes shown on the edit screen.', 'wpessential' ) . '</p>';
 		foreach ( [
 			'title'           => __( 'Title', 'wpessential' ),
 			'editor'          => __( 'Editor', 'wpessential' ),
@@ -285,7 +282,6 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'A locked entry cannot be deleted until the lock is turned off.', 'wpessential' ) . '</p>';
 		echo Check::render( __( 'Lock this entry', 'wpessential' ), [ 'id' => 'wpessential-cpt-locked' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '</fieldset>';
 

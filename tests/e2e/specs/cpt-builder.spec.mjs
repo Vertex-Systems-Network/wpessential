@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 
 import AxeBuilder from '@axe-core/playwright';
@@ -8,7 +9,7 @@ import { runCLI } from '@wp-playground/cli';
 import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
-const supportSchemaFixture = path.resolve(process.cwd(), 'tests/e2e/fixtures/cpt-support-arguments');
+const supportSchemaFixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/cpt-support-arguments');
 
 if (!pluginDirectory) {
   throw new Error('WPE_E2E_PLUGIN_DIR must point to the unpacked WPEssential distributable.');
