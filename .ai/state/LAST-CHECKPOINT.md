@@ -1,3 +1,9 @@
+# 2026-12-04 — #1685 CPT/Taxonomy listing UX follow-up
+
+- Status views and filter controls now render as transparent siblings above the CPT and Taxonomy table panel, rather than appearing inside the table card.
+- CPT UI JSON editor Enter handling preserves line indentation and indents one level after `{` or `[`. Changelog entry updated for this commit.
+- Local verification: Biome, TypeScript, CSS lint, admin build, and `git diff --check`; exact-head GitHub CI is pending for the latest push.
+
 # 2026-12-04 — #1683 merged; trusted provider reconciliation active
 
 - PR #1683 exact head `0e227d43f58c368816bd2c6afa85e1d44104aebe` passed Browser E2E Accessibility 47211531083, WordPress E2E Audit 47211530933, Architecture Guards 47211530848, Distributable Package 47211531143, Governance Gate 47211531487, Changelog 47211531341 and CI Complete 47211530855; merged as `ba854301aaf19c706c3d30d4c6b5ad7d70061662`. The paired CPT/Taxonomy description audit passed after excluding action/search controls and adding descriptions to linked post-type options and the CPT UI taxonomy JSON field.

@@ -374,10 +374,10 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--wpe-space-2);
-	padding: var(--wpe-space-3) var(--wpe-space-4);
-	border-radius: var(--wpe-radius);
-	background: var(--wpe-surface-2);
-	margin-bottom: var(--wpe-space-2);
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	margin-bottom: var(--wpe-space-3);
 
 	&[hidden] {
 		display: none;

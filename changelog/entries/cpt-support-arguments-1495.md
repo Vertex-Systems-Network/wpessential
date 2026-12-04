@@ -33,3 +33,4 @@
 - Reworked the CPT UI JSON import dialog into a full-width editor with line numbers, syntax validation, formatting, and a longer descriptive title; added custom pagination sizes from 1 to 500.
 - Kept table rows fixed-height while revealing hover actions, increased heading readability, and aligned all list-table selection checkboxes.
 - Moved list controls onto the gray canvas outside the table frame, matched toolbar and paging controls to field height, tightened status-count spacing, and kept hover actions from shifting rows.
+- Moved status and filter controls outside the CPT/Taxonomy table panels with transparent backgrounds; added smart JSON editor indentation that continues the current indentation when Enter is pressed.

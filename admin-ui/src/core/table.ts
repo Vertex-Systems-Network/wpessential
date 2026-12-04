@@ -337,7 +337,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	bottomBulkBox.append( bottomBulkSelect, bottomBulkApply );
 	bottomNav.append( ...( options.bulk ? [ bottomBulkBox ] : [] ), bottomPager.wrap );
 
-	table.before( top, nav );
+	// Keep the status views and filters outside the white list-table frame.
+	const listPanel = table.closest< HTMLElement >( '.wpe-ui-builder__list' ) ?? table;
+	listPanel.before( top, nav );
 	table.after( bottomNav );
 
 	// Bulk selection: a checkbox column with select-all in the header (and footer).

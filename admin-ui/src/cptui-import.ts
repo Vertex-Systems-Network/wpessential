@@ -126,6 +126,25 @@ export function bindCptUiImport( trigger: HTMLButtonElement, request: ImportRequ
 		} );
 		source.addEventListener( 'scroll', () => { lineNumbers.scrollTop = source.scrollTop; } );
 		source.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Enter' && ! event.shiftKey && ! event.altKey && ! event.ctrlKey && ! event.metaKey ) {
+				event.preventDefault();
+				const start = source.selectionStart;
+				const end = source.selectionEnd;
+				const lineStart = source.value.lastIndexOf( '\n', start - 1 ) + 1;
+				const lineBeforeCursor = source.value.slice( lineStart, start );
+				const lineIndent = lineBeforeCursor.match( /^\s*/ )?.[ 0 ] ?? '';
+				const opensContainer = /[\[{]\s*$/.test( lineBeforeCursor );
+				const nextLine = source.value.slice( end ).split( '\n', 1 )[ 0 ] ?? '';
+				const closesContainer = /^\s*[\]}]/.test( nextLine );
+				const indent = opensContainer
+					? `${ lineIndent }  `
+					: closesContainer && lineBeforeCursor.trim() === ''
+						? lineIndent.slice( 0, Math.max( 0, lineIndent.length - 2 ) )
+						: lineIndent;
+				source.setRangeText( `\n${ indent }`, start, end, 'end' );
+				source.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				return;
+			}
 			if ( event.key === 'Tab' ) {
 				event.preventDefault();
 				const start = source.selectionStart;
