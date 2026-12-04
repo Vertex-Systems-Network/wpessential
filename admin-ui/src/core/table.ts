@@ -123,9 +123,16 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	} catch {}
 	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
+		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
-			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = columnPrefs[col.key] === false;
+			const visible = columnPrefs[col.key] !== false;
+			if (visible) visibleCount++;
+			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
 		}
+		table.dataset.wpeVisibleColumns = String(visibleCount);
+		table.style.width = 'max-content';
+		table.style.minWidth = 'min(100%, 680px)';
+		table.style.maxWidth = '100%';
 	};
 	const settingsPanel = options.settingsPanel;
 	if (settingsPanel && options.columns?.length) {

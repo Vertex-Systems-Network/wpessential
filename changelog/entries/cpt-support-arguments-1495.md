@@ -18,3 +18,5 @@
 - Kept empty taxonomy terms in listing counts and marked generated icon/status markup as trusted renderer output for PHP quality checks.
 - Completed the PHP quality cleanup for taxonomy listing renderers and typed provider registries.
 - Removed unsupported duplicate helper descriptions from taxonomy optional visibility controls.
+- Refined CPT and Taxonomy list rows to use WordPress-style hover links and inactive eye-off indicators; moved list controls beside the page title, made the settings drawer viewport-height, and sized tables to their visible columns.
+- Matched status filters to compact `All | Active | Inactive` links with counts and removed the saved-list heading and divider.

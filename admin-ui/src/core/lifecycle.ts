@@ -25,7 +25,8 @@ export const isTrashed = ( definition: LifecycleDefinition ): boolean => definit
 function button( label: string, variant: string, action: LifecycleAction | 'edit', id: string ): HTMLButtonElement {
 	const element = document.createElement( 'button' );
 	element.type = 'button';
-	element.className = `wpe-ui-button wpe-ui-button--${ variant } wpe-ui-button--sm`;
+	element.className = 'wpe-ui-row-action';
+	element.dataset.variant = variant;
 	element.textContent = label;
 	element.dataset.wpeRowAction = action;
 	element.dataset.wpeRowId = id;
@@ -39,14 +40,12 @@ export function rowActions( definition: LifecycleDefinition ): HTMLElement {
 	wrap.setAttribute( 'aria-label', 'Row actions' );
 	const id = definition.id;
 	if ( isTrashed( definition ) ) {
-		wrap.append( button( 'Restore', 'secondary', 'restore', id ), button( 'Delete permanently', 'danger', 'delete', id ) );
+		wrap.append( button( 'Restore', 'secondary', 'restore', id ), document.createTextNode( ' | ' ), button( 'Delete permanently', 'danger', 'delete', id ) );
 		return wrap;
 	}
-	wrap.append( button( 'Edit', 'secondary', 'edit', id ) );
-	wrap.append(
-		definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( 'Activate', 'primary', 'publish', id )
-	);
-	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ) );
+	wrap.append( button( 'Edit', 'secondary', 'edit', id ), document.createTextNode( ' | ' ) );
+	wrap.append( definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( 'Activate', 'primary', 'publish', id ), document.createTextNode( ' | ' ) );
+	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ), document.createTextNode( ' | ' ) );
 	const trash = button( 'Trash', 'danger', 'trash', id );
 	if ( isLocked( definition ) ) {
 		trash.disabled = true;

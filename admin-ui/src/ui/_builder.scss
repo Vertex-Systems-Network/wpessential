@@ -24,26 +24,41 @@
 		}
 	}
 
+	.wpe-ui-builder__layout--list {
+		min-height: calc(100vh - 32px - var(--wpe-space-5));
+	}
+
 	.wpe-ui-builder__list {
 		position: sticky;
-		top: calc(32px + var(--wpe-space-4));
-		overflow: hidden;
+		top: 32px;
+		align-self: start;
+		min-height: calc(100vh - 32px);
+		overflow: visible;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
 
 		.wpe-ui-panel__head {
-			margin: 0;
-			padding: var(--wpe-space-4) var(--wpe-space-5);
-			border-bottom: 1px solid var(--wpe-line);
+			display: none;
 		}
 
 		table.widefat {
 			margin: 0;
 			border: 0;
 			border-radius: 0;
+			width: 100%;
+			table-layout: auto;
 		}
 
 		td:last-child {
 			white-space: nowrap;
 		}
+	}
+
+	.wpe-ui-builder__list table[data-wpe-visible-columns] {
+		width: max-content;
+		min-width: min(100%, 680px);
+		max-width: 100%;
 	}
 
 	.wpe-ui-builder__section {
@@ -358,21 +373,41 @@
 	}
 }
 
+.wpe-ui-views {
+	gap: 0;
+	font-size: 13px;
+
+	.wpe-ui-tab {
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		color: var(--wpe-link, #2271b1);
+		font-weight: 400;
+		text-decoration: none;
+
+		&::after { content: "|"; margin: 0 8px; color: #8c8f94; }
+		&:last-child::after { content: none; }
+		&.is-active { color: #1d2327; font-weight: 600; }
+	}
+
+	.wpe-ui-count {
+		margin-left: 3px;
+		padding: 0;
+		border-radius: 0;
+		background: transparent;
+		color: inherit;
+		font-size: inherit;
+		font-weight: inherit;
+	}
+}
+
 .wpe-ui-tablenav {
 	padding-bottom: var(--wpe-space-3);
 
 	&--bottom {
 		justify-content: flex-end;
 		padding-top: var(--wpe-space-3);
-	}
-}
-
-.wpe-ui-views .wpe-ui-tab {
-	text-decoration: none;
-
-	&:focus-visible {
-		outline: 2px solid var(--wpe-blue);
-		outline-offset: 2px;
 	}
 }
 
@@ -488,9 +523,10 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 // Row actions (Edit / Publish / Lock / Trash; Restore / Delete permanently in the Trash).
 .wpe-ui-row-actions {
 	display: none;
-	flex-wrap: wrap;
-	gap: 6px;
 	margin-top: 6px;
+	color: var(--wpe-muted);
+	font-size: 12px;
+	white-space: normal;
 
 	// Deactivate / Activate for WordPress, theme and plugin rows posts its own small form.
 	.wpe-ui-inline-form {
@@ -507,16 +543,53 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 		}
 	}
 
-	.wpe-ui-button:disabled {
+	.wpe-ui-row-action {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--wpe-link, #2271b1);
+		font: inherit;
+		cursor: pointer;
+		text-decoration: none;
+
+		&:hover,
+		&:focus-visible { color: var(--wpe-link-hover, #135e96); text-decoration: underline; }
+		&[data-variant="danger"] { color: var(--wpe-danger, #b32d2e); }
+	}
+
+	.wpe-ui-row-action:disabled {
 		opacity: 0.45;
 		cursor: not-allowed;
 	}
+
+	> a,
+	> button,
+	.wpe-ui-inline-form button {
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: var(--wpe-link, #2271b1);
+		font: inherit;
+		cursor: pointer;
+		text-decoration: none;
+	}
+
+	> a:hover,
+	> button:hover,
+	.wpe-ui-inline-form button:hover { text-decoration: underline; }
+	.wpe-ui-button--danger,
+	.wpe-ui-button--danger:disabled { color: var(--wpe-danger, #b32d2e); }
 }
 
 tbody td[data-wpe-column="name"]:hover .wpe-ui-row-actions,
 tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
-	display: flex;
+	display: block;
 }
+
+.wpe-ui-row-actions > span[aria-hidden="true"] { color: #8c8f94; }
+.wpe-ui-inactive-badge svg { flex: 0 0 auto; }
+
+.wpe-ui-builder__list table[data-wpe-visible-columns] { width: max-content; min-width: min(100%, 680px); max-width: 100%; }
 
 .wpe-ui-inactive-badge {
 	display: inline-flex;
@@ -538,9 +611,11 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui-table-settings {
 	position: fixed;
 	z-index: 100000;
-	top: 32px;
+	top: 0;
 	right: 0;
 	bottom: 0;
+	height: 100dvh;
+	box-sizing: border-box;
 	width: min(380px, calc(100vw - 24px));
 	overflow: auto;
 	padding: 24px;
@@ -566,6 +641,8 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 		width: auto;
 		min-width: 150px;
 	}
+
+.wpe-ui-inactive-badge svg { flex: 0 0 auto; }
 }
 
 .wpe-ui-tablenav:has(.wpe-ui-tablenav__bulk) {

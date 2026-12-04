@@ -210,6 +210,9 @@ final class CustomPostTypeAdminController {
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
 		echo '<h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
 		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
+		if ( $view === 'list' ) {
+			echo '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( self::PAGE_SLUG ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-cpt-table-settings-panel" hidden></aside>' . Button::button( '', 'ghost', [ 'id' => 'wpessential-cpt-refresh', 'class' => 'wpe-ui-button--icon', 'aria-label' => __( 'Refresh', 'wpessential' ), 'title' => __( 'Refresh', 'wpessential' ) ], true, 'refresh' ) . '</div>';
+		}
 		$action = $view === 'list'
 			? ''
 			: Button::link( __( '‹ All post types', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );
@@ -653,8 +656,7 @@ final class CustomPostTypeAdminController {
 	/** @param list<array<string,mixed>> $definitions */
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-cpt-list-title">';
-		echo '<div class="wpessential-cpt-list-heading wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'layers', 20 ) . '</span><h2 id="wpessential-cpt-list-title">' . esc_html__( 'Saved custom post types', 'wpessential' ) . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<div class="wpe-ui-list-heading__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( self::PAGE_SLUG ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-cpt-table-settings-panel" hidden></aside>' . Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-cpt-refresh' ], true, 'refresh' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '<span id="wpessential-cpt-list-title" class="screen-reader-text">' . esc_html__( 'Custom post type definitions', 'wpessential' ) . '</span>';
 		echo '<table class="widefat striped" id="wpessential-cpt-table" aria-label="' . esc_attr__( 'Saved custom post types', 'wpessential' ) . '" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
 		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="taxonomies" scope="col">Taxonomies</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="posts" scope="col">Posts</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-cpt-rows">';
@@ -737,15 +739,15 @@ final class CustomPostTypeAdminController {
 		$status   = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
 		echo '<tr data-wpessential-cpt-row="' . esc_attr( $id ) . '">';
-		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
-		echo '<div class="wpe-ui-row-actions"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? ' <span class="wpe-ui-inactive-badge">' . Icon::render( 'eye-off', 16 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
+		echo '<div class="wpe-ui-row-actions"><button type="button" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		if ( $status === 'published' ) {
-			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> ';
+			echo '<button type="button" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		} else {
-			echo '<button type="button" class="wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Activate', 'wpessential' ) . '</button> ';
+			echo '<button type="button" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Activate', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		}
 		if ( $status !== 'archived' ) {
-			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
+			echo '<button type="button" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
 		}
 		echo '</div></td>';
 		echo '<td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td><td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td>';

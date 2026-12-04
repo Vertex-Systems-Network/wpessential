@@ -6,7 +6,7 @@ observed_main_sha: 18e69046c00e13c4467949a979aec60b922ecb34
 observed_main_source: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows; merged 18e69046c00e13c4467949a979aec60b922ecb34. #1495 remains open for remaining T08 work."
 active_issue: "#1495"
 active_work_item: "T08 / #1495 typed CPT support feature arguments"
-active_pr: "#1685 (draft)"
+active_pr: "#1685"
 active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IMPLEMENTING
