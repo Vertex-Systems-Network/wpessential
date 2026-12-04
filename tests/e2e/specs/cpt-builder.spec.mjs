@@ -105,7 +105,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('group', { name: 'Editor supports' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '‹ All post types' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /All post types/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
   await page.getByLabel('Post type key').fill('book');
@@ -397,8 +397,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   await updatedFirstMonthPicker.locator('select[aria-label="Year"]').selectOption('2025');
   await expect(updatedFirstMonthPicker).toBeHidden();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
-  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
-  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();
+  const firstCalendar = picker.locator('.wpe-ui-date-range__month').first();
+  await firstCalendar.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
+  await firstCalendar.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
   await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
 

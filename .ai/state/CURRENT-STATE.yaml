@@ -1,7 +1,7 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: WAITING_EXTERNAL
+state_status: IN_PROGRESS
 observed_main_sha: 18e69046c00e13c4467949a979aec60b922ecb34
 observed_main_source: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows; merged 18e69046c00e13c4467949a979aec60b922ecb34. #1495 remains open for remaining T08 work."
 active_issue: "#1495"
@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Install or provide PHP and Composer in the execution environment, run composer gate:local on the clean milestone tree, then publish the prepared UI/browser fixes once and verify the exact PR head."
-waiting_external: "Exact remote head e02e6f5c32c3d02cb0ec633dc86516284f2912ee has 9/11 workflows pass; Browser E2E 47337046559 failed because the settings drawer intercepted the date-range picker click, and CI Complete 47337046418 failed as its aggregate. Local fixes and requested UI work are prepared and JS/type/CSS/package/build checks pass, including E2E syntax. This environment has no PHP or Composer, so required composer gate:local has not run and milestone changes are not committed/pushed. Resume by providing/installing PHP+Composer, run the gate, then publish once and refresh exact-head CI."
+next_safe_action: "Publish the focused browser selector repair to PR #1685, then inspect the replacement exact-head CI matrix."
+waiting_external: "Exact PR head 43470bc1141d92d5f326a9567baa42f032c0c049 passed composer gate:local; Browser E2E 47364317482 failed in three browser assertions (builder back-link legacy accessible-name selectors and ambiguous day-1 selector), while the other 9/11 workflows passed and CI Complete 47364317486 failed as aggregate. Focused E2E selector fixes are being gated and pushed."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

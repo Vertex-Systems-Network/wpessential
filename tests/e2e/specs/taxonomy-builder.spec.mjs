@@ -119,7 +119,7 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '‹ All taxonomies' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /All taxonomies/ })).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeHidden();
 
   await expect(root).toHaveAttribute('data-wpessential-surface', 'taxonomies');
