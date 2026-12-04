@@ -133,7 +133,7 @@ for (const builder of [
 
     await audit(builder.module, 'publish', async () => {
       await row.getByRole('button', { name: 'Publish' }).click();
-      await expect(row.getByRole('button', { name: 'Disable' })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible();
     });
 
     await audit(builder.module, 'registered in WordPress after publish (REST)', async () => {
@@ -145,9 +145,9 @@ for (const builder of [
       expect((await anon.get(`/?${builder.cli === 'taxonomy' ? 'taxonomy' : 'post_type'}=${builder.key}`)).status()).toBeLessThan(500);
     });
 
-    await audit(builder.module, 'disable, trash and delete permanently', async () => {
+    await audit(builder.module, 'deactivate, trash and delete permanently', async () => {
       await openAdmin(page, builder.list);
-      await row.getByRole('button', { name: 'Disable' }).click();
+      await row.getByRole('button', { name: 'Deactivate' }).click();
       await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
       await row.getByRole('button', { name: 'Trash' }).click();
       await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
@@ -167,7 +167,7 @@ test('CPT UI JSON preview and create-only draft import', async ({ page, audit })
   await audit('custom-post-types', 'CPT UI safe preview and draft import', async () => {
     await openAdmin(page, 'wpessential-post-types');
     await page.getByRole('button', { name: 'Import CPT UI JSON' }).click();
-    const panel = page.getByRole('dialog', { name: 'Import CPT UI JSON' });
+    const panel = page.getByRole('dialog', { name: 'Import a Custom Post Type from CPT UI JSON' });
     const input = panel.getByLabel('CPT UI JSON source');
     await input.fill(JSON.stringify({ ...source, register_meta_box_cb: 'unsafe_callback' }));
     await panel.getByRole('button', { name: 'Preview import' }).click();
