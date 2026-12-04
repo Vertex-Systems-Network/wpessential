@@ -58,6 +58,8 @@ Earlier T05 progress is retained in immutable main history as referenced above.
 
 # 2026-12-04 — PR #1685 listing UI refinement
 
+- Audited the accumulated CPT/Taxonomy listing feedback against the shared table and custom date picker. Added Previous week/month/year presets; moved bottom pagination/bulk controls outside the table frame; aligned the toolbar, select controls and checkboxes; replaced the page number spinner with digit-only input plus ArrowUp/ArrowDown support; and filtered bulk actions by eligible selected-row states. CPT and Taxonomy both use the same behavior. Local JS lint, CSS lint, TypeScript, admin build, package lint and `git diff --check` pass. PHP CLI is unavailable here; verify PHP/runtime and browser workflows on the pushed exact head before treating QA as complete.
+
 - Continued the CPT/Taxonomy listing work: title controls, full-height fixed settings drawer, compact visible-column table sizing, screenshot-style count filters, title-hover text actions and inactive eye-off status.
 - Exact-head local TypeScript lint/typecheck and diff whitespace checks pass; PR CI is being refreshed.
 - The first listing refinement run exposed output-escaping violations in the new header controls; switched to the existing escaping Icon/Button components and then tightened count filters, footer column visibility and content-fit list sizing. Refresh exact-head CI after this correction.

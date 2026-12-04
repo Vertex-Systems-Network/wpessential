@@ -8,7 +8,7 @@ export interface DateRangePicker {
 	toValue: () => string;
 }
 
-type Preset = 'today' | 'yesterday' | 'week' | 'month' | 'year' | 'custom';
+type Preset = 'today' | 'yesterday' | 'week' | 'previousWeek' | 'month' | 'previousMonth' | 'year' | 'previousYear' | 'custom';
 
 function el<K extends keyof HTMLElementTagNameMap>(
 	tag: K,
@@ -181,7 +181,8 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	times.append( startTime.element, endTime.element );
 	const presets: Array<[Preset, string]> = [
 		[ 'today', 'Today' ], [ 'yesterday', 'Yesterday' ], [ 'week', 'This week' ],
-		[ 'month', 'This month' ], [ 'year', 'This year' ], [ 'custom', 'Custom' ],
+		[ 'previousWeek', 'Previous week' ], [ 'month', 'This month' ], [ 'previousMonth', 'Previous month' ],
+		[ 'year', 'This year' ], [ 'previousYear', 'Previous year' ], [ 'custom', 'Custom' ],
 	];
 
 	const calendar = (monthDate: Date): HTMLDivElement => {
@@ -256,9 +257,23 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			if ( key === 'week' ) {
 				const offset = (today.getDay() + 6) % 7;
 				start = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset);
+				finish = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+			}
+			if ( key === 'previousWeek' ) {
+				const offset = (today.getDay() + 6) % 7;
+				finish = new Date(today.getFullYear(), today.getMonth(), today.getDate() - offset - 1);
+				start = new Date(finish.getFullYear(), finish.getMonth(), finish.getDate() - 6);
 			}
 			if ( key === 'month' ) start = new Date(today.getFullYear(), today.getMonth(), 1);
-			if ( key === 'year' ) start = new Date(today.getFullYear(), 0, 1);
+			if ( key === 'previousMonth' ) {
+				start = new Date(today.getFullYear(), today.getMonth() - 1, 1);
+				finish = new Date(today.getFullYear(), today.getMonth(), 0);
+			}
+			if ( key === 'year' ) { start = new Date(today.getFullYear(), 0, 1); finish = today; }
+			if ( key === 'previousYear' ) {
+				start = new Date(today.getFullYear() - 1, 0, 1);
+				finish = new Date(today.getFullYear() - 1, 11, 31);
+			}
 			if ( key === 'custom' ) {
 				if ( activePreset === '' ) { from = ''; to = ''; }
 				if ( startTime.value() === '' ) startTime.setValue( '00:00' );

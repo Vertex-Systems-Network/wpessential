@@ -33,6 +33,8 @@ export interface TableOptions {
 		/** Row attribute holding the item id. */
 		idOf: ( row: HTMLTableRowElement ) => string;
 		eligible?: ( row: HTMLTableRowElement ) => boolean;
+		/** Whether an action can run for a row in its current lifecycle state. */
+		canApply?: ( action: string, row: HTMLTableRowElement ) => boolean;
 	};
 }
 
@@ -65,7 +67,7 @@ function pagerControls( id: string, onPage: ( page: number ) => void ) {
 	first.innerHTML = icon( 'chevrons-left', 14 );
 	const prev = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Previous page' } );
 	prev.innerHTML = icon( 'chevron-left', 14 );
-	const input = el( 'input', { type: 'number', min: '1', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page' } );
+	const input = el( 'input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', min: '1', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page', role: 'spinbutton', 'aria-valuemin': '1' } );
 	const total = el( 'span', { class: 'wpe-ui-tablenav__total' } );
 	const next = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Next page' } );
 	next.innerHTML = icon( 'chevron-right', 14 );
@@ -79,7 +81,17 @@ function pagerControls( id: string, onPage: ( page: number ) => void ) {
 	prev.addEventListener( 'click', () => onPage( Number( input.value ) - 1 ) );
 	next.addEventListener( 'click', () => onPage( Number( input.value ) + 1 ) );
 	last.addEventListener( 'click', () => onPage( pages ) );
-	input.addEventListener( 'change', () => onPage( Number( input.value ) ) );
+	input.addEventListener( 'input', () => { input.value = input.value.replace( /\D/g, '' ); } );
+	input.addEventListener( 'change', () => { if ( input.value !== '' ) onPage( Number( input.value ) ); } );
+	input.addEventListener( 'keydown', ( event ) => {
+		if ( event.key === 'ArrowUp' || event.key === 'ArrowDown' ) {
+			event.preventDefault();
+			onPage( Number( input.value || '1' ) + ( event.key === 'ArrowUp' ? 1 : -1 ) );
+		} else if ( event.key === 'Enter' && input.value !== '' ) {
+			event.preventDefault();
+			onPage( Number( input.value ) );
+		}
+	} );
 	return {
 		wrap,
 		update( items: number, page: number, pageCount: number ): void {
@@ -87,6 +99,8 @@ function pagerControls( id: string, onPage: ( page: number ) => void ) {
 			count.textContent = `${ items } item${ items === 1 ? '' : 's' }`;
 			input.value = String( page );
 			input.max = String( pageCount );
+			input.setAttribute( 'aria-valuemax', String( pageCount ) );
+			input.setAttribute( 'aria-valuenow', String( page ) );
 			total.textContent = ` of ${ pageCount } `;
 			paging.hidden = pageCount <= 1;
 			first.disabled = prev.disabled = page <= 1;
@@ -287,6 +301,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( dateRangePicker ) filterBox.append( dateRangePicker.element );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
+	bulkSelect.disabled = true;
+	bulkApply.disabled = true;
 	const bulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
 	bulkBox.append( bulkSelect, bulkApply );
 	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
@@ -336,6 +352,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	const bottomPager = pagerControls( `${ id }-page-bottom`, goTo );
 	const bottomBulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk-bottom`, 'aria-label': 'Bulk actions' } );
 	const bottomBulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
+	bottomBulkSelect.disabled = true;
+	bottomBulkApply.disabled = true;
 	const bottomBulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
 	bottomBulkBox.append( bottomBulkSelect, bottomBulkApply );
 	bottomNav.append( ...( options.bulk ? [ bottomBulkBox ] : [] ), bottomPager.wrap );
@@ -343,7 +361,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// Keep the status views and filters outside the white list-table frame.
 	const listPanel = table.closest< HTMLElement >( '.wpe-ui-builder__list' ) ?? table;
 	listPanel.before( top, nav );
-	table.after( bottomNav );
+	listPanel.after( bottomNav );
 
 	// Bulk selection: a checkbox column with select-all in the header (and footer).
 	const selectAll: HTMLInputElement[] = [];
@@ -460,12 +478,6 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if ( ! options.bulk ) {
 			return;
 		}
-		const actions = options.bulk.actions( state.view );
-		for ( const box of [ bulkSelect, bottomBulkSelect ] ) {
-			const current = box.value;
-			box.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
-			box.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-		}
 		for ( const row of all ) {
 			if ( ! row.querySelector( ':scope > .wpe-ui-table__check' ) ) {
 				const name = text( row, 0 );
@@ -486,7 +498,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	const checkedIds = (): string[] =>
 		rows()
-			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked )
+			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked && ! row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.disabled )
 			.map( ( row ) => options.bulk?.idOf( row ) ?? '' )
 			.filter( Boolean );
 
@@ -599,6 +611,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const row of all ) {
 			row.hidden = ! visible.has( row );
 		}
+		syncBulkControls( visibleRows );
 		const hasData = all.length > 0;
 		empty.hidden = ! hasData || matching.length > 0;
 		if ( empty.parentElement !== body ) {
@@ -661,12 +674,42 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			}
 			for ( const row of rows() ) {
 				const check = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
-				if ( check && ! row.hidden ) {
+				if ( check && ! check.disabled && ! row.hidden ) {
 					check.checked = box.checked;
 				}
 			}
+			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
 		} );
 	}
+	table.addEventListener( 'change', ( event ) => {
+		if ( ( event.target as HTMLElement | null )?.matches( '.wpe-ui-table__check input[type="checkbox"]' ) ) {
+			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+		}
+	} );
+	function syncBulkControls( visibleRows: HTMLTableRowElement[] ): void {
+		if ( ! options.bulk ) return;
+		const eligibleRows = visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const selected = visibleRows.filter( ( row ) => {
+			const checkbox = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
+			return Boolean( checkbox?.checked && ! checkbox.disabled );
+		} );
+		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
+		const canApply = selected.length > 0;
+		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
+			const current = select.value;
+			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
+			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
+			select.disabled = ! canApply || actions.length === 0;
+			button.disabled = ! canApply || select.value === '';
+		}
+		for ( const box of selectAll ) {
+			box.disabled = eligibleRows.length === 0;
+			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
+		}
+	}
+	bulkSelect.addEventListener( 'change', () => { bottomBulkSelect.value = bulkSelect.value; syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
+	bottomBulkSelect.addEventListener( 'change', () => { bulkSelect.value = bottomBulkSelect.value; syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
 	bottomBulkApply.addEventListener( 'click', () => {
 		bulkSelect.value = bottomBulkSelect.value;
 		bulkApply.click();

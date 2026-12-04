@@ -5,7 +5,7 @@ import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
+import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
 import { bindWizard, CPT_WIZARD_EXPLANATIONS } from './core/wizard';
@@ -986,6 +986,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
 				eligible: ( row ) => row.dataset.wpeExisting !== '1',
+				canApply: lifecycleActionApplies,
 			},
 			filters: [
 				{ column: 3, label: 'Taxonomies', split: true, visible: true },

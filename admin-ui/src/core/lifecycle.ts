@@ -131,6 +131,23 @@ export const BULK_ACTIONS = ( view: string ): Array< [ LifecycleAction, string ]
 				[ 'trash', 'Move to Trash' ],
 		  ];
 
+/** Keep bulk menus scoped to actions that can change at least one selected row. */
+export function lifecycleActionApplies( action: string, row: HTMLTableRowElement ): boolean {
+	const trashed = row.dataset.wpeTrashed === '1';
+	const locked = row.dataset.wpeLocked === '1';
+	const status = row.dataset.wpeStatus;
+	switch ( action as LifecycleAction ) {
+		case 'publish': return ! trashed && status !== 'published';
+		case 'disable': return ! trashed && status === 'published';
+		case 'lock': return ! trashed && ! locked;
+		case 'unlock': return locked;
+		case 'trash': return ! trashed && ! locked;
+		case 'restore': return trashed;
+		case 'delete': return trashed && ! locked;
+		default: return false;
+	}
+}
+
 /** List views: All (not trashed), Active, Draft, Inactive, Locked, Trash. */
 export const LIFECYCLE_VIEWS = [
 	{ key: 'all', label: 'All', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' },

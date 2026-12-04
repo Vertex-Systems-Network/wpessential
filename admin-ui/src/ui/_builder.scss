@@ -448,6 +448,7 @@
 
 .wpe-ui-tablenav__filters {
 	flex-wrap: wrap;
+	gap: 8px;
 }
 
 .wpe-ui-tablenav__filter {
@@ -780,6 +781,9 @@
 .wpe-ui-tablenav__filters select {
 	width: auto;
 	min-width: 170px;
+	height: 40px;
+	min-height: 40px;
+	box-sizing: border-box;
 }
 
 .wpe-ui-tablenav .wpe-ui-button--sm,
@@ -794,6 +798,16 @@
 
 .wpe-ui-tablenav .wpe-ui-pageinput {
 	height: 40px;
+	min-height: 40px;
+	width: 48px;
+	box-sizing: border-box;
+	-moz-appearance: textfield;
+}
+
+.wpe-ui-tablenav .wpe-ui-pageinput::-webkit-inner-spin-button,
+.wpe-ui-tablenav .wpe-ui-pageinput::-webkit-outer-spin-button {
+	margin: 0;
+	-webkit-appearance: none;
 }
 
 .wpe-ui.wrap .wpe-ui-builder__list table.widefat thead th,
@@ -1117,8 +1131,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui-tablenav__bulk {
 	display: flex;
 	align-items: center;
-	gap: 6px;
-	margin-right: var(--wpe-space-3);
+	gap: 8px;
 
 	select {
 		width: auto;
@@ -1151,6 +1164,11 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 		margin: 0 !important;
 		padding: 0;
 	}
+}
+
+tbody .wpe-ui-table__check {
+	vertical-align: top !important;
+	padding-top: 9px !important;
 }
 
 // Footer: the column headings again, as in WordPress list tables.

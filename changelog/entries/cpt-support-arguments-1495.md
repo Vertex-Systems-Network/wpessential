@@ -37,3 +37,7 @@
 - Improved JSON Enter behavior around `{}` and `[]`: preserve the caret, continue the current indent, indent inside open containers, and place paired closing brackets on their own line.
 - Refined date-range controls with a compact WPE-styled calendar and custom hour/minute/AM-PM picker, inline clear/reset icons, aligned controls, and no extra filter labels; moved CPT/Taxonomy title actions to the far right with design-system arrow tooltips and Refresh before Settings.
 - Added visible Hour, Minute and Period headings plus selected-value scrolling to the custom time menus.
+- Added Previous week, Previous month and Previous year presets to the shared date-range picker.
+- Moved the table footer controls outside the table frame, tightened toolbar spacing, aligned selects and buttons to 40px, and top-aligned row selection checkboxes.
+- Replaced pagination spinners with digit-only keyboard input and ArrowUp/ArrowDown page navigation.
+- Disabled bulk controls until eligible rows are selected and limited action choices to lifecycle operations that apply to the visible selection, shared by CPT and Taxonomy lists.
