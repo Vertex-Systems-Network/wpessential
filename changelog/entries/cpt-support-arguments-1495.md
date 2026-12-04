@@ -14,3 +14,4 @@
 - The first browser workflow typecheck exposed a missing bootstrap argument at the request collector; wired the parsed schema catalog through both collector call sites.
 - The bootstrap fix was published in draft PR #1685; rerun exact-head PHP, package, browser and WordPress CI before merge.
 - Refined CPT and Taxonomy builder spacing, aligned schema argument fields in a responsive grid, and removed repeated helper descriptions from controls whose labels are self-explanatory.
+- Updated both CPT and Taxonomy listings with WordPress-style row actions, active/inactive count tabs, configurable columns, pagination or infinite loading, and Add New/table settings controls.

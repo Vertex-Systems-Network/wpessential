@@ -211,7 +211,7 @@ final class CustomPostTypeAdminController {
 		echo '<h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
 		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
 		$action = $view === 'list'
-			? Button::link( __( 'Add new post type', 'wpessential' ), AdminUrl::page( self::PAGE_SLUG ) )
+			? ''
 			: Button::link( __( '‹ All post types', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );
 		echo $action . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 
@@ -291,8 +291,8 @@ final class CustomPostTypeAdminController {
 		echo '<select id="wpessential-cpt-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),
-			'published' => __( 'Published', 'wpessential' ),
-			'disabled'  => __( 'Disabled', 'wpessential' ),
+			'published' => __( 'Active', 'wpessential' ),
+			'disabled'  => __( 'Inactive', 'wpessential' ),
 			'archived'  => __( 'Archived', 'wpessential' ),
 		] as $value => $label ) {
 			echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
@@ -654,9 +654,9 @@ final class CustomPostTypeAdminController {
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-cpt-list-title">';
 		echo '<div class="wpessential-cpt-list-heading wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'layers', 20 ) . '</span><h2 id="wpessential-cpt-list-title">' . esc_html__( 'Saved custom post types', 'wpessential' ) . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-cpt-refresh' ], true, 'refresh' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<table class="widefat striped" id="wpessential-cpt-table" aria-label="' . esc_attr__( 'Saved custom post types', 'wpessential' ) . '" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '">';
-		echo '<thead><tr><th scope="col">' . esc_html__( 'Name', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Key', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Status', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Revision', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Actions', 'wpessential' ) . '</th></tr></thead>';
+		echo '<div class="wpe-ui-list-heading__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( self::PAGE_SLUG ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-cpt-table-settings-panel" hidden></aside>' . Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-cpt-refresh' ], true, 'refresh' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '<table class="widefat striped" id="wpessential-cpt-table" aria-label="' . esc_attr__( 'Saved custom post types', 'wpessential' ) . '" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
+		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="taxonomies" scope="col">Taxonomies</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="posts" scope="col">Posts</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-cpt-rows">';
 		foreach ( $definitions as $definition ) {
 			$this->renderDefinitionRow( $definition );
@@ -664,7 +664,7 @@ final class CustomPostTypeAdminController {
 		// WordPress, theme and plugin ones sit in the same table, locked against deletion.
 		$this->existing?->renderRows( array_values( array_filter( array_map( static fn ( array $definition ): mixed => $definition['payload']['post_type_key'] ?? null, $definitions ), 'is_string' ) ) );
 		if ( $definitions === [] ) {
-			echo '<tr data-wpessential-cpt-empty><td colspan="6">' . esc_html__( 'No custom post types have been created yet.', 'wpessential' ) . '</td></tr>';
+			echo '<tr data-wpessential-cpt-empty><td colspan="11">' . esc_html__( 'No custom post types have been created yet.', 'wpessential' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 		echo '</section>';
@@ -698,6 +698,18 @@ final class CustomPostTypeAdminController {
 		return $out;
 	}
 
+	/** @param list<array<string,mixed>> $definitions @return array<string,int> */
+	private static function postCounts( array $definitions ): array {
+		$counts = [];
+		foreach ( $definitions as $definition ) {
+			$key = is_string( $definition['payload']['post_type_key'] ?? null ) ? $definition['payload']['post_type_key'] : '';
+			if ( $key === '' || ! function_exists( 'wp_count_posts' ) ) continue;
+			$statuses = wp_count_posts( $key );
+			$counts[ $key ] = is_object( $statuses ) ? array_sum( array_map( 'intval', get_object_vars( $statuses ) ) ) : 0;
+		}
+		return $counts;
+	}
+
 	public static function statusPill( string $status ): string {
 		$tones = [
 			'published' => 'running',
@@ -706,7 +718,8 @@ final class CustomPostTypeAdminController {
 			'archived'  => 'locked',
 		];
 
-		return StatusPill::render( $tones[ $status ] ?? 'off', ucfirst( $status ) );
+		$label = match ( $status ) { 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), default => ucfirst( $status ) };
+		return StatusPill::render( $tones[ $status ] ?? 'off', $label );
 	}
 
 	/** @param array<string,mixed> $definition */
@@ -717,23 +730,24 @@ final class CustomPostTypeAdminController {
 		$key      = is_string( $payload['post_type_key'] ?? null ) ? $payload['post_type_key'] : '';
 		$status   = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
-
 		echo '<tr data-wpessential-cpt-row="' . esc_attr( $id ) . '">';
-		echo '<td><strong>' . esc_html( $name ) . '</strong></td>';
-		echo '<td><code>' . esc_html( $key ) . '</code></td>';
-		echo '<td>' . esc_html( self::taxonomyLabels( [ $definition ] )[ $key ] ?? '' ) . '</td>';
-		echo '<td>' . self::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
-		echo '<td>' . esc_html( (string) $revision ) . '</td>';
-		echo '<td><button type="button" class="button button-small" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' );
+		echo '<div class="wpe-ui-row-actions"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
 		if ( $status === 'published' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Disable', 'wpessential' ) . '</button> ';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> ';
 		} else {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Publish', 'wpessential' ) . '</button> ';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Activate', 'wpessential' ) . '</button> ';
 		}
 		if ( $status !== 'archived' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
 		}
-		echo '</td>';
+		echo '</div></td>';
+		echo '<td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td><td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td>';
+		echo '<td data-wpe-column="taxonomies">' . esc_html( self::taxonomyLabels( [ $definition ] )[ $key ] ?? '' ) . '</td><td data-wpe-column="fields">—</td>';
+		$count = function_exists( 'wp_count_posts' ) ? wp_count_posts( $key ) : null;
+		echo '<td data-wpe-column="posts">' . esc_html( (string) ( is_object( $count ) ? array_sum( array_map( 'intval', get_object_vars( $count ) ) ) : 0 ) ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
+		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . self::statusPill( $status ) . '</td>';
+		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		echo '</tr>';
 	}
 

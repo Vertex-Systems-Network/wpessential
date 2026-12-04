@@ -22,7 +22,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Abilities\WordPressExecutionContextFactory;
 
 /**
- * Edit, hide and revert post types that WordPress, a theme or another plugin already registers.
+ * Edit, deactivate and revert post types that WordPress, a theme or another plugin already registers.
  *
  * Overrides are layered on through register_post_type_args, never a second registration, so
  * reverting (archiving the override) restores the original arguments on the next request.
@@ -197,7 +197,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 		$revert   = ( $input['revert'] ?? false ) === true;
 		$override = $revert ? [] : self::sanitize( is_array( $input['override'] ?? null ) ? $input['override'] : [], $postType );
 		if ( is_bool( $input['hidden'] ?? null ) ) {
-			// Hide / Show from the list: keeps every other change of the stored override.
+			// Deactivate / Activate from the list: keeps every other stored override.
 			if ( $input['hidden'] && in_array( $postType, self::CORE_LOCKED, true ) ) {
 				throw new InvalidArgumentException( 'This core post type cannot be hidden; WordPress depends on it.' );
 			}
@@ -292,7 +292,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 
 	/**
 	 * Rows for the builder's own list table: each post type WordPress, the theme or a plugin registers,
-	 * with Edit, Hide / Show and a locked delete (they cannot be deleted from here).
+	 * with Edit, Deactivate / Activate and a locked delete (they cannot be deleted from here).
 	 *
 	 * @param list<string> $ownKeys Keys registered by our own definitions; those rows are already listed.
 	 */
@@ -315,21 +315,19 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 				admin_url( 'admin.php' )
 			);
 			echo '<tr data-wpessential-cpt-row="existing-' . esc_attr( $type->name ) . '" data-wpe-existing="1" data-wpe-status="' . ( $hidden ? 'disabled' : 'published' ) . '" data-wpe-locked="0" data-wpe-trashed="0">';
-			echo '<td><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge">' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '</td>';
-			echo '<td><code>' . esc_html( $type->name ) . '</code></td>';
-			echo '<td>' . esc_html( implode( ', ', array_map( static fn ( object $tax ): string => (string) $tax->label, get_object_taxonomies( $type->name, 'objects' ) ) ) ) . '</td>';
-			echo '<td>' . StatusPill::render( $hidden ? 'off' : 'running', $hidden ? __( 'Disabled', 'wpessential' ) : __( 'Published', 'wpessential' ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
-			echo '<td>—</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
-			echo '<td><div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a>';
+			echo '<td data-wpe-column="name"><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge">' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $hidden ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ) . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '<div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a>';
 			if ( ! in_array( $type->name, self::CORE_LOCKED, true ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="wpe-ui-inline-form">';
 				wp_nonce_field( self::ACTION );
 				echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="post_type" value="' . esc_attr( $type->name ) . '"><input type="hidden" name="hidden" value="' . ( $hidden ? '0' : '1' ) . '">';
-				echo '<button type="submit" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm">' . esc_html( $hidden ? __( 'Show', 'wpessential' ) : __( 'Hide', 'wpessential' ) ) . '</button></form>';
+				echo '<button type="submit" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm">' . esc_html( $hidden ? __( 'Activate', 'wpessential' ) : __( 'Deactivate', 'wpessential' ) ) . '</button></form>';
 			}
 			// Delete is shown locked: these come from WordPress, the theme or a plugin and are only hidden, never deleted.
-			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Hide it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . Icon::render( 'lock', 14 ) . ' ' . esc_html__( 'Trash', 'wpessential' ) . '</button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon is static SVG.
-			echo '</div></td></tr>';
+			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Deactivate it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . Icon::render( 'lock', 14 ) . ' ' . esc_html__( 'Trash', 'wpessential' ) . '</button></span></div></td>';
+			echo '<td data-wpe-column="description">' . esc_html( (string) $type->description ) . '</td><td data-wpe-column="key"><code>' . esc_html( $type->name ) . '</code></td><td data-wpe-column="taxonomies">' . esc_html( implode( ', ', array_map( static fn ( object $tax ): string => (string) $tax->label, get_object_taxonomies( $type->name, 'objects' ) ) ) ) . '</td><td data-wpe-column="fields">—</td>';
+			$counts = function_exists( 'wp_count_posts' ) ? wp_count_posts( $type->name ) : null;
+			echo '<td data-wpe-column="posts">' . esc_html( (string) ( is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0 ) ) . '</td><td data-wpe-column="revision">—</td><td data-wpe-column="by">—</td>';
+			echo '<td data-wpe-column="status">' . StatusPill::render( $hidden ? 'off' : 'running', $hidden ? __( 'Inactive', 'wpessential' ) : __( 'Active', 'wpessential' ) ) . '</td><td data-wpe-column="date">—</td><td data-wpe-column="created">—</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		}
 	}
 
@@ -403,7 +401,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			echo '</fieldset></td></tr>';
 		}
 		if ( ! in_array( $type->name, self::CORE_LOCKED, true ) ) {
-			echo '<tr><th scope="row">' . esc_html__( 'Hide this post type', 'wpessential' ) . '</th><td><label><input type="checkbox" name="override[disabled]" value="1"' . checked( ( $override['disabled'] ?? false ) === true, true, false ) . '> ' . esc_html__( 'Hide from menus, editor, REST and search. Existing content is kept.', 'wpessential' ) . '</label></td></tr>';
+			echo '<tr><th scope="row">' . esc_html__( 'Deactivate this post type', 'wpessential' ) . '</th><td><label><input type="checkbox" name="override[disabled]" value="1"' . checked( ( $override['disabled'] ?? false ) === true, true, false ) . '> ' . esc_html__( 'Remove it from menus, editor, REST and search. Existing content is kept.', 'wpessential' ) . '</label></td></tr>';
 		}
 		echo '</tbody></table>';
 		submit_button( __( 'Save changes', 'wpessential' ), 'primary', 'submit', false );

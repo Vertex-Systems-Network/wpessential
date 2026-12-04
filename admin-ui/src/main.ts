@@ -11,6 +11,7 @@ import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { statusCell } from './core/status-pill';
+import { icon } from './core/controls';
 import {
 	ADVANCED_KEYS,
 	CPT_DEPENDENCIES,
@@ -451,6 +452,12 @@ function createCell( text: string ): HTMLTableCellElement {
 	return cell;
 }
 
+function listingCell( text: string, column: string ): HTMLTableCellElement {
+	const cell = createCell(text);
+	cell.dataset.wpeColumn = column;
+	return cell;
+}
+
 /** Post type key => attached taxonomy labels, printed by the PHP list. */
 function cptTaxonomyLabels(): Record< string, string > {
 	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset
@@ -481,7 +488,7 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 		const cell = createCell(
 			'No custom post types have been created yet.'
 		);
-		cell.colSpan = 6;
+		cell.colSpan = 11;
 		row.append( cell );
 		rows.append( row );
 		return;
@@ -500,25 +507,44 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 				: '';
 
 		const locked = definition.payload.locked === true;
-		const nameCell = createCell( name );
+		const nameCell = listingCell( name, 'name' );
+		nameCell.tabIndex = 0;
+		const title = document.createElement('strong');
+		title.textContent = name;
+		nameCell.replaceChildren(title);
+		if ( definition.status === 'disabled' ) {
+			const inactive = document.createElement('span');
+			inactive.className = 'wpe-ui-inactive-badge';
+			inactive.innerHTML = icon('minus',12);
+			inactive.append(document.createTextNode('Inactive'));
+			nameCell.append(document.createElement('br'),inactive);
+		}
 		if ( locked ) {
 			const badge = document.createElement( 'span' );
 			badge.className = 'wpe-ui-lock-badge';
 			badge.textContent = 'Locked';
 			nameCell.append( ' ', badge );
 		}
+		nameCell.append(rowActions(definition));
+		const countsRaw = document.getElementById('wpessential-cpt-table')?.dataset.wpessentialCptCounts;
+		let counts: Record<string, number> = {};
+		try { counts = countsRaw ? JSON.parse(countsRaw) as Record<string, number> : {}; } catch {}
+		const status = statusCell(definition.status);
+		status.dataset.wpeColumn='status';
 		row.append(
 			nameCell,
-			createCell( key ),
-			createCell( cptTaxonomyLabels()[ key ] ?? '' ),
-			statusCell( definition.status ),
-			createCell( String( definition.revision ) )
+			listingCell(typeof definition.payload.description === 'string' ? definition.payload.description : '', 'description'),
+			listingCell(key, 'key'),
+			listingCell(cptTaxonomyLabels()[ key ] ?? '', 'taxonomies'),
+			listingCell('—', 'fields'),
+			listingCell(String(counts[key] ?? 0), 'posts'),
+			listingCell(String(definition.revision), 'revision'),
+			listingCell(typeof (definition as unknown as {created_by?: unknown}).created_by === 'string' ? (definition as unknown as {created_by:string}).created_by : '—', 'by'),
+			status,
+			listingCell(typeof (definition as unknown as {updated_at?: unknown}).updated_at === 'string' ? (definition as unknown as {updated_at:string}).updated_at : '—', 'date'),
+			listingCell(typeof (definition as unknown as {created_at?: unknown}).created_at === 'string' ? (definition as unknown as {created_at:string}).created_at : '—', 'created')
 		);
-
-		const actions = document.createElement( 'td' );
-		actions.append( rowActions( definition ) );
 		markRow( row, definition );
-		row.append( actions );
 		rows.append( row );
 	}
 }
@@ -873,7 +899,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	} );
 
-	// Row and bulk actions: Publish / Disable, Lock / Unlock, Trash, Restore, Delete permanently.
+	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: CptDefinition ): Promise< void > => {
 		const base = { id: definition.id, expected_revision: definition.revision };
 		const routes = bootstrap.routes;
@@ -959,17 +985,26 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				actions: BULK_ACTIONS,
 				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
+				eligible: ( row ) => row.dataset.wpeExisting !== '1',
 			},
 			filters: [
-				{ column: 2, label: 'Taxonomies', split: true },
-				{ column: 3, label: 'Status' },
+				{ column: 3, label: 'Taxonomies', split: true },
+				{ column: 8, label: 'Status' },
 			],
 			sortable: [
 				{ column: 0 },
-				{ column: 1 },
-				{ column: 3 },
-				{ column: 4, numeric: true },
+				{ column: 2 },
+				{ column: 5, numeric: true },
+				{ column: 6, numeric: true },
 			],
+			columns: [
+				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
+				{key:'taxonomies',label:'Taxonomies',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'posts',label:'Posts',visible:true},
+				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
+				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
+			],
+			settingsButton: document.getElementById('wpessential-cpt-table-settings'),
+			settingsPanel: document.getElementById('wpessential-cpt-table-settings-panel'),
 		} );
 	}
 

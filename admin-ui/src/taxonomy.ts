@@ -8,6 +8,7 @@ import { bindKeyFromName } from './core/levels';
 import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
+import { icon } from './core/controls';
 import { statusCell } from './core/status-pill';
 import './admin.scss';
 import {
@@ -945,9 +946,10 @@ async function postRoute(
 	return envelope.data;
 }
 
-function cell( text: string ): HTMLTableCellElement {
+function cell( text: string, column?: string ): HTMLTableCellElement {
 	const element = document.createElement( 'td' );
 	element.textContent = text;
+	if (column) element.dataset.wpeColumn = column;
 	return element;
 }
 
@@ -979,11 +981,6 @@ function upsertDefinition(
 	] );
 }
 
-function humanizeState( value: string ): string {
-	const label = value.replaceAll( '_', ' ' );
-	return label.charAt( 0 ).toUpperCase() + label.slice( 1 );
-}
-
 function renderRows( definitions: TaxonomyDefinition[] ): void {
 	const rows = document.getElementById( 'wpessential-taxonomy-rows' );
 	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
@@ -998,7 +995,7 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 		const row = document.createElement( 'tr' );
 		row.dataset.wpessentialTaxonomyEmpty = '';
 		const empty = cell( 'No taxonomies have been created yet.' );
-		empty.colSpan = 8;
+		empty.colSpan = 11;
 		row.append( empty );
 		rows.append( row );
 		return;
@@ -1023,36 +1020,44 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 					.map( ( value ) => postTypeLabels()[ value ] ?? value )
 					.join( ', ' )
 			: '';
-		const runtimeState = definition.read_model.runtime_health.state;
-		const runtimeHealth = cell( humanizeState( runtimeState ) );
-		runtimeHealth.dataset.wpessentialTaxonomyRuntimeHealth = runtimeState;
-		const dependencyCount = definition.read_model.dependency_usage.count;
-		const dependencies = cell( String( dependencyCount ) );
-		dependencies.dataset.wpessentialTaxonomyDependencyCount =
-			String( dependencyCount );
-
 		const locked = definition.payload.locked === true;
-		const nameCell = cell( name );
+		const nameCell = cell( name, 'name' );
+		nameCell.tabIndex = 0;
+		const title = document.createElement('strong');
+		title.textContent = name;
+		nameCell.replaceChildren(title);
+		if (definition.status === 'disabled') {
+			const inactive=document.createElement('span');
+			inactive.className='wpe-ui-inactive-badge';
+			inactive.innerHTML=icon('minus',12);
+			inactive.append(document.createTextNode('Inactive'));
+			nameCell.append(document.createElement('br'),inactive);
+		}
 		if ( locked ) {
 			const badge = document.createElement( 'span' );
 			badge.className = 'wpe-ui-lock-badge';
 			badge.textContent = 'Locked';
 			nameCell.append( ' ', badge );
 		}
+		nameCell.append(rowActions(definition));
+		const countsRaw=document.getElementById('wpessential-taxonomy-table')?.dataset.wpessentialTaxonomyCounts;
+		let counts:Record<string,number>={};
+		try{counts=countsRaw?JSON.parse(countsRaw) as Record<string,number>:{};}catch{}
+		const status=statusCell(definition.status);status.dataset.wpeColumn='status';
 		row.append(
 			nameCell,
-			cell( key ),
-			cell( objectTypes ),
-			statusCell( definition.status ),
-			cell( String( definition.revision ) ),
-			runtimeHealth,
-			dependencies
+			cell(typeof definition.payload.description==='string'?definition.payload.description:'','description'),
+			cell(key,'key'),
+			cell(objectTypes,'types'),
+			cell('—','fields'),
+			cell(String(counts[key]??0),'terms'),
+			cell(String(definition.revision),'revision'),
+			cell(typeof (definition as unknown as {created_by?:unknown}).created_by==='string'?(definition as unknown as {created_by:string}).created_by:'—','by'),
+			status,
+			cell(typeof (definition as unknown as {updated_at?:unknown}).updated_at==='string'?(definition as unknown as {updated_at:string}).updated_at:'—','date'),
+			cell(typeof (definition as unknown as {created_at?:unknown}).created_at==='string'?(definition as unknown as {created_at:string}).created_at:'—','created')
 		);
-
-		const actions = document.createElement( 'td' );
-		actions.append( rowActions( definition ) );
 		markRow( row, definition );
-		row.append( actions );
 		rows.append( row );
 	}
 }
@@ -1360,7 +1365,7 @@ function boot(): void {
 		}
 	);
 
-	// Row and bulk actions: Publish / Disable, Lock / Unlock, Trash, Restore, Delete permanently.
+	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: TaxonomyDefinition ): Promise< void > => {
 		const routes = bootstrap.routes;
 		const route =
@@ -1495,19 +1500,26 @@ function boot(): void {
 				actions: BULK_ACTIONS,
 				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
+				eligible: ( row ) => row.dataset.wpeExisting !== '1',
 			},
 			filters: [
-				{ column: 2, label: 'Post types', split: true },
-				{ column: 3, label: 'Status' },
-				{ column: 5, label: 'Runtime health' },
+				{ column: 3, label: 'Post types', split: true },
+				{ column: 8, label: 'Status' },
 			],
 			sortable: [
 				{ column: 0 },
-				{ column: 1 },
-				{ column: 3 },
-				{ column: 4, numeric: true },
+				{ column: 2 },
+				{ column: 5, numeric: true },
 				{ column: 6, numeric: true },
 			],
+			columns: [
+				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
+				{key:'types',label:'Post Types',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'terms',label:'Terms',visible:true},
+				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
+				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
+			],
+			settingsButton: document.getElementById('wpessential-taxonomy-table-settings'),
+			settingsPanel: document.getElementById('wpessential-taxonomy-table-settings-panel'),
 		} );
 	}
 

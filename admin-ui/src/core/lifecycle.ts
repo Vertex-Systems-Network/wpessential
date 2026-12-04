@@ -1,5 +1,5 @@
 // Shared row actions for builder lists (Post Types, Taxonomies), WordPress-style: Edit, Publish /
-// Disable, Lock / Unlock, Trash; in the Trash: Restore and Delete permanently. Destructive actions
+// Deactivate, Lock / Unlock, Trash; in the Trash: Restore and Delete permanently. Destructive actions
 // confirm in the toolkit dialog. Buttons use the toolkit button colours for their state.
 import { confirmDialog } from './dialog';
 
@@ -36,6 +36,7 @@ function button( label: string, variant: string, action: LifecycleAction | 'edit
 export function rowActions( definition: LifecycleDefinition ): HTMLElement {
 	const wrap = document.createElement( 'div' );
 	wrap.className = 'wpe-ui-row-actions';
+	wrap.setAttribute( 'aria-label', 'Row actions' );
 	const id = definition.id;
 	if ( isTrashed( definition ) ) {
 		wrap.append( button( 'Restore', 'secondary', 'restore', id ), button( 'Delete permanently', 'danger', 'delete', id ) );
@@ -43,7 +44,7 @@ export function rowActions( definition: LifecycleDefinition ): HTMLElement {
 	}
 	wrap.append( button( 'Edit', 'secondary', 'edit', id ) );
 	wrap.append(
-		definition.status === 'published' ? button( 'Disable', 'ghost', 'disable', id ) : button( 'Publish', 'primary', 'publish', id )
+		definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( 'Activate', 'primary', 'publish', id )
 	);
 	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ) );
 	const trash = button( 'Trash', 'danger', 'trash', id );
@@ -124,19 +125,19 @@ export const BULK_ACTIONS = ( view: string ): Array< [ LifecycleAction, string ]
 				[ 'delete', 'Delete permanently' ],
 		  ]
 		: [
-				[ 'publish', 'Publish' ],
-				[ 'disable', 'Disable' ],
+				[ 'publish', 'Activate' ],
+				[ 'disable', 'Deactivate' ],
 				[ 'lock', 'Lock' ],
 				[ 'unlock', 'Unlock' ],
 				[ 'trash', 'Move to Trash' ],
 		  ];
 
-/** List views: All (not trashed), Published, Draft, Disabled, Locked, Trash. */
+/** List views: All (not trashed), Active, Draft, Inactive, Locked, Trash. */
 export const LIFECYCLE_VIEWS = [
 	{ key: 'all', label: 'All', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' },
-	{ key: 'published', label: 'Published', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'published' },
+	{ key: 'published', label: 'Active', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'published' },
 	{ key: 'draft', label: 'Draft', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'draft' },
-	{ key: 'disabled', label: 'Disabled', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'disabled' },
+	{ key: 'disabled', label: 'Inactive', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'disabled' },
 	{ key: 'locked', label: 'Locked', match: ( row: HTMLElement ) => row.dataset.wpeLocked === '1' },
 	{ key: 'trash', label: 'Trash', match: ( row: HTMLElement ) => row.dataset.wpeTrashed === '1' },
 ];

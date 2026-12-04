@@ -200,7 +200,7 @@ final class TaxonomyAdminController {
 		echo '<h1 id="wpessential-taxonomy-title">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h1>';
 		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential taxonomies. Object-type links are saved only through the taxonomy definition, so there is one source of truth.', 'wpessential' ) . '</p></div>';
 		$action = $view === 'list'
-			? Button::link( __( 'Add new taxonomy', 'wpessential' ), AdminUrl::page( self::PAGE_SLUG ) )
+			? ''
 			: Button::link( __( '‹ All taxonomies', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );
 		echo $action . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		if ( $readError !== null ) {
@@ -267,8 +267,8 @@ final class TaxonomyAdminController {
 		echo '<select id="wpessential-taxonomy-status">';
 		foreach ( [
 			'draft'     => __( 'Draft', 'wpessential' ),
-			'published' => __( 'Published', 'wpessential' ),
-			'disabled'  => __( 'Disabled', 'wpessential' ),
+			'published' => __( 'Active', 'wpessential' ),
+			'disabled'  => __( 'Inactive', 'wpessential' ),
 			'archived'  => __( 'Archived', 'wpessential' ),
 		] as $value => $label ) {
 			echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
@@ -481,9 +481,9 @@ final class TaxonomyAdminController {
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-taxonomy-list-title">';
 		echo '<div class="wpessential-cpt-list-heading wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'layers', 20 ) . '</span><h2 id="wpessential-taxonomy-list-title">' . esc_html__( 'Saved taxonomies', 'wpessential' ) . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-taxonomy-refresh' ], true, 'refresh' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<table class="widefat striped" id="wpessential-taxonomy-table" aria-label="' . esc_attr__( 'Saved taxonomies', 'wpessential' ) . '" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '">';
-		echo '<thead><tr><th scope="col">' . esc_html__( 'Name', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Key', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Post types', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Status', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Revision', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Runtime health', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Dependencies', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Actions', 'wpessential' ) . '</th></tr></thead>';
+		echo '<div class="wpe-ui-list-heading__actions"><a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( self::PAGE_SLUG ) ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="Table settings" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><aside id="wpessential-taxonomy-table-settings-panel" hidden></aside>' . Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-taxonomy-refresh' ], true, 'refresh' ) . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '<table class="widefat striped" id="wpessential-taxonomy-table" aria-label="' . esc_attr__( 'Saved taxonomies', 'wpessential' ) . '" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '" data-wpessential-taxonomy-counts="' . esc_attr( (string) wp_json_encode( self::termCounts( $definitions ) ) ) . '">';
+		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="types" scope="col">Post Types</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="terms" scope="col">Terms</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
 		echo '<tbody id="wpessential-taxonomy-rows">';
 		foreach ( $definitions as $definition ) {
 			$this->renderDefinitionRow( $definition );
@@ -491,7 +491,7 @@ final class TaxonomyAdminController {
 		// WordPress, theme and plugin ones sit in the same table, locked against deletion.
 		$this->existing?->renderRows( array_values( array_filter( array_map( static fn ( array $definition ): mixed => $definition['payload']['taxonomy_key'] ?? null, $definitions ), 'is_string' ) ) );
 		if ( $definitions === [] ) {
-			echo '<tr data-wpessential-taxonomy-empty><td colspan="8">' . esc_html__( 'No taxonomies have been created yet.', 'wpessential' ) . '</td></tr>';
+			echo '<tr data-wpessential-taxonomy-empty><td colspan="11">' . esc_html__( 'No taxonomies have been created yet.', 'wpessential' ) . '</td></tr>';
 		}
 		echo '</tbody></table></section>';
 	}
@@ -509,6 +509,18 @@ final class TaxonomyAdminController {
 		return $labels;
 	}
 
+	/** @param list<array<string,mixed>> $definitions @return array<string,int> */
+	private static function termCounts( array $definitions ): array {
+		$counts = [];
+		foreach ( $definitions as $definition ) {
+			$key = is_string( $definition['payload']['taxonomy_key'] ?? null ) ? $definition['payload']['taxonomy_key'] : '';
+			if ( $key === '' || ! function_exists( 'wp_count_terms' ) ) continue;
+			$count = wp_count_terms( $key, [ 'hide_empty' => false ] );
+			$counts[ $key ] = is_numeric( $count ) ? (int) $count : 0;
+		}
+		return $counts;
+	}
+
 	/** @param array<string,mixed> $definition */
 	private function renderDefinitionRow( array $definition ): void {
 		$payload         = is_array( $definition['payload'] ?? null ) ? $definition['payload'] : [];
@@ -520,28 +532,23 @@ final class TaxonomyAdminController {
 			: '';
 		$status          = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision        = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
-		$readModel       = is_array( $definition['read_model'] ?? null ) ? $definition['read_model'] : [];
-		$runtimeHealth   = is_array( $readModel['runtime_health'] ?? null ) ? $readModel['runtime_health'] : [];
-		$runtimeState    = is_string( $runtimeHealth['state'] ?? null ) ? $runtimeHealth['state'] : 'unavailable';
-		$dependencyUsage = is_array( $readModel['dependency_usage'] ?? null ) ? $readModel['dependency_usage'] : [];
-		$dependencyCount = is_int( $dependencyUsage['count'] ?? null ) ? $dependencyUsage['count'] : 0;
-		$runtimeLabel    = ucwords( str_replace( '_', ' ', $runtimeState ) );
-
 		echo '<tr data-wpessential-taxonomy-row="' . esc_attr( $id ) . '">';
-		echo '<td><strong>' . esc_html( $name ) . '</strong></td><td><code>' . esc_html( $key ) . '</code></td>';
-		echo '<td>' . esc_html( $objectTypes ) . '</td><td>' . CustomPostTypeAdminController::statusPill( $status ) . '</td><td>' . esc_html( (string) $revision ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<td data-wpessential-taxonomy-runtime-health="' . esc_attr( $runtimeState ) . '">' . esc_html( $runtimeLabel ) . '</td>';
-		echo '<td data-wpessential-taxonomy-dependency-count="' . esc_attr( (string) $dependencyCount ) . '">' . esc_html( (string) $dependencyCount ) . '</td>';
-		echo '<td><button type="button" class="button button-small" data-wpessential-taxonomy-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' );
+		echo '<div class="wpe-ui-row-actions"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" data-wpessential-taxonomy-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
 		if ( $status === 'published' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-taxonomy-status="disabled" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Disable', 'wpessential' ) . '</button> ';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-taxonomy-status="disabled" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> ';
 		} else {
-			echo '<button type="button" class="button button-small" data-wpessential-taxonomy-status="published" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Publish', 'wpessential' ) . '</button> ';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm" data-wpessential-taxonomy-status="published" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Activate', 'wpessential' ) . '</button> ';
 		}
 		if ( $status !== 'archived' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-taxonomy-status="archived" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
+			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-taxonomy-status="archived" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
 		}
-		echo '</td></tr>';
+		echo '</div></td><td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td>';
+		echo '<td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td><td data-wpe-column="types">' . esc_html( $objectTypes ) . '</td><td data-wpe-column="fields">—</td>';
+		$termCount = function_exists( 'wp_count_terms' ) ? wp_count_terms( $key, [ 'hide_empty' => false ] ) : 0;
+		echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
+		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . CustomPostTypeAdminController::statusPill( $status ) . '</td>';
+		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 	}
 
 	private function renderTextField(

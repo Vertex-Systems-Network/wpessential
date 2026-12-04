@@ -17,6 +17,9 @@ export interface TableOptions {
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
 	itemsLabel: string;
 	perPage?: number;
+	columns?: Array<{ key: string; label: string; visible: boolean }>;
+	settingsButton?: HTMLElement | null;
+	settingsPanel?: HTMLElement | null;
 	/** Fixed views matched on row state (All / Published / Draft / Locked / Trash); replaces viewsColumn. */
 	views?: Array< { key: string; label: string; match: ( row: HTMLTableRowElement ) => boolean } >;
 	/** Bulk actions: adds a checkbox column with select-all, and a "Bulk actions" select with Apply. */
@@ -25,6 +28,7 @@ export interface TableOptions {
 		run: ( action: string, ids: string[] ) => void | Promise< void >;
 		/** Row attribute holding the item id. */
 		idOf: ( row: HTMLTableRowElement ) => string;
+		eligible?: ( row: HTMLTableRowElement ) => boolean;
 	};
 }
 
@@ -105,7 +109,51 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		sort: null as null | { column: number; direction: Direction; numeric: boolean },
 		page: 1,
 		size: options.perPage ?? 20,
+		mode: 'pagination' as 'pagination' | 'infinite',
+		shown: options.perPage ?? 20,
 	};
+	const settingsKey = 'wpe-list-settings:' + id;
+	const columnPrefs: Record<string, boolean> = {};
+	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; columns?: Record<string, boolean>};
+		if (saved.mode === 'infinite') state.mode = 'infinite';
+		if (Number.isInteger(saved.size) && saved.size! >= 5 && saved.size! <= 200) state.size = saved.size!;
+		Object.assign(columnPrefs, saved.columns ?? {});
+	} catch {}
+	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs})); } catch {} };
+	const applyColumnVisibility = (): void => {
+		for (const col of options.columns ?? []) {
+			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = columnPrefs[col.key] === false;
+		}
+	};
+	const settingsPanel = options.settingsPanel;
+	if (settingsPanel && options.columns?.length) {
+		settingsPanel.replaceChildren();
+		settingsPanel.classList.add('wpe-ui-table-settings');
+		const heading = el('h3', {}, 'Table settings');
+		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
+		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
+		settingsPanel.append(heading,close,el('h4',{},'Columns'));
+		for(const col of options.columns) {
+			const label=el('label',{class:'wpe-ui-table-settings__row'});
+			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
+			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
+			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
+		}
+		settingsPanel.append(el('h4',{},'Loading'));
+		const mode=el('select',{class:'wpe-ui-select','aria-label':'Loading type'});
+		mode.append(el('option',{value:'pagination'},'Pagination'),el('option',{value:'infinite'},'Infinite Load More')); mode.value=state.mode;
+		const perPageLabel=el('label',{class:'wpe-ui-table-settings__per-page'},'Items per page');
+		const perPage=el('select',{class:'wpe-ui-select','aria-label':'Items per page'});
+		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
+		perPage.value=String(state.size); perPageLabel.append(perPage);
+		const sync=():void=>{state.mode=mode.value==='infinite'?'infinite':'pagination';perPageLabel.hidden=state.mode==='infinite';state.page=1;state.shown=state.size;saveSettings();apply();};
+		mode.addEventListener('change',sync);
+		perPage.addEventListener('change',()=>{state.size=Number(perPage.value);state.page=1;state.shown=state.size;saveSettings();apply();});
+		settingsPanel.append(mode,perPageLabel);
+		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
+	}
 
 	// Row 1: status views (left) and search box (right).
 	const top = el( 'div', { class: 'wpe-ui-tablenav__head' } );
@@ -224,6 +272,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	const empty = el( 'tr', { class: 'wpe-ui-table-nomatch', hidden: '' } );
 	empty.append( el( 'td', { colspan: String( headers.length || 1 ) }, `No ${ options.itemsLabel.toLowerCase() } found.` ) );
+	const loadMore = el('button',{type:'button',class:'wpe-ui-button wpe-ui-button--secondary wpe-ui-table-more'},'Load more');
+	loadMore.hidden=true;
+	table.after(loadMore);
 
 	let observer: MutationObserver | null = null;
 	const rows = (): HTMLTableRowElement[] => Array.from( body.querySelectorAll< HTMLTableRowElement >( options.rowSelector ) );
@@ -243,7 +294,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		views.replaceChildren(
 			...list
 				.map( ( view ) => ( { view, n: all.filter( view.match ).length } ) )
-				// Every view stays listed (with its count, 0 included) so Trash, Disabled and Locked are always reachable.
+				// Keep every view visible with its count, including views with zero rows.
 				.map( ( { view, n } ) => {
 					const current = state.view === view.key;
 					const link = el( 'a', { href: '#', class: `wpe-ui-tab${ current ? ' is-active' : '' }`, 'data-wpe-view': view.key } );
@@ -255,6 +306,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 						event.preventDefault();
 						state.view = view.key;
 						state.page = 1;
+						state.shown = state.size;
 						apply();
 					} );
 					return link;
@@ -275,7 +327,10 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const row of all ) {
 			if ( ! row.querySelector( ':scope > .wpe-ui-table__check' ) ) {
 				const name = text( row, 0 );
-				row.prepend( checkCell( 'td', `Select ${ name }` ).cell );
+				const control = checkCell( 'td', `Select ${ name }` );
+				const eligible = options.bulk?.eligible?.( row ) ?? true;
+				control.box.disabled = !eligible;
+				row.prepend( control.cell );
 			}
 		}
 		// Non-data rows (the empty state) span the extra column.
@@ -324,6 +379,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					event.preventDefault();
 					state.view = value;
 					state.page = 1;
+					state.shown = state.size;
 					apply();
 				} );
 				return link;
@@ -385,7 +441,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const pages = Math.max( 1, Math.ceil( matching.length / state.size ) );
 		state.page = Math.min( Math.max( 1, state.page ), pages );
 		const start = ( state.page - 1 ) * state.size;
-		const visible = new Set( matching.slice( start, start + state.size ) );
+		const visibleRows = state.mode === 'infinite' ? matching.slice(0,state.shown) : matching.slice(start,start+state.size);
+		const visible = new Set( visibleRows );
 		for ( const row of all ) {
 			row.hidden = ! visible.has( row );
 		}
@@ -395,25 +452,39 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			body.append( empty );
 		}
 		top.hidden = nav.hidden = ! hasData;
+		applyColumnVisibility();
 		if ( table.tFoot ) {
 			table.tFoot.hidden = ! hasData;
 		}
-		bottomNav.hidden = ! hasData;
+		bottomNav.hidden = ! hasData || state.mode === 'infinite';
+		topPager.wrap.hidden = state.mode === 'infinite';
+		loadMore.hidden = state.mode !== 'infinite' || visibleRows.length >= matching.length;
 		topPager.update( matching.length, state.page, pages );
 		bottomPager.update( matching.length, state.page, pages );
 		observer?.observe( body, { childList: true } );
 	}
+	loadMore.addEventListener('click',()=>{state.shown+=state.size;apply();});
+	window.addEventListener('scroll', () => {
+		if (state.mode !== 'infinite' || loadMore.hidden) return;
+		if (loadMore.getBoundingClientRect().top < window.innerHeight + 240) {
+			state.shown += state.size;
+			apply();
+		}
+	}, { passive: true });
 
 	searchForm.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
 		state.query = search.value.trim();
 		state.page = 1;
+		state.shown = state.size;
 		apply();
 	} );
 	// Clearing the box (the search field's own ×) shows everything again, as in WordPress.
 	search.addEventListener( 'search', () => {
 		if ( search.value === '' ) {
 			state.query = '';
+			state.page = 1;
+			state.shown = state.size;
 			apply();
 		}
 	} );
@@ -422,6 +493,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			state.filters.set( column, select.value );
 		}
 		state.page = 1;
+		state.shown = state.size;
 		apply();
 	} );
 
