@@ -8,12 +8,12 @@ const dialog = (page) => page.locator('dialog.wpe-ui-dialog');
 for (const builder of [
   {
     module: 'custom-post-types', list: 'wpessential-post-types', editor: 'wpessential-cpt', prefix: 'wpessential-cpt', row: 'data-wpessential-cpt-row',
-    add: 'Add new post type', save: 'Save custom post type', cli: 'post-type', key: `e2e_book_${RUN}`, plural: 'E2E Books', singular: 'E2E Book',
+    add: 'Add New', save: 'Save custom post type', cli: 'post-type', key: `e2e_book_${RUN}`, plural: 'E2E Books', singular: 'E2E Book',
     overrides: { 'wpessential-cpt-locked': false, 'wpessential-cpt-opt-rest_namespace': 'e2e/v1', 'wpessential-cpt-opt-rest_controller': 'wordpress.posts', 'wpessential-cpt-opt-rest_autosave_controller': 'wordpress.autosaves', 'wpessential-cpt-opt-rest_revisions_controller': 'wordpress.revisions', 'wpessential-cpt-opt-late_route_registration': 'true', 'wpessential-cpt-opt-template': 'core/paragraph', 'wpessential-cpt-permalink-pattern': 'e2e-books/%postname%' },
   },
   {
     module: 'taxonomies', list: 'wpessential-taxonomies', editor: 'wpessential-taxonomy', prefix: 'wpessential-taxonomy', row: 'data-wpessential-taxonomy-row',
-    add: 'Add new taxonomy', save: 'Save taxonomy', cli: 'taxonomy', key: `e2e_genre_${RUN}`, plural: 'E2E Genres', singular: 'E2E Genre',
+    add: 'Add New', save: 'Save taxonomy', cli: 'taxonomy', key: `e2e_genre_${RUN}`, plural: 'E2E Genres', singular: 'E2E Genre',
     overrides: { 'wpessential-taxonomy-locked': false, 'wpessential-taxonomy-rest-namespace': 'e2e/v1', 'wpessential-taxonomy-object-types-extra': '', 'wpessential-taxonomy-cptui-source': null },
   },
 ]) {
@@ -131,8 +131,8 @@ for (const builder of [
       await openAdmin(page, builder.list);
     });
 
-    await audit(builder.module, 'publish', async () => {
-      await row.getByRole('button', { name: 'Publish' }).click();
+    await audit(builder.module, 'activate', async () => {
+      await row.getByRole('button', { name: 'Activate' }).click();
       await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible();
     });
 
@@ -148,7 +148,7 @@ for (const builder of [
     await audit(builder.module, 'deactivate, trash and delete permanently', async () => {
       await openAdmin(page, builder.list);
       await row.getByRole('button', { name: 'Deactivate' }).click();
-      await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
+      await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
       await row.getByRole('button', { name: 'Trash' }).click();
       await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
       await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();
@@ -185,7 +185,7 @@ test('CPT UI JSON preview and create-only draft import', async ({ page, audit })
     await expect(page.locator('#wpessential-cpt-status')).toHaveValue('draft');
     await openAdmin(page, 'wpessential-post-types');
     const row = page.locator('tr[data-wpessential-cpt-row]').filter({ hasText: key });
-    await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
     await row.getByRole('button', { name: 'Trash' }).click();
     await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
     await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();

@@ -128,7 +128,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
   await expect(page.getByLabel('Post type key')).toHaveCount(0);
   await expect(listRoot).toHaveAttribute('data-wpessential-enhanced', 'ready');
-  await page.getByRole('link', { name: 'Add new post type' }).click();
+  await page.getByRole('link', { name: 'Add New', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });

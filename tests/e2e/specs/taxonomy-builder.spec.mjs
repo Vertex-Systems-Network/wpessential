@@ -148,7 +148,7 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Runtime health' })).toBeVisible();
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Dependencies' })).toBeVisible();
   await expect(page.getByText('No taxonomies have been created yet.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Add new taxonomy' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Add New', exact: true })).toBeVisible();
   expect(pageErrors, `Unexpected Taxonomy Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
 
@@ -227,7 +227,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(row.locator('[data-wpessential-taxonomy-runtime-health="inactive"]')).toHaveText('Inactive');
   await expect(row.locator('[data-wpessential-taxonomy-dependency-count="2"]')).toHaveText('2');
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
 
   await row.getByRole('button', { name: 'Edit' }).click();
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);

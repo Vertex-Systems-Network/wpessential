@@ -41,4 +41,4 @@
 - Moved the table footer controls outside the table frame, tightened toolbar spacing, aligned selects and buttons to 40px, and top-aligned row selection checkboxes.
 - Replaced pagination spinners with digit-only keyboard input and ArrowUp/ArrowDown page navigation.
 - Disabled bulk controls until eligible rows are selected and limited action choices to lifecycle operations that apply to the visible selection, shared by CPT and Taxonomy lists.
-- Updated the WordPress browser audit selectors for the current Deactivate action and expanded CPT UI import dialog title so the acceptance suite follows the shipped interface.
+- Updated browser audit selectors for the current Add New, Activate/Deactivate actions and expanded CPT UI import dialog title so acceptance tests follow the shipped interface.
