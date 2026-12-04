@@ -28,3 +28,4 @@
 - Formatted the page-title refresh controls to the repository's strict WordPress PHP coding standards.
 - Renamed the list settings drawer, kept the Name column fixed, added title-control tooltips, and aligned taxonomy list filters with CPT controls, including field group, count, and date range.
 - Removed the status-filter capsule background and kept bulk actions plus the table frame visible when infinite loading is selected.
+- Kept inactive eye-off indicators consistent when CPT and Taxonomy rows are refreshed and re-rendered.

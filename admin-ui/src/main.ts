@@ -515,7 +515,7 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 		if ( definition.status === 'disabled' ) {
 			const inactive = document.createElement('span');
 			inactive.className = 'wpe-ui-inactive-badge';
-			inactive.innerHTML = icon('minus',12);
+			inactive.innerHTML = icon('eye-off',16);
 			inactive.append(document.createTextNode('Inactive'));
 			nameCell.append(document.createElement('br'),inactive);
 		}
