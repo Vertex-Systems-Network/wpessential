@@ -41,9 +41,9 @@
 		min-height: calc(100vh - 32px);
 		overflow: visible;
 		box-sizing: border-box;
-		border: 1px solid var(--wpe-line);
-		border-radius: var(--wpe-radius-lg);
-		background: var(--wpe-card);
+		border: 0;
+		border-radius: 0;
+		background: transparent;
 
 		.wpe-ui-panel__head {
 			display: none;
@@ -51,10 +51,11 @@
 
 		table.widefat {
 			margin: 0;
-			border: 0;
-			border-radius: 0;
+			border: 1px solid var(--wpe-line);
+			border-radius: var(--wpe-radius-lg);
 			width: 100%;
 			table-layout: auto;
+			background: var(--wpe-card);
 		}
 
 		td:last-child {
@@ -373,7 +374,10 @@
 	align-items: center;
 	justify-content: space-between;
 	gap: var(--wpe-space-2);
-	padding: var(--wpe-space-3) var(--wpe-space-4) 0;
+	padding: var(--wpe-space-3) var(--wpe-space-4);
+	border-radius: var(--wpe-radius);
+	background: var(--wpe-surface-2);
+	margin-bottom: var(--wpe-space-2);
 
 	&[hidden] {
 		display: none;
@@ -394,13 +398,14 @@
 		font-weight: 400;
 		text-decoration: none;
 
-		&::after { content: "|"; margin: 0 8px; color: #8c8f94; }
+		gap: 2px;
+		&::after { content: "|"; margin: 0 5px; color: #8c8f94; }
 		&:last-child::after { content: none; }
 		&.is-active { color: #1d2327; font-weight: 600; }
 	}
 
 	.wpe-ui-count {
-		margin-left: 3px;
+		margin-left: 2px;
 		padding: 0;
 		border-radius: 0;
 		background: transparent;
@@ -477,7 +482,7 @@
 
 .wpe-ui-datepicker__input {
 	width: 116px;
-	min-height: 36px;
+	min-height: 40px;
 	padding-inline: 8px;
 }
 
@@ -485,7 +490,7 @@
 .wpe-ui-datepicker__clear {
 	width: 36px;
 	min-width: 36px;
-	min-height: 36px;
+	min-height: 40px;
 	padding: 0;
 }
 
@@ -569,6 +574,20 @@
 .wpe-ui-tablenav__filters select {
 	width: auto;
 	min-width: 170px;
+}
+
+.wpe-ui-tablenav .wpe-ui-button--sm,
+.wpe-ui-tablenav .wpe-ui-pagebtn {
+	min-height: 40px;
+	padding-block: 0;
+}
+
+.wpe-ui-tablenav .wpe-dd__button {
+	min-height: 40px;
+}
+
+.wpe-ui-tablenav .wpe-ui-pageinput {
+	height: 40px;
 }
 
 .wpe-ui.wrap .wpe-ui-builder__list table.widefat thead th,
@@ -676,7 +695,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 // Row actions (Edit / Publish / Lock / Trash; Restore / Delete permanently in the Trash).
 .wpe-ui-row-actions {
 	display: block;
-	visibility: hidden;
+	opacity: 0;
+	pointer-events: none;
 	min-height: 18px;
 	height: 18px;
 	line-height: 18px;
@@ -684,6 +704,7 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	color: var(--wpe-muted);
 	font-size: 12px;
 	white-space: nowrap;
+	transition: opacity var(--wpe-dur-1) var(--wpe-ease);
 
 	// Deactivate / Activate for WordPress, theme and plugin rows posts its own small form.
 	.wpe-ui-inline-form {
@@ -749,7 +770,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 
 tbody td[data-wpe-column="name"]:hover .wpe-ui-row-actions,
 tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
-	visibility: visible;
+	opacity: 1;
+	pointer-events: auto;
 }
 
 .wpe-ui-row-actions > span[aria-hidden="true"] { color: #8c8f94; }
