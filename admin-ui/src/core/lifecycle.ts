@@ -131,10 +131,12 @@ export const BULK_ACTIONS = ( view: string ): Array< [ LifecycleAction, string ]
 				[ 'trash', 'Move to Trash' ],
 		  ];
 
-/** Core list views mirror WordPress' compact All / Active / Inactive filter row. */
+/** List views: All (not trashed), Active, Draft, Inactive, Locked, Trash. */
 export const LIFECYCLE_VIEWS = [
 	{ key: 'all', label: 'All', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' },
 	{ key: 'published', label: 'Active', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'published' },
-	{ key: 'disabled', label: 'Inactive', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus !== 'published' },
+	{ key: 'draft', label: 'Draft', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'draft' },
+	{ key: 'disabled', label: 'Inactive', match: ( row: HTMLElement ) => row.dataset.wpeTrashed !== '1' && row.dataset.wpeStatus === 'disabled' },
+	{ key: 'locked', label: 'Locked', match: ( row: HTMLElement ) => row.dataset.wpeLocked === '1' },
 	{ key: 'trash', label: 'Trash', match: ( row: HTMLElement ) => row.dataset.wpeTrashed === '1' },
 ];

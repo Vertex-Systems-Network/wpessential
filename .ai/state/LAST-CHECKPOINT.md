@@ -53,3 +53,4 @@ Earlier T05 progress is retained in immutable main history as referenced above.
 - Continued the CPT/Taxonomy listing work: title controls, full-height fixed settings drawer, compact visible-column table sizing, screenshot-style count filters, title-hover text actions and inactive eye-off status.
 - Exact-head local TypeScript lint/typecheck and diff whitespace checks pass; PR CI is being refreshed.
 - The first listing refinement run exposed output-escaping violations in the new header controls; switched to the existing escaping Icon/Button components and then tightened count filters, footer column visibility and content-fit list sizing. Refresh exact-head CI after this correction.
+- Owner requested all filters remain available, title-adjacent icon controls (including CPT UI import), equal refresh/settings heights, WP-style spaced row links, and a viewport-pinned full-height drawer. Applied those changes; run exact-head CI again.

@@ -21,5 +21,7 @@
 - Refined CPT and Taxonomy list rows to use WordPress-style hover links and inactive eye-off indicators; moved list controls beside the page title, made the settings drawer viewport-height, and sized tables to their visible columns.
 - Matched status filters to compact `All | Active | Inactive` links with counts and removed the saved-list heading and divider.
 - Kept the page-title controls routed through the escaping UI component renderers to satisfy the WordPress output-safety checks.
-- Kept the default view row to All, Active and Inactive (showing Trash only when needed) and synchronized hidden-column preferences with the table's repeated footer headings.
+- Preserved every existing filter and synchronized hidden-column preferences with the table's repeated footer headings.
 - Shrunk the list panel to its visible table width so hiding columns does not leave a blank side area.
+- Placed CPT and Taxonomy controls directly beside the page title, added an icon-only CPT UI import control, and matched refresh/settings button heights.
+- Portaled the settings drawer to the document viewport so it stays pinned across the full screen height; corrected WordPress registered-row action link spacing and button styles.

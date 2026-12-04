@@ -208,22 +208,23 @@ final class CustomPostTypeAdminController {
 		echo Shell::topbar( self::PAGE_SLUG ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<section id="wpessential-admin-root" class="wpe-ui-builder" data-wpessential-surface="custom-post-types" aria-labelledby="wpessential-cpt-title">';
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
-		echo '<h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
-		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
+		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
 		if ( $view === 'list' ) {
 			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
 			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button>';
+			$controls .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" data-wpe-cptui-import aria-label="' . esc_attr__( 'Import CPT UI JSON', 'wpessential' ) . '" title="' . esc_attr__( 'Import CPT UI JSON', 'wpessential' ) . '" hidden>' . Icon::render( 'upload', 18 ) . '</button>';
 			$controls .= '<aside id="wpessential-cpt-table-settings-panel" hidden></aside>';
 			$controls .= Button::button( '', 'ghost', [
 				'id'          => 'wpessential-cpt-refresh',
 				'class'       => 'wpe-ui-button--icon',
 				'aria-label'  => __( 'Refresh', 'wpessential' ),
 				'title'       => __( 'Refresh', 'wpessential' ),
-			], true, 'refresh' ) . '</div>';
+			], false, 'refresh' ) . '</div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
+		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
 		$action = $view === 'list'
 			? ''
 			: Button::link( __( '‹ All post types', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );
@@ -236,7 +237,6 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-notice" class="notice inline wpessential-cpt-notice" role="status" aria-live="polite" hidden><p></p></div>';
 		echo '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--' . esc_attr( $view ) . '">';
 		if ( $view === 'list' ) {
-			echo '<button type="button" class="wpe-ui-button wpe-ui-button--secondary" data-wpe-cptui-import hidden>' . esc_html__( 'Import CPT UI JSON', 'wpessential' ) . '</button>';
 			$this->existing?->renderPage();
 			$this->renderDefinitions( $definitions );
 		} else {

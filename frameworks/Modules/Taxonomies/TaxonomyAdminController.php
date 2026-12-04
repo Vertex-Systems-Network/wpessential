@@ -197,8 +197,7 @@ final class TaxonomyAdminController {
 		echo Shell::topbar( self::PAGE_SLUG ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes its own output.
 		echo '<section id="wpessential-taxonomy-root" class="wpe-ui-builder" data-wpessential-surface="taxonomies" aria-labelledby="wpessential-taxonomy-title">';
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
-		echo '<h1 id="wpessential-taxonomy-title">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h1>';
-		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential taxonomies. Object-type links are saved only through the taxonomy definition, so there is one source of truth.', 'wpessential' ) . '</p></div>';
+		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-taxonomy-title">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h1>';
 		if ( $view === 'list' ) {
 			$addNewUrl = add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
@@ -210,9 +209,10 @@ final class TaxonomyAdminController {
 				'class'       => 'wpe-ui-button--icon',
 				'aria-label'  => __( 'Refresh', 'wpessential' ),
 				'title'       => __( 'Refresh', 'wpessential' ),
-			], true, 'refresh' ) . '</div>';
+			], false, 'refresh' ) . '</div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
+		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential taxonomies. Object-type links are saved only through the taxonomy definition, so there is one source of truth.', 'wpessential' ) . '</p></div>';
 		$action = $view === 'list'
 			? ''
 			: Button::link( __( '‹ All taxonomies', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );

@@ -137,7 +137,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	const settingsPanel = options.settingsPanel;
 	if (settingsPanel && options.columns?.length) {
 		settingsPanel.replaceChildren();
-		settingsPanel.classList.add('wpe-ui-table-settings');
+		settingsPanel.classList.add('wpe-ui', 'wpe-ui-table-settings');
+		document.body.append(settingsPanel);
 		const heading = el('h3', {}, 'Table settings');
 		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
 		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
@@ -298,12 +299,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	function renderFixedViews( all: HTMLTableRowElement[] ): void {
 		const list = options.views ?? [];
-		const visibleViews = list.filter( ( view, index ) => index < 3 || all.some( view.match ) );
-		if ( ! visibleViews.some( ( view ) => view.key === state.view ) ) {
+		if ( ! list.some( ( view ) => view.key === state.view ) ) {
 			state.view = list[ 0 ]?.key ?? '';
 		}
 		views.replaceChildren(
-			...visibleViews
+			...list
 				.map( ( view ) => ( { view, n: all.filter( view.match ).length } ) )
 				// Keep every view visible with its count, including views with zero rows.
 				.map( ( { view, n } ) => {

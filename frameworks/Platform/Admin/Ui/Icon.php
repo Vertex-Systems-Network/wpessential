@@ -35,6 +35,7 @@ final class Icon {
 		'copy'         => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
 		'database'     => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
 		'download'     => '<path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/>',
+		'upload'       => '<path d="M12 16V4m0 0L7 9m5-5 5 5M4 15v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/>',
 		'elementor'    => '<rect x="3" y="3" width="18" height="18" rx="9"/><path d="M9 8v8M13 8h3M13 12h3M13 16h3"/>',
 		'error'        => '<circle cx="12" cy="12" r="9"/><path d="m15 9-6 6M9 9l6 6"/>',
 		'ext'          => '<path d="M14 3h7v7M21 3l-9 9M19 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h5"/>',
