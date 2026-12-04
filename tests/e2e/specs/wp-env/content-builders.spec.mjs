@@ -1,4 +1,5 @@
 import { changed, expect, fillAll, openAdmin, snapshot, test, wp } from '../support/audit.mjs';
+import { clickRowAction } from '../support/row-actions.mjs';
 
 // A fresh key per run: a failed earlier run must not collide with this one.
 const RUN = Date.now().toString(36).slice(-4);
@@ -31,7 +32,7 @@ for (const builder of [
 
     await audit(builder.module, 'create with every option set', async () => {
       await openAdmin(page, builder.list);
-      await page.getByRole('link', { name: builder.add }).click();
+      await page.locator('.wpe-ui-page-title-row').getByRole('link', { name: builder.add, exact: true }).click();
       await expect(page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
@@ -55,7 +56,7 @@ for (const builder of [
 
     await audit(builder.module, 'every value survives a reload', async () => {
       await openAdmin(page, builder.list);
-      await row.getByRole('button', { name: 'Edit' }).click();
+      await clickRowAction(row, 'Edit');
       // The editor loads the definition after the click; read it only once it is filled in.
       await expect(page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
       await expect(page.locator(`#${builder.prefix}-name`)).toHaveValue(builder.plural);
@@ -103,7 +104,7 @@ for (const builder of [
     });
 
     await audit(builder.module, 'revision authors, preview, compare and restore', async () => {
-      await row.getByRole('button', { name: 'Edit' }).click();
+      await clickRowAction(row, 'Edit');
       await expect(page.locator('#' + builder.prefix + '-name')).toHaveValue(builder.plural + ' Edited');
       await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Created:' })).toContainText(/By: .+ \(#\d+\)/);
       await page.getByRole('button', { name: 'Revision history', exact: true }).click();
@@ -122,7 +123,7 @@ for (const builder of [
         history.getByRole('button', { name: 'Restore these settings' }).click(),
       ]);
       await openAdmin(page, builder.list);
-      await row.getByRole('button', { name: 'Edit' }).click();
+      await clickRowAction(row, 'Edit');
       await expect(page.locator('#' + builder.prefix + '-name')).toHaveValue(builder.plural);
       await expect(form.locator('.wpe-ui-builder-workspace__revision').filter({ hasText: 'Revision: 3' })).toBeVisible();
       await page.getByRole('button', { name: 'Revision history', exact: true }).click();
@@ -132,7 +133,7 @@ for (const builder of [
     });
 
     await audit(builder.module, 'activate', async () => {
-      await row.getByRole('button', { name: 'Activate' }).click();
+      await clickRowAction(row, 'Activate');
       await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible();
     });
 
@@ -147,12 +148,12 @@ for (const builder of [
 
     await audit(builder.module, 'deactivate, trash and delete permanently', async () => {
       await openAdmin(page, builder.list);
-      await row.getByRole('button', { name: 'Deactivate' }).click();
+      await clickRowAction(row, 'Deactivate');
       await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
-      await row.getByRole('button', { name: 'Trash' }).click();
+      await clickRowAction(row, 'Trash');
       await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
       await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();
-      await row.getByRole('button', { name: 'Delete permanently' }).click();
+      await clickRowAction(row, 'Delete permanently');
       await dialog(page).getByRole('button', { name: 'Delete permanently' }).click();
       await expect(row).toHaveCount(0);
       await openAdmin(page, builder.list);
@@ -186,10 +187,10 @@ test('CPT UI JSON preview and create-only draft import', async ({ page, audit })
     await openAdmin(page, 'wpessential-post-types');
     const row = page.locator('tr[data-wpessential-cpt-row]').filter({ hasText: key });
     await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
-    await row.getByRole('button', { name: 'Trash' }).click();
+    await clickRowAction(row, 'Trash');
     await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
     await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();
-    await row.getByRole('button', { name: 'Delete permanently' }).click();
+    await clickRowAction(row, 'Delete permanently');
     await dialog(page).getByRole('button', { name: 'Delete permanently' }).click();
     await expect(row).toHaveCount(0);
   });

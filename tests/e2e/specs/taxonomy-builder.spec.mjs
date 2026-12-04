@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
 import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
+import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -229,7 +230,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
   await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
 
-  await row.getByRole('button', { name: 'Edit' }).click();
+  await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');

@@ -7,6 +7,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
 import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
+import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 const supportSchemaFixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/cpt-support-arguments');
@@ -229,7 +230,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(row).toContainText('RC Books');
   await expect(row).toContainText('rc_book');
   // Edit opens the separate editor page for this definition.
-  await row.getByRole('button', { name: 'Edit' }).click();
+	await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-cpt&definition=/);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
@@ -398,22 +399,22 @@ test('CPT list trashes, restores, locks and deletes like WordPress, with our con
   await expect(row(2).getByRole('button', { name: 'Trash' })).toBeDisabled();
 
   // Trash asks in our own dialog; Cancel changes nothing.
-  await row(1).getByRole('button', { name: 'Trash' }).click();
+	await clickRowAction(row(1), 'Trash');
   const dialog = page.locator('dialog.wpe-ui-dialog');
   await expect(dialog).toContainText('Move this custom post type to the Trash?');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   expect(calls).toEqual([]);
-  await row(1).getByRole('button', { name: 'Trash' }).click();
+	await clickRowAction(row(1), 'Trash');
   await dialog.getByRole('button', { name: 'Move to Trash' }).click();
   await expect(page.getByText('1 custom post type moved to the Trash.')).toBeVisible();
 
   // Unlock (no confirmation needed).
-  await row(2).getByRole('button', { name: 'Unlock' }).click();
+	await clickRowAction(row(2), 'Unlock');
   await expect(page.getByText('1 custom post type unlocked.')).toBeVisible();
 
   // Trash view: Restore one, then bulk-delete the rest permanently.
   await views.getByRole('link', { name: /^Trash/ }).click();
-  await row(4).getByRole('button', { name: 'Restore' }).click();
+	await clickRowAction(row(4), 'Restore');
   await expect(page.getByText('1 custom post type restored.')).toBeVisible();
   await page.locator('thead .wpe-ui-table__check input').check();
   await page.getByRole('combobox', { name: 'Bulk actions' }).first().selectOption('delete');
