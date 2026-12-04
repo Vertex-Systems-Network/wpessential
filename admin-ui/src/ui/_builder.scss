@@ -26,6 +26,7 @@
 
 	.wpe-ui-builder__layout--list {
 		min-height: 0;
+		row-gap: var(--wpe-space-3);
 
 		> .wpe-ui-builder__list {
 			width: 100%;
@@ -376,7 +377,7 @@
 	padding: 0;
 	border-radius: 0;
 	background: transparent;
-	margin: 0 0 var(--wpe-space-3);
+	margin: 0;
 
 	&[hidden] {
 		display: none;
@@ -429,12 +430,12 @@
 
 .wpe-ui-tablenav {
 	padding: 0;
-	margin-bottom: var(--wpe-space-4);
+	margin: 0;
 
 	&--bottom {
 		justify-content: flex-end;
 		padding: 0;
-		margin: var(--wpe-space-3) 0 0;
+		margin: 0;
 	}
 }
 
@@ -1128,6 +1129,12 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 .wpe-ui-page-title-row {
 	width: 100%;
+}
+
+.wpe-ui-page-header:has(.wpe-ui-page-title-row) > div:first-child {
+	flex: 1 1 100%;
+	width: 100%;
+	min-width: 0;
 }
 
 .wpe-ui-page-title-row > h1 {

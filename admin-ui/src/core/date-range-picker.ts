@@ -48,7 +48,7 @@ function formatTime( value: string ): string {
 
 function createTimeControl( label: string, initial: string, changed: () => void, beforeOpen: () => void ): TimeControl {
 	const element = el( 'div', { class: 'wpe-ui-timepicker' } );
-	const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-timepicker__trigger', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
+	const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-timepicker__trigger', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
 	const labelText = el( 'span', { class: 'wpe-ui-timepicker__label' }, label );
 	const valueText = el( 'strong', { class: 'wpe-ui-timepicker__value' } );
 	const clock = el( 'span', { class: 'wpe-ui-timepicker__clock', 'aria-hidden': 'true' } );

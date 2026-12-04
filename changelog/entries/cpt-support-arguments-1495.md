@@ -10,6 +10,7 @@
 - Continued the shared CPT/Taxonomy list audit: removed sticky viewport height from the table shell, expanded the table to the available width, improved no-results states, and kept footer pagination outside the table with no duplicate footer headings or bulk controls.
 - Extracted pagination into a reusable shared component; aligned paging, select, date and button heights; kept calendar icons in place, added picker Close/Clear controls, widened the range field/sidebar, and improved selected-date and custom time controls.
 - Reset the builder header to full-width square edges and right-aligned page actions; applied the same shared UI behavior to CPT and Taxonomy listings.
+- Tightened the grid spacing between status views, filters and table; kept the time controls neutral and aligned to the house input style.
 
 - CPT definitions without `support_arguments` retain their existing `supports` list. No storage migration is required.
 
