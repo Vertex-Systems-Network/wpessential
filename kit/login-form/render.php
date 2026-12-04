@@ -41,14 +41,14 @@ $wpe_register = ! empty( $a['showRegister'] ) && ( $wpe_multi ? in_array( get_si
 		<?php
 		wp_login_form(
 			array(
-				'redirect'       => $wpe_redirect,
-				'form_id'        => $id . '-form',
-				'id_username'    => $id . '-user',
-				'id_password'    => $id . '-pass',
-				'id_remember'    => $id . '-remember',
-				'id_submit'      => $id . '-submit',
-				'label_log_in'   => (string) $a['loginLabel'],
-				'remember'       => true,
+				'redirect'     => $wpe_redirect,
+				'form_id'      => $id . '-form',
+				'id_username'  => $id . '-user',
+				'id_password'  => $id . '-pass',
+				'id_remember'  => $id . '-remember',
+				'id_submit'    => $id . '-submit',
+				'label_log_in' => (string) $a['loginLabel'],
+				'remember'     => true,
 			)
 		);
 		?>
