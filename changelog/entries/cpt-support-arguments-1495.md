@@ -80,3 +80,4 @@
 - Updated both builder lists to label registered rows as Built-in, place WPEssential beside the toggle, and keep heading actions on the far right with clearer navigation icon sizing.
 - Kept Taxonomy bulk action controls enabled when the current selection has no eligible operation; the existing inline feedback explains when an action or row selection is needed.
 - Added an editor-sidebar Reset to Default action that reloads the saved entry state. Moved Editor preferences above Publishing and removed the right rail's nested scrollbar.
+- Aligned the CPT/Taxonomy browser back-link selectors with the visible labels and scoped date-range day selection to the first displayed calendar month.
