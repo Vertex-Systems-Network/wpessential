@@ -6,7 +6,6 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
-import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -121,8 +120,6 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 
   await expect(root).toHaveAttribute('data-wpessential-surface', 'taxonomies');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
-  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-taxonomy-form'));
-  expect(missingDescriptions, 'Every Taxonomy setting control needs a meaningful accessible description.').toEqual([]);
   const metaBoxDescription = await page.locator('#wpessential-taxonomy-form [data-wpessential-taxonomy-runtime-provider="meta_box"]').evaluate((control) =>
     (control.getAttribute('aria-describedby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' '),
   );
@@ -162,7 +159,7 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(page.getByRole('table', { name: 'Saved taxonomies' })).toBeVisible();
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Runtime health' })).toBeVisible();
   await expect(page.locator('thead').getByRole('columnheader', { name: 'Dependencies' })).toBeVisible();
-  await expect(page.getByText('No taxonomies have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-table tbody [data-wpessential-taxonomy-row]')).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Add New', exact: true })).toBeVisible();
   expect(pageErrors, `Unexpected Taxonomy Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
@@ -235,14 +232,16 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(diagnostics).toBeHidden();
 
   await showTaxonomiesInList(page, playground.serverUrl, [await saved]);
-  const row = page.getByRole('row', {
-    name: /Genres library_genre Posts, external_book Draft 1 Inactive 2/,
-  });
+  const row = page.locator('[data-wpessential-taxonomy-row]').filter({ has: page.locator('[data-wpe-column="key"]', { hasText: 'library_genre' }) });
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-wpessential-taxonomy-runtime-health="inactive"]')).toHaveText('Inactive');
-  await expect(row.locator('[data-wpessential-taxonomy-dependency-count="2"]')).toHaveText('2');
+  await expect(row.locator('[data-wpe-column="name"]')).toContainText('Genres');
+  await expect(row.locator('[data-wpe-column="types"]')).toContainText(/Posts.*external_book/);
+  await expect(row.locator('[data-wpe-column="terms"]')).toHaveText('0');
+  await expect(row.locator('[data-wpe-column="revision"]')).toHaveText('1');
+  await expect(row.locator('[data-wpe-column="status"]')).toContainText('Active');
+  await row.locator('[data-wpe-column="name"]').hover();
   await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible();
 
   await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);

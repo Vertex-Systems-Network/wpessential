@@ -117,8 +117,8 @@ test('packaged Custom Post Types Builder renders canonical management controls',
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
 
   await visitCustomPostTypeList(page);
-  await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody [data-wpessential-cpt-row]')).toHaveCount(0);
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
 
@@ -143,9 +143,9 @@ test('packaged CPT preflight blocks invalid candidates without persisting and pa
   await expect(validation).toBeVisible();
   await expect(validation).toContainText('Validation passed. No blocking issues found.');
 
-  // Validation never saves: the list is still empty.
+  // Validation never saves: the list still has no plugin-owned definitions.
   await visitCustomPostTypeList(page);
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody [data-wpessential-cpt-row]')).toHaveCount(0);
 });
 
 test('plugin-owned Runtime Observatory has zero axe violations', async ({ page }) => {

@@ -160,7 +160,7 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   await expect(page.getByText('Taxonomy created.')).toBeVisible();
 
   // The list is its own page; Edit reopens the saved taxonomy in the editor.
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Draft');
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Active');
 
   await expect(labelEditor).toHaveAttribute('open', '');
   await expect(automatic).not.toBeChecked();

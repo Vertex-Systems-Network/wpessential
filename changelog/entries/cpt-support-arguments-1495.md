@@ -61,3 +61,6 @@
 - Added translator context to localized taxonomy and post-count tooltip labels reported by the PHP quality gate.
 - Updated the shared date-range picker to show full month names and select a month/year from each calendar heading; fixed the time menu toggle, aligned row checkboxes with names, and made registered-row Trash hover red. Added a browser regression for the calendar and time-menu interactions.
 - Reconciled the live README, compact checkpoint and runner record with PR #1685 head `249a795bf636c02455e3efa52ccb9156de494f71`; the previous head's Browser Accessibility cancellation is recorded for exact-head rerun.
+- Corrected stale Browser E2E assumptions for the removed saved-list heading, default WordPress rows, active status labels, taxonomy Name-cell hover actions and current taxonomy column markers; fixed the row-action focus regression in taxonomy list navigation.
+- Strengthened danger-link hover/focus color specificity for built-in CPT/Taxonomy rows and aligned row selection checkbox top padding with the Name cell.
+- Added the missing shared lock explanation tooltip so the CPT and Taxonomy lock control explains its Trash/delete restriction and supports the existing keyboard-accessible WPE tooltip behavior.

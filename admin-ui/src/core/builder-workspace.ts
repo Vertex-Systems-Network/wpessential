@@ -54,7 +54,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	// Move the existing lock explanation into a focusable tooltip.
 	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
 	const lockLabel = lock.querySelector< HTMLElement >( '.wpe-ui-check' );
-	if ( lockHint && lockLabel ) {
+	if ( lockLabel ) {
 		const help = document.createElement( 'span' );
 		help.className = 'wpe-ui-builder-help';
 		const icon = document.createElement( 'button' );
@@ -63,7 +63,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		icon.textContent = '?';
 		icon.setAttribute( 'aria-label', 'About Lock this entry' );
 		const tip = document.createElement( 'span' );
-		tip.textContent = lockHint.textContent;
+		tip.textContent = lockHint?.textContent?.trim() || 'A locked entry cannot be deleted or moved to the Trash until it is unlocked.';
 		tip.id = 'wpessential-' + prefix + '-lock-help';
 		tip.className = 'wpe-ui-builder-help__tooltip';
 		tip.setAttribute( 'role', 'tooltip' );
@@ -71,7 +71,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		lock.querySelector( 'input' )?.setAttribute( 'aria-describedby', tip.id );
 		help.append( icon, tip );
 		lockLabel.after( help );
-		lockHint.remove();
+		lockHint?.remove();
 	}
 	const revision = document.createElement( 'p' );
 	revision.className = 'wpe-ui-builder-workspace__revision';
