@@ -30,3 +30,5 @@
 - Removed the status-filter capsule background and kept bulk actions plus the table frame visible when infinite loading is selected.
 - Kept inactive eye-off indicators consistent when CPT and Taxonomy rows are refreshed and re-rendered.
 - Added saved per-filter visibility controls to list settings, defaulting Taxonomies/Post Types and Status on; filter dropdowns now always use the searchable house menu, and date filters use a custom calendar picker.
+- Reworked the CPT UI JSON import dialog into a full-width editor with line numbers, syntax validation, formatting, and a longer descriptive title; added custom pagination sizes from 1 to 500.
+- Kept table rows fixed-height while revealing hover actions, increased heading readability, and aligned all list-table selection checkboxes.

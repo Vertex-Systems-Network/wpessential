@@ -128,7 +128,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	try {
 		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
-		if (Number.isInteger(saved.size) && saved.size! >= 5 && saved.size! <= 200) state.size = saved.size!;
+		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
 		Object.assign(columnPrefs, saved.columns ?? {});
 		Object.assign(filterPrefs, saved.filters ?? {});
 	} catch {}
@@ -177,13 +177,29 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		settingsPanel.append(el('h4',{},'Loading'));
 		const mode=el('select',{class:'wpe-ui-select','aria-label':'Loading type'});
 		mode.append(el('option',{value:'pagination'},'Pagination'),el('option',{value:'infinite'},'Infinite Load More')); mode.value=state.mode;
-		const perPageLabel=el('label',{class:'wpe-ui-table-settings__per-page'},'Items per page');
-		const perPage=el('select',{class:'wpe-ui-select','aria-label':'Items per page'});
+		const perPageLabel=el('div',{class:'wpe-ui-table-settings__per-page'});
+		const perPageCaption=el('label',{id:`${id}-per-page-label`},'Items per page');
+		const perPage=el('select',{class:'wpe-ui-select','aria-labelledby':`${id}-per-page-label`});
 		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
-		perPage.value=String(state.size); perPageLabel.append(perPage);
+		perPage.append(el('option',{value:'custom'},'Custom…'));
+		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:'500',step:'1',inputmode:'numeric'});
+		customPerPage.value=String(state.size);
+		const presets=[10,20,50,100];
+		perPage.value=presets.includes(state.size)?String(state.size):'custom';
+		customPerPage.hidden=perPage.value!=='custom';
+		perPageLabel.append(perPageCaption,perPage,customPerPage);
 		const sync=():void=>{state.mode=mode.value==='infinite'?'infinite':'pagination';perPageLabel.hidden=state.mode==='infinite';state.page=1;state.shown=state.size;saveSettings();apply();};
 		mode.addEventListener('change',sync);
-		perPage.addEventListener('change',()=>{state.size=Number(perPage.value);state.page=1;state.shown=state.size;saveSettings();apply();});
+		perPage.addEventListener('change',()=>{
+			customPerPage.hidden=perPage.value!=='custom';
+			if(perPage.value==='custom'){customPerPage.focus();return;}
+			state.size=Number(perPage.value);state.page=1;state.shown=state.size;saveSettings();apply();
+		});
+		customPerPage.addEventListener('change',()=>{
+			const size=Number(customPerPage.value);
+			if(!Number.isInteger(size)||size<1||size>500){customPerPage.setAttribute('aria-invalid','true');return;}
+			customPerPage.removeAttribute('aria-invalid');state.size=size;state.page=1;state.shown=state.size;saveSettings();apply();
+		});
 		settingsPanel.append(mode,perPageLabel);
 		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
 	}
