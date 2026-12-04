@@ -70,3 +70,4 @@
 - Made the post-type provider registry safe when its extension filter returns the same instance it populated; added a focused unit regression.
 - Updated a taxonomy tier browser assertion to check the current expert section headings instead of removed helper copy.
 - Tightened browser selectors for typed support fields and month/year dropdowns, and made the Show Default pagination audit navigate to the page containing registered rows.
+- Scoped that browser audit's first/last-page actions to the top pager so duplicate footer controls cannot make the selector ambiguous.

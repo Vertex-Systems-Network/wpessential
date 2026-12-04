@@ -321,9 +321,9 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await showDefault.uncheck();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
   await showDefault.check();
-  await page.getByRole('button', { name: 'Last page' }).click();
+  await page.getByRole('button', { name: 'Last page' }).first().click();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(existing);
-  await page.getByRole('button', { name: 'First page' }).click();
+  await page.getByRole('button', { name: 'First page' }).first().click();
   await expect(rows).toHaveCount(20);
   await expect(page.locator('.wpe-ui-tablenav__count').first()).toHaveText(`${25 + existing} items`);
 
