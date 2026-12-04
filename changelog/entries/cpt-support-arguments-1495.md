@@ -16,3 +16,4 @@
 - Updated both CPT and Taxonomy listings with WordPress-style row actions, active/inactive count tabs, configurable columns, pagination or infinite loading, and Add New/table settings controls.
 - Made taxonomy runtime-provider merges idempotent for identical built-in registrations, preventing duplicate core defaults from blocking WordPress startup.
 - Kept empty taxonomy terms in listing counts and marked generated icon/status markup as trusted renderer output for PHP quality checks.
+- Completed the PHP quality cleanup for taxonomy listing renderers and typed provider registries.

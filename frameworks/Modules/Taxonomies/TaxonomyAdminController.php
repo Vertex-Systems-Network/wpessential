@@ -518,7 +518,13 @@ final class TaxonomyAdminController {
 			if ( $key === '' || ! function_exists( 'get_terms' ) ) {
 				continue;
 			}
-			$count = get_terms( [ 'taxonomy' => $key, 'hide_empty' => false, 'fields' => 'count' ] );
+			$count = get_terms(
+				[
+					'taxonomy'   => $key,
+					'hide_empty' => false,
+					'fields'     => 'count',
+				]
+			);
 			$counts[ $key ] = is_numeric( $count ) ? (int) $count : 0;
 		}
 		return $counts;
@@ -548,7 +554,13 @@ final class TaxonomyAdminController {
 		}
 		echo '</div></td><td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td>';
 		echo '<td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td><td data-wpe-column="types">' . esc_html( $objectTypes ) . '</td><td data-wpe-column="fields">—</td>';
-		$termCount = function_exists( 'get_terms' ) ? get_terms( [ 'taxonomy' => $key, 'hide_empty' => false, 'fields' => 'count' ] ) : 0;
+		$termCount = function_exists( 'get_terms' ) ? get_terms(
+			[
+				'taxonomy'   => $key,
+				'hide_empty' => false,
+				'fields'     => 'count',
+			]
+		) : 0;
 		echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
 		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . CustomPostTypeAdminController::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
 		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
