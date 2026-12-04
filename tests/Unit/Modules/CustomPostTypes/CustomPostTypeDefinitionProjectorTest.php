@@ -177,6 +177,52 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
         self::assertSame([], $export['warnings']);
     }
 
+    public function testTypedSupportArgumentsRequireARegisteredSchemaAndProjectAsNativeWordPressFeatureArguments(): void
+    {
+        $providers = new PostTypeRuntimeProviderRegistry();
+        $providers->registerSupportArgumentSchema('editor', 'vendor.editor-options', 'Vendor editor options', [
+            'format_mode' => ['label' => 'Format mode', 'type' => 'enum', 'options' => ['rich', 'plain'], 'required' => true],
+            'max_words' => ['label' => 'Maximum words', 'type' => 'integer', 'min' => 0, 'max' => 1000],
+            'media_buttons' => ['label' => 'Media buttons', 'type' => 'boolean'],
+        ]);
+        $projector = new CustomPostTypeDefinitionProjector($providers);
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + [
+            'supports' => ['title', 'editor'],
+            'support_arguments' => [
+                'editor' => [
+                    'provider_id' => 'vendor.editor-options',
+                    'values' => ['format_mode' => 'plain', 'max_words' => 240, 'media_buttons' => false],
+                ],
+            ],
+        ]));
+
+        self::assertSame([0 => 'title', 'editor' => ['format_mode' => 'plain', 'max_words' => 240, 'media_buttons' => false]], $registration->payload['supports']);
+        self::assertStringContainsString("'format_mode' => 'plain'", RegistrationPhpExport::build($registration)['code']);
+
+        foreach ([
+            ['editor' => ['provider_id' => 'vendor.missing', 'values' => ['format_mode' => 'plain']]],
+            ['editor' => ['provider_id' => 'vendor.editor-options', 'values' => ['format_mode' => 'php', 'extra' => 'unsafe']]],
+        ] as $arguments) {
+            try {
+                $projector->project($this->definition(DefinitionStatus::Published, $base + ['supports' => ['editor'], 'support_arguments' => $arguments]));
+                self::fail('Accepted unregistered or out-of-schema support arguments.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        try {
+            $projector->project($this->definition(DefinitionStatus::Published, $base + [
+                'supports' => ['title'],
+                'support_arguments' => ['editor' => ['provider_id' => 'vendor.editor-options', 'values' => ['format_mode' => 'plain']]],
+            ]));
+            self::fail('Accepted arguments for a disabled support feature.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
+    }
+
     public function testAdaptiveLabelsHonorOptOutHierarchyAndOverrides(): void
     {
         $base = ['post_type_key' => 'book', 'name' => 'Books', 'singular_name' => 'Book'];

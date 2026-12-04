@@ -105,3 +105,9 @@ WP15 source now connects custom viewport definitions and Media Library icon IDs 
 ## 2026-12-03 — T04 terminal acceptance
 
 PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.
+
+
+# 2026-12-04 — T08 typed CPT support arguments staged
+
+- PR #1684 layout correction merged as `18e69046c00e13c4467949a979aec60b922ecb34` after exact head `6b24045e4e8baea7fce3f38cb88bb837e31f9cbb` passed 11/11 required workflows, including WordPress E2E Audit and CI Complete after retries. RB-0154 PASS.
+- T08 #1495 typed support feature arguments are staged separately: trusted plugin-registered schemas, allowlisted built-in support keys, strict boolean/integer/bounded-string/enum values, UI and projector/export assertions. No free-form maps, executable values or storage migration. RB-0155 immediate exact-head merge gate; candidate PR pending push.

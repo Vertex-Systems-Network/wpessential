@@ -45,6 +45,30 @@
 		font-weight: 600;
 	}
 
+	.wpessential-cpt-support-argument-schema {
+		margin: 0.75rem 0;
+		padding: 0.75rem 1rem;
+		border: 1px solid #dcdcde;
+	}
+
+	.wpessential-cpt-support-argument-schema legend {
+		padding: 0 0.35rem;
+		font-weight: 600;
+	}
+
+	.wpessential-cpt-support-argument-schema .wpe-ui-field {
+		display: flex;
+		max-width: 34rem;
+		flex-direction: column;
+		gap: 0.25rem;
+		margin: 0.75rem 0;
+	}
+
+	.wpessential-cpt-support-argument-schema .wpe-ui-field input,
+	.wpessential-cpt-support-argument-schema .wpe-ui-field select {
+		max-width: 100%;
+	}
+
 	#wpessential-taxonomy-object-types {
 		display: block;
 	}

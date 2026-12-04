@@ -133,6 +133,7 @@ final class CustomPostTypeAdminController {
 		[$definitions, $readError] = $this->readDefinitions();
 		$bootstrap                 = [
 			'surface'     => 'custom-post-types',
+			'supportArgumentSchemas' => $this->runtimeProviders->supportArgumentCatalog(),
 			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
 			'ajaxAction'  => $this->ajaxAction,
 			'routes'      => [
@@ -281,6 +282,7 @@ final class CustomPostTypeAdminController {
 			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		}
 		echo '</span></fieldset>';
+		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
 		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'A locked entry cannot be deleted until the lock is turned off.', 'wpessential' ) . '</p>';

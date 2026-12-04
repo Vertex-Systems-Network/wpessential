@@ -1,6 +1,7 @@
 import { revealBuilderReport } from './core/builder-polish';
 import { CPT_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
 import { bindCptUiImport } from './cptui-import';
+import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
 import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { CPT_WIZARD_EXPLANATIONS, bindWizard } from './core/wizard';
@@ -67,6 +68,7 @@ type CptBootstrap = {
 		importCommit?: CptRoute;
 	};
 	definitions: CptDefinition[];
+	supportArgumentSchemas: SupportArgumentSchema[];
 	/** Which page this is: the list or the Add/Edit editor. */
 	view: 'list' | 'editor';
 	listUrl: string;
@@ -557,7 +559,7 @@ function resetCptForm(): void {
 	clearValidationReport();
 }
 
-function editCptDefinition( definition: CptDefinition ): void {
+function editCptDefinition( definition: CptDefinition, supportSchemas: SupportArgumentSchema[] ): void {
 	const id = textInput( 'wpessential-cpt-id' );
 	const revision = textInput( 'wpessential-cpt-revision' );
 	const key = textInput( 'wpessential-cpt-key' );
@@ -587,6 +589,7 @@ function editCptDefinition( definition: CptDefinition ): void {
 		typeof archiveValue === 'string' ? true : archiveValue
 	);
 	setSupportValues( definition.payload.supports );
+	fillSupportArguments( definition.payload.support_arguments, supportSchemas );
 	setBoolInput( 'wpessential-cpt-locked', definition.payload.locked );
 	fillAdvanced( definition.payload );
 	refreshLevel( 'cpt' );
@@ -622,6 +625,10 @@ function collectCptEditorRequest(
 	);
 	const existing = definitions.find( ( definition ) => definition.id === id );
 	const selectedSupports = supportValues();
+	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] );
+	for ( const feature of Object.keys( supportArguments ?? {} ) ) {
+		if ( ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
+	}
 	const editableSupports = visibleSupportKeys();
 	const existingSupports = Array.isArray( existing?.payload.supports )
 		? existing.payload.supports.filter( isStringValue )
@@ -654,6 +661,7 @@ function collectCptEditorRequest(
 		payload: {
 			...base,
 			...collectAdvanced(),
+			...( supportArguments ? { support_arguments: supportArguments } : {} ),
 			...( taxonomies ? { taxonomies } : {} ),
 			post_type_key: cptFieldValue( 'post_type_key' ),
 			name: cptFieldValue( 'name' ),
@@ -691,6 +699,7 @@ function saveRequest( editor: CptEditorRequest ): CptPayload {
 
 function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	bindLevels( 'cpt' );
+	renderSupportArgumentSchemas( bootstrap.supportArgumentSchemas ?? [] );
 	const keyInput = textInput( 'wpessential-cpt-key' );
 	const singularInput = textInput( 'wpessential-cpt-singular' );
 	if ( keyInput && singularInput ) {
@@ -825,7 +834,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 								editor.payload.post_type_key )
 				);
 				if ( saved ) {
-					editCptDefinition( saved );
+					editCptDefinition( saved, bootstrap.supportArgumentSchemas ?? [] );
 					rememberEditedDefinition( saved.id );
 				} else {
 					resetCptForm();
@@ -926,7 +935,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		if ( action === 'edit' ) {
 			const definition = definitions.find( ( candidate ) => candidate.id === id );
 			if ( definition ) {
-				editCptDefinition( definition );
+				editCptDefinition( definition, bootstrap.supportArgumentSchemas ?? [] );
 			}
 			return;
 		}
@@ -969,7 +978,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		const open = ( list: CptDefinition[] ): boolean => {
 			const found = list.find( ( candidate ) => candidate.id === requested );
 			if ( found ) {
-				editCptDefinition( found );
+				editCptDefinition( found, bootstrap.supportArgumentSchemas ?? [] );
 			}
 			return found !== undefined;
 		};

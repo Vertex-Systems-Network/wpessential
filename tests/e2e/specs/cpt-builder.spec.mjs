@@ -8,6 +8,7 @@ import { runCLI } from '@wp-playground/cli';
 import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
+const supportSchemaFixture = path.resolve(process.cwd(), 'tests/e2e/fixtures/cpt-support-arguments');
 
 if (!pluginDirectory) {
   throw new Error('WPE_E2E_PLUGIN_DIR must point to the unpacked WPEssential distributable.');
@@ -54,6 +55,10 @@ test.beforeAll(async () => {
       {
         hostPath: pluginDirectory,
         vfsPath: '/wordpress/wp-content/plugins/wpessential',
+      },
+      {
+        hostPath: supportSchemaFixture,
+        vfsPath: '/wordpress/wp-content/mu-plugins',
       },
     ],
     blueprint: {
@@ -141,6 +146,12 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
       show_in_rest: true,
       hierarchical: false,
       supports: ['title', 'editor', 'author'],
+      support_arguments: {
+        editor: {
+          provider_id: 'tests.editor-options',
+          values: { format_mode: 'plain', max_words: 240, media_buttons: false },
+        },
+      },
       has_archive: 'rc-books',
       rewrite: { slug: 'rc/library', with_front: false },
       query_var: 'rc_book',
@@ -226,9 +237,15 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
   await expect(page.getByLabel('Title')).toBeChecked();
   await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Test editor options' })).toBeVisible();
+  await expect(page.getByLabel('Configure editor arguments')).toBeChecked();
+  await expect(page.getByLabel('Editor format mode')).toHaveValue('plain');
+  await expect(page.getByLabel('Maximum words')).toHaveValue('240');
+  await expect(page.getByLabel('Show media buttons')).toHaveValue('false');
 
   await page.getByLabel('Plural name').fill('RC Books Updated');
-  await page.getByRole('switch', { name: 'Editor', exact: true }).uncheck();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('switch', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
@@ -242,8 +259,13 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   expect(capturedSavePayload.payload.can_export).toBe(false);
   expect(capturedSavePayload.payload.delete_with_user).toBe(true);
   expect(capturedSavePayload.payload.menu_icon).toBe('dashicons-book-alt');
-  expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author']));
-  expect(capturedSavePayload.payload.supports).not.toContain('editor');
+  expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author', 'editor']));
+  expect(capturedSavePayload.payload.support_arguments).toEqual({
+    editor: {
+      provider_id: 'tests.editor-options',
+      values: { format_mode: 'plain', max_words: 240, media_buttons: false },
+    },
+  });
 });
 
 test('packaged CPT Builder has zero axe violations in its initial bounded editor', async ({ page }) => {

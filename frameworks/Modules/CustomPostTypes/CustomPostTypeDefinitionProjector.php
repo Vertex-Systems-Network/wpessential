@@ -49,6 +49,7 @@ final class CustomPostTypeDefinitionProjector {
 		'late_route_registration',
 		'meta_box_provider',
 		'supports',
+		'support_arguments',
 		'menu_position',
 		'menu_icon',
 		'capability_type',
@@ -169,7 +170,7 @@ final class CustomPostTypeDefinitionProjector {
 			'public'       => $this->boolValue( $payload, 'public', true ),
 			'hierarchical' => $this->boolValue( $payload, 'hierarchical', false ),
 			'show_in_rest' => $this->boolValue( $payload, 'show_in_rest', true ),
-			'supports'     => $this->supports( $payload['supports'] ?? [ 'title', 'editor' ] ),
+			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [] ),
 			'menu_icon'    => $this->menuIcon( $payload['menu_icon'] ?? 'dashicons-admin-post' ),
 			'has_archive'  => $this->archive( $payload['has_archive'] ?? false ),
 			'rewrite'      => $this->rewrite( $payload['rewrite'] ?? true ),
@@ -364,6 +365,37 @@ final class CustomPostTypeDefinitionProjector {
 			}
 		}
 		return $supports;
+	}
+
+	/**
+	 * @param mixed $supports
+	 * @param mixed $arguments
+	 * @return array<int|string,mixed>
+	 */
+	private function supportsWithArguments( mixed $supports, mixed $arguments ): array {
+		$features = $this->supports( $supports );
+		if ( ! is_array( $arguments ) || ( $arguments !== [] && array_is_list( $arguments ) ) ) {
+			throw new InvalidArgumentException( 'CPT support_arguments must be a feature map.' );
+		}
+		foreach ( $arguments as $feature => $entry ) {
+			if ( ! is_string( $feature ) || ! in_array( $feature, $features, true ) ) {
+				throw new InvalidArgumentException( 'Support arguments can be configured only for an enabled editor feature.' );
+			}
+			if ( ! is_array( $entry ) || array_is_list( $entry ) || array_diff( array_keys( $entry ), [ 'provider_id', 'values' ] ) !== [] || ! is_string( $entry['provider_id'] ?? null ) || ! array_key_exists( 'values', $entry ) ) {
+				throw new InvalidArgumentException( sprintf( 'Support arguments for "%s" need a registered provider id and typed values.', $feature ) );
+			}
+			$values = $this->runtimeProviders->validateSupportArguments( $feature, $entry['provider_id'], $entry['values'] );
+			if ( $values === [] ) {
+				continue;
+			}
+			$index  = array_search( $feature, $features, true );
+			if ( $index === false ) {
+				throw new InvalidArgumentException( sprintf( 'Support feature "%s" is not enabled.', $feature ) );
+			}
+			unset( $features[ $index ] );
+			$features[ $feature ] = $values;
+		}
+		return $features;
 	}
 
 	/** @return list<array{0:string}> block names as register_post_type() template entries */

@@ -83,3 +83,9 @@ Earlier checkpoint history (including T04 and WP15 acceptance) is retained in im
 
 - Pushed layout correction, CPT/Taxonomy assertions, changelog and compact-state fix to #1684. Basic is first; Other Options contains the sticky left Editor sections nav and selected option panel; far-right Editor settings stays intact.
 - An initial API update truncated the large README/runner benchmark blobs; both complete files were restored and remote tree verified against the local review tree. Intermediate CI found that the README restore commit lacked an incremental changelog touch; this follow-up records it. Fresh RB-0154 exact-head CI is required before merge.
+
+
+# 2026-12-04 — T08 typed CPT support arguments staged
+
+- PR #1684 layout correction merged as `18e69046c00e13c4467949a979aec60b922ecb34` after exact head `6b24045e4e8baea7fce3f38cb88bb837e31f9cbb` passed 11/11 required workflows, including WordPress E2E Audit and CI Complete after retries. RB-0154 PASS.
+- T08 #1495 typed support feature arguments are staged separately: trusted plugin-registered schemas, allowlisted built-in support keys, strict boolean/integer/bounded-string/enum values, UI and projector/export assertions. No free-form maps, executable values or storage migration. RB-0155 immediate exact-head merge gate; candidate PR pending push.

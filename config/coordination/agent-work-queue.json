@@ -1,7 +1,7 @@
 {
   "schema_version": 225,
   "snapshot_date": "2026-12-04",
-  "queue_anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+  "queue_anchor_main_sha": "18e69046c00e13c4467949a979aec60b922ecb34",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9447,7 +9447,7 @@
       "slot_id": "cpt-metabox-provider-1495",
       "title": "T08 / #1495 trusted CPT meta-box provider registry",
       "role": "SUPERVISOR",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "CPT_TRUSTED_PROVIDER_REGISTRY",
       "source": "Owner T08 #1495 / PR #1684",
       "work_id": "T08-1495-METABOX",
@@ -9475,7 +9475,42 @@
       "runner_benchmark": [
         "RB-0154"
       ],
-      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E provider resolution/fail-closed/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for typed support arguments."
+      "close_condition": "Trusted registered native CPT meta-box provider registry reconciled, exact-head CI passed and PR #1684 merged; follow-up typed support argument schemas recorded as a separate #1495 tranche.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows, including WordPress E2E Audit and CI Complete after retries, and merged as 18e69046c00e13c4467949a979aec60b922ecb34."
+    },
+    {
+      "priority": 1235,
+      "slot_id": "cpt-support-args-1495",
+      "title": "T08 / #1495 typed CPT support feature arguments",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CPT_TYPED_SUPPORT_ARGUMENTS",
+      "source": "Owner T08 #1495 / continuation after #1684 merge",
+      "work_id": "T08-1495-SUPPORT-ARGS",
+      "dependencies": [
+        "PR #1684 merged at 18e69046c00e13c4467949a979aec60b922ecb34"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Trusted plugin-registered declarative schemas attached to allowlisted native CPT editor support features",
+        "Typed boolean, integer, bounded string and enum fields with strict server-side validation",
+        "Persist through existing CPT definition save/preview/export flow without a storage migration"
+      ],
+      "forbidden_scope": [
+        "Arbitrary/free-form support argument maps",
+        "Callbacks, class names, executable descriptors or custom REST controllers",
+        "Production release or data mutation"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-support-feature-args-1495",
+      "runner_benchmark": [
+        "RB-0155"
+      ],
+      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E schema registration/validation/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for remaining accepted T08 work."
     }
   ],
   "historical_closeout": {
