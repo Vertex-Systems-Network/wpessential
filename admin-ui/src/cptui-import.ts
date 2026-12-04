@@ -134,14 +134,22 @@ export function bindCptUiImport( trigger: HTMLButtonElement, request: ImportRequ
 				const lineBeforeCursor = source.value.slice( lineStart, start );
 				const lineIndent = lineBeforeCursor.match( /^\s*/ )?.[ 0 ] ?? '';
 				const opensContainer = /[\[{]\s*$/.test( lineBeforeCursor );
-				const nextLine = source.value.slice( end ).split( '\n', 1 )[ 0 ] ?? '';
+				const afterCursor = source.value.slice( end );
+				const nextLine = afterCursor.replace( /^\n/, '' ).split( '\n', 1 )[ 0 ] ?? '';
 				const closesContainer = /^\s*[\]}]/.test( nextLine );
-				const indent = opensContainer
+				const currentLineIndent = opensContainer
 					? `${ lineIndent }  `
 					: closesContainer && lineBeforeCursor.trim() === ''
 						? lineIndent.slice( 0, Math.max( 0, lineIndent.length - 2 ) )
 						: lineIndent;
-				source.setRangeText( `\n${ indent }`, start, end, 'end' );
+				if ( opensContainer && /^[\]}]/.test( afterCursor ) ) {
+					const insertion = `\n${ currentLineIndent }\n${ lineIndent }`;
+					source.setRangeText( insertion, start, end, 'preserve' );
+					const caret = start + 1 + currentLineIndent.length;
+					source.setSelectionRange( caret, caret );
+				} else {
+					source.setRangeText( `\n${ currentLineIndent }`, start, end, 'end' );
+				}
 				source.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 				return;
 			}
