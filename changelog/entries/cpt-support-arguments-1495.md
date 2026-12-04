@@ -54,3 +54,4 @@
 - Added Duplicate actions that preserve the full CPT/Taxonomy definition while assigning collision-safe Copy names/keys and opening the new draft in its editor.
 - Added taxonomy import access from the Taxonomy list and linked CPT taxonomy / taxonomy post-type cells with WPE count tooltips.
 - Extended the linked taxonomy and post-type count tooltips to registered WordPress/theme/plugin rows as well as custom definitions.
+- Reconciled the QA follow-up changelog with registered-row relationship links and the full-size governance state files; verify the combined source at its current exact head.
