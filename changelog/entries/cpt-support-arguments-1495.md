@@ -9,3 +9,4 @@
 
 - The initial PR changelog gate required a top-level entry title; the entry heading was corrected.
 - The first browser workflow typecheck exposed a missing bootstrap argument at the request collector; wired the parsed schema catalog through both collector call sites.
+- The bootstrap fix was published in draft PR #1685; rerun exact-head PHP, package, browser and WordPress CI before merge.

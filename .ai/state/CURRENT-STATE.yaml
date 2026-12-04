@@ -11,7 +11,7 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IMPLEMENTING
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Commit and push the bootstrap/typecheck repair with an incremental changelog update; resolve remaining exact-head RB-0155 CI findings."
+next_safe_action: "Refresh exact-head RB-0155 CI after the published bootstrap fix; repair any remaining failures before merge."
 waiting_external: "RB-0155 exact-head CI rerun after changelog heading and TypeScript bootstrap/request collector fixes."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
