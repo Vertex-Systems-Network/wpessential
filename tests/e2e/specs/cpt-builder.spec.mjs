@@ -237,9 +237,9 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
   await expect(page.getByRole('group', { name: 'Test editor options' })).toBeVisible();
   await expect(page.getByLabel('Configure editor arguments')).toBeChecked();
-  await expect(page.getByLabel('Editor format mode')).toHaveValue('plain');
-  await expect(page.getByLabel('Maximum words')).toHaveValue('240');
-  await expect(page.getByLabel('Show media buttons')).toHaveValue('false');
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:format_mode"]')).toHaveValue('plain');
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:max_words"]')).toHaveValue('240');
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:media_buttons"]')).toHaveValue('false');
 
   await page.getByLabel('Plural name').fill('RC Books Updated');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
@@ -321,7 +321,9 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await showDefault.uncheck();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
   await showDefault.check();
+  await page.getByRole('button', { name: 'Last page' }).click();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(existing);
+  await page.getByRole('button', { name: 'First page' }).click();
   await expect(rows).toHaveCount(20);
   await expect(page.locator('.wpe-ui-tablenav__count').first()).toHaveText(`${25 + existing} items`);
 
@@ -368,9 +370,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   const singleMonth = singleDate.locator('.wpe-ui-datepicker__month');
   await expect(singleMonth).toContainText(/[A-Z][a-z]+ \d{4}/);
   await singleMonth.click();
-  await singleDate.getByLabel('Month').selectOption('1');
+  await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Month"]').selectOption('1');
   await expect(singleMonth).toHaveText('February 2026');
-  await singleDate.getByLabel('Year').selectOption('2025');
+  await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
   await singleDate.getByRole('gridcell', { name: 'February 14, 2025' }).click();
   await expect(page.getByLabel('On date')).toHaveValue('2025-02-14');
@@ -380,9 +382,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(picker.locator('.wpe-ui-date-range__months')).toContainText(/[A-Z][a-z]+ \d{4} – [A-Z][a-z]+ \d{4}/);
 
   await picker.locator('.wpe-ui-date-range__month-title').first().click();
-  await picker.getByLabel('Month').first().selectOption('1');
+  await picker.locator('.wpe-ui-date-range__month-picker select[aria-label="Month"]').first().selectOption('1');
   await picker.locator('.wpe-ui-date-range__month-title').first().click();
-  await picker.getByLabel('Year').first().selectOption('2025');
+  await picker.locator('.wpe-ui-date-range__month-picker select[aria-label="Year"]').first().selectOption('2025');
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
   await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();

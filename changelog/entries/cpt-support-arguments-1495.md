@@ -69,3 +69,4 @@
 - Expanded the standalone date picker with the same month/year selector used by the range calendar, displayed selected range headings with full month names, fixed registered-row Trash hover specificity, and added browser coverage for direct month/year selection.
 - Made the post-type provider registry safe when its extension filter returns the same instance it populated; added a focused unit regression.
 - Updated a taxonomy tier browser assertion to check the current expert section headings instead of removed helper copy.
+- Tightened browser selectors for typed support fields and month/year dropdowns, and made the Show Default pagination audit navigate to the page containing registered rows.
