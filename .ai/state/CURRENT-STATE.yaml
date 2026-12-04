@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IMPLEMENTING
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Push the Browser E2E test-selector repair for PR #1685, then observe its exact-head workflow matrix and fix any remaining failures before merge."
-waiting_external: "Exact head 2c420e9b94ccfea1b7ad1550cbb03c0364dce711 passed 9 workflows but Browser E2E Accessibility 47307602437 and CI Complete 47307602441 failed on two test selectors (hidden Revision column; locale-specific day name). Fixes are staged locally and will receive fresh exact-head CI after push. Local PHP/Composer unavailable."
+next_safe_action: "Push the additional Browser E2E drawer-dismissal guard for PR #1685, then observe exact-head Browser, WordPress E2E and CI Complete results."
+waiting_external: "Pushed test-selector fixes on exact head 8fcbb4d309db794574abadfd487e13c74df06b31. Changelog, Governance, PHP Quality, Compatibility, CPT/Taxonomy Runtime, Architecture and Package passed; Browser E2E 47311376728, WordPress E2E 47311376762 and CI Complete 47311376687 are in progress. An additional drawer-dismissal guard is staged locally to ensure the table Settings drawer cannot intercept the sort-header click; push it and verify its exact-head matrix. Local PHP/Composer unavailable."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

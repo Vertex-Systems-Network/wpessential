@@ -349,7 +349,9 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
 
   // Sortable columns.
   await page.getByRole('button', { name: 'Table settings' }).click();
-  await page.locator('#wpessential-cpt-table-settings-panel').getByRole('checkbox', { name: 'Revision' }).check();
+  const tableSettings = page.locator('#wpessential-cpt-table-settings-panel');
+  await tableSettings.getByRole('checkbox', { name: 'Revision' }).check();
+  await tableSettings.getByRole('button', { name: 'Close' }).click();
   const revision = page.locator('thead').getByRole('columnheader', { name: 'Revision' });
   await revision.getByRole('button').click();
   await revision.getByRole('button').click();
