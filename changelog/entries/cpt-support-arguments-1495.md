@@ -7,6 +7,10 @@
 
 - Support arguments reject unknown providers, fields, types and values; arbitrary maps, callbacks and executable descriptors are not accepted.
 
+- Continued the shared CPT/Taxonomy list audit: removed sticky viewport height from the table shell, expanded the table to the available width, improved no-results states, and kept footer pagination outside the table with no duplicate footer headings or bulk controls.
+- Extracted pagination into a reusable shared component; aligned paging, select, date and button heights; kept calendar icons in place, added picker Close/Clear controls, widened the range field/sidebar, and improved selected-date and custom time controls.
+- Reset the builder header to full-width square edges and right-aligned page actions; applied the same shared UI behavior to CPT and Taxonomy listings.
+
 - CPT definitions without `support_arguments` retain their existing `supports` list. No storage migration is required.
 
 - The initial PR changelog gate required a top-level entry title; the entry heading was corrected.

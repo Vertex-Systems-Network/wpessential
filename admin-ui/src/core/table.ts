@@ -5,6 +5,7 @@
 // renders and re-applies itself whenever they are re-rendered (refresh, status change).
 import { icon } from './controls';
 import { createDateRangePicker } from './date-range-picker';
+import { createPagination } from './pagination';
 
 export interface TableOptions {
 	/** Rows that are data (not the empty-state row). */
@@ -59,56 +60,6 @@ function el< K extends keyof HTMLElementTagNameMap >(
 	return node;
 }
 
-/** First / previous / [n] of N / next / last, like WordPress' .tablenav-pages (SVG icons, no glyphs). */
-function pagerControls( id: string, onPage: ( page: number ) => void ) {
-	const wrap = el( 'div', { class: 'wpe-ui-tablenav__pages' } );
-	const count = el( 'span', { class: 'wpe-ui-tablenav__count' } );
-	const first = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'First page' } );
-	first.innerHTML = icon( 'chevrons-left', 14 );
-	const prev = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Previous page' } );
-	prev.innerHTML = icon( 'chevron-left', 14 );
-	const input = el( 'input', { type: 'text', inputmode: 'numeric', pattern: '[0-9]*', min: '1', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page', role: 'spinbutton', 'aria-valuemin': '1' } );
-	const total = el( 'span', { class: 'wpe-ui-tablenav__total' } );
-	const next = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Next page' } );
-	next.innerHTML = icon( 'chevron-right', 14 );
-	const last = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Last page' } );
-	last.innerHTML = icon( 'chevrons-right', 14 );
-	const paging = el( 'span', { class: 'wpe-ui-tablenav__paging' } );
-	paging.append( first, prev, input, total, next, last );
-	wrap.append( count, paging );
-	let pages = 1;
-	first.addEventListener( 'click', () => onPage( 1 ) );
-	prev.addEventListener( 'click', () => onPage( Number( input.value ) - 1 ) );
-	next.addEventListener( 'click', () => onPage( Number( input.value ) + 1 ) );
-	last.addEventListener( 'click', () => onPage( pages ) );
-	input.addEventListener( 'input', () => { input.value = input.value.replace( /\D/g, '' ); } );
-	input.addEventListener( 'change', () => { if ( input.value !== '' ) onPage( Number( input.value ) ); } );
-	input.addEventListener( 'keydown', ( event ) => {
-		if ( event.key === 'ArrowUp' || event.key === 'ArrowDown' ) {
-			event.preventDefault();
-			onPage( Number( input.value || '1' ) + ( event.key === 'ArrowUp' ? 1 : -1 ) );
-		} else if ( event.key === 'Enter' && input.value !== '' ) {
-			event.preventDefault();
-			onPage( Number( input.value ) );
-		}
-	} );
-	return {
-		wrap,
-		update( items: number, page: number, pageCount: number ): void {
-			pages = pageCount;
-			count.textContent = `${ items } item${ items === 1 ? '' : 's' }`;
-			input.value = String( page );
-			input.max = String( pageCount );
-			input.setAttribute( 'aria-valuemax', String( pageCount ) );
-			input.setAttribute( 'aria-valuenow', String( page ) );
-			total.textContent = ` of ${ pageCount } `;
-			paging.hidden = pageCount <= 1;
-			first.disabled = prev.disabled = page <= 1;
-			next.disabled = last.disabled = page >= pageCount;
-		},
-	};
-}
-
 export function enhanceTable( table: HTMLTableElement, options: TableOptions ): void {
 	const maybeBody = table.tBodies[ 0 ];
 	if ( ! maybeBody || table.dataset.wpeTable === 'ready' ) {
@@ -157,9 +108,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
 		}
 		table.dataset.wpeVisibleColumns = String(visibleCount);
-		table.style.width = 'max-content';
-		table.style.minWidth = 'min(100%, 680px)';
-		table.style.maxWidth = '100%';
+		table.style.width = '100%';
+		table.style.minWidth = '100%';
+		table.style.maxWidth = 'none';
 	};
 	const settingsPanel = options.settingsPanel;
 	if (settingsPanel && options.columns?.length) {
@@ -252,8 +203,6 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'YYYY-MM-DD', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
 		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
 		trigger.innerHTML = icon( 'calendar', 16 );
-		const clear = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__clear', 'aria-label': `Clear ${ label.toLowerCase() }`, hidden: '' } );
-		clear.innerHTML = icon( 'x', 14 );
 		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
 		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
 		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
@@ -266,7 +215,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		panel.append( header, grid );
 		let shownMonth = new Date();
 		const formatDate = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
-		const syncIcons = (): void => { trigger.hidden = Boolean( input.value ); clear.hidden = ! input.value; };
+		const syncIcons = (): void => { trigger.hidden = false; };
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
 			grid.replaceChildren();
@@ -278,7 +227,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
 				const key = formatDate( date );
 				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ key === input.value ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': key === input.value ? 'true' : 'false' }, String( day ) );
-				button.addEventListener( 'click', () => { input.value = key; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+			button.addEventListener( 'click', () => { input.value = input.value === key ? '' : key; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
 				grid.append( button );
 			}
 		};
@@ -287,9 +236,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const togglePanel = (): void => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
 		trigger.addEventListener( 'click', togglePanel );
 		input.addEventListener( 'click', togglePanel );
-		clear.addEventListener( 'click', () => { input.value = ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); renderMonth(); } );
 		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
-		picker.append( input, trigger, clear, panel );
+		picker.append( input, trigger, panel );
 		wrapper.append( picker );
 		syncIcons();
 		renderMonth();
@@ -345,18 +293,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		state.page = page;
 		apply();
 	};
-	const topPager = pagerControls( `${ id }-page`, goTo );
+	const topPager = createPagination( `${ id }-page`, goTo );
 	nav.append( ...( options.bulk ? [ bulkBox ] : [] ), filterBox, topPager.wrap );
-	// Below the table: bulk actions, count and paging again, as in WordPress list tables.
+	// Below the table: shared pagination only. Bulk actions stay in the toolbar above the table.
 	const bottomNav = el( 'div', { class: 'wpe-ui-tablenav wpe-ui-tablenav--bottom' } );
-	const bottomPager = pagerControls( `${ id }-page-bottom`, goTo );
-	const bottomBulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk-bottom`, 'aria-label': 'Bulk actions' } );
-	const bottomBulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
-	bottomBulkSelect.disabled = true;
-	bottomBulkApply.disabled = true;
-	const bottomBulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
-	bottomBulkBox.append( bottomBulkSelect, bottomBulkApply );
-	bottomNav.append( ...( options.bulk ? [ bottomBulkBox ] : [] ), bottomPager.wrap );
+	const bottomPager = createPagination( `${ id }-page-bottom`, goTo );
+	bottomNav.append( bottomPager.wrap );
 
 	// Keep the status views and filters outside the white list-table frame.
 	const listPanel = table.closest< HTMLElement >( '.wpe-ui-builder__list' ) ?? table;
@@ -613,14 +555,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 		syncBulkControls( visibleRows );
 		const hasData = all.length > 0;
-		empty.hidden = ! hasData || matching.length > 0;
+		empty.hidden = matching.length > 0;
 		if ( empty.parentElement !== body ) {
 			body.append( empty );
 		}
 		top.hidden = nav.hidden = ! hasData;
 		applyColumnVisibility();
 		if ( table.tFoot ) {
-			table.tFoot.hidden = ! hasData;
+			table.tFoot.hidden = matching.length === 0;
 		}
 		bottomNav.hidden = ! hasData;
 		bottomPager.wrap.hidden = state.mode === 'infinite';
@@ -696,7 +638,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
 		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
 		const canApply = selected.length > 0;
-		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
+		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
 			const current = select.value;
 			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
 			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
@@ -708,12 +650,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
 		}
 	}
-	bulkSelect.addEventListener( 'change', () => { bottomBulkSelect.value = bulkSelect.value; syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
-	bottomBulkSelect.addEventListener( 'change', () => { bulkSelect.value = bottomBulkSelect.value; syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
-	bottomBulkApply.addEventListener( 'click', () => {
-		bulkSelect.value = bottomBulkSelect.value;
-		bulkApply.click();
-	} );
+	bulkSelect.addEventListener( 'change', () => { syncBulkControls( rows().filter( ( row ) => ! row.hidden ) ); } );
 	bulkApply.addEventListener( 'click', () => {
 		const action = bulkSelect.value;
 		const ids = checkedIds();

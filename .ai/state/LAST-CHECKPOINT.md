@@ -1,5 +1,8 @@
 # 2026-12-04 — #1685 CPT/Taxonomy listing UX follow-up
 
+- Latest visual QA fixes: removed sticky/minimum viewport sizing from the list shell; full-width table; empty tables show a single centered no-results row without duplicate footer headings; footer now contains only pagination and stays outside the table. Pagination is extracted to a shared module.
+- Matched date, select and button field heights; set date fields to the house input background; kept calendar icons visible and removed X controls; added range picker Clear/Close/Done, expanded the preset sidebar and range field, kept square range endpoints, displayed the selected dates at the top, and retained month navigation and functional time toggles.
+- Full-width square builder topbar and far-right title actions apply to both CPT and Taxonomy. Local lint/typecheck/build verification is being rerun; refresh exact-head CI after pushing this correction.
 - Status views and filter controls now render as transparent siblings above the CPT and Taxonomy table panel, rather than appearing inside the table card.
 - CPT UI JSON editor Enter handling preserves the caret and current indentation, indents one level after `{` or `[`, and expands paired closing brackets onto a separate line. Changelog entry updated for each commit.
 - Date-range toolbar is compact and aligned, removes redundant labels, and swaps the calendar icon for an inline clear/reset icon once a date is selected. Range time selection uses WPE-styled hour/minute/AM-PM lists; title actions are right-aligned with Refresh before Settings and arrow tooltips.

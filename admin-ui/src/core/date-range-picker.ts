@@ -25,6 +25,10 @@ function dateKey(date: Date): string {
 	return String(date.getFullYear()) + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
 }
 
+function displayDate(key: string): string {
+	return new Date(`${ key }T00:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
 function localDate(key: string, time: string): string {
 	return key && time ? key + 'T' + time : '';
 }
@@ -122,7 +126,6 @@ function createTimeControl( label: string, initial: string, changed: () => void,
 			minuteButtons[ Number( minute ) ]?.scrollIntoView( { block: 'nearest' } );
 		}
 	} );
-	done.addEventListener( 'click', close );
 	sync();
 	return {
 		element,
@@ -145,8 +148,6 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	const control = el( 'div', { class: 'wpe-ui-date-range__control' } );
 	const trigger = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-date-range__icon', 'aria-label': 'Choose ' + label.toLowerCase() });
 	trigger.innerHTML = icon('calendar', 16);
-	const clearButton = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-date-range__icon', 'aria-label': 'Clear ' + label.toLowerCase(), hidden: '' });
-	clearButton.innerHTML = icon('x', 14);
 	const panel = el('div', { class: 'wpe-ui-date-range__panel', role: 'dialog', 'aria-label': label, hidden: '' });
 	const sidebar = el('aside', { class: 'wpe-ui-date-range__sidebar', 'aria-label': 'Date range presets' });
 	const content = el('div', { class: 'wpe-ui-date-range__content' });
@@ -161,11 +162,15 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	const times = el('div', { class: 'wpe-ui-date-range__times' });
 	const footer = el('div', { class: 'wpe-ui-date-range__footer' });
 	const selection = el('span', { class: 'wpe-ui-date-range__selection', 'aria-live': 'polite' });
+	const clearButton = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm' }, 'Clear');
+	const closeButton = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Close');
 	const done = el('button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--primary wpe-ui-button--sm' }, 'Done');
-	footer.append(selection, done);
+	const footerActions = el('div', { class: 'wpe-ui-date-range__actions' } );
+	footerActions.append( clearButton, closeButton, done );
+	footer.append(selection, footerActions);
 	content.append(calendarHeader, calendars, times, footer);
 	panel.append(sidebar, content);
-	control.append( summary, trigger, clearButton );
+	control.append( summary, trigger );
 	element.append( control, panel );
 
 	let from = '';
@@ -230,7 +235,11 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	const render = (): void => {
 		const firstMonth = shownMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 		const secondMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-		monthLabel.textContent = firstMonth + ' – ' + secondMonth;
+		monthLabel.textContent = from && to
+			? `${ displayDate(from) } – ${ displayDate(to) }`
+			: from
+				? `${ displayDate(from) } – Choose end date`
+				: firstMonth + ' – ' + secondMonth;
 		calendars.replaceChildren(calendar(shownMonth), calendar(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1)));
 		for ( const [ key, button ] of presetButtons ) {
 			const selected = key === activePreset;
@@ -241,8 +250,7 @@ export function createDateRangePicker(label: string): DateRangePicker {
 		const toText = to ? to + ' ' + endTime.value() : 'Choose an end date';
 		selection.textContent = fromText + ' – ' + toText;
 		summary.value = from && to ? fromText + ' – ' + toText : from ? fromText + ' – …' : '';
-		trigger.hidden = Boolean( from || to );
-		clearButton.hidden = ! ( from || to );
+		trigger.hidden = false;
 	};
 
 	for ( const [ key, title ] of presets ) {
@@ -304,15 +312,18 @@ export function createDateRangePicker(label: string): DateRangePicker {
 		if ( from ) shownMonth = new Date(Number(from.slice(0, 4)), Number(from.slice(5, 7)) - 1, 1);
 		render();
 		panel.hidden = ! panel.hidden;
+		trigger.setAttribute( 'aria-expanded', String( ! panel.hidden ) );
 	};
 	trigger.addEventListener('click', toggleCalendar);
 	summary.addEventListener( 'click', toggleCalendar );
-	clearButton.addEventListener('click', () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); });
-	done.addEventListener('click', () => { panel.hidden = true; });
-	panel.addEventListener( 'keydown', ( event ) => { if ( event.key === 'Escape' ) { panel.hidden = true; closeTimeControls(); trigger.focus(); } } );
+	const closePicker = (): void => { panel.hidden = true; closeTimeControls(); trigger.setAttribute( 'aria-expanded', 'false' ); };
+	clearButton.addEventListener( 'click', () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); } );
+	closeButton.addEventListener( 'click', closePicker );
+	done.addEventListener('click', closePicker);
+	panel.addEventListener( 'keydown', ( event ) => { if ( event.key === 'Escape' ) { closePicker(); trigger.focus(); } } );
 	document.addEventListener('click', (event) => {
 		const target = event.target as Element | null;
-		if ( ! target || ! element.contains( target ) ) { panel.hidden = true; closeTimeControls(); }
+		if ( ! target || ! element.contains( target ) ) { closePicker(); }
 		else if ( ! target.closest( '.wpe-ui-timepicker' ) ) closeTimeControls();
 	});
 	render();
