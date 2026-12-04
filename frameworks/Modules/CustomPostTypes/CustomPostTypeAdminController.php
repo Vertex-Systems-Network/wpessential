@@ -231,11 +231,10 @@ final class CustomPostTypeAdminController {
 			$controls .= '<aside id="wpessential-cpt-table-settings-panel" hidden></aside></div>';
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
-		echo '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
 		$action = $view === 'list'
 			? ''
 			: '<a class="wpe-ui-button wpe-ui-button--ghost wpe-ui-builder-back" href="' . esc_url( AdminUrl::page( self::LIST_SLUG ) ) . '">' . Icon::render( 'back', 20 ) . esc_html__( 'All post types', 'wpessential' ) . '</a>';
-		echo $action . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo $action . '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 
 		if ( $readError !== null ) {
 			echo '<div class="notice notice-error inline" role="alert"><p>' . esc_html( $readError ) . '</p></div>';
@@ -271,14 +270,14 @@ final class CustomPostTypeAdminController {
 		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false );
 		echo '</div>';
 
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
-		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
-		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false );
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
+		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true, false );
+		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true, false );
+		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false, false );
+		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false, false );
 		echo '</fieldset>';
 
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
 		foreach ( [
 			'title'           => __( 'Title', 'wpessential' ),
 			'editor'          => __( 'Editor', 'wpessential' ),
@@ -297,7 +296,7 @@ final class CustomPostTypeAdminController {
 			if ( $support === 'custom-fields' ) {
 				echo '<span class="wpe-ui-checks__more" data-wpessential-cpt-tier-min="advanced" hidden>';
 			}
-			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		}
 		echo '</span></fieldset>';
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
@@ -834,8 +833,8 @@ final class CustomPostTypeAdminController {
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 	}
 
-	private function renderCheckbox( string $id, string $label, bool $checkedByDefault ): void {
-		echo Check::render( $label, [ 'id' => $id ], $checkedByDefault ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+	private function renderCheckbox( string $id, string $label, bool $checkedByDefault, bool $switch = true ): void {
+		echo Check::render( $label, [ 'id' => $id ], $checkedByDefault, $switch ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 	}
 
 	/** @return array{list<array<string,mixed>>,?string} */

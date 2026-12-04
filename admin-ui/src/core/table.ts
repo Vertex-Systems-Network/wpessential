@@ -96,14 +96,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const label = defaultRowsToggle.closest( 'label' );
 		if ( label ) {
 			if ( label.lastChild?.nodeType === Node.TEXT_NODE ) label.lastChild.textContent = ' Built-in';
-			if ( ! label.parentElement?.classList.contains( 'wpe-ui-check-brand' ) ) {
+			if ( ! label.querySelector( '.wpe-ui-brand' ) ) {
 				const brand = document.createElement( 'span' );
 				brand.className = 'wpe-ui-brand';
 				brand.textContent = 'WPEssential';
-				const group = document.createElement( 'span' );
-				group.className = 'wpe-ui-check-brand';
-				label.before( group );
-				group.append( brand, label );
+				label.classList.add( 'wpe-ui-check-brand' );
+				label.prepend( brand, document.createTextNode( ' ' ) );
 			}
 		}
 	}

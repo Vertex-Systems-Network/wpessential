@@ -397,9 +397,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   await updatedFirstMonthPicker.locator('select[aria-label="Year"]').selectOption('2025');
   await expect(updatedFirstMonthPicker).toBeHidden();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
-  // Both months show these day numbers; choose their first visible match in calendar order.
-  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).first().click();
-  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).first().click();
+	// Use fresh locators after each selection re-renders both calendar grids.
+	await picker.locator('.wpe-ui-date-range__month').first().locator('.wpe-ui-date-range__day').nth(0).click();
+	await picker.locator('.wpe-ui-date-range__month').first().locator('.wpe-ui-date-range__day').nth(2).click();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
   await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
 

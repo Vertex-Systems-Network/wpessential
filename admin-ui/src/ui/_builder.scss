@@ -20,6 +20,7 @@
 	.wpe-ui-tablenav__bulk select { min-height: 40px; height: 40px; box-sizing: border-box; }
 	.wpe-ui-tablenav--bottom { justify-content: space-between; align-items: center; margin-top: 12px; }
 	.wpe-ui-page-title-row > .wpe-ui-check { margin: 0; white-space: nowrap; }
+	.wpe-ui-page-header:has(.wpe-ui-page-title-row) > div:first-child { flex: 1 1 auto; width: auto; }
 
 	.wpe-ui-builder__layout {
 		display: grid;
@@ -489,11 +490,12 @@
 }
 
 .wpe-ui-datepicker__input {
-	width: 118px;
+	width: 122px;
 	min-height: 40px;
-	padding: 0 42px 0 10px;
+	padding: 0 48px 0 12px;
 	box-sizing: border-box;
 	background: var(--wpe-card);
+	font-variant-numeric: tabular-nums;
 }
 
 .wpe-ui-datepicker__trigger,
@@ -508,7 +510,15 @@
 
 .wpe-ui-datepicker__trigger[hidden],
 .wpe-ui-datepicker__clear[hidden] { display: none; }
-.wpe-ui-datepicker__trigger { display: inline-flex; }
+.wpe-ui-datepicker__trigger {
+	display: inline-flex;
+	border: 0;
+	border-left: 1px solid var(--wpe-line);
+	border-radius: 0 var(--wpe-radius-sm) var(--wpe-radius-sm) 0;
+	background: transparent;
+	color: var(--wpe-muted);
+	&:hover, &:focus { background: transparent; color: var(--wpe-indigo); }
+}
 
 .wpe-ui-datepicker__panel {
 	position: absolute;
@@ -606,16 +616,18 @@
 
 .wpe-ui-date-range__control {
 	position: relative;
-	width: 230px;
+	width: 220px;
 	min-width: 0;
 }
 
 .wpe-ui-date-range__summary {
 	box-sizing: border-box;
-	width: 230px;
+	width: 220px;
 	min-height: 40px;
-	padding: 0 46px 0 10px;
-	font-size: 12px;
+	padding: 0 52px 0 12px;
+	font-size: 13px;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: 0.01em;
 	background: var(--wpe-card);
 	box-sizing: border-box;
 	text-overflow: clip;
@@ -629,6 +641,12 @@
 	min-width: 40px;
 	min-height: 40px;
 	padding: 0;
+	border: 0;
+	border-left: 1px solid var(--wpe-line);
+	border-radius: 0 var(--wpe-radius-sm) var(--wpe-radius-sm) 0;
+	background: transparent;
+	color: var(--wpe-muted);
+	&:hover, &:focus { background: transparent; color: var(--wpe-indigo); }
 }
 
 .wpe-ui-date-range__icon[hidden] { display: none; }
@@ -1263,8 +1281,8 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 }
 
 .wpe-ui-page-header:has(.wpe-ui-page-title-row) > div:first-child {
-	flex: 1 1 100%;
-	width: 100%;
+	flex: 1 1 auto;
+	width: auto;
 	min-width: 0;
 }
 
@@ -1286,17 +1304,11 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 	margin-left: 0;
 }
 
-.wpe-ui-check-brand {
-	display: inline-flex;
-	align-items: center;
-	gap: 18px;
-	margin-left: auto;
-}
-
 .wpe-ui-check-brand .wpe-ui-brand {
 	color: var(--wpe-muted);
 	font-size: 12px;
 	font-weight: 600;
+	white-space: nowrap;
 }
 
 .wpe-ui-page-title-row > .wpe-ui-check {
@@ -1306,6 +1318,56 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui-page-header > .wpe-ui-button { margin-left: auto; font-size: 15px; }
 .wpe-ui-builder-back { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; }
 .wpe-ui-builder-back .wpe-ui-icon-svg { width: 20px; height: 20px; }
+
+.wpe-ui.wrap:has(.wpe-ui-builder-workspace) {
+	overflow-x: clip;
+	.wpe-ui-builder-workspace, .wpe-ui-builder-workspace__main, .wpe-ui-builder-workspace__options,
+	.wpe-ui-builder-workspace__option-panels, .wpe-ui-field-grid, .wpessential-cpt-options { min-width: 0; max-width: 100%; }
+}
+
+.wpe-ui.wrap .wpe-ui-builder-workspace__main {
+	.wpessential-cpt-grid { grid-template-columns: minmax(0, 1fr); }
+	.wpessential-cpt-grid > .wpe-ui-field,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+		column-gap: var(--wpe-space-5);
+		align-items: start;
+	}
+	.wpessential-cpt-grid > .wpe-ui-field > label,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > label { grid-column: 1; grid-row: 1; }
+	.wpessential-cpt-grid > .wpe-ui-field > input,
+	.wpessential-cpt-grid > .wpe-ui-field > select,
+	.wpessential-cpt-grid > .wpe-ui-field > textarea,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > input,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > select,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > textarea { grid-column: 2; grid-row: 1 / span 2; width: 100%; min-width: 0; }
+	.wpessential-cpt-grid > .wpe-ui-field > .description,
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > .description { grid-column: 1; grid-row: 2; margin-top: 4px; }
+	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+.wpe-ui.wrap .wpe-ui-builder-workspace__navigation[data-wpe-builder-nav="cpt"] {
+	position: static;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	.wpe-ui-builder__section { display: none; }
+	.wpe-ui-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+	.wpe-ui-tab { flex: 0 0 auto; }
+}
+
+.wpe-ui.wrap .wpe-ui-builder-workspace__options:has([data-wpe-builder-nav="cpt"]) { grid-template-columns: minmax(0, 1fr); }
+
+.wpe-ui.wrap .wpessential-cpt-options--checkbox-grid {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 8px;
+	legend { float: none; grid-column: 1 / -1; width: auto; }
+	.wpe-ui-check { box-sizing: border-box; width: 100%; min-width: 0; border-radius: var(--wpe-radius-sm); }
+	input:not([role="switch"]) { flex: none; accent-color: var(--wpe-indigo); }
+}
 
 .wpe-ui-page-title-row .wpe-ui-list-heading__actions {
 	margin-left: auto;
@@ -1323,7 +1385,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 @media (max-width: 782px) {
 	.wpe-ui-date-range__control,
-	.wpe-ui-date-range__summary { width: min(230px, calc(100vw - 90px)); }
+	.wpe-ui-date-range__summary { width: min(220px, calc(100vw - 90px)); }
 
 	.wpe-ui-date-range__panel {
 		left: auto;

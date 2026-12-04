@@ -214,6 +214,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	all.dataset.wpeBuilderOverview = '';
 	const navigation = document.createElement( 'section' );
 	navigation.className = 'wpe-ui-builder-workspace__navigation wpe-ui-builder-workspace__card';
+	navigation.dataset.wpeBuilderNav = prefix;
 	navigation.dataset.wpeBuilderCard = 'navigation';
 	navigation.setAttribute( 'aria-labelledby', 'wpessential-' + prefix + '-card-navigation' );
 	const navigationTitle = document.createElement( 'h3' );
@@ -235,7 +236,16 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		button.className = 'wpe-ui-tab';
 		button.dataset.wpeBuilderTab = id;
 		button.setAttribute( 'aria-controls', id );
-		button.append( document.createTextNode( title + ' ' ) );
+		const cptTabTitles: Record< string, string > = {
+			Behavior: 'Visibility',
+			'Editor supports': 'Supports',
+			'Where it appears': 'Appearance',
+			'Web address': 'Permalink',
+			'Permissions, export & REST': 'Permissions',
+			'REST controllers': 'REST API Controllers',
+			'Meta-box provider': 'Custom Fields',
+		};
+		button.append( document.createTextNode( ( prefix === 'cpt' ? cptTabTitles[ title ] ?? title : title ) + ' ' ) );
 		const badge = document.createElement( 'span' );
 		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
 		badge.setAttribute( 'aria-hidden', 'true' );
@@ -243,7 +253,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		tabs.append( button );
 		entries.push( { panel, title, button, badge } );
 	};
-	tabs.append( all );
+	if ( prefix === 'taxonomy' ) tabs.append( all );
 
 	// Taxonomy has nested sections owned by its existing tier container.
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
@@ -319,7 +329,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	};
 	const refresh = (): void => {
 		if ( selected && ! available( selected.panel ) ) selected = null;
-		all.setAttribute( 'aria-pressed', selected === null ? 'true' : 'false' );
+		if ( prefix === 'taxonomy' ) all.setAttribute( 'aria-pressed', selected === null ? 'true' : 'false' );
 		for ( const entry of entries ) {
 			const total = count( entry );
 			entry.badge.textContent = String( total );
@@ -338,7 +348,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		refresh();
 		form.dispatchEvent( new Event( 'wpe:builder-tab' ) );
 	};
-	all.addEventListener( 'click', () => choose( null ) );
+	if ( prefix === 'taxonomy' ) all.addEventListener( 'click', () => choose( null ) );
 	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
