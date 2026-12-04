@@ -1,17 +1,15 @@
+import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
-import { CPT_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
-import { bindCptUiImport } from './cptui-import';
-import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
-import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { CPT_WIZARD_EXPLANATIONS, bindWizard } from './core/wizard';
-import { bindCptDefaults } from './cpt-defaults';
+import { icon } from './core/controls';
+import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { enhanceTable } from './core/table';
 import { statusCell } from './core/status-pill';
-import { icon } from './core/controls';
+import { enhanceTable } from './core/table';
+import { bindWizard, CPT_WIZARD_EXPLANATIONS } from './core/wizard';
+import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
 	CPT_DEPENDENCIES,
@@ -19,6 +17,8 @@ import {
 	collectTaxonomies,
 	fillAdvanced,
 } from './cpt-options';
+import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
+import { bindCptUiImport } from './cptui-import';
 import './admin.scss';
 
 type BootstrapRecord = Record< string, unknown >;

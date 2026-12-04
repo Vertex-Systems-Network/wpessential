@@ -1,15 +1,15 @@
+import { bindAutofill, TAXONOMY_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
-import { TAXONOMY_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
-import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { bindWizard } from './core/wizard';
+import { icon } from './core/controls';
+import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName } from './core/levels';
-import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { enhanceTable } from './core/table';
-import { icon } from './core/controls';
 import { statusCell } from './core/status-pill';
+import { enhanceTable } from './core/table';
+import { bindWizard } from './core/wizard';
+import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import './admin.scss';
 import {
 	bindTaxonomyEditorSafety,
