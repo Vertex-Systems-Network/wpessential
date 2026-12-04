@@ -26,3 +26,5 @@
 - Placed CPT and Taxonomy controls directly beside the page title, added an icon-only CPT UI import control, and matched refresh/settings button heights.
 - Portaled the settings drawer to the document viewport so it stays pinned across the full screen height; corrected WordPress registered-row action link spacing and button styles.
 - Formatted the page-title refresh controls to the repository's strict WordPress PHP coding standards.
+- Renamed the list settings drawer, kept the Name column fixed, added title-control tooltips, and aligned taxonomy list filters with CPT controls, including field group, count, and date range.
+- Removed the status-filter capsule background and kept bulk actions plus the table frame visible when infinite loading is selected.

@@ -40,9 +40,10 @@
 		align-self: start;
 		min-height: calc(100vh - 32px);
 		overflow: visible;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
+		box-sizing: border-box;
+		border: 1px solid var(--wpe-line);
+		border-radius: var(--wpe-radius-lg);
+		background: var(--wpe-card);
 
 		.wpe-ui-panel__head {
 			display: none;
@@ -409,6 +410,19 @@
 	}
 }
 
+.wpe-ui-views.wpe-ui-tabs {
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	box-shadow: none;
+}
+
+.wpe-ui-views .wpe-ui-tab.is-active {
+	background: transparent;
+	box-shadow: none;
+}
+
 .wpe-ui-tablenav {
 	padding-bottom: var(--wpe-space-3);
 
@@ -425,6 +439,34 @@
 	display: flex;
 	align-items: center;
 	gap: 6px;
+}
+
+.wpe-ui-tablenav__filters {
+	flex-wrap: wrap;
+}
+
+.wpe-ui-tablenav__date-filter {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wpe-space-2);
+	color: var(--wpe-muted);
+	font-size: 12px;
+}
+
+.wpe-ui-tablenav__date-filter input {
+	min-height: 36px;
+}
+
+.wpe-ui-tablenav__date-range {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wpe-space-2);
+}
+
+.wpe-ui-tablenav__date-range-label {
+	color: var(--wpe-muted);
+	font-size: 12px;
 }
 
 .wpe-ui-tablesearch .wpe-ui-input {

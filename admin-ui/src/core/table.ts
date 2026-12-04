@@ -12,6 +12,9 @@ export interface TableOptions {
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
 	filters?: Array< { column: number; label: string; split?: boolean } >;
+	/** A specific date and optional date range for the same date column. */
+	dateFilter?: { column: number; label: string };
+	dateRange?: { column: number; label: string };
 	/** Columns (0-based) that can be sorted; numeric columns sort as numbers. */
 	sortable?: Array< { column: number; numeric?: boolean } >;
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
@@ -111,6 +114,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		size: options.perPage ?? 20,
 		mode: 'pagination' as 'pagination' | 'infinite',
 		shown: options.perPage ?? 20,
+		date: '',
+		dateFrom: '',
+		dateTo: '',
 	};
 	const settingsKey = 'wpe-list-settings:' + id;
 	const columnPrefs: Record<string, boolean> = {};
@@ -121,11 +127,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if (Number.isInteger(saved.size) && saved.size! >= 5 && saved.size! <= 200) state.size = saved.size!;
 		Object.assign(columnPrefs, saved.columns ?? {});
 	} catch {}
+	columnPrefs.name = true;
 	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,columns:columnPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
-			const visible = columnPrefs[col.key] !== false;
+			const visible = col.key === 'name' || columnPrefs[col.key] !== false;
 			if (visible) visibleCount++;
 			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
 		}
@@ -139,11 +146,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		settingsPanel.replaceChildren();
 		settingsPanel.classList.add('wpe-ui', 'wpe-ui-table-settings');
 		document.body.append(settingsPanel);
-		const heading = el('h3', {}, 'Table settings');
+		const heading = el('h3', {}, 'Settings');
 		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
 		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
 		settingsPanel.append(heading,close,el('h4',{},'Columns'));
 		for(const col of options.columns) {
+			if (col.key === 'name') continue;
 			const label=el('label',{class:'wpe-ui-table-settings__row'});
 			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
@@ -188,12 +196,27 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		selects.push( { column: filter.column, label: filter.label, split: filter.split ?? false, select } );
 		filterBox.append( select );
 	}
+	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLLabelElement; input: HTMLInputElement } => {
+		const wrapper = el( 'label', { class: 'wpe-ui-tablenav__date-filter' }, label );
+		const input = el( 'input', { type: 'date', class: 'wpe-ui-input', 'aria-label': label, id: `${ id }-${ suffix }` } );
+		wrapper.append( input );
+		return { wrapper, input };
+	};
+	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
+	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
+	const dateFrom = options.dateRange ? makeDateInput( 'From', 'date-from' ) : null;
+	const dateTo = options.dateRange ? makeDateInput( 'To', 'date-to' ) : null;
+	if ( dateFrom && dateTo ) {
+		const range = el( 'div', { class: 'wpe-ui-tablenav__date-range', 'aria-label': options.dateRange?.label ?? 'Date range' } );
+		range.append( el( 'span', { class: 'wpe-ui-tablenav__date-range-label' }, options.dateRange?.label ?? 'Date range' ), dateFrom.wrapper, dateTo.wrapper );
+		filterBox.append( range );
+	}
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
 	const bulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
 	bulkBox.append( bulkSelect, bulkApply );
 	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
-	if ( selects.length ) {
+	if ( selects.length || dateFilter || dateFrom || dateTo ) {
 		filterBox.append( filterButton );
 	}
 	const goTo = ( page: number ): void => {
@@ -433,6 +456,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					return false;
 				}
 			}
+			const dateAt = ( column: number ): string => {
+				const timestamp = Date.parse( text( row, column ) );
+				return Number.isNaN( timestamp ) ? '' : new Date( timestamp ).toISOString().slice( 0, 10 );
+			};
+			if ( options.dateFilter && state.date !== '' && dateAt( options.dateFilter.column ) !== state.date ) return false;
+			if ( options.dateRange && ( state.dateFrom !== '' || state.dateTo !== '' ) ) {
+				const date = dateAt( options.dateRange.column );
+				if ( date === '' || ( state.dateFrom !== '' && date < state.dateFrom ) || ( state.dateTo !== '' && date > state.dateTo ) ) return false;
+			}
 			return true;
 		} );
 		const sort = state.sort;
@@ -467,7 +499,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if ( table.tFoot ) {
 			table.tFoot.hidden = ! hasData;
 		}
-		bottomNav.hidden = ! hasData || state.mode === 'infinite';
+		bottomNav.hidden = ! hasData;
+		bottomPager.wrap.hidden = state.mode === 'infinite';
 		topPager.wrap.hidden = state.mode === 'infinite';
 		loadMore.hidden = state.mode !== 'infinite' || visibleRows.length >= matching.length;
 		topPager.update( matching.length, state.page, pages );
@@ -503,6 +536,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const { column, select } of selects ) {
 			state.filters.set( column, select.value );
 		}
+		state.date = dateFilter?.input.value ?? '';
+		state.dateFrom = dateFrom?.input.value ?? '';
+		state.dateTo = dateTo?.input.value ?? '';
 		state.page = 1;
 		state.shown = state.size;
 		apply();

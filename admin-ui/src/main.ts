@@ -989,8 +989,13 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			},
 			filters: [
 				{ column: 3, label: 'Taxonomies', split: true },
+				{ column: 4, label: 'Field Group' },
+				{ column: 5, label: 'Posts Count' },
 				{ column: 8, label: 'Status' },
+				{ column: 9, label: 'Date' },
 			],
+			dateFilter: { column: 9, label: 'On date' },
+			dateRange: { column: 9, label: 'Date range' },
 			sortable: [
 				{ column: 0 },
 				{ column: 2 },

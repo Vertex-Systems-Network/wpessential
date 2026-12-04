@@ -1504,8 +1504,13 @@ function boot(): void {
 			},
 			filters: [
 				{ column: 3, label: 'Post types', split: true },
+				{ column: 4, label: 'Field Group' },
+				{ column: 5, label: 'Terms Count' },
 				{ column: 8, label: 'Status' },
+				{ column: 9, label: 'Date' },
 			],
+			dateFilter: { column: 9, label: 'On date' },
+			dateRange: { column: 9, label: 'Date range' },
 			sortable: [
 				{ column: 0 },
 				{ column: 2 },
