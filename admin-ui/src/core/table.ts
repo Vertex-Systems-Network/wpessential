@@ -263,6 +263,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				continue;
 			}
 			const cell = el( 'th', { scope: 'col' } );
+			if ( header.dataset.wpeColumn ) {
+				cell.dataset.wpeColumn = header.dataset.wpeColumn;
+			}
 			const sortButton = header.querySelector< HTMLButtonElement >( '.wpe-ui-sort' );
 			if ( sortButton ) {
 				// Same sort control as the header; it drives the header's state.
@@ -295,11 +298,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	function renderFixedViews( all: HTMLTableRowElement[] ): void {
 		const list = options.views ?? [];
-		if ( ! list.some( ( view ) => view.key === state.view ) ) {
+		const visibleViews = list.filter( ( view, index ) => index < 3 || all.some( view.match ) );
+		if ( ! visibleViews.some( ( view ) => view.key === state.view ) ) {
 			state.view = list[ 0 ]?.key ?? '';
 		}
 		views.replaceChildren(
-			...list
+			...visibleViews
 				.map( ( view ) => ( { view, n: all.filter( view.match ).length } ) )
 				// Keep every view visible with its count, including views with zero rows.
 				.map( ( { view, n } ) => {

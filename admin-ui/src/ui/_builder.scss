@@ -26,6 +26,12 @@
 
 	.wpe-ui-builder__layout--list {
 		min-height: calc(100vh - 32px - var(--wpe-space-5));
+
+		> .wpe-ui-builder__list {
+			width: fit-content;
+			max-width: 100%;
+			justify-self: start;
+		}
 	}
 
 	.wpe-ui-builder__list {
