@@ -96,6 +96,11 @@ final class PostTypeRuntimeProviderRegistry {
 
 	/** Replace only the base implementation; integrations should register once through the filter. */
 	public function merge( self $providers ): void {
+		// The extension filter may register directly on the base instance and return it.
+		// Merging that same object into itself would report each valid registration as a duplicate.
+		if ( $providers === $this ) {
+			return;
+		}
 		foreach ( $providers->metaBoxProviders as $id => $provider ) {
 			if ( $id === 'wordpress.disabled' ) {
 				continue;

@@ -67,3 +67,5 @@
 - Reconciled the QA checkpoint, runner benchmark and README against exact-head workflow runs; no pending CI outcome is reported as passed.
 - Replaced the remaining CPT/Taxonomy browser assumptions for legacy saved-list headings, empty messages, runtime-only table columns and Published/Draft wording with the current table selectors and Active status labels; kept accessibility checks focused on semantic labels and authored help rather than requiring filler descriptions for every field.
 - Expanded the standalone date picker with the same month/year selector used by the range calendar, displayed selected range headings with full month names, fixed registered-row Trash hover specificity, and added browser coverage for direct month/year selection.
+- Made the post-type provider registry safe when its extension filter returns the same instance it populated; added a focused unit regression.
+- Updated a taxonomy tier browser assertion to check the current expert section headings instead of removed helper copy.
