@@ -75,3 +75,4 @@
 - Closed the fixed-position table Settings drawer after enabling Revision in the browser audit, so the sortable-header click is not intercepted by the drawer.
 
 - Scoped the standalone date filter browser assertion to its textbox because its label is intentionally shared with the settings visibility switch.
+- Made the month/year selector browser assertions follow the calendar rerender after each selection, instead of reusing detached picker nodes.
