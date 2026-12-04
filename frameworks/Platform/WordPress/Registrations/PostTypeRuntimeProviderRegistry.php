@@ -242,7 +242,11 @@ final class PostTypeRuntimeProviderRegistry {
 		if ( ! is_bool( $required ) ) {
 			throw new InvalidArgumentException( 'Support argument requiredness must be boolean.' );
 		}
-		$out = [ 'label' => trim( $field['label'] ), 'type' => $type, 'required' => $required ];
+		$out = [
+			'label'    => trim( $field['label'] ),
+			'type'     => $type,
+			'required' => $required,
+		];
 		if ( $type === 'integer' ) {
 			$min = $field['min'] ?? -1000000;
 			$max = $field['max'] ?? 1000000;

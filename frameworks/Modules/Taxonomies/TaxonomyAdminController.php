@@ -515,8 +515,10 @@ final class TaxonomyAdminController {
 		$counts = [];
 		foreach ( $definitions as $definition ) {
 			$key = is_string( $definition['payload']['taxonomy_key'] ?? null ) ? $definition['payload']['taxonomy_key'] : '';
-			if ( $key === '' || ! function_exists( 'wp_count_terms' ) ) continue;
-			$count = wp_count_terms( $key, [ 'hide_empty' => false ] );
+			if ( $key === '' || ! function_exists( 'get_terms' ) ) {
+				continue;
+			}
+			$count = get_terms( [ 'taxonomy' => $key, 'hide_empty' => false, 'fields' => 'count' ] );
 			$counts[ $key ] = is_numeric( $count ) ? (int) $count : 0;
 		}
 		return $counts;
@@ -534,7 +536,7 @@ final class TaxonomyAdminController {
 		$status          = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision        = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
 		echo '<tr data-wpessential-taxonomy-row="' . esc_attr( $id ) . '">';
-		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' );
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
 		echo '<div class="wpe-ui-row-actions"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" data-wpessential-taxonomy-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
 		if ( $status === 'published' ) {
 			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-taxonomy-status="disabled" data-wpessential-taxonomy-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> ';
@@ -546,9 +548,9 @@ final class TaxonomyAdminController {
 		}
 		echo '</div></td><td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td>';
 		echo '<td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td><td data-wpe-column="types">' . esc_html( $objectTypes ) . '</td><td data-wpe-column="fields">—</td>';
-		$termCount = function_exists( 'wp_count_terms' ) ? wp_count_terms( $key, [ 'hide_empty' => false ] ) : 0;
+		$termCount = function_exists( 'get_terms' ) ? get_terms( [ 'taxonomy' => $key, 'hide_empty' => false, 'fields' => 'count' ] ) : 0;
 		echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
-		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . CustomPostTypeAdminController::statusPill( $status ) . '</td>';
+		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . CustomPostTypeAdminController::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
 		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 	}
 

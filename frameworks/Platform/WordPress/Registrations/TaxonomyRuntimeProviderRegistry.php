@@ -92,18 +92,27 @@ final class TaxonomyRuntimeProviderRegistry {
 			}
 			$normalized[ $key ] = $this->normalizeArgumentField( $field );
 		}
-		$this->argumentSchemas[ $id ] = [ 'id' => $id, 'label' => $label, 'description' => trim( $description ), 'fields' => $normalized ];
+		$this->argumentSchemas[ $id ] = [
+			'id'          => $id,
+			'label'       => $label,
+			'description' => trim( $description ),
+			'fields'      => $normalized,
+		];
 	}
 
 	public function merge( self $providers ): void {
 		foreach ( [ 'restControllers', 'metaBoxCallbacks', 'metaBoxSanitizeCallbacks', 'termCountCallbacks', 'argumentSchemas' ] as $property ) {
 			foreach ( $providers->{$property} as $id => $value ) {
-				if ( $property === 'metaBoxCallbacks' && $id === 'wordpress.disabled' ) continue;
+				if ( $property === 'metaBoxCallbacks' && $id === 'wordpress.disabled' ) {
+					continue;
+				}
 				$exists = in_array( $property, [ 'metaBoxCallbacks', 'metaBoxSanitizeCallbacks', 'termCountCallbacks' ], true )
 					? array_key_exists( $id, $this->{$property} )
 					: isset( $this->{$property}[ $id ] );
 				if ( $exists ) {
-					if ( $this->{$property}[ $id ] === $value ) continue;
+					if ( $this->{$property}[ $id ] === $value ) {
+						continue;
+					}
 					throw new InvalidArgumentException( sprintf( 'Taxonomy provider ID "%s" is already registered.', $id ) );
 				}
 				$this->{$property}[ $id ] = $value;
@@ -135,7 +144,9 @@ final class TaxonomyRuntimeProviderRegistry {
 		$result = [];
 		foreach ( $schema['fields'] as $key => $field ) {
 			if ( ! array_key_exists( $key, $values ) ) {
-				if ( $field['required'] ) throw new InvalidArgumentException( sprintf( 'Taxonomy argument "%s" is required.', $key ) );
+				if ( $field['required'] ) {
+					throw new InvalidArgumentException( sprintf( 'Taxonomy argument "%s" is required.', $key ) );
+				}
 				continue;
 			}
 			$value = $values[ $key ];
@@ -146,7 +157,9 @@ final class TaxonomyRuntimeProviderRegistry {
 				'enum' => is_string( $value ) && in_array( $value, $field['options'], true ),
 				default => false,
 			};
-			if ( ! $valid ) throw new InvalidArgumentException( sprintf( 'Taxonomy argument "%s" does not match its registered schema.', $key ) );
+			if ( ! $valid ) {
+				throw new InvalidArgumentException( sprintf( 'Taxonomy argument "%s" does not match its registered schema.', $key ) );
+			}
 			$result[ $key ] = $value;
 		}
 		return $result;
@@ -165,24 +178,47 @@ final class TaxonomyRuntimeProviderRegistry {
 		if ( array_diff( array_keys( $field ), $allowed ) !== [] || ! is_string( $field['label'] ?? null ) || trim( $field['label'] ) === '' || ! in_array( $type, [ 'boolean', 'integer', 'string', 'enum' ], true ) ) {
 			throw new InvalidArgumentException( 'Taxonomy argument fields support only typed scalar schema definitions.' );
 		}
-		$typeKeys = match ( $type ) { 'integer' => [ 'min', 'max' ], 'string' => [ 'max_length' ], 'enum' => [ 'options' ], default => [] };
+		$typeKeys = match ( $type ) {
+			'integer' => [ 'min', 'max' ],
+			'string'  => [ 'max_length' ],
+			'enum'    => [ 'options' ],
+			default   => [],
+		};
 		if ( array_diff( array_keys( $field ), array_merge( [ 'label', 'type', 'required' ], $typeKeys ) ) !== [] || strlen( trim( $field['label'] ) ) > 120 || ! is_bool( $field['required'] ?? false ) ) {
 			throw new InvalidArgumentException( 'Taxonomy argument field constraints are invalid.' );
 		}
-		$out = [ 'label' => trim( $field['label'] ), 'type' => $type, 'required' => $field['required'] ?? false ];
+		$out = [
+			'label'    => trim( $field['label'] ),
+			'type'     => $type,
+			'required' => $field['required'] ?? false,
+		];
 		if ( $type === 'integer' ) {
-			$min = $field['min'] ?? -1000000; $max = $field['max'] ?? 1000000;
-			if ( ! is_int( $min ) || ! is_int( $max ) || $min < -1000000 || $max > 1000000 || $min > $max ) throw new InvalidArgumentException( 'Taxonomy integer argument bounds are invalid.' );
-			$out['min'] = $min; $out['max'] = $max;
+			$min = $field['min'] ?? -1000000;
+			$max = $field['max'] ?? 1000000;
+			if ( ! is_int( $min ) || ! is_int( $max ) || $min < -1000000 || $max > 1000000 || $min > $max ) {
+				throw new InvalidArgumentException( 'Taxonomy integer argument bounds are invalid.' );
+			}
+			$out['min'] = $min;
+			$out['max'] = $max;
 		} elseif ( $type === 'string' ) {
 			$max = $field['max_length'] ?? 255;
-			if ( ! is_int( $max ) || $max < 1 || $max > 255 ) throw new InvalidArgumentException( 'Taxonomy string argument max_length must be from 1 to 255.' );
+			if ( ! is_int( $max ) || $max < 1 || $max > 255 ) {
+				throw new InvalidArgumentException( 'Taxonomy string argument max_length must be from 1 to 255.' );
+			}
 			$out['max_length'] = $max;
 		} elseif ( $type === 'enum' ) {
 			$options = $field['options'] ?? null;
-			if ( ! is_array( $options ) || ! array_is_list( $options ) || $options === [] || count( $options ) > 32 ) throw new InvalidArgumentException( 'Taxonomy enum arguments need 1 to 32 options.' );
-			foreach ( $options as $option ) if ( ! is_string( $option ) || $option === '' || strlen( $option ) > 100 ) throw new InvalidArgumentException( 'Taxonomy enum options must be non-empty strings of at most 100 bytes.' );
-			if ( count( array_unique( $options ) ) !== count( $options ) ) throw new InvalidArgumentException( 'Taxonomy enum options must be unique.' );
+			if ( ! is_array( $options ) || ! array_is_list( $options ) || $options === [] || count( $options ) > 32 ) {
+				throw new InvalidArgumentException( 'Taxonomy enum arguments need 1 to 32 options.' );
+			}
+			foreach ( $options as $option ) {
+				if ( ! is_string( $option ) || $option === '' || strlen( $option ) > 100 ) {
+					throw new InvalidArgumentException( 'Taxonomy enum options must be non-empty strings of at most 100 bytes.' );
+				}
+			}
+			if ( count( array_unique( $options ) ) !== count( $options ) ) {
+				throw new InvalidArgumentException( 'Taxonomy enum options must be unique.' );
+			}
 			$out['options'] = $options;
 		}
 		return $out;

@@ -703,7 +703,9 @@ final class CustomPostTypeAdminController {
 		$counts = [];
 		foreach ( $definitions as $definition ) {
 			$key = is_string( $definition['payload']['post_type_key'] ?? null ) ? $definition['payload']['post_type_key'] : '';
-			if ( $key === '' || ! function_exists( 'wp_count_posts' ) ) continue;
+			if ( $key === '' || ! function_exists( 'wp_count_posts' ) ) {
+				continue;
+			}
 			$statuses = wp_count_posts( $key );
 			$counts[ $key ] = is_object( $statuses ) ? array_sum( array_map( 'intval', get_object_vars( $statuses ) ) ) : 0;
 		}
@@ -718,7 +720,11 @@ final class CustomPostTypeAdminController {
 			'archived'  => 'locked',
 		];
 
-		$label = match ( $status ) { 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), default => ucfirst( $status ) };
+		$label = match ( $status ) {
+			'published' => __( 'Active', 'wpessential' ),
+			'disabled'  => __( 'Inactive', 'wpessential' ),
+			default     => ucfirst( $status ),
+		};
 		return StatusPill::render( $tones[ $status ] ?? 'off', $label );
 	}
 
@@ -731,7 +737,7 @@ final class CustomPostTypeAdminController {
 		$status   = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
 		echo '<tr data-wpessential-cpt-row="' . esc_attr( $id ) . '">';
-		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' );
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'minus', 12 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
 		echo '<div class="wpe-ui-row-actions"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
 		if ( $status === 'published' ) {
 			echo '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> ';
@@ -746,7 +752,7 @@ final class CustomPostTypeAdminController {
 		echo '<td data-wpe-column="taxonomies">' . esc_html( self::taxonomyLabels( [ $definition ] )[ $key ] ?? '' ) . '</td><td data-wpe-column="fields">—</td>';
 		$count = function_exists( 'wp_count_posts' ) ? wp_count_posts( $key ) : null;
 		echo '<td data-wpe-column="posts">' . esc_html( (string) ( is_object( $count ) ? array_sum( array_map( 'intval', get_object_vars( $count ) ) ) : 0 ) ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
-		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . self::statusPill( $status ) . '</td>';
+		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . self::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
 		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		echo '</tr>';
 	}
