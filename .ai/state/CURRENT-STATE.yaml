@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: WAITING_EXTERNAL
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Commit CPT/Taxonomy spacing, title-row, date icon and CPT editor layout refinements with the incremental changelog, run composer gate:local, publish to PR #1685 and verify exact-head workflows."
-waiting_external: "PR head f8472bc312a4a1db9a4c70a8d327c44287ab0da1 passed 9/11 hosted workflows including WordPress E2E 47380407706; Browser E2E 47380407596 failed only the date-range test because its second date locator could not resolve a day after rerender; CI Complete 47380407580 failed as aggregate. The test now selects date cells by fresh month-grid locators. New requested UI changes are implemented locally and awaiting publish."
+next_safe_action: "Run local gate when the workspace is available; publish the Browser E2E selector repair with its changelog, then verify all exact-head workflows."
+waiting_external: "PR head 6f033edc4c846cb806aba6a3b837ff82591a9436 passed 10/11 hosted workflows including WordPress E2E 47384942769. Browser E2E 47384942725 failed four assertions: old switch roles for CPT checkboxes, old sticky/sidebar assumptions after horizontal navigation, and end-day selection after grid rerender; CI Complete 47384942672 failed as aggregate. Selector fixes are implemented locally; workspace is temporarily offline, so local gate must be rerun when restored."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

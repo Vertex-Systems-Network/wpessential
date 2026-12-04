@@ -135,3 +135,7 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - Confirmed head `f8472bc312a4a1db9a4c70a8d327c44287ab0da1`: 9/11 workflows passed; WordPress E2E passed, while Browser E2E and aggregate CI failed on the date-range end-day locator after calendar rerender. Replaced day-text matching with fresh month-grid positions.
 - Implemented latest owner UI requests locally: tightened list heading and Built-in pill; neutral date icon with divider and tuned text widths; edit back link beside title; CPT fields in 50/50 rows; CPT tabs horizontal, renamed and without All; Behavior/Supports use native checkbox grids with three equal columns. Typecheck, JS/CSS lint, build and PHP syntax pass. Composer local gate and new exact-head CI pending.
+
+# 2026-12-04 — PR #1685 Browser E2E follow-up
+
+- Exact head `6f033edc4c846cb806aba6a3b837ff82591a9436` passed 10/11 workflows; WordPress E2E passed. Browser E2E failed four stale tests: role=switch assertions for the intentionally changed native checkboxes, sticky navigation expectation for the requested horizontal CPT tabs, and date selection by unstable calendar index. Added explicit ISO date keys to day buttons and updated the browser assertions to current UI; fresh CI is required. Workspace execution environment went offline before local gate rerun.

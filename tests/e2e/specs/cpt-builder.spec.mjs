@@ -234,7 +234,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
   await expect(page.getByLabel('Title')).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Editor', exact: true })).toBeChecked();
   await expect(page.getByRole('group', { name: 'Test editor options' })).toBeVisible();
   await expect(page.getByLabel('Configure editor arguments')).toBeChecked();
   await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:format_mode"]')).toHaveValue('plain');
@@ -397,9 +397,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   await updatedFirstMonthPicker.locator('select[aria-label="Year"]').selectOption('2025');
   await expect(updatedFirstMonthPicker).toBeHidden();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
-	// Use fresh locators after each selection re-renders both calendar grids.
-	await picker.locator('.wpe-ui-date-range__month').first().locator('.wpe-ui-date-range__day').nth(0).click();
-	await picker.locator('.wpe-ui-date-range__month').first().locator('.wpe-ui-date-range__day').nth(2).click();
+	// Select ISO-keyed day cells so rerendering both month grids cannot make the end-day ambiguous.
+  await picker.locator('[data-date="2025-02-01"]').click();
+  await picker.locator('[data-date="2025-02-03"]').click();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
   await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
 
@@ -517,7 +517,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(wizard).toContainText('Step 1 of 3');
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByRole('switch', { name: 'Public' })).toBeHidden();
+  await expect(page.getByRole('checkbox', { name: 'Public' })).toBeHidden();
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
@@ -572,13 +572,14 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
   await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
   await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
-  await expect(sectionNavigation).toHaveCSS('position', 'sticky');
+  await expect(sectionNavigation).toHaveCSS('position', 'static');
+  await expect(tabs.getByRole('button', { name: 'All sections', exact: true })).toHaveCount(0);
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
-  await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
+  await expect(tabs.getByRole('button', { name: 'Visibility', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  const supports = tabs.getByRole('button', { name: 'Editor supports', exact: true });
+  const supports = tabs.getByRole('button', { name: 'Supports', exact: true });
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
   await supports.click();
   await expect(page.getByLabel('Plural name')).toBeVisible();
@@ -587,7 +588,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await page.getByLabel('Title').uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');
-  await tabs.getByRole('button', { name: 'Web address', exact: true }).click();
+  await tabs.getByRole('button', { name: 'Permalink', exact: true }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
   await expect(page.getByLabel('Title')).toBeHidden();
   await tabs.getByRole('button', { name: 'Editor supports', exact: true }).click();

@@ -239,6 +239,7 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			const button = el('button', {
 				type: 'button',
 				class: 'wpe-ui-date-range__day' + (inRange ? ' is-in-range' : '') + edge,
+				'data-date': key,
 				role: 'gridcell',
 				'aria-label': new Date(monthDate.getFullYear(), monthDate.getMonth(), day).toLocaleDateString(),
 				'aria-pressed': String(edge !== ''),
