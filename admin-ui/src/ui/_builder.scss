@@ -535,8 +535,35 @@
 }
 
 .wpe-ui-datepicker__month {
+	padding: 3px 8px;
+	border: 1px solid transparent;
+	border-radius: var(--wpe-radius-sm);
+	background: transparent;
+	color: var(--wpe-text);
+	font: inherit;
 	font-size: 13px;
+	cursor: pointer;
+	&:hover, &[aria-expanded="true"] { border-color: var(--wpe-line); background: var(--wpe-blue-tint); color: var(--wpe-indigo); }
 }
+
+.wpe-ui-datepicker__month-picker {
+	position: absolute;
+	top: 44px;
+	left: 50%;
+	z-index: 2;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 88px;
+	gap: 8px;
+	width: 270px;
+	padding: 10px;
+	transform: translateX(-50%);
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius-md);
+	background: var(--wpe-card);
+	box-shadow: var(--wpe-shadow-lg);
+	.wpe-ui-select { box-sizing: border-box; width: 100%; min-width: 0; }
+}
+.wpe-ui-datepicker__month-picker[hidden] { display: none; }
 
 .wpe-ui-datepicker__grid {
 	display: grid;
@@ -579,13 +606,13 @@
 
 .wpe-ui-date-range__control {
 	position: relative;
-	width: 370px;
+	width: 450px;
 	min-width: 0;
 }
 
 .wpe-ui-date-range__summary {
 	box-sizing: border-box;
-	width: 370px;
+	width: 450px;
 	min-height: 40px;
 	padding: 0 46px 0 10px;
 	font-size: 12px;
@@ -1105,8 +1132,10 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	.wpe-ui-inline-form .wpe-ui-button:hover { color: var(--wpe-link-hover, #135e96) !important; }
 	.wpe-ui-row-action[data-variant="danger"]:hover,
 	.wpe-ui-row-action[data-variant="danger"]:focus-visible,
+	.wpe-ui-inline-form .wpe-ui-button--danger:hover,
+	.wpe-ui-inline-form .wpe-ui-button--danger:focus-visible,
 	.wpe-ui-button--danger:hover,
-	.wpe-ui-button--danger:focus-visible { color: var(--wpe-danger, #b32d2e) !important; }
+	.wpe-ui-button--danger:focus-visible { color: var(--wpe-danger, #b32d2e) !important; text-decoration: underline; }
 	.wpe-ui-locked-action .wpe-ui-button--danger:hover,
 	.wpe-ui-locked-action .wpe-ui-button--danger:focus-visible {
 		color: var(--wpe-danger, #b32d2e) !important;
@@ -1259,7 +1288,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 
 @media (max-width: 782px) {
 	.wpe-ui-date-range__control,
-	.wpe-ui-date-range__summary { width: min(370px, calc(100vw - 90px)); }
+	.wpe-ui-date-range__summary { width: min(450px, calc(100vw - 90px)); }
 
 	.wpe-ui-date-range__panel {
 		left: auto;

@@ -66,3 +66,4 @@
 - Added the missing shared lock explanation tooltip so the CPT and Taxonomy lock control explains its Trash/delete restriction and supports the existing keyboard-accessible WPE tooltip behavior.
 - Reconciled the QA checkpoint, runner benchmark and README against exact-head workflow runs; no pending CI outcome is reported as passed.
 - Replaced the remaining CPT/Taxonomy browser assumptions for legacy saved-list headings, empty messages, runtime-only table columns and Published/Draft wording with the current table selectors and Active status labels; kept accessibility checks focused on semantic labels and authored help rather than requiring filler descriptions for every field.
+- Expanded the standalone date picker with the same month/year selector used by the range calendar, displayed selected range headings with full month names, fixed registered-row Trash hover specificity, and added browser coverage for direct month/year selection.

@@ -29,6 +29,12 @@ function localDate(key: string, time: string): string {
 	return key && time ? key + 'T' + time : '';
 }
 
+function displayDate(key: string): string {
+	if ( ! key ) return '';
+	const [ year = 0, month = 1, day = 1 ] = key.split( '-' ).map( Number );
+	return new Date( year, month - 1, day ).toLocaleDateString( undefined, { month: 'long', day: 'numeric', year: 'numeric' } );
+}
+
 interface TimeControl {
 	element: HTMLDivElement;
 	value: () => string;
@@ -263,15 +269,17 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	const render = (): void => {
 		const firstMonth = shownMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
 		const secondMonth = new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-		monthLabel.textContent = firstMonth + ' – ' + secondMonth;
+		monthLabel.textContent = from && to
+			? `${ displayDate( from ) } – ${ displayDate( to ) }`
+			: firstMonth + ' – ' + secondMonth;
 		calendars.replaceChildren(calendar(shownMonth, 0), calendar(new Date(shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1), 1));
 		for ( const [ key, button ] of presetButtons ) {
 			const selected = key === activePreset;
 			button.classList.toggle('is-active', selected);
 			button.setAttribute('aria-pressed', String(selected));
 		}
-		const fromText = from ? from + ' ' + startTime.value() : 'Choose a start date';
-		const toText = to ? to + ' ' + endTime.value() : 'Choose an end date';
+		const fromText = from ? displayDate( from ) + ' ' + formatTime( startTime.value() ) : 'Choose a start date';
+		const toText = to ? displayDate( to ) + ' ' + formatTime( endTime.value() ) : 'Choose an end date';
 		selection.textContent = fromText + ' – ' + toText;
 		summary.value = from && to ? fromText + ' – ' + toText : from ? fromText + ' – …' : '';
 		trigger.hidden = false;

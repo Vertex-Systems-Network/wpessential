@@ -222,17 +222,28 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
 		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
 		previous.innerHTML = icon( 'chevron-left', 16 );
-		const month = el( 'strong', { class: 'wpe-ui-datepicker__month' } );
+		const month = el( 'button', { type: 'button', class: 'wpe-ui-datepicker__month', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
+		const monthPicker = el( 'div', { class: 'wpe-ui-datepicker__month-picker', role: 'dialog', 'aria-label': 'Choose month and year', hidden: '' } );
+		const monthSelect = el( 'select', { class: 'wpe-ui-select', 'aria-label': 'Month', 'data-wpe-native': '' } );
+		const yearSelect = el( 'select', { class: 'wpe-ui-select', 'aria-label': 'Year', 'data-wpe-native': '' } );
+		for ( let index = 0; index < 12; index++ ) {
+			monthSelect.append( el( 'option', { value: String( index ) }, new Date( 2020, index, 1 ).toLocaleDateString( undefined, { month: 'long' } ) ) );
+		}
+		for ( let year = 1900; year <= 2100; year++ ) yearSelect.append( el( 'option', { value: String( year ) }, String( year ) ) );
+		monthPicker.append( monthSelect, yearSelect );
 		const next = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Next month' } );
 		next.innerHTML = icon( 'chevron-right', 16 );
 		header.append( previous, month, next );
 		const grid = el( 'div', { class: 'wpe-ui-datepicker__grid', role: 'grid' } );
-		panel.append( header, grid );
+		panel.append( header, monthPicker, grid );
 		let shownMonth = new Date();
 		const formatDate = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
 		const syncIcons = (): void => { trigger.hidden = false; };
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
+			monthSelect.value = String( shownMonth.getMonth() );
+			yearSelect.value = String( shownMonth.getFullYear() );
+			month.setAttribute( 'aria-expanded', String( ! monthPicker.hidden ) );
 			grid.replaceChildren();
 			for ( const weekday of [ 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa' ] ) grid.append( el( 'span', { class: 'wpe-ui-datepicker__weekday', role: 'columnheader' }, weekday ) );
 			const first = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), 1 ).getDay();
@@ -248,6 +259,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		};
 		previous.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1 ); renderMonth(); } );
 		next.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1 ); renderMonth(); } );
+		month.addEventListener( 'click', () => { monthPicker.hidden = ! monthPicker.hidden; month.setAttribute( 'aria-expanded', String( ! monthPicker.hidden ) ); } );
+		const changeMonth = (): void => {
+			shownMonth = new Date( Number( yearSelect.value ), Number( monthSelect.value ), 1 );
+			renderMonth();
+		};
+		monthSelect.addEventListener( 'change', changeMonth );
+		yearSelect.addEventListener( 'change', changeMonth );
 		const togglePanel = (): void => { shownMonth = input.value ? new Date( `${ input.value }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
 		trigger.addEventListener( 'click', togglePanel );
 		input.addEventListener( 'click', togglePanel );

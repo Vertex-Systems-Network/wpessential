@@ -360,7 +360,20 @@ test('shared date range picker shows full months, selects calendar month/year an
   await visitCpts(page, 'wpessential-post-types');
   await page.getByRole('button', { name: 'Table settings' }).click();
   const settings = page.locator('#wpessential-cpt-table-settings-panel');
+  await settings.getByRole('checkbox', { name: 'On date' }).check();
   await settings.getByRole('checkbox', { name: 'Date range' }).check();
+
+  await page.getByRole('button', { name: 'Choose on date' }).click();
+  const singleDate = page.getByRole('dialog', { name: 'On date calendar' });
+  const singleMonth = singleDate.locator('.wpe-ui-datepicker__month');
+  await expect(singleMonth).toContainText(/[A-Z][a-z]+ \d{4}/);
+  await singleMonth.click();
+  await singleDate.getByLabel('Month').selectOption('1');
+  await expect(singleMonth).toHaveText('February 2026');
+  await singleDate.getByLabel('Year').selectOption('2025');
+  await expect(singleMonth).toHaveText('February 2025');
+  await singleDate.getByRole('gridcell', { name: 'February 14, 2025' }).click();
+  await expect(page.getByLabel('On date')).toHaveValue('2025-02-14');
 
   await page.getByRole('button', { name: 'Choose date range' }).click();
   const picker = page.getByRole('dialog', { name: 'Date range' });
@@ -371,6 +384,9 @@ test('shared date range picker shows full months, selects calendar month/year an
   await picker.locator('.wpe-ui-date-range__month-title').first().click();
   await picker.getByLabel('Year').first().selectOption('2025');
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
+  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^1$/ }).click();
+  await picker.locator('.wpe-ui-date-range__day').filter({ hasText: /^3$/ }).click();
+  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 1, 2025 – February 3, 2025');
 
   const startTime = picker.getByRole('button', { name: /Start time.*Choose time/ });
   const timeMenu = picker.locator('.wpe-ui-timepicker__panel').first();
