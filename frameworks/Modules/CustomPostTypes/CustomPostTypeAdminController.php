@@ -264,20 +264,20 @@ final class CustomPostTypeAdminController {
 		echo Levels::render( 'cpt', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<h3 class="wpe-ui-builder__section">' . esc_html__( 'Basics', 'wpessential' ) . '</h3>';
 		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
-		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true );
-		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true );
+		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
+		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Filled in from the singular name. Lowercase, up to 20 characters; it cannot change after saving.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false );
+		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false, __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
 		echo '</div>';
 
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
-		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true, false );
-		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true, false );
-		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false, false );
-		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false, false );
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
+		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
+		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true );
+		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
+		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false );
 		echo '</fieldset>';
 
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpessential-cpt-options--supports wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
 		foreach ( [
 			'title'           => __( 'Title', 'wpessential' ),
 			'editor'          => __( 'Editor', 'wpessential' ),

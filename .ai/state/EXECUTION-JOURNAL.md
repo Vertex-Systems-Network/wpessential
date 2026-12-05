@@ -149,3 +149,7 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - Exact head `d764275a991b8678c34fd7e8520157d9db7371d7` passed hosted PHP Quality, CPT Runtime, Taxonomy Runtime, WordPress E2E, package, compatibility, architecture, changelog and governance. Browser E2E `47496001164` failed only the date-range picker test (47 passed); its artifact `15922918682` shows the summary updated to `01/02/2025 – …` while the popup had closed after the start-date click. The listener removed the clicked day from its DOM before testing `element.contains(target)`, so it misclassified that event as outside. CI Complete `47496001100` failed as aggregate.
 - Changed the containment check to use the original `event.composedPath()` and retained the visible end-day assertion. Incremental changelog/state/README updated. Local Node checks and fresh exact-head CI remain to run.
+# 2026-12-05 — PR #1685 CPT screenshot correction
+
+- Reconciled latest exact head `b58622e4a2e46140b59d57edb67bbb5185275a80`: all 11 hosted workflows green; Browser E2E 48/48 and WordPress E2E 58/58. Existing PR #1685 remains draft.
+- Implemented the new screenshot feedback locally in CPT field/help layout, tabs, Behavior switches, and Supports checkboxes. Updated changelog, README live progress, checkpoint, and browser assertions. Next: run focused checks, publish, and obtain fresh exact-head CI.

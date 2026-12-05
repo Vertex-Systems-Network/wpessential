@@ -1,6 +1,8 @@
 # CPT editor layout refinements
 
 - Tighten the CPT and Taxonomy title rows and Built-in control, refine date picker controls, and align edit actions with page titles.
-- Rework CPT editor fields into label and control rows, move section tabs above the form, simplify tab labels, and show Behavior and Supports as three-column checkbox grids.
+- Rework CPT editor fields into 50/50 label and control rows, keep CPT tabs horizontal in one scrollable line, and keep Supports as plain three-column checkboxes.
+- Restore CPT Behavior controls as switches with paired descriptions in 50/50 rows; add descriptions to fields that had none, move character counts above controls, and add field spacing and bottom dividers.
+- Remove the redundant Other options heading and update the editor browser assertions for the corrected field and control presentation.
 - Preserve the range picker across grid rerenders by checking the click's original event path, keep the selected month anchored, and assert the end date remains available after the start-date click.
-- Align CPT browser assertions with native Behavior/Supports checkboxes, horizontal renamed tabs and removal of the All sections tab, including wizard and advanced support controls.
+- Align CPT browser assertions with Behavior switches, Supports checkboxes, horizontal renamed tabs and removal of the All sections tab, including wizard and advanced support controls.

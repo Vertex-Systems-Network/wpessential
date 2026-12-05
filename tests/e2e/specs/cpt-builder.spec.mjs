@@ -518,11 +518,11 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(wizard).toContainText('Step 1 of 3');
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByRole('checkbox', { name: 'Public' })).toBeHidden();
+  await expect(page.getByRole('switch', { name: 'Public' })).toBeHidden();
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
-  await expect(page.getByRole('checkbox', { name: 'Public' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
   await expect(page.getByLabel('Plural name')).toBeHidden();
 
   // More steps at the Advanced level.
@@ -570,7 +570,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
-  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).not.toContainText('Other options');
   await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
   await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
   await expect(sectionNavigation).toHaveCSS('position', 'static');
@@ -578,6 +578,16 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
+  const basics = form.locator('[data-wpe-builder-basics] .wpessential-cpt-grid');
+  for (const field of ['name', 'singular', 'key', 'description']) {
+    await expect(basics.locator(`#wpessential-cpt-${field}-count`)).toBeVisible();
+    await expect(basics.locator(`#wpessential-cpt-${field}`)).toHaveAttribute('aria-describedby', /wpe-cpt-option-description/);
+  }
+  await expect(basics.locator('#wpessential-cpt-name-count')).toHaveCSS('position', 'static');
+  await expect(basics.locator('.wpe-ui-field').first()).toHaveCSS('border-bottom-width', '1px');
+  await expect(tabs).toHaveCSS('flex-wrap', 'nowrap');
+  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Public' }).locator('xpath=..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(tabs.getByRole('button', { name: 'Visibility', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
   await expect(page.getByLabel('Plural name')).toBeVisible();
   const supports = tabs.getByRole('button', { name: 'Supports', exact: true });
@@ -586,6 +596,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByLabel('Plural name')).toBeVisible();
   await expect(page.getByRole('group', { name: 'Behavior' })).toBeHidden();
   await expect(page.getByLabel('Title')).toBeVisible();
+  await expect(page.getByLabel('Title').locator('xpath=..')).toHaveCSS('border-top-width', '0px');
   await page.getByLabel('Title').uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');

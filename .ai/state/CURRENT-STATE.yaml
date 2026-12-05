@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Run local Node checks for the picker event-path fix, commit it with the incremental changelog/state update, publish to PR #1685, then run the exact-head workflow matrix."
-waiting_external: "Published head d764275a991b8678c34fd7e8520157d9db7371d7 passed hosted PHP Quality, CPT/Taxonomy Runtime, WordPress E2E, package, compatibility, architecture, changelog and governance; Browser E2E 47496001164 failed only the date-range picker test (47 passed). Artifact shows the start-date click detaches its target during calendar rerender, so the document outside-click handler closes the popup. CI Complete 47496001100 is failed as aggregate. Current source changes outside-click detection to use the event's original composed path. PHP/Composer are absent; full exact-head checks must rerun after this repair."
+next_safe_action: "Complete focused Node/PHP checks for the screenshot follow-up, commit with changelog/state updates, publish to PR #1685, then run the exact-head workflow matrix."
+waiting_external: "Published head b58622e4a2e46140b59d57edb67bbb5185275a80 passed all 11 hosted workflows, including Browser E2E (48/48), WordPress E2E (58/58), and CI Complete. New screenshot feedback is implemented locally but not yet verified or published."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

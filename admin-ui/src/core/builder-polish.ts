@@ -107,15 +107,23 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 				ids.add( help.id );
 				control.setAttribute( 'aria-describedby', Array.from( ids ).join( ' ' ) );
 				control.dataset.wpeDescriptionBound = '1';
-				if ( ! text ) continue;
+				continue;
 			}
-			if ( ! text ) continue;
+			const fieldLabel = control.labels?.[ 0 ]?.textContent?.replace( /\s+/g, ' ' ).trim() || control.getAttribute( 'aria-label' ) || 'This setting';
+			const fallback = prefix === 'cpt'
+				? `WordPress uses this value for ${ fieldLabel.toLowerCase() } on this post type.`
+				: `WordPress uses this value for ${ fieldLabel.toLowerCase() } on this taxonomy.`;
 			const note = document.createElement( 'span' );
 			note.className = 'wpe-ui-builder-option-description';
 			note.id = 'wpe-' + prefix + '-option-description-' + ++sequence;
-			note.textContent = text;
+			note.textContent = text ?? fallback;
 			control.setAttribute( 'aria-describedby', [ control.getAttribute( 'aria-describedby' ), note.id ].filter( Boolean ).join( ' ' ) );
-			if ( wrapper.matches( 'label' ) ) wrapper.after( note ); else wrapper.append( note );
+			if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--supports' ) ) {
+				const item = document.createElement( 'div' );
+				item.className = 'wpe-ui-builder-support-option';
+				wrapper.before( item );
+				item.append( wrapper, note );
+			} else if ( wrapper.matches( 'label' ) ) wrapper.after( note ); else wrapper.append( note );
 			control.dataset.wpeDescriptionBound = '1';
 		}
 	};

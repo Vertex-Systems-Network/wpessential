@@ -19,4 +19,10 @@
 - Published source head `d764275a991b8678c34fd7e8520157d9db7371d7` passed hosted PHP Quality, CPT Runtime, Taxonomy Runtime, WordPress E2E, package, compatibility, architecture, changelog and governance. Browser E2E `47496001164` failed only the shared date-range picker test (47 passed); CI Complete `47496001100` failed as aggregate.
 - Retrieved and inspected the Browser E2E artifact. After selecting the start date, the date textbox updated but the dialog closed: the grid rerender detached the clicked target before the document listener checked containment. The repair changes outside-click detection to use `event.composedPath()` and adds the test's end-date visibility assertion. Re-run Node checks and exact-head CI; no merge until all required workflows pass.
 
+# 2026-12-05 — PR #1685 CPT screenshot correction
+
+- Exact published head `b58622e4a2e46140b59d57edb67bbb5185275a80` passed 11/11 hosted workflows, including Browser E2E 48/48, WordPress E2E 58/58, and CI Complete. PR remains open and draft.
+- New screenshot feedback is implemented locally: counters render above fields; basic CPT fields now have authored descriptions and otherwise-undescribed editor controls receive a contextual hint; row padding/dividers and 50/50 spacing are applied. Removed the redundant Other options heading and made CPT tabs a single-line horizontal strip.
+- Restored Behavior options to toggle switches with a 50/50 description/control layout; Supports remains three-column native checkboxes without pill borders or backgrounds. Added focused browser assertions; local verification and publication are pending.
+
 - Exact head `6f033edc4c846cb806aba6a3b837ff82591a9436` passed 10/11 workflows; WordPress E2E `47384942769` passed. Browser E2E `47384942725` failed four outdated assertions: CPT Behavior/Supports are now checkboxes, CPT navigation is horizontal/static and has no All tab, and date-range selection needs stable ISO day targeting. Test and date-key selector fixes prepared; local environment became unavailable before rerunning composer gate.

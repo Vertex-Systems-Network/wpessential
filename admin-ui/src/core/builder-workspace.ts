@@ -194,10 +194,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	if ( search ) content.append( search );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
-	const otherOptionsTitle = document.createElement( 'h3' );
-	otherOptionsTitle.className = 'wpe-ui-builder__section';
-	otherOptionsTitle.textContent = 'Other options';
-	otherOptions.append( otherOptionsTitle );
 	const options = document.createElement( 'div' );
 	options.className = 'wpe-ui-builder-workspace__options';
 	const optionPanels = document.createElement( 'div' );
