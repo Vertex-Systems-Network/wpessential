@@ -308,6 +308,40 @@ function supportValues(): string[] {
 		.filter( ( value ) => value !== '' );
 }
 
+function editorNotesEnabled(): boolean {
+	return document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' )?.checked ?? false;
+}
+
+function customSupportValues(): string[] {
+	return Array.from( document.querySelectorAll<HTMLElement>( '[data-wpe-custom-support]' ) ).map( ( node ) => node.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
+}
+
+function renderCustomSupports( values: string[] ): void {
+	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
+	if ( !list ) return;
+	list.replaceChildren();
+	for ( const feature of values ) {
+		const row = document.createElement( 'div' ); row.className = 'wpessential-cpt-custom-support__item';
+		const name = document.createElement( 'code' ); name.textContent = feature;
+		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.addEventListener( 'click', () => renderCustomSupports( customSupportValues().filter( ( item ) => item !== feature ) ) );
+		const hidden = document.createElement( 'input' ); hidden.type = 'hidden'; hidden.dataset.wpeCustomSupport = feature;
+		row.append( name, remove, hidden ); list.append( row );
+	}
+}
+
+function bindCustomSupports(): void {
+	const input = textInput( 'wpessential-cpt-custom-support-name' );
+	const button = buttonInput( 'wpessential-cpt-custom-support-add' );
+	button?.addEventListener( 'click', () => {
+		const value = input?.value.trim().toLowerCase().replace( /[^a-z0-9_-]+/g, '_' ).replace( /^[^a-z]+/, '' );
+		if ( !value ) return;
+		const current = customSupportValues();
+		if ( !current.includes( value ) ) current.push( value );
+		renderCustomSupports( current );
+		if ( input ) input.value = '';
+	} );
+}
+
 function setSupportValues( value: unknown ): void {
 	const supports = Array.isArray( value )
 		? value.filter( ( item ): item is string => typeof item === 'string' )
@@ -586,8 +620,11 @@ function resetCptForm(): void {
 	}
 	if ( key ) {
 		key.readOnly = false;
+		key.setAttribute( 'aria-description', 'Changing a saved post type key needs a content migration and is blocked by current validation.' );
 	}
 	setSupportValues( [ 'title', 'editor' ] );
+	renderCustomSupports( [] );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' ); if ( notes ) notes.checked = false;
 	fillAdvanced( {} );
 	refreshLevel( 'cpt' );
 	// Values filled in by script: re-check dependencies.
@@ -639,6 +676,10 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 		typeof archiveValue === 'string' ? true : archiveValue
 	);
 	setSupportValues( definition.payload.supports );
+	renderCustomSupports( Array.isArray( definition.payload.custom_supports ) ? definition.payload.custom_supports.filter( isStringValue ) : [] );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' );
+	const supportArgs = definition.payload.support_arguments;
+	if ( notes ) notes.checked = isBootstrapRecord( supportArgs ) && supportArgs.editor_notes === true || ( definition.payload.supports as unknown[] | undefined )?.some( ( support ) => typeof support === 'object' && support !== null && 'editor' in support && (support as {editor?:{notes?:boolean}}).editor?.notes === true ) === true;
 	fillSupportArguments( definition.payload.support_arguments, supportSchemas );
 	setBoolInput( 'wpessential-cpt-locked', definition.payload.locked );
 	fillAdvanced( definition.payload );
@@ -652,7 +693,7 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 		status.value = definition.status;
 	}
 	if ( key ) {
-		key.readOnly = true;
+		key.readOnly = false;
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -676,7 +717,10 @@ function collectCptEditorRequest(
 	);
 	const existing = definitions.find( ( definition ) => definition.id === id );
 	const selectedSupports = supportValues();
-	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] );
+	const customSupports = customSupportValues();
+	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] ) ?? {};
+	if ( editorNotesEnabled() ) supportArguments.editor_notes = true;
+	else delete supportArguments.editor_notes;
 	for ( const feature of Object.keys( supportArguments ?? {} ) ) {
 		if ( ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
 	}
@@ -713,6 +757,7 @@ function collectCptEditorRequest(
 			...base,
 			...collectAdvanced(),
 			...( supportArguments ? { support_arguments: supportArguments } : {} ),
+			...( customSupports.length ? { custom_supports: customSupports } : {} ),
 			...( taxonomies ? { taxonomies } : {} ),
 			post_type_key: cptFieldValue( 'post_type_key' ),
 			name: cptFieldValue( 'name' ),
@@ -757,7 +802,11 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		const reserved = [ 'post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face' ];
 		bindKeyFromName( keyInput, singularInput, 20, {
 			separator: '-',
-			uniqueValues: () => [ ...reserved, ...( bootstrap.registeredPostTypeKeys ?? [] ), ...bootstrap.definitions.map( ( definition ) => definition.payload.post_type_key ).filter( ( value ): value is string => typeof value === 'string' ) ],
+			uniqueValues: () => {
+				const editingId = textInput( 'wpessential-cpt-id' )?.value;
+				const current = bootstrap.definitions.find( ( definition ) => definition.id === editingId )?.payload.post_type_key;
+				return [ ...reserved, ...( bootstrap.registeredPostTypeKeys ?? [] ).filter( ( value ) => value !== current ), ...bootstrap.definitions.map( ( definition ) => definition.payload.post_type_key ).filter( ( value ): value is string => typeof value === 'string' && value !== current ) ];
+			},
 		} );
 	}
 	const cptForm = document.getElementById( 'wpessential-cpt-form' );
@@ -779,6 +828,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	}
 	if ( cptForm instanceof HTMLFormElement ) {
+		bindCustomSupports();
 		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );

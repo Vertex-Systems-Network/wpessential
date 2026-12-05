@@ -37,6 +37,7 @@ import {
 	setTaxonomyVisibility,
 	setTaxonomyTier,
 } from './taxonomy-visibility';
+import { bindTaxonomyRouting } from './taxonomy-routing';
 
 type RecordValue = Record< string, unknown >;
 type TaxonomyPayload = RecordValue;
@@ -1459,7 +1460,6 @@ function boot(): void {
 
 	ensureDiagnosticsPanel();
 	bindTaxonomyLabelEditor();
-	bindTaxonomyVisibility();
 	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
 		setTaxonomyTier( 'advanced' );
 		requestAnimationFrame( () => document.getElementById( 'wpessential-taxonomy-cptui-preview' )?.scrollIntoView( { behavior: 'smooth', block: 'start' } ) );
@@ -1499,6 +1499,9 @@ function boot(): void {
 		} );
 	}
 	if ( taxonomyForm instanceof HTMLFormElement ) {
+		// Add all native dynamic Taxonomy controls before moving them into shared tabs.
+		bindTaxonomyRouting();
+		bindTaxonomyVisibility();
 		bindDependencies( taxonomyForm, TAXONOMY_DEPENDENCIES, 'taxonomy' );
 		bindCounters( taxonomyForm );
 		bindBuilderWorkspace( taxonomyForm, 'taxonomy' );

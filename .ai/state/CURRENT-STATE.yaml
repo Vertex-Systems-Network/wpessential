@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Publish the taxonomy checkbox, editable unique CPT key, and complete Labels-tab follow-up, then run fresh exact-head #1685 workflows."
-waiting_external: "The latest screenshot follow-up adds 3-column plain taxonomy checkboxes, WordPress-style editable unique post type keys, and a complete 37-key CPT Labels editor with per-field and section Reset/Generate controls. Local typecheck, JS/CSS lint, build and diff checks pass; exact-head hosted CI remains required."
+next_safe_action: "Publish the reconciled CPT/Taxonomy editor follow-up after the PHP formatting repair, then run fresh exact-head #1685 workflows."
+waiting_external: "PR #1685 was restored to the complete 4ecc source tree after a stale-checkout upload was detected. The full editor follow-up has now been cherry-picked onto that exact branch history and PHP coding-standard issues from the first run are corrected locally. Typecheck, JS/CSS/package lint, build, browser-spec syntax and diff checks pass; PHP/Composer are unavailable locally. Push and require fresh exact-head hosted CI."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
