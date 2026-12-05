@@ -19,10 +19,11 @@ export function bindCounters( form: HTMLFormElement ): void {
 		input.setAttribute( 'aria-describedby', `${ input.getAttribute( 'aria-describedby' ) ?? '' } ${ counter.id }`.trim() );
 		const update = (): void => {
 			const max = input.maxLength > 0 ? input.maxLength : 0;
-			const length = input.value.length;
-			counter.textContent = max ? `${ length } / ${ max }` : String( length );
-			counter.title = max ? `${ length } of ${ max } characters (WordPress limit)` : `${ length } characters`;
-			counter.classList.toggle( 'is-limit', max > 0 && length >= max );
+			const target = Number( input.dataset.wpeCounterTarget ) || 0;
+			const length = target ? Array.from( input.value ).length : input.value.length;
+			counter.textContent = target ? `${ length }/${ target }` : max ? `${ length } / ${ max }` : String( length );
+			counter.title = target ? `${ length } characters (recommended: ${ target })` : max ? `${ length } of ${ max } characters (WordPress limit)` : `${ length } characters`;
+			counter.classList.toggle( 'is-limit', target ? length > target : max > 0 && length >= max );
 		};
 		input.addEventListener( 'input', update );
 		input.addEventListener( 'wpe:autofill', update );

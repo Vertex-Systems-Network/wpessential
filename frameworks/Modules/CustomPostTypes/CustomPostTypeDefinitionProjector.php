@@ -51,6 +51,7 @@ final class CustomPostTypeDefinitionProjector {
 		'supports',
 		'support_arguments',
 		'custom_supports',
+		'custom_support_descriptions',
 		'menu_position',
 		'menu_icon',
 		'capability_type',
@@ -166,14 +167,16 @@ final class CustomPostTypeDefinitionProjector {
 			throw new InvalidArgumentException( sprintf( 'Post type key "%s" is reserved by WordPress.', $key ) );
 		}
 
-		$name         = $this->requiredString( $payload, 'name' );
-		$singularName = $this->requiredString( $payload, 'singular_name' );
+		$name           = $this->requiredString( $payload, 'name' );
+		$singularName   = $this->requiredString( $payload, 'singular_name' );
+		$customSupports = $payload['custom_supports'] ?? [];
+		$this->assertCustomSupportDescriptions( $payload['custom_support_descriptions'] ?? [], $customSupports );
 		$args         = [
 			'labels'       => $this->labels( $name, $singularName, $this->boolValue( $payload, 'hierarchical', false ), $this->boolValue( $payload, 'automatic_labels', true ), $payload['labels'] ?? [] ),
 			'public'       => $this->boolValue( $payload, 'public', true ),
 			'hierarchical' => $this->boolValue( $payload, 'hierarchical', false ),
 			'show_in_rest' => $this->boolValue( $payload, 'show_in_rest', true ),
-			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [], $payload['custom_supports'] ?? [] ),
+			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [], $customSupports ),
 			'menu_icon'    => $this->menuIcon( $payload['menu_icon'] ?? 'dashicons-admin-post' ),
 			'has_archive'  => $this->archive( $payload['has_archive'] ?? false ),
 			'rewrite'      => $this->rewrite( $payload['rewrite'] ?? true ),
@@ -368,6 +371,18 @@ final class CustomPostTypeDefinitionProjector {
 			}
 		}
 		return $supports;
+	}
+
+	private function assertCustomSupportDescriptions( mixed $descriptions, mixed $features ): void {
+		if ( ! is_array( $descriptions ) || count( $descriptions ) > 30 ) {
+			throw new InvalidArgumentException( 'Custom support descriptions must be a map of up to 30 entries.' );
+		}
+		foreach ( $descriptions as $feature => $description ) {
+			if ( ! is_string( $feature ) || ! is_array( $features ) || ! in_array( $feature, $features, true )
+				|| ! is_string( $description ) || strlen( $description ) > 960 ) {
+				throw new InvalidArgumentException( 'Custom support descriptions must be text keyed by configured custom support names.' );
+			}
+		}
 	}
 
 	/**

@@ -219,7 +219,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
 				const resetSection = document.createElement( 'button' );
 				resetSection.type = 'button';
-				resetSection.className = 'wpe-ui-button wpe-ui-button--secondary wpessential-cpt-section-reset';
+				resetSection.className = `wpe-ui-button wpe-ui-button--${ prefix === 'cpt' ? 'danger' : 'secondary' } wpessential-cpt-section-reset`;
 				resetSection.textContent = 'Reset';
 				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
 				resetSection.addEventListener( 'click', ( event ) => {
@@ -309,7 +309,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
 			oldHeading?.remove();
 			oldDescription?.remove();
-			if ( resetButton ) summary.append( resetButton );
+			if ( resetButton ) summary.insertBefore( resetButton, badge );
 			accordion.prepend( summary );
 		}
 		entries.push( { panel, accordion, badge } );
@@ -397,7 +397,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const count = ( entry: Entry ): number => {
 		const radios = new Set< string >();
 		return Array.from( entry.panel.querySelectorAll< HTMLElement >( OPTIONS ) ).filter( ( control ) => {
-			if ( ! available( control ) ) return false;
+			if ( ! available( control ) || control.closest( '.wpessential-cpt-custom-support, [data-wpessential-cpt-editor-notes-wrap][hidden]' ) ) return false;
 			if ( control instanceof HTMLInputElement && control.type === 'radio' && control.name ) {
 				if ( radios.has( control.name ) ) return false;
 				radios.add( control.name );

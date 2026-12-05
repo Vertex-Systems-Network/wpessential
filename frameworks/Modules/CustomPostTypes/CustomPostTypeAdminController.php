@@ -307,7 +307,13 @@ final class CustomPostTypeAdminController {
 		}
 		echo '</span><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
 		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a theme or plugin feature to the editor. It will appear here as a checked option and be sent to WordPress using its support key.', 'wpessential' ) . '</p>';
-		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64">';
+		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64" data-wpe-counter="off">';
+		echo Field::input(
+			'wpessential-cpt-custom-support-description',
+			__( 'Support description (optional)', 'wpessential' ),
+			[ 'maxlength' => '240', 'data-wpe-counter' => 'off' ],
+			__( 'Explain what this support option does. The description appears under its checkbox.', 'wpessential' )
+		); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
 		$addSupportButton = Button::button(
 			__( 'Add support', 'wpessential' ),
 			'secondary',
@@ -595,7 +601,7 @@ final class CustomPostTypeAdminController {
 			$labels .= Field::input(
 				'wpessential-cpt-label-' . $key,
 				ucfirst( str_replace( '_', ' ', $key ) ),
-				[ 'data-wpessential-cpt-label' => $key ]
+				[ 'data-wpessential-cpt-label' => $key, 'data-wpe-counter-target' => '30' ]
 			);
 		}
 		$html .= $section(
@@ -909,6 +915,7 @@ final class CustomPostTypeAdminController {
 			[
 				'class'                      => 'regular-text',
 				'data-wpessential-cpt-field' => $field,
+				'data-wpe-counter-target'    => in_array( $field, [ 'name', 'singular_name' ], true ) ? '20' : null,
 				'placeholder'                => $placeholder,
 				'required'                   => $required,
 			],

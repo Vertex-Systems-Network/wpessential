@@ -184,7 +184,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 	const syncActions = (): void => {
 		const automatic = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
 		const show = automatic?.value !== 'false';
-		for ( const actions of form.querySelectorAll<HTMLElement>( '.wpe-ui-autofill-actions' ) ) actions.hidden = !show;
+		for ( const generate of form.querySelectorAll<HTMLButtonElement>( '.wpe-ui-autofill-generate' ) ) generate.hidden = ! show;
 	};
 	const refresh = (): void => {
 		for ( const { input, key } of options.labels() ) {
@@ -203,6 +203,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 		const reset = document.createElement( 'button' );
 		reset.type = 'button';
 		reset.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm wpe-ui-autofill-reset';
+		if ( input.hasAttribute( 'data-wpessential-cpt-label' ) ) reset.classList.add( 'wpe-ui-autofill-reset--danger' );
 		reset.textContent = 'Reset';
 		reset.setAttribute( 'aria-label', options.showState ? `Reset ${ key.replaceAll( '_', ' ' ) } to default` : `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
 		reset.addEventListener( 'click', () => {

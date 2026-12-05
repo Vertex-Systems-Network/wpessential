@@ -1,3 +1,8 @@
+# 2026-12-05 — PR #1685 CPT counters, Labels and Supports
+
+- Based on `9645dcabf8171ae5475e373e97284c4f4e30d07e`. Added advisory name and label counts, consistent option spacing, Labels reset placement and danger styles, and optional custom support descriptions retained in definition payloads.
+- Local checks cover the admin build, typecheck, lint and browser spec syntax. WordPress Playground browser checks passed for name and label counters, reset order and description round-trip through the mocked save route. Automatic approval review blocked the push, so hosted exact-head CI is pending.
+
 # 2026-12-05 — PR #1685 CPT menu, icon and support UX follow-up
 
 - Branch: `feat/cpt-support-feature-args-1495`, PR #1685. Starting head: `4b100cffc`.

@@ -28,6 +28,7 @@ export const ADVANCED_KEYS = [
 	'capability_type',
 	'support_arguments',
 	'custom_supports',
+	'custom_support_descriptions',
 	'capabilities',
 	'map_meta_cap',
 	'delete_with_user',

@@ -144,6 +144,8 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
       show_in_rest: true,
       hierarchical: false,
       supports: ['title', 'editor', 'author'],
+      custom_supports: ['reading-time'],
+      custom_support_descriptions: { 'reading-time': 'Shows estimated reading time.' },
       support_arguments: {
         editor: {
           provider_id: 'tests.editor-options',
@@ -231,9 +233,11 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 
-  await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
+  await expect(page.getByLabel('Post type key')).toHaveValue('rc_book');
   await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
-  await expect(page.getByLabel('Title')).toBeChecked();
+  await page.locator('summary').filter({ has: page.getByText('Supports', { exact: true }) }).click();
+  await expect(page.getByLabel('Reading Time', { exact: true })).toHaveAccessibleDescription('Shows estimated reading time.');
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Editor', exact: true })).toBeChecked();
   await expect(page.getByRole('group', { name: 'Test editor options' })).toBeVisible();
   await expect(page.getByLabel('Configure editor arguments')).toBeChecked();
@@ -258,6 +262,8 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   expect(capturedSavePayload.payload.delete_with_user).toBe(true);
   expect(capturedSavePayload.payload.menu_icon).toBe('dashicons-book-alt');
   expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author', 'editor']));
+  expect(capturedSavePayload.payload.custom_supports).toEqual(['reading-time']);
+  expect(capturedSavePayload.payload.custom_support_descriptions).toEqual({ 'reading-time': 'Shows estimated reading time.' });
   expect(capturedSavePayload.payload.support_arguments).toEqual({
     editor: {
       provider_id: 'tests.editor-options',
@@ -487,13 +493,21 @@ test('CPT list trashes, restores, locks and deletes like WordPress, with our con
 
 test('CPT editor fills the singular name, key and labels from the plural name, with counters', async ({ page }) => {
   await visitCpts(page);
+  await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('0/20');
+  await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('0/20');
   await page.getByLabel('Plural name').fill('Movies');
-  await expect(page.getByLabel('Singular name')).toHaveValue('Movie');
+  await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('6/20');
+  await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('5/20');
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toHaveValue('Movie');
   await expect(page.getByLabel('Post type key')).toHaveValue('movie');
   await expect(page.locator('#wpessential-cpt-key-count')).toHaveText('5 / 20');
   await expect(page.locator('#wpessential-cpt-label-add_new_item')).toHaveValue('Add New Movie');
   await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('No movies found.');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const labelsSummary = page.locator('summary').filter({ has: page.getByText('Labels', { exact: true }) });
+  await labelsSummary.click();
+  await expect(labelsSummary.locator('.wpe-ui-button--danger + .wpe-ui-builder-workspace__count')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-label-add_new_item-count')).toHaveText('13/30');
   const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
   const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
   await expect(state).toHaveText('Generated');
@@ -587,6 +601,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   }
   await expect(basics.locator('#wpessential-cpt-name-count')).toHaveCSS('position', 'static');
   await expect(basics.locator('.wpe-ui-field').first()).toHaveCSS('border-bottom-width', '1px');
+  await expect(basics.locator('.wpe-ui-field').last()).toHaveCSS('border-bottom-width', '0px');
   expect(await sections.locator('> details').count()).toBeGreaterThan(0);
   await expect(sections.locator('> details[open]')).toHaveCount(0);
   const visibility = sections.locator('> details').filter({ hasText: 'Visibility' });
@@ -598,37 +613,40 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const behaviorRow = form.locator('.wpessential-cpt-behavior-row').first();
   await expect(behaviorRow.locator('.wpessential-cpt-behavior-copy .wpe-ui-builder-option-description')).toBeVisible();
   await expect(behaviorRow.locator(':scope > .wpessential-cpt-behavior-switch')).toBeVisible();
-  await expect(page.getByLabel('Public')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Public', exact: true })).toBeVisible();
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  const supports = sections.locator('> details').filter({ hasText: 'Supports' });
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
+  const supports = sections.locator('> details').filter({ has: page.locator('summary').getByText('Supports', { exact: true }) });
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('5');
   await supports.locator('> summary').click();
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Title')).toBeVisible();
-  await expect(page.getByLabel('Title').locator('xpath=..')).toHaveCSS('border-top-width', '0px');
-  await expect(page.getByLabel('Notes')).toBeVisible();
-  await expect(page.getByLabel('Notes').locator('xpath=..')).toHaveCSS('border-inline-start-width', '0px');
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true }).locator('xpath=..')).toHaveCSS('border-top-width', '0px');
+  await expect(page.getByRole('checkbox', { name: 'Notes', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Notes', exact: true }).locator('xpath=..')).toHaveCSS('border-inline-start-width', '0px');
   await form.locator('#wpessential-cpt-custom-support-name').fill('editor-notes-test');
+  await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
   await supports.getByRole('button', { name: 'Add support' }).click();
-  await expect(supports.getByLabel('Editor Notes Test')).toBeChecked();
-  await supports.getByLabel('Editor Notes Test').uncheck();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toBeChecked();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toHaveAccessibleDescription('Adds private notes to the editor.');
+  await expect(supports.getByRole('button', { name: 'Remove Editor Notes Test support' })).toHaveClass(/wpe-ui-button--danger/);
+  await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).uncheck();
   await form.locator('#wpessential-cpt-custom-support-name').fill('second-custom-feature');
   await supports.getByRole('button', { name: 'Add support' }).click();
-  await expect(supports.getByLabel('Editor Notes Test')).not.toBeChecked();
-  await expect(supports.getByLabel('Second Custom Feature')).toBeChecked();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).not.toBeChecked();
+  await expect(supports.getByRole('checkbox', { name: 'Second Custom Feature', exact: true })).toBeChecked();
   await expect(supports.locator('.wpessential-cpt-custom-support__list').locator('xpath=preceding-sibling::*[1]')).toHaveClass(/wpe-ui-checks__more/);
-  await page.getByLabel('Title').uncheck();
+  await page.getByRole('checkbox', { name: 'Title', exact: true }).uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');
-  await sections.locator('> details').filter({ hasText: 'Permalink' }).locator('> summary').click();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('15');
+  await sections.locator('> details > summary').filter({ has: page.getByText('Permalink', { exact: true }) }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
-  await supports.locator('> summary').click();
-  await expect(page.getByLabel('Title')).not.toBeChecked();
+  await expect(supports.locator('[data-wpessential-cpt-support="title"]')).not.toBeChecked();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
-  await expect(sections.locator('> details').filter({ hasText: 'Developer settings' })).toBeVisible();
+  const developerSettings = sections.locator('> details').filter({ has: page.locator('summary').getByText('Developer settings', { exact: true }) });
+  await expect(developerSettings).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
-  await expect(sections.locator('> details').filter({ hasText: 'Developer settings' })).toBeHidden();
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
+  await expect(developerSettings).toBeHidden();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('7');
   await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();
   await expect(sections.locator('> details[open]')).toHaveCount(0);
   await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('list', { name: 'Wizard steps' })).toBeVisible();
@@ -637,7 +655,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sections.locator('> details').first()).toBeVisible();
   await page.setViewportSize({ width: 760, height: 900 });
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
-  await expect(sectionNavigation).toHaveCSS('position', 'static');
+  await expect(sectionNavigation).toBeHidden();
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });
 

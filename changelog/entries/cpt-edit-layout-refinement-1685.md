@@ -20,3 +20,7 @@
 - Put a proper left-side angle arrow on each collapsible section and keep the Labels Reset action hidden until that section is open; tighten the label-to-description spacing.
 - Show the default icon as selected, provide every Dashicon shipped with the active WordPress version, and add a media icon preview; rename the CPT and Taxonomy list filter to “All”.
 - Fix the core Dashicons stylesheet path so PHPStan can analyze the icon registry without relying on the bootstrap-only `WPINC` constant.
+- Add advisory character targets for names and editable labels, move the Labels reset ahead of the option badge, and apply the danger style to both reset controls.
+- Normalize spacing between CPT option labels and help, remove final-row dividers, align Notes in the Supports grid, and add a right-aligned custom support action with a saved optional description and danger Remove styling.
+- Keep per-field Reset available with automatic generation off so a label can return to its WordPress default.
+- Keep the Supports badge synchronized with added, removed, and visible support choices, and cover saved descriptions, counters, reset order, and row dividers in the browser spec.
