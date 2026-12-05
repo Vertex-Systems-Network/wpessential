@@ -257,7 +257,15 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(publishMapping).toHaveValue('publish_rc_books');
   const roleMap = page.getByRole('group', { name: 'Role-based capabilities' });
   await expect(roleMap.getByRole('combobox', { name: 'Role', exact: true })).toHaveValue('editor');
-  await roleMap.getByRole('listbox', { name: 'Mapped capabilities' }).selectOption(['publish_posts', 'edit_posts']);
+  const rolePicker = roleMap.locator('.wpe-dd').filter({ has: page.getByRole('listbox', { name: 'Mapped capabilities' }) });
+  await expect(rolePicker.getByRole('button', { name: 'Remove Publish posts' })).toBeVisible();
+  await rolePicker.locator('.wpe-dd__button').click();
+  await rolePicker.getByRole('searchbox', { name: 'Search options' }).fill('Edit posts');
+  await rolePicker.locator('.wpe-dd__list').getByRole('option', { name: 'Edit posts', exact: true }).click();
+  await rolePicker.getByRole('button', { name: 'Remove Edit posts' }).click();
+  await expect(roleMap.getByRole('listbox', { name: 'Mapped capabilities' })).toHaveValues(['publish_posts']);
+  await rolePicker.locator('.wpe-dd__list').getByRole('option', { name: 'Edit posts', exact: true }).click();
+  await rolePicker.getByRole('searchbox').press('Escape');
   const userMap = page.getByRole('group', { name: 'User-based capabilities' });
   await expect(userMap.getByRole('combobox', { name: 'User', exact: true })).toHaveCount(2);
   await userMap.getByRole('button', { name: 'Add user' }).click();
@@ -589,7 +597,8 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
   await expect(publishing.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await expect(form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode', exact: true })).toBeVisible();
+  await expect(form.locator('.wpe-ui-panel__head')).not.toContainText('Show one section at a time');
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();

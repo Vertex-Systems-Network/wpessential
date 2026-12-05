@@ -1,3 +1,8 @@
+# 2026-12-05 — PR #1685 capability dropdown and Wizard cleanup
+
+- Remove CPT Wizard descriptions and use the shared selector for role/user assignment rows, including searchable mapped capabilities with removable selections. Draw one separator between assignment groups.
+- Follow-up to published head `f671849a0eae5a991119c12e1fb3ffd270b83e76`. Require fresh hosted CI after publishing.
+
 # 2026-12-05 — PR #1685 CPT mapping and provider fields
 
 - Restore the header above the left settings card, restore capability text inputs, add role/user mapping groups, and allow typed registered REST PHP class and function names.

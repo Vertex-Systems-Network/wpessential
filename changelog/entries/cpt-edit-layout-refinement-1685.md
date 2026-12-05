@@ -34,3 +34,6 @@
 
 - Restore the editor title and Wizard help above the left settings card. Restore plain capability-name fields with lowercase and underscore normalization, and add role and user mapping repeaters backed by the existing CPT access rules.
 - Add Custom choices to the four REST provider selectors. Typed PHP names resolve against the relevant installed controller or named callback registry.
+- Remove the CPT Wizard description and help icon, and align the switch at the right edge of the heading.
+- Use the shared dropdown for capability assignment subjects and an opt-in searchable multiselect with removable selections for mapped capabilities. Keep a single divider between the role and user groups.
+- Keep the multiselect open when removing a selected capability so filtering and selection can continue.

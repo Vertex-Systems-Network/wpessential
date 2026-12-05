@@ -169,3 +169,22 @@
 		}
 	}
 }
+
+.wpe-ui .wpe-dd__chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wpe-space-1);
+	margin-block-start: var(--wpe-space-2);
+
+	&[hidden] { display: none; }
+}
+
+.wpe-ui .wpe-dd__chip {
+	padding: .25rem .5rem;
+	border: 1px solid var(--wpe-line);
+	border-radius: var(--wpe-radius-sm);
+	background: var(--wpe-surface);
+	color: var(--wpe-indigo);
+	cursor: pointer;
+	&:hover, &:focus-visible { border-color: var(--wpe-indigo); }
+}

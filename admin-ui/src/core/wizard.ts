@@ -1,4 +1,3 @@
-import { bindBuilderHelp } from './builder-polish';
 // Wizard mode for builder editors: the same form, one section per step, each with a plain
 // explanation and an illustration, Back / Next and a step list. Sections hidden by the settings
 // level (Essential / Advanced / Expert) are skipped. Turning the wizard off shows the full form
@@ -104,22 +103,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	if ( header ) {
 		const controls = document.createElement( 'div' );
 		controls.className = 'wpe-ui-cpt-wizard-control';
-		const help = document.createElement( 'span' );
-		help.className = 'wpe-ui-builder-help';
-		const icon = button( '?', 'ghost' );
-		icon.className = 'wpe-ui-builder-help__icon';
-		icon.setAttribute( 'aria-label', 'About Wizard mode' );
-		const tip = document.createElement( 'span' );
-		tip.id = 'wpessential-cpt-wizard-help';
-		tip.className = 'wpe-ui-builder-help__tooltip';
-		tip.setAttribute( 'role', 'tooltip' );
-		tip.textContent = 'Show one section at a time with a guided step timeline.';
-		toggle.setAttribute( 'aria-describedby', tip.id );
-		icon.setAttribute( 'aria-describedby', tip.id );
-		help.append( icon, tip );
-		controls.append( toggleWrap, help );
+		controls.append( toggleWrap );
 		header.append( controls );
-		bindBuilderHelp( controls );
 	} else if ( sidebar ) {
 		const hint = document.createElement( 'p' );
 		hint.className = 'wpe-ui-builder-option-description';

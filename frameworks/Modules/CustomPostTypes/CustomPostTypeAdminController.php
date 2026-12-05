@@ -817,8 +817,8 @@ final class CustomPostTypeAdminController {
 		};
 		return '<fieldset class="wpe-cpt-assignment-group" data-wpe-cpt-assignments="' . esc_attr( $key ) . '"><legend>' . esc_html( $title ) . '</legend>'
 			. '<div data-wpe-cpt-assignment-list></div><template><div class="wpe-cpt-assignment-row">'
-			. '<label>' . esc_html( $label ) . '<select data-wpe-cpt-assignment-subject data-wpe-native>' . $options( [ '' => __( 'Choose…', 'wpessential' ) ] + $subjects ) . '</select></label>'
-			. '<label>' . esc_html__( 'Mapped capabilities', 'wpessential' ) . '<select data-wpe-cpt-assignment-capabilities multiple>' . $options( $capabilities ) . '</select></label>'
+			. '<div><span>' . esc_html( $label ) . '</span><select data-wpe-cpt-assignment-subject aria-label="' . esc_attr( $label ) . '">' . $options( [ '' => __( 'Choose…', 'wpessential' ) ] + $subjects ) . '</select></div>'
+			. '<div><span>' . esc_html__( 'Mapped capabilities', 'wpessential' ) . '</span><select data-wpe-cpt-assignment-capabilities data-wpe-multiselect aria-label="' . esc_attr__( 'Mapped capabilities', 'wpessential' ) . '" multiple>' . $options( $capabilities ) . '</select></div>'
 			. Button::button( __( 'Remove', 'wpessential' ), 'danger', [ 'type' => 'button', 'data-wpe-cpt-assignment-remove' => '1' ] )
 			. '</div></template>' . Button::button( $key === 'roles' ? __( 'Add role', 'wpessential' ) : __( 'Add user', 'wpessential' ), 'secondary', [ 'type' => 'button', 'data-wpe-cpt-assignment-add' => '1' ] )
 			. '</fieldset>';

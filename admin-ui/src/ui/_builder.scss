@@ -2460,9 +2460,14 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	.wpe-cpt-assignment-group {
 		min-width: 0;
 		border: 0;
-		border-top: 1px solid var(--wpe-line);
 		margin: 0;
-		padding: var(--wpe-space-4) 0 0;
+		padding: 0;
+		> legend { padding: 0; margin-block-end: var(--wpe-space-3); }
+	}
+	.wpe-cpt-assignment-group:has(+ .wpe-cpt-assignment-group) {
+		padding-block-end: var(--wpe-space-4);
+		margin-block-end: var(--wpe-space-4);
+		border-block-end: 1px solid var(--wpe-line);
 	}
 	.wpe-cpt-assignment-row {
 		display: grid;
