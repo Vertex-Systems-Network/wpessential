@@ -672,14 +672,14 @@ final class CustomPostTypeAdminController {
 				[
 					''  => __( 'Default (WordPress)', 'wpessential' ),
 					$id => $providerLabel,
-				] + PostTypeRestProviderRegistry::customControllers( $slot ),
+				] + PostTypeRestProviderRegistry::customControllers( $slot ) + [ '_custom' => __( 'Custom', 'wpessential' ) ],
 				'',
 				[
 					'data-wpessential-cpt-opt' => $slot,
-					'data-kind'                => 'text',
+					'data-kind'                => 'rest-provider',
 				],
 				__( 'Select a WordPress controller or a custom controller registered by an installed plugin.', 'wpessential' )
-			);
+			) . Field::input( 'wpessential-cpt-opt-' . $slot . '-custom', __( 'Custom PHP class', 'wpessential' ), [ 'data-wpessential-cpt-opt-custom' => $slot ], __( 'Enter the fully qualified name of a controller registered for this slot.', 'wpessential' ) );
 		}
 		$callbacks = [ '' => __( 'WordPress routes only', 'wpessential' ) ];
 		foreach ( PostTypeRestProviderRegistry::routeCallbacks() as $id => $callback ) {
@@ -688,11 +688,11 @@ final class CustomPostTypeAdminController {
 		$restProviders .= Field::select(
 			'wpessential-cpt-opt-rest_route_callback',
 			__( 'Custom REST route callback', 'wpessential' ),
-			$callbacks,
+			$callbacks + [ '_custom' => __( 'Custom', 'wpessential' ) ],
 			'',
-			[ 'data-wpessential-cpt-opt' => 'rest_route_callback', 'data-kind' => 'text' ],
+			[ 'data-wpessential-cpt-opt' => 'rest_route_callback', 'data-kind' => 'rest-provider' ],
 			__( 'Select a PHP function registered by an installed plugin to add routes for this post type.', 'wpessential' )
-		);
+		) . Field::input( 'wpessential-cpt-opt-rest_route_callback-custom', __( 'Custom PHP function', 'wpessential' ), [ 'data-wpessential-cpt-opt-custom' => 'rest_route_callback' ], __( 'Enter a function registered as a REST route callback by an installed plugin.', 'wpessential' ) );
 		$restProviders .= $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
 		$restProviders .= $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'URL path for this collection in the REST API; for example /wp/v2/books/.', 'wpessential' ) );
 		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Register this post type after the main WordPress REST routes. Use this only when another integration requires that order.', 'wpessential' ) );
@@ -760,9 +760,7 @@ final class CustomPostTypeAdminController {
 		);
 
 		$caps = $tri( 'map_meta_cap', __( 'Map meta capabilities', 'wpessential' ), __( 'Lets WordPress check per-post permissions (editing others\' posts and so on).', 'wpessential' ) );
-		$defaults = function_exists( 'get_post_type_capabilities' )
-			? get_post_type_capabilities( (object) [ 'capability_type' => 'post', 'capabilities' => [], 'map_meta_cap' => true ] )
-			: (object) [];
+		$capabilityOptions = [];
 		foreach ( PostTypeCapabilityAssignments::KEYS as $cap ) {
 			$label = match ( $cap ) {
 				'edit_post' => __( 'Edit a post', 'wpessential' ),
@@ -780,25 +778,50 @@ final class CustomPostTypeAdminController {
 				'edit_private_posts' => __( 'Edit private posts', 'wpessential' ),
 				'edit_published_posts' => __( 'Edit published posts', 'wpessential' ),
 			};
-			$id = 'wpessential-cpt-cap-' . $cap;
-			$default = $defaults->{$cap} ?? '';
-			$caps .= '<div class="wpe-cpt-capability" data-wpe-cpt-capability>'
-				. Field::input( $id, $label, [ 'data-wpessential-cpt-cap' => $cap, 'data-wpe-counter' => 'off', 'maxlength' => 64, 'disabled' => true, 'placeholder' => $default ] )
-				. Check::render(
-					sprintf( /* translators: %s: Capability label. */ __( 'Customize capability: %s', 'wpessential' ), $label ),
-					[ 'data-wpe-cpt-cap-toggle' => $cap ],
-					false
-				)
-				. '</div>';
+			$capabilityOptions[ $cap ] = $label;
+			$caps .= Field::input(
+				'wpessential-cpt-cap-' . $cap,
+				$label,
+				[ 'data-wpessential-cpt-cap' => $cap, 'maxlength' => 64 ]
+			);
+		}
+		if ( current_user_can( 'list_users' ) ) {
+			$users = [];
+			foreach ( get_users( [ 'fields' => [ 'ID', 'display_name' ], 'orderby' => 'display_name' ] ) as $user ) {
+				$users[(string) $user->ID] = $user->display_name . ' (#' . $user->ID . ')';
+			}
+			$caps .= self::assignmentGroup( 'roles', __( 'Role-based capabilities', 'wpessential' ), __( 'Role', 'wpessential' ), array_map( 'translate_user_role', wp_roles()->get_names() ), $capabilityOptions );
+			$caps .= self::assignmentGroup( 'users', __( 'User-based capabilities', 'wpessential' ), __( 'User', 'wpessential' ), $users, $capabilityOptions );
 		}
 		$html .= $section(
 			'expert',
 			__( 'Capability map', 'wpessential' ),
-			__( 'Enable a toggle to enter a custom capability name. WordPress uses the default mapping when the field is empty.', 'wpessential' ),
+			__( 'Enter a custom capability name or leave the field empty to use the WordPress mapping.', 'wpessential' ),
 			$caps
 		);
 
 		return $html;
+	}
+
+	/**
+	 * @param array<string|int,string> $subjects
+	 * @param array<string,string> $capabilities
+	 */
+	private static function assignmentGroup( string $key, string $title, string $label, array $subjects, array $capabilities ): string {
+		$options = static function ( array $values ): string {
+			$html = '';
+			foreach ( $values as $value => $name ) {
+				$html .= '<option value="' . esc_attr( (string) $value ) . '">' . esc_html( $name ) . '</option>';
+			}
+			return $html;
+		};
+		return '<fieldset class="wpe-cpt-assignment-group" data-wpe-cpt-assignments="' . esc_attr( $key ) . '"><legend>' . esc_html( $title ) . '</legend>'
+			. '<div data-wpe-cpt-assignment-list></div><template><div class="wpe-cpt-assignment-row">'
+			. '<label>' . esc_html( $label ) . '<select data-wpe-cpt-assignment-subject data-wpe-native>' . $options( [ '' => __( 'Choose…', 'wpessential' ) ] + $subjects ) . '</select></label>'
+			. '<label>' . esc_html__( 'Mapped capabilities', 'wpessential' ) . '<select data-wpe-cpt-assignment-capabilities multiple>' . $options( $capabilities ) . '</select></label>'
+			. Button::button( __( 'Remove', 'wpessential' ), 'danger', [ 'type' => 'button', 'data-wpe-cpt-assignment-remove' => '1' ] )
+			. '</div></template>' . Button::button( $key === 'roles' ? __( 'Add role', 'wpessential' ) : __( 'Add user', 'wpessential' ), 'secondary', [ 'type' => 'button', 'data-wpe-cpt-assignment-add' => '1' ] )
+			. '</fieldset>';
 	}
 
 	/** @param list<array<string,mixed>> $definitions */

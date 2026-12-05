@@ -251,13 +251,23 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.locator('summary').filter({ has: page.getByText('Capability map', { exact: true }) }).click();
-  const publishToggle = page.getByRole('switch', { name: 'Customize capability: Publish posts', exact: true });
   const publishMapping = page.getByLabel('Publish posts', { exact: true });
-  await expect(publishToggle).not.toBeChecked();
-  await expect(publishMapping).toBeDisabled();
-  await publishToggle.check();
-  await publishMapping.fill('publish_rc_books');
-  await expect(page.getByLabel('Individual user IDs')).toHaveCount(0);
+  await expect(publishMapping).toBeEnabled();
+  await publishMapping.fill('Publish RC Books');
+  await expect(publishMapping).toHaveValue('publish_rc_books');
+  const roleMap = page.getByRole('group', { name: 'Role-based capabilities' });
+  await expect(roleMap.getByRole('combobox', { name: 'Role', exact: true })).toHaveValue('editor');
+  await roleMap.getByRole('listbox', { name: 'Mapped capabilities' }).selectOption(['publish_posts', 'edit_posts']);
+  const userMap = page.getByRole('group', { name: 'User-based capabilities' });
+  await expect(userMap.getByRole('combobox', { name: 'User', exact: true })).toHaveCount(2);
+  await userMap.getByRole('button', { name: 'Add user' }).click();
+  await userMap.getByRole('combobox', { name: 'User', exact: true }).last().selectOption('1');
+  await userMap.getByRole('listbox', { name: 'Mapped capabilities' }).last().selectOption('read_post');
+  await page.locator('summary').filter({ has: page.getByText('REST API Controllers', { exact: true }) }).click();
+  await page.locator('#wpessential-cpt-opt-rest_controller').selectOption('_custom');
+  const customController = page.getByLabel('Custom PHP class', { exact: true }).first();
+  await expect(customController).toBeVisible();
+  await customController.fill('Fixture_Books_Controller');
   await page.locator('#wpessential-cpt-locked').selectOption('locked');
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
@@ -275,7 +285,8 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author', 'editor']));
   expect(capturedSavePayload.payload.locked).toBe(true);
   expect(capturedSavePayload.payload.capabilities).toEqual({ publish_posts: 'publish_rc_books' });
-  expect(capturedSavePayload.payload.capability_assignments).toEqual({ publish_posts: { roles: ['editor'], users: [12, 34] } });
+  expect(capturedSavePayload.payload.capability_assignments).toEqual({ publish_posts: { roles: ['editor'], users: [12, 34] }, edit_posts: { roles: ['editor'], users: [] }, read_post: { roles: [], users: [1] } });
+  expect(capturedSavePayload.payload.rest_controller).toBe('php:Fixture_Books_Controller');
   expect(capturedSavePayload.payload.custom_supports).toEqual(['reading-time']);
   expect(capturedSavePayload.payload.custom_support_descriptions).toEqual({ 'reading-time': 'Shows estimated reading time.' });
   expect(capturedSavePayload.payload.support_arguments).toEqual({
@@ -597,7 +608,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
-  await expect(form.locator('.wpe-ui-builder-workspace__main > .wpe-ui-panel__head:first-child').getByRole('heading', { name: 'Add custom post type' })).toBeVisible();
+  await expect(form.locator('.wpe-ui-cpt-main-column > .wpe-ui-panel__head:first-child').getByRole('heading', { name: 'Add custom post type' })).toBeVisible();
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
   await expect(page.locator('#wpcontent')).toHaveCSS('padding-left', '0px');
   await expect(page.locator('.wpe-ui.wrap')).toHaveCSS('padding-left', '40px');

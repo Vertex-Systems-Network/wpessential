@@ -31,3 +31,6 @@
 - Align section padding, restore the Description divider, place Protection beside Status, and move Wizard mode with anchored help into the CPT editor heading.
 - Restore the CPT title to the top of the left column and place Protection help below the select.
 - Simplify Capability map to readable labels, right-aligned override switches and mapping inputs. Preserve role and user assignments already stored in definitions when saving through the simplified editor.
+
+- Restore the editor title and Wizard help above the left settings card. Restore plain capability-name fields with lowercase and underscore normalization, and add role and user mapping repeaters backed by the existing CPT access rules.
+- Add Custom choices to the four REST provider selectors. Typed PHP names resolve against the relevant installed controller or named callback registry.

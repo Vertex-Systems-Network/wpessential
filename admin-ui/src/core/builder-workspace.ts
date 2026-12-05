@@ -198,7 +198,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		child = next;
 	}
 	const editorHead = prefix === 'cpt' ? form.querySelector( ':scope > .wpe-ui-panel__head' ) : null;
-	if ( editorHead ) content.append( editorHead );
 	content.append( basics );
 	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
 	if ( search ) content.append( search );
@@ -375,7 +374,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const rail = document.createElement( 'div' );
 	rail.className = 'wpe-ui-builder-workspace__rail';
 	rail.append( sidebar );
-	layout.append( content, rail );
+	if ( editorHead ) {
+		const column = document.createElement( 'div' );
+		column.className = 'wpe-ui-cpt-main-column';
+		column.append( editorHead, content );
+		layout.append( column, rail );
+	} else layout.append( content, rail );
 	form.append( layout );
 	bindBuilderReport( form, prefix );
 	bindBuilderHelp( form );

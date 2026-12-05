@@ -1,3 +1,8 @@
+# 2026-12-05 — PR #1685 CPT mapping and provider fields
+
+- Restore the header above the left settings card, restore capability text inputs, add role/user mapping groups, and allow typed registered REST PHP class and function names.
+- Targeted layout and save-contract browser tests, registered-symbol WordPress runtime checks, typecheck, lint, and build passed. Publish on top of `6ff84a1e05f373f49b07c64dd3b953d6d394e8a7`; hosted checks must run on the resulting head.
+
 # 2026-12-05 — PR #1685 CPT editor layout correction
 
 - Restore the title and Wizard toggle to the top of the left column. Show the Protection explanation below its select. Remove role and user editors from Capability map while retaining stored access rules, readable labels, and right-aligned mapping overrides.

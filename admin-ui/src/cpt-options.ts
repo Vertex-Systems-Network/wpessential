@@ -31,6 +31,7 @@ export const ADVANCED_KEYS = [
 	'custom_supports',
 	'custom_support_descriptions',
 	'capabilities',
+	'capability_assignments',
 	'map_meta_cap',
 	'delete_with_user',
 	'template',
@@ -105,6 +106,11 @@ export function collectAdvanced(): Payload {
 			case 'int':
 				result = value === '' ? undefined : Number.parseInt( value, 10 );
 				break;
+			case 'rest-provider': {
+				const symbol = customInput( key )?.value.trim() ?? '';
+				result = value === '_custom' ? ( symbol ? `php:${ symbol }` : undefined ) : value || undefined;
+				break;
+			}
 			case 'text':
 				result = value === '' ? undefined : value;
 				break;
@@ -181,6 +187,19 @@ export function collectAdvanced(): Payload {
 	if ( Object.keys( caps ).length ) {
 		out.capabilities = caps;
 	}
+	const assignments: Record<string, { roles: string[]; users: number[] }> = {};
+	for ( const row of all<HTMLElement>( '[data-wpe-cpt-assignment-list] > div' ) ) {
+		const principal = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-subject]' )?.value;
+		const capabilities = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-capabilities]' );
+		if ( ! principal || ! capabilities ) continue;
+		for ( const option of capabilities.selectedOptions ) {
+			const mapped = assignments[ option.value ] ?? { roles: [], users: [] };
+			assignments[ option.value ] = mapped;
+			if ( row.closest( '[data-wpe-cpt-assignments="roles"]' ) ) mapped.roles.push( principal );
+			else mapped.users.push( Number( principal ) );
+		}
+	}
+	if ( Object.keys( assignments ).length ) out.capability_assignments = assignments;
 
 	const labels: Record< string, string > = {};
 	for ( const el of all< HTMLInputElement >(
@@ -253,6 +272,14 @@ export function fillAdvanced( payload: Payload ): void {
 						: ''
 				);
 				break;
+			case 'rest-provider': {
+				const stored = typeof value === 'string' ? value : '';
+				const bySymbol = stored.startsWith( 'php:' );
+				const custom = customInput( key );
+				setValue( el, bySymbol ? '_custom' : stored );
+				if ( custom ) custom.value = bySymbol ? stored.slice( 4 ) : '';
+				break;
+			}
 			case 'int':
 			case 'text':
 				setValue(
@@ -352,10 +379,9 @@ export function fillAdvanced( payload: Payload ): void {
 	for ( const el of all< HTMLInputElement >( '[data-wpessential-cpt-cap]' ) ) {
 		const cap = caps[ el.dataset.wpessentialCptCap ?? '' ];
 		el.value = typeof cap === 'string' ? cap : '';
-		const toggle = el.closest( '[data-wpe-cpt-capability]' )?.querySelector<HTMLInputElement>( '[data-wpe-cpt-cap-toggle]' );
-		if ( toggle ) toggle.checked = el.value !== '';
-		el.disabled = el.value === '';
 	}
+	fillCapabilityAssignments( payload.capability_assignments );
+
 	const labels =
 		payload.labels && typeof payload.labels === 'object'
 			? ( payload.labels as Payload )
@@ -416,13 +442,76 @@ export const CPT_DEPENDENCIES: Dependency[] = [
 	{ field: 'wpessential-cpt-capability-plural', on: 'wpessential-cpt-opt-capability_type', when: filled, need: 'is filled in' },
 ];
 
+function appendAssignment( group: HTMLElement, principal = '', selected: string[] = [], focus = false ): void {
+	const template = group.querySelector<HTMLTemplateElement>( 'template' );
+	const list = group.querySelector( '[data-wpe-cpt-assignment-list]' );
+	const source = template?.content.firstElementChild;
+	if ( ! source || ! list ) return;
+	const row = source.cloneNode( true ) as HTMLElement;
+	const subject = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-subject]' );
+	const capabilities = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-capabilities]' );
+	if ( ! subject || ! capabilities ) return;
+	setSelect( subject, principal );
+	for ( const option of capabilities.options ) option.selected = selected.includes( option.value );
+	const sync = (): void => {
+		const started = subject.value !== '' || capabilities.selectedOptions.length > 0;
+		subject.required = started;
+		capabilities.required = started;
+	};
+	row.addEventListener( 'change', sync );
+	sync();
+	row.querySelector( '[data-wpe-cpt-assignment-remove]' )?.addEventListener( 'click', () => {
+		row.remove();
+		group.querySelector<HTMLButtonElement>( '[data-wpe-cpt-assignment-add]' )?.focus();
+	} );
+	list.append( row );
+	if ( focus ) subject.focus();
+}
+
+function fillCapabilityAssignments( stored: unknown ): void {
+	const assignments = stored && typeof stored === 'object' ? stored as Record<string, { roles?: string[]; users?: number[] }> : {};
+	for ( const group of all<HTMLElement>( '[data-wpe-cpt-assignments]' ) ) {
+		group.querySelector( '[data-wpe-cpt-assignment-list]' )?.replaceChildren();
+		const bySubject = new Map<string, string[]>();
+		for ( const [ capability, rule ] of Object.entries( assignments ) ) {
+			for ( const subject of ( group.dataset.wpeCptAssignments === 'roles' ? rule.roles : rule.users ) ?? [] ) {
+				const principal = String( subject );
+				const capabilities = bySubject.get( principal ) ?? [];
+				capabilities.push( capability );
+				bySubject.set( principal, capabilities );
+			}
+		}
+		for ( const [ principal, capabilities ] of bySubject ) appendAssignment( group, principal, capabilities );
+		if ( bySubject.size === 0 ) appendAssignment( group );
+	}
+}
+
 export function bindCptCapabilityFields( form: HTMLFormElement ): void {
-	const toggleFields = Array.from( form.querySelectorAll<HTMLInputElement>( '[data-wpe-cpt-cap-toggle]' ) );
-	for ( const toggle of toggleFields ) {
-		const input = toggle.closest( '[data-wpe-cpt-capability]' )?.querySelector<HTMLInputElement>( '[data-wpessential-cpt-cap]' );
-		if ( ! input ) continue;
-		const sync = (): void => { input.disabled = ! toggle.checked; };
-		toggle.addEventListener( 'change', sync );
-		form.addEventListener( 'reset', () => window.setTimeout( sync ) );
+	for ( const input of form.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ) {
+		input.addEventListener( 'input', () => {
+			const normalized = input.value.toLowerCase().replace( /\s+/g, '_' );
+			if ( normalized !== input.value ) {
+				const caret = input.value.slice( 0, input.selectionEnd ?? input.value.length ).toLowerCase().replace( /\s+/g, '_' ).length;
+				input.value = normalized;
+				input.setSelectionRange( caret, caret );
+			}
+		} );
+	}
+	for ( const group of form.querySelectorAll<HTMLElement>( '[data-wpe-cpt-assignments]' ) ) {
+		group.querySelector( '[data-wpe-cpt-assignment-add]' )?.addEventListener( 'click', () => appendAssignment( group, '', [], true ) );
+		appendAssignment( group );
+	}
+	for ( const select of form.querySelectorAll<HTMLSelectElement>( '[data-kind="rest-provider"]' ) ) {
+		const input = customInput( select.dataset.wpessentialCptOpt ?? '' );
+		const wrapper = input?.closest<HTMLElement>( '.wpe-ui-field' );
+		if ( ! input || ! wrapper ) continue;
+		const sync = (): void => {
+			wrapper.hidden = select.value !== '_custom';
+			input.disabled = wrapper.hidden;
+			input.required = ! wrapper.hidden && Boolean( form.querySelector<HTMLInputElement>( '#wpessential-cpt-rest' )?.checked );
+		};
+		select.addEventListener( 'change', sync );
+		form.addEventListener( 'change', sync );
+		sync();
 	}
 }

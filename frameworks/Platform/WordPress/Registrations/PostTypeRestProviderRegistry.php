@@ -59,7 +59,15 @@ final class PostTypeRestProviderRegistry {
 	}
 
 	public static function routeCallback( mixed $id ): callable {
-		$callback = is_string( $id ) ? ( self::routeCallbacks()[ $id ] ?? null ) : null;
+		$registered = self::routeCallbacks();
+		$callback   = is_string( $id ) ? ( $registered[ $id ] ?? null ) : null;
+		if ( is_string( $id ) && str_starts_with( $id, 'php:' ) ) {
+			foreach ( $registered as $candidate ) {
+				if ( is_string( $candidate ) && self::sameSymbol( substr( $id, 4 ), $candidate ) ) {
+					return $candidate;
+				}
+			}
+		}
 		if ( $callback === null ) {
 			throw new InvalidArgumentException( 'Unknown post type REST route callback provider ID.' );
 		}
@@ -68,7 +76,15 @@ final class PostTypeRestProviderRegistry {
 
 	public static function nativeClass( string $slot, mixed $id ): string {
 		if ( is_string( $id ) ) {
-			$class = self::NATIVE[ $slot ][ $id ] ?? self::customControllers( $slot )[ $id ] ?? null;
+			$registered = self::customControllers( $slot );
+			if ( str_starts_with( $id, 'php:' ) ) {
+				foreach ( ( self::NATIVE[ $slot ] ?? [] ) + $registered as $candidate ) {
+					if ( self::sameSymbol( substr( $id, 4 ), $candidate ) ) {
+						return $candidate;
+					}
+				}
+			}
+			$class = self::NATIVE[ $slot ][ $id ] ?? $registered[ $id ] ?? null;
 			if ( $class !== null ) {
 				return $class;
 			}
@@ -76,8 +92,12 @@ final class PostTypeRestProviderRegistry {
 		throw new InvalidArgumentException( 'Unknown or incompatible post type REST provider ID.' );
 	}
 
+	private static function sameSymbol( string $submitted, string $registered ): bool {
+		return strcasecmp( ltrim( $submitted, '\\' ), ltrim( $registered, '\\' ) ) === 0;
+	}
+
 	/**
-	 * Resolve only the fixed WordPress class map at the native registration/export boundary.
+	 * Resolve registered classes at the native registration/export boundary.
 	 *
 	 * @param array<string,mixed> $args
 	 * @return array<string,mixed>

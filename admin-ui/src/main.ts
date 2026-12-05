@@ -800,6 +800,7 @@ function collectCptEditorRequest(
 	// Advanced keys are rebuilt from the form; anything else stored is kept as it was.
 	const base: CptPayload = { ...( existing?.payload ?? {} ) };
 	for ( const key of ADVANCED_KEYS ) {
+		if ( key === 'capability_assignments' && ! document.querySelector( '[data-wpe-cpt-assignments]' ) ) continue;
 		delete base[ key ];
 	}
 	delete base.locked;
