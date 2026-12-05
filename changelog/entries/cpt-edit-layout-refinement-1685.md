@@ -6,3 +6,4 @@
 - Remove the redundant Other options heading and update the editor browser assertions for the corrected field and control presentation.
 - Preserve the range picker across grid rerenders by checking the click's original event path, keep the selected month anchored, and assert the end date remains available after the start-date click.
 - Align CPT browser assertions with Behavior switches, Supports checkboxes, horizontal renamed tabs and removal of the All sections tab, including wizard and advanced support controls.
+- Record the published screenshot correction, passing local Node/build checks, and the need for exact-head hosted verification after checkpoint reconciliation.

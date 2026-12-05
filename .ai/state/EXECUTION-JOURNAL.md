@@ -153,3 +153,8 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - Reconciled latest exact head `b58622e4a2e46140b59d57edb67bbb5185275a80`: all 11 hosted workflows green; Browser E2E 48/48 and WordPress E2E 58/58. Existing PR #1685 remains draft.
 - Implemented the new screenshot feedback locally in CPT field/help layout, tabs, Behavior switches, and Supports checkboxes. Updated changelog, README live progress, checkpoint, and browser assertions. Next: run focused checks, publish, and obtain fresh exact-head CI.
+
+# 2026-12-05 — PR #1685 screenshot correction published
+
+- Published source commit `66bd203c2f57c1981e061f7458c8e6d7763a8d29` on the existing draft #1685 branch. Browser E2E and ten other workflows started; Changelog passed. Local Node engine/typecheck/JS/CSS/package lint/build, browser-spec syntax and diff checks pass. Local browser E2E could not launch because the test-only Playwright and WordPress Playground packages are unavailable.
+- Resume state, README, checkpoint, runner record and incremental changelog now record the published change and verification limits. Run the full exact-head matrix after this reconciliation commit.
