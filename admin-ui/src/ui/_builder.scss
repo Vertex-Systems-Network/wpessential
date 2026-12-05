@@ -2465,6 +2465,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 		padding: 0;
 		> legend { padding: 0; margin-block-end: var(--wpe-space-3); }
 	}
+	.wpe-cpt-assignment-group[data-wpe-cpt-assignments="roles"] { margin-block-start: var(--wpe-space-4); }
 	.wpe-cpt-assignment-group:has(+ .wpe-cpt-assignment-group) {
 		padding-block-end: var(--wpe-space-4);
 		margin-block-end: var(--wpe-space-4);

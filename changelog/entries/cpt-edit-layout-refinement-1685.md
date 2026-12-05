@@ -39,3 +39,4 @@
 - Keep the multiselect open when removing a selected capability so filtering and selection can continue.
 - Lay out role and user assignments in two aligned lines, with the principal selector first and capabilities plus Remove second.
 - Rename Developer settings to Templates in the editor and Wizard. Anchor help bubbles to their icons in a viewport-level popover so the sticky sidebar cannot clip them.
+- Add space between the capability map divider and the Role-based capabilities heading.
