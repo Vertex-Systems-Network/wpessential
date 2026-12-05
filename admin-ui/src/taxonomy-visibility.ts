@@ -436,9 +436,10 @@ function ensureRuntimeDefaults(): void {
 	if ( document.getElementById( RUNTIME_DEFAULTS_ID ) ) {
 		return;
 	}
-	const expert = document.getElementById( 'wpessential-taxonomy-tier-expert' );
-	const advanced = document.getElementById( 'wpessential-taxonomy-tier-advanced' );
-	if ( ! ( expert instanceof HTMLElement ) || ! ( advanced instanceof HTMLElement ) ) {
+	const expert = document.getElementById(
+		'wpessential-taxonomy-tier-expert'
+	);
+	if ( ! ( expert instanceof HTMLElement ) ) {
 		return;
 	}
 
@@ -535,7 +536,7 @@ function ensureRuntimeDefaults(): void {
 		]
 	);
 
-	advanced.append( section );
+	expert.append( section );
 }
 
 function defaultTermFromInputs(): RecordValue | undefined {

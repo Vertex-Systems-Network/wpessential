@@ -181,11 +181,6 @@ export function bindAutofill( options: AutofillOptions ): void {
 	const mark = ( input: HTMLInputElement, auto: boolean ): void => {
 		input.dataset.wpeAuto = auto ? '1' : '0';
 	};
-	const syncActions = (): void => {
-		const automatic = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
-		const show = automatic?.value !== 'false';
-		for ( const actions of form.querySelectorAll<HTMLElement>( '.wpe-ui-autofill-actions' ) ) actions.hidden = !show;
-	};
 	const refresh = (): void => {
 		for ( const { input, key } of options.labels() ) {
 			if ( isGenerated( input ) ) {
@@ -199,10 +194,9 @@ export function bindAutofill( options: AutofillOptions ): void {
 	for ( const { input, key } of options.labels() ) {
 		const actions = document.createElement( 'div' );
 		actions.className = 'wpe-ui-autofill-actions';
-		actions.dataset.wpeLabelActions = '';
 		const reset = document.createElement( 'button' );
 		reset.type = 'button';
-		reset.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm wpe-ui-autofill-reset';
+		reset.className = 'wpe-ui-link-button wpe-ui-autofill-reset';
 		reset.textContent = 'Reset';
 		reset.setAttribute( 'aria-label', options.showState ? `Reset ${ key.replaceAll( '_', ' ' ) } to default` : `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
 		reset.addEventListener( 'click', () => {
@@ -213,7 +207,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 		} );
 		const generate = document.createElement( 'button' );
 		generate.type = 'button';
-		generate.className = 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm wpe-ui-autofill-generate';
+		generate.className = 'wpe-ui-link-button wpe-ui-autofill-generate';
 		generate.textContent = 'Generate';
 		generate.setAttribute( 'aria-label', `Generate ${ key.replaceAll( '_', ' ' ) } from the current post type name` );
 		generate.addEventListener( 'click', () => {
@@ -253,9 +247,6 @@ export function bindAutofill( options: AutofillOptions ): void {
 			updateState( input, key );
 		} );
 	}
-	form.addEventListener( 'change', syncActions );
-	form.addEventListener( 'reset', () => window.setTimeout( syncActions ) );
-	syncActions();
 
 	// The singular follows the plural until it is typed in; the key then follows the singular.
 	let singularTouched = false;

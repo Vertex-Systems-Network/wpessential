@@ -7,11 +7,6 @@
 
 - Support arguments reject unknown providers, fields, types and values; arbitrary maps, callbacks and executable descriptors are not accepted.
 
-- Continued the CPT/Taxonomy edit-screen pass: editable new CPT keys keep WordPress-style uniqueness suffixes; CPT options now include child Editor Notes support, multiple validated custom supports, a selectable capability type, existing admin-menu parent choices, Dashicon and Media Library icon choices, and a REST Controllers tab that follows the REST switch.
-- Moved the CPT REST base into REST API Controllers and kept taxonomy editing on the shared tiered editor workspace. Added friendlier section descriptions and aligned label actions with the WPEssential button styles.
-- Saved CPT runtime keys remain immutable until an explicit content migration workflow is implemented; the editable key is supported during creation only. The Abilities API / AI guidance controls shown in the reference are not part of the current CPT definition contract and were not added as decorative, nonfunctional fields.
-- Local typecheck, JS/CSS lint, admin build and diff checks pass. Hosted exact-head CI remains pending.
-
 - Continued the shared CPT/Taxonomy list audit: removed sticky viewport height from the table shell, expanded the table to the available width, improved no-results states, and kept footer pagination outside the table with no duplicate footer headings or bulk controls.
 - Extracted pagination into a reusable shared component; aligned paging, select, date and button heights; kept calendar icons in place, added picker Close/Clear controls, widened the range field/sidebar, and improved selected-date and custom time controls.
 - Reset the builder header to full-width square edges and right-aligned page actions; applied the same shared UI behavior to CPT and Taxonomy listings.

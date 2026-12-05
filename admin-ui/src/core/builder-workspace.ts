@@ -20,14 +20,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
 	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
 	const basicsGrid = form.querySelector< HTMLElement >( ':scope > .wpe-ui-field-grid' );
-	const taxonomyTabs = prefix === 'taxonomy' ? [
-		form.querySelector<HTMLElement>( 'fieldset.wpe-ui-checks' ),
-		form.querySelector<HTMLElement>( '#wpessential-taxonomy-labels' ),
-	].filter( ( node ): node is HTMLElement => node instanceof HTMLElement ) : [];
 	const status = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-status' )?.closest( '.wpe-ui-field' );
 	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
-	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions || ( prefix === 'taxonomy' && taxonomyTabs.length === 0 ) ) return;
+	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
 
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
@@ -198,6 +194,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	if ( search ) content.append( search );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
+	if ( prefix === 'taxonomy' ) {
+		const otherOptionsTitle = document.createElement( 'h3' );
+		otherOptionsTitle.className = 'wpe-ui-builder__section';
+		otherOptionsTitle.textContent = 'Other options';
+		otherOptions.append( otherOptionsTitle );
+	}
 	const options = document.createElement( 'div' );
 	options.className = 'wpe-ui-builder-workspace__options';
 	const optionPanels = document.createElement( 'div' );
@@ -219,6 +221,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	tabNext.className = 'wpe-ui-builder-workspace__tab-arrow';
 	tabNext.setAttribute( 'aria-label', 'Next editor sections' );
 	tabNext.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>';
+	const all = document.createElement( 'button' );
+	all.type = 'button';
+	all.className = 'wpe-ui-tab';
+	all.textContent = 'All sections';
+	all.dataset.wpeBuilderOverview = '';
 	const navigation = document.createElement( 'section' );
 	navigation.className = 'wpe-ui-builder-workspace__navigation wpe-ui-builder-workspace__card';
 	navigation.dataset.wpeBuilderNav = prefix;
@@ -236,16 +243,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
-		const headingNode = headingOf( panel );
-		const description = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
-		if ( headingNode && description && !panel.querySelector( ':scope > .wpe-ui-builder__intro' ) ) {
-			const intro = document.createElement( 'p' );
-			intro.className = 'wpe-ui-builder__intro';
-			intro.textContent = description.textContent?.trim() ?? '';
-			intro.setAttribute( 'data-wpe-builder-intro', '' );
-			headingNode.after( intro );
-		}
-		if ( title === 'Labels' || title === 'Customize labels' ) {
+		if ( prefix === 'cpt' && title === 'Labels' ) {
 			const panelHeading = headingOf( panel );
 			if ( panelHeading && ! panelHeading.querySelector( '.wpessential-cpt-section-reset' ) ) {
 				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
@@ -256,10 +254,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
 				resetSection.addEventListener( 'click', () => {
 					for ( const select of panel.querySelectorAll< HTMLSelectElement >( 'select' ) ) select.value = Array.from( select.options ).find( ( option ) => option.defaultSelected )?.value ?? '';
-					if ( prefix === 'cpt' ) {
-						const automatic = panel.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
-						if ( automatic ) automatic.value = 'true';
-					}
 					for ( const input of panel.querySelectorAll< HTMLInputElement >( 'input' ) ) {
 						if ( input.matches( '[data-wpessential-cpt-label]' ) ) {
 							panel.querySelector< HTMLButtonElement >( `#${ CSS.escape( input.id ) } + .wpe-ui-autofill-actions .wpe-ui-autofill-reset` )?.click();
@@ -268,7 +262,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 					}
 					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 					panel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-					if ( prefix === 'taxonomy' ) panel.querySelector<HTMLElement>( '#wpessential-taxonomy-label-reset-all' )?.click();
 					form.dispatchEvent( new Event( 'change' ) );
 				} );
 				panelHeading.append( resetSection );
@@ -292,14 +285,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			'REST controllers': 'REST API Controllers',
 			'Meta-box provider': 'Custom Fields',
 		};
-		const taxonomyTabTitles: Record<string,string> = {
-			'Essential behavior': 'Visibility',
-			'Customize labels': 'Labels',
-			'Advanced visibility & admin policy': 'Appearance',
-			'Expert controls': 'Advanced options',
-			'Controlled runtime providers': 'REST API & editor',
-		};
-		button.append( document.createTextNode( ( prefix === 'cpt' ? cptTabTitles[ title ] ?? title : taxonomyTabTitles[ title ] ?? title ) + ' ' ) );
+		button.append( document.createTextNode( ( prefix === 'cpt' ? cptTabTitles[ title ] ?? title : title ) + ' ' ) );
 		const badge = document.createElement( 'span' );
 		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
 		badge.setAttribute( 'aria-hidden', 'true' );
@@ -307,27 +293,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		tabTrack.append( button );
 		entries.push( { panel, title, button, badge } );
 	};
-	// No overview tab: open the first real section and keep navigation focused.
+	if ( prefix === 'taxonomy' ) tabTrack.append( all );
 
 	// Taxonomy has nested sections owned by its existing tier container.
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
 	for ( const node of Array.from( form.children ) ) {
 		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
-		if ( prefix === 'taxonomy' && taxonomyTabs.includes( node ) ) {
-			optionPanels.append( node );
-			const title = node.id === 'wpessential-taxonomy-labels' ? 'Customize labels' : 'Essential behavior';
-			addEntry( node, title );
-			continue;
-		}
-		if ( prefix === 'taxonomy' && node.matches( '#wpessential-taxonomy-tier-advanced, #wpessential-taxonomy-tier-expert' ) ) {
-			optionPanels.append( node );
-			node.dataset.wpeBuilderTierContainer = '';
-			const title = node.id.endsWith( 'advanced' ) ? 'Advanced visibility & admin policy' : 'Expert controls';
-			const headingNode = node.querySelector<HTMLElement>( ':scope > h3' );
-			if ( headingNode ) headingNode.classList.add( 'wpe-ui-builder__section' );
-			addEntry( node, title );
-			continue;
-		}
 		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
 			optionPanels.append( node );
 			addEntry( node, groupTitle( node ) );
@@ -373,14 +344,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		label.append( mark );
 	}
 
-	let selected: Entry | null = entries[ 0 ] ?? null;
+	let selected: Entry | null = prefix === 'cpt' ? entries[ 0 ] ?? null : null;
 	const rank = (): number => {
 		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
 		return LEVEL_RANK[ active ] ?? 0;
 	};
 	const available = ( node: HTMLElement ): boolean => {
-		if ( prefix === 'cpt' && node.matches( '[data-wpe-builder-step="REST controllers"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-cpt-rest' )?.checked ) return false;
-		if ( prefix === 'taxonomy' && node.matches( '[data-wpe-builder-step="REST API & editor"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-taxonomy-rest' )?.checked ) return false;
 		for ( let parent: HTMLElement | null = node; parent && parent !== form; parent = parent.parentElement ) {
 			const min = parent.getAttribute( tierAttr );
 			if ( min && ( LEVEL_RANK[ min ] ?? 0 ) > rank() ) return false;
@@ -400,6 +369,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	};
 	const refresh = (): void => {
 		if ( selected && ! available( selected.panel ) ) selected = null;
+		if ( prefix === 'taxonomy' ) all.setAttribute( 'aria-pressed', selected === null ? 'true' : 'false' );
 		for ( const entry of entries ) {
 			const total = count( entry );
 			entry.badge.textContent = String( total );
@@ -427,17 +397,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	};
 	tabTrack.addEventListener( 'scroll', updateTabArrows, { passive: true } );
 	new ResizeObserver( updateTabArrows ).observe( tabTrack );
+	if ( prefix === 'taxonomy' ) all.addEventListener( 'click', () => choose( null ) );
 	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
-	form.querySelector<HTMLButtonElement>( '#wpessential-cpt-menu-icon-choose' )?.addEventListener( 'click', () => {
-		const media = (window as unknown as { wp?: { media?: ( options: Record<string, unknown> ) => { on: ( event: string, callback: () => void ) => void; open: () => void; state: () => { get: ( key: string ) => { toJSON: () => { url?: string } } } } } }).wp?.media;
-		const input = form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
-		if ( !media || !input ) return;
-		const frame = media( { title: 'Choose menu icon', library: { type: [ 'image/svg+xml', 'image/png', 'image/jpeg', 'image/webp' ] }, button: { text: 'Use this icon' }, multiple: false } );
-		frame.on( 'select', () => { input.value = frame.state().get( 'selection' ).toJSON().url ?? ''; input.dispatchEvent( new Event( 'input', { bubbles: true } ) ); } );
-		frame.open();
-	} );
 	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );
 	if ( selected ) choose( selected ); else refresh();
 	requestAnimationFrame( updateTabArrows );
