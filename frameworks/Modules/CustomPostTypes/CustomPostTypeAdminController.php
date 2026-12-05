@@ -96,6 +96,9 @@ final class CustomPostTypeAdminController {
 		if ( $entry === null ) {
 			return;
 		}
+		if ( function_exists( 'wp_enqueue_media' ) ) {
+			wp_enqueue_media();
+		}
 
 		$version = $entry['version'] ?? ( defined( 'WPE_VERSION' ) ? (string) WPE_VERSION : null );
 		foreach ( $entry['styles'] as $index => $style ) {
@@ -211,7 +214,7 @@ final class CustomPostTypeAdminController {
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
 		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
 		if ( $view === 'list' ) {
-			echo Check::render( __( 'Built-in', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
+			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
 			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
@@ -267,7 +270,7 @@ final class CustomPostTypeAdminController {
 		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
 		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit it before saving; existing post type keys stay locked after saving.', 'wpessential' ) );
+		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false, __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
 		echo '</div>';
 
@@ -298,8 +301,14 @@ final class CustomPostTypeAdminController {
 				echo '<span class="wpe-ui-checks__more" data-wpessential-cpt-tier-min="advanced" hidden>';
 			}
 			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+			if ( $support === 'editor' ) {
+				echo '<span class="wpessential-cpt-support-child">' . Check::render( __( 'Notes', 'wpessential' ), [ 'data-wpessential-cpt-editor-notes' => '1' ], false, false ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+			}
 		}
 		echo '</span></fieldset>';
+		echo '<div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a WordPress support feature supplied by your theme or plugin. Use a lowercase feature key; it will be passed to register_post_type().', 'wpessential' ) . '</p>';
+		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64">' . Button::button( __( 'Add support', 'wpessential' ), 'secondary', [ 'type' => 'button', 'id' => 'wpessential-cpt-custom-support-add' ] ) . '</div><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div></div>';
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
@@ -442,9 +451,22 @@ final class CustomPostTypeAdminController {
 					'data-kind'                => 'text',
 				]
 			)
+			. Field::input(
+				'wpessential-cpt-menu-icon-media',
+				__( 'Custom menu icon image', 'wpessential' ),
+				[ 'type' => 'url', 'data-wpessential-menu-icon-media' => '1', 'placeholder' => __( 'Select an SVG or image', 'wpessential' ) ],
+				__( 'Choose a square SVG or image from the Media Library to use instead of a Dashicon.', 'wpessential' )
+			) . Button::button( __( 'Choose image', 'wpessential' ), 'secondary', [ 'type' => 'button', 'id' => 'wpessential-cpt-menu-icon-choose' ] )
 			. $text( 'menu_position', __( 'Menu position', 'wpessential' ), '25', __( '0–999. 5 is below Posts, 20 below Pages.', 'wpessential' ), 'int' )
 			. $tri( 'show_ui', __( 'Show admin screens', 'wpessential' ), __( 'The list and edit screens in the dashboard.', 'wpessential' ) )
-			. $boolText( 'show_in_menu', __( 'Show in admin menu', 'wpessential' ), __( 'Under another menu', 'wpessential' ), 'tools.php' )
+			. Field::select(
+				'wpessential-cpt-opt-show_in_menu',
+				__( 'Show in admin menu', 'wpessential' ),
+				$this->adminMenuChoices(),
+				'',
+				[ 'data-wpessential-cpt-opt' => 'show_in_menu', 'data-kind' => 'menu-parent' ],
+				__( 'Choose an existing dashboard menu to place this post type beneath. Default follows Show admin screens.', 'wpessential' )
+			)
 			. $tri( 'show_in_nav_menus', __( 'Available in navigation menus', 'wpessential' ) )
 			. $tri( 'show_in_admin_bar', __( 'Show in the admin bar "New" menu', 'wpessential' ) )
 			. $tri( 'exclude_from_search', __( 'Exclude from front-end search', 'wpessential' ) )
@@ -520,7 +542,7 @@ final class CustomPostTypeAdminController {
 			. '<p class="wpe-ui-muted">' . esc_html__( 'Categories, tags or your own taxonomies to use with this post type.', 'wpessential' ) . '</p>'
 			. '<div class="wpe-ui-checks wpessential-cpt-taxonomy-grid">' . ( $taxonomies !== '' ? $taxonomies : '<span class="wpe-ui-muted">' . esc_html__( 'No taxonomies found.', 'wpessential' ) . '</span>' ) . '</div></section>';
 
-		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ), __( 'On: adapt labels to your names. Off: leave missing labels to WordPress. Explicit overrides are always retained.', 'wpessential' ) );
+		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ), __( 'On: fill empty labels from the post type names. Off: let WordPress supply missing labels. Your custom text is retained either way.', 'wpessential' ) );
 		foreach ( CustomPostTypeDefinitionProjector::LABEL_KEYS as $key ) {
 			$labels .= Field::input(
 				'wpessential-cpt-label-' . $key,
@@ -539,16 +561,15 @@ final class CustomPostTypeAdminController {
 			'advanced',
 			__( 'Permissions, export & REST', 'wpessential' ),
 			__( 'Who can edit, what happens on export or when a user is deleted, and the REST address.', 'wpessential' ),
-			Field::input(
+			Field::select(
 				'wpessential-cpt-opt-capability_type',
 				__( 'Capability type (singular)', 'wpessential' ),
-				[
-					'placeholder'              => 'book',
-					'data-wpessential-cpt-opt' => 'capability_type',
-					'data-kind'                => 'pair',
-				],
+				[ '' => __( 'Default: Post', 'wpessential' ), 'post' => __( 'Post', 'wpessential' ), 'page' => __( 'Page', 'wpessential' ), 'attachment' => __( 'Attachment', 'wpessential' ), 'custom' => __( 'Custom capability type', 'wpessential' ) ],
+				'post',
+				[ 'data-wpessential-cpt-opt' => 'capability_type', 'data-kind' => 'capability-type' ],
 				__( 'Empty uses the same permissions as Posts.', 'wpessential' )
 			)
+			. Field::input( 'wpessential-cpt-capability-custom', __( 'Custom singular capability', 'wpessential' ), [ 'placeholder' => 'book' ], __( 'Only used when Custom capability type is selected.', 'wpessential' ) )
 			. Field::input(
 				'wpessential-cpt-capability-plural',
 				__( 'Capability type (plural)', 'wpessential' ),
@@ -557,7 +578,6 @@ final class CustomPostTypeAdminController {
 			)
 			. $tri( 'can_export', __( 'Include in Tools → Export', 'wpessential' ) )
 			. $tri( 'delete_with_user', __( 'Delete posts with their author', 'wpessential' ) )
-			. $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'Used when "Show in REST API" is on.', 'wpessential' ) )
 		);
 
 		// Native REST provider IDs only: arbitrary PHP class names are not user input.
@@ -582,7 +602,8 @@ final class CustomPostTypeAdminController {
 				__( 'Only the registered native controller is supported. No arbitrary PHP classes.', 'wpessential' )
 			);
 		}
-		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Use WordPress late registration ordering for the main REST controller. Applies only when REST is enabled.', 'wpessential' ) );
+		$restProviders .= $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'URL path for this collection in the REST API; for example /wp/v2/books/.', 'wpessential' ) );
+		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Register this post type after the main WordPress REST routes. Use this only when another integration requires that order.', 'wpessential' ) );
 		$html .= $section( 'advanced', __( 'REST controllers', 'wpessential' ), __( 'Choose native controller providers and route registration order. Turning REST off preserves your selections.', 'wpessential' ), $restProviders );
 
 		$metaBoxProviders = [
@@ -836,6 +857,19 @@ final class CustomPostTypeAdminController {
 
 	private function renderCheckbox( string $id, string $label, bool $checkedByDefault, bool $switch = true ): void {
 		echo Check::render( $label, [ 'id' => $id ], $checkedByDefault, $switch ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+	}
+
+	/** @return array<string,string> */
+	private function adminMenuChoices(): array {
+		$choices = [ '' => __( 'Default (as admin screens)', 'wpessential' ), 'false' => __( 'No menu', 'wpessential' ) ];
+		global $menu;
+		if ( is_array( $menu ?? null ) ) {
+			foreach ( $menu as $item ) {
+				if ( ! is_array( $item ) || ! is_string( $item[2] ?? null ) || $item[2] === '' || str_starts_with( $item[2], 'separator' ) ) continue;
+				$choices[ $item[2] ] = wp_strip_all_tags( (string) ( $item[0] ?? $item[2] ) );
+			}
+		}
+		return $choices;
 	}
 
 	/** @return array{list<array<string,mixed>>,?string} */

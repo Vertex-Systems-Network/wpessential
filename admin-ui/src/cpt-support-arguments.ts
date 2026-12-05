@@ -16,7 +16,7 @@ export type SupportArgumentSchema = {
 	fields: Record< string, SchemaField >;
 };
 
-type SupportArguments = Record< string, { provider_id: string; values: Record< string, unknown > } >;
+type SupportArguments = Record< string, { provider_id: string; values: Record< string, unknown > } | boolean >;
 
 function isRecord( value: unknown ): value is Record< string, unknown > {
 	return typeof value === 'object' && value !== null && ! Array.isArray( value );
@@ -151,18 +151,18 @@ export function fillSupportArguments( value: unknown, schemas: SupportArgumentSc
 
 export function collectSupportArguments( previous: unknown, schemas: SupportArgumentSchema[] ): SupportArguments | undefined {
 	const output: SupportArguments = {};
-	if ( isRecord( previous ) ) {
+		if ( isRecord( previous ) ) {
 		for ( const [ feature, entry ] of Object.entries( previous ) ) {
 			if ( isRecord( entry ) && typeof entry.provider_id === 'string' && isRecord( entry.values ) ) {
 				output[ feature ] = { provider_id: entry.provider_id, values: { ...entry.values } };
-			}
+			} else if ( typeof entry === 'boolean' ) output[ feature ] = entry;
 		}
 	}
 	for ( const schema of schemas ) {
 		const enabled = document.querySelector<HTMLInputElement>( `[data-wpe-cpt-support-schema-enabled="${ schema.id }"]` )?.checked ?? false;
 		const current = output[ schema.feature ];
 		if ( ! enabled ) {
-			if ( current?.provider_id === schema.id ) delete output[ schema.feature ];
+			if ( isRecord( current ) && current.provider_id === schema.id ) delete output[ schema.feature ];
 			continue;
 		}
 		const values: Record< string, unknown > = {};

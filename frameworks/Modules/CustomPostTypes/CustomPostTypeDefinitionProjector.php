@@ -50,6 +50,7 @@ final class CustomPostTypeDefinitionProjector {
 		'meta_box_provider',
 		'supports',
 		'support_arguments',
+		'custom_supports',
 		'menu_position',
 		'menu_icon',
 		'capability_type',
@@ -172,7 +173,7 @@ final class CustomPostTypeDefinitionProjector {
 			'public'       => $this->boolValue( $payload, 'public', true ),
 			'hierarchical' => $this->boolValue( $payload, 'hierarchical', false ),
 			'show_in_rest' => $this->boolValue( $payload, 'show_in_rest', true ),
-			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [] ),
+			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [], $payload['custom_supports'] ?? [] ),
 			'menu_icon'    => $this->menuIcon( $payload['menu_icon'] ?? 'dashicons-admin-post' ),
 			'has_archive'  => $this->archive( $payload['has_archive'] ?? false ),
 			'rewrite'      => $this->rewrite( $payload['rewrite'] ?? true ),
@@ -374,10 +375,26 @@ final class CustomPostTypeDefinitionProjector {
 	 * @param mixed $arguments
 	 * @return array<int|string,mixed>
 	 */
-	private function supportsWithArguments( mixed $supports, mixed $arguments ): array {
+	private function supportsWithArguments( mixed $supports, mixed $arguments, mixed $customSupports ): array {
 		$features = $this->supports( $supports );
+		if ( ! is_array( $customSupports ) || ! array_is_list( $customSupports ) || count( $customSupports ) > 30 ) throw new InvalidArgumentException( 'custom_supports must be a list of up to 30 feature names.' );
+		foreach ( $customSupports as $feature ) {
+			if ( ! is_string( $feature ) || preg_match( '/^[a-z][a-z0-9_-]{0,63}$/', $feature ) !== 1 || in_array( $feature, self::SUPPORT_KEYS, true ) ) throw new InvalidArgumentException( 'Custom support names must be unique lowercase feature keys.' );
+			if ( ! in_array( $feature, $features, true ) ) $features[] = $feature;
+		}
 		if ( ! is_array( $arguments ) || ( $arguments !== [] && array_is_list( $arguments ) ) ) {
 			throw new InvalidArgumentException( 'CPT support_arguments must be a feature map.' );
+		}
+		$notes = false;
+		if ( array_key_exists( 'editor_notes', $arguments ) ) {
+			$notes = $arguments['editor_notes'];
+			if ( ! is_bool( $notes ) ) throw new InvalidArgumentException( 'support_arguments.editor_notes must be boolean.' );
+			unset( $arguments['editor_notes'] );
+		}
+		if ( $notes ) {
+			if ( ! in_array( 'editor', $features, true ) ) throw new InvalidArgumentException( 'Editor notes can only be enabled when Editor support is enabled.' );
+			$index = array_search( 'editor', $features, true );
+			if ( $index !== false ) { unset( $features[ $index ] ); $features['editor'] = [ 'notes' => true ]; }
 		}
 		foreach ( $arguments as $feature => $entry ) {
 			if ( ! is_string( $feature ) || ! in_array( $feature, $features, true ) ) {
@@ -416,10 +433,18 @@ final class CustomPostTypeDefinitionProjector {
 	}
 
 	private function menuIcon( mixed $value ): string {
-		if ( ! is_string( $value ) || ( $value !== 'none' && preg_match( '/^dashicons-[a-z0-9-]+$/', $value ) !== 1 ) ) {
-			throw new InvalidArgumentException( 'menu_icon must be none or a Dashicons identifier in this runtime slice.' );
+		if ( ! is_string( $value ) || ( $value !== 'none' && preg_match( '/^dashicons-[a-z0-9-]+$/', $value ) !== 1 && ! $this->isSafeMediaIcon( $value ) ) ) {
+			throw new InvalidArgumentException( 'menu_icon must be none, a Dashicons identifier, or a safe image URL from the Media Library.' );
 		}
 		return $value;
+	}
+
+	private function isSafeMediaIcon( string $value ): bool {
+		if ( ! function_exists( 'wp_get_attachment_url' ) || ! function_exists( 'attachment_url_to_postid' ) ) return false;
+		$id = attachment_url_to_postid( $value );
+		if ( ! is_int( $id ) || $id < 1 || wp_get_attachment_url( $id ) !== $value ) return false;
+		$type = function_exists( 'get_post_mime_type' ) ? get_post_mime_type( $id ) : '';
+		return is_string( $type ) && in_array( $type, [ 'image/svg+xml', 'image/png', 'image/jpeg', 'image/webp', 'image/gif' ], true );
 	}
 
 	private function archive( mixed $value ): bool|string {
