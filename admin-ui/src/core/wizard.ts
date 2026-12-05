@@ -139,7 +139,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	body.append( copy, art );
 	const nav = document.createElement( 'div' );
 	nav.className = 'wpe-ui-wizard__nav';
-	const back = button( '← Back', 'ghost' );
+	const back = button( options.prefix === 'cpt' ? '← Previous' : '← Back', 'ghost' );
 	const next = button( 'Next →', 'primary' );
 	nav.append( back, next );
 	const navigation = form.querySelector( '.wpe-ui-builder-workspace__navigation' );
@@ -169,15 +169,16 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		if ( on && ! columns.isConnected ) {
 			panel.before( columns );
 			columns.append( navigation, stage );
-			stage.append( panel, basics, optionsArea );
+			stage.append( basics, optionsArea );
 		} else if ( ! on && columns.isConnected ) {
-			columns.before( panel, basics, optionsArea );
+			columns.before( basics, optionsArea );
 			navigationHome.prepend( navigation );
 			columns.remove();
 		}
 	};
 
 	let index = 0;
+	const completed = new Set<Step>();
 	let resetHome: { control: HTMLElement; next: ChildNode | null; summary: HTMLElement } | undefined;
 	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.closest( '[hidden]' ) ) );
 
@@ -238,20 +239,31 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		list.replaceChildren(
 			...steps.map( ( item, position ) => {
 				const li = document.createElement( 'li' );
-				const jump = document.createElement( 'button' );
-				jump.type = 'button';
-				jump.className = 'wpe-ui-wizard__step';
-				jump.dataset.state = position < index ? 'done' : position === index ? 'current' : 'todo';
-				if ( position === index ) {
-					jump.setAttribute( 'aria-current', 'step' );
+				const interactive = options.prefix !== 'cpt';
+				const marker = interactive ? button( '', 'ghost' ) : document.createElement( 'span' );
+				marker.className = 'wpe-ui-wizard__step';
+				const done = interactive ? position < index : completed.has( item );
+				marker.dataset.state = position === index ? 'current' : done ? 'done' : 'todo';
+				if ( position === index ) marker.setAttribute( 'aria-current', 'step' );
+				const dot = document.createElement( 'span' );
+				dot.className = 'wpe-ui-wizard__dot';
+				if ( ! interactive ) dot.setAttribute( 'aria-hidden', 'true' );
+				dot.textContent = ! interactive && done ? '✓' : String( position + 1 );
+				const name = document.createElement( 'span' );
+				name.textContent = item.title;
+				marker.append( dot, name );
+				if ( interactive ) {
+					marker.addEventListener( 'click', () => {
+						index = position;
+						render( true );
+					} );
+				} else if ( done ) {
+					const status = document.createElement( 'span' );
+					status.className = 'screen-reader-text';
+					status.textContent = ' (completed)';
+					marker.append( status );
 				}
-				jump.innerHTML = `<span class="wpe-ui-wizard__dot">${ position + 1 }</span>`;
-				jump.append( item.title );
-				jump.addEventListener( 'click', () => {
-					index = position;
-					render( true );
-				} );
-				li.append( jump );
+				li.append( marker );
 				return li;
 			} )
 		);
@@ -268,6 +280,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		render( true );
 	} );
 	next.addEventListener( 'click', () => {
+		const step = visibleSteps()[ index ];
+		if ( step ) completed.add( step );
 		index += 1;
 		render( true );
 	} );
@@ -278,12 +292,14 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 			// Storage blocked: the mode lasts for this visit only.
 		}
 		index = 0;
+		completed.clear();
 		render();
 	} );
 	// Level changes (including search-driven changes) add or remove steps.
 	form.addEventListener( 'wpe:builder-level', () => render() );
 	form.addEventListener( 'reset', () => {
 		index = 0;
+		completed.clear();
 		window.setTimeout( () => render() );
 	} );
 

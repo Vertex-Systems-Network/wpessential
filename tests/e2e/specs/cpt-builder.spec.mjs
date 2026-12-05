@@ -576,13 +576,25 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   const steps = page.getByRole('list', { name: 'Wizard steps' });
   const stage = page.locator('.wpe-ui-cpt-wizard-stage');
   expect((await steps.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
-  await expect(steps.getByRole('button', { name: '2 Behavior' })).toHaveAttribute('aria-current', 'step');
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Behavior/);
+  await expect(steps.locator('[data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
+  await expect(steps.getByRole('button')).toHaveCount(0);
+  expect((await wizard.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  const fields = stage.locator('.wpessential-cpt-options--behavior');
+  expect((await fields.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
+  await steps.getByText('Behavior').click();
+  await expect(wizard).toContainText('Step 2 of 3');
+  await page.getByRole('button', { name: '← Previous' }).click();
+  await expect(wizard).toContainText('Step 1 of 3');
+  await page.getByRole('button', { name: 'Next →' }).click();
   await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   // More steps at the Advanced level.
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(wizard).toContainText('Step 2 of 9');
-  await steps.getByRole('button', { name: /Labels$/ }).click();
+  await steps.getByText('Labels', { exact: true }).click();
+  await expect(wizard).toContainText('Step 2 of 9');
+  for (let step = 2; step < 7; step += 1) await page.getByRole('button', { name: 'Next →' }).click();
   await expect(stage.locator('.wpe-ui-wizard__nav').getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
   await expect(stage.locator('details[open] > summary')).toBeHidden();
 

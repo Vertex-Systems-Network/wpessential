@@ -41,3 +41,4 @@
 - Rename Developer settings to Templates in the editor and Wizard. Anchor help bubbles to their icons in a viewport-level popover so the sticky sidebar cannot clip them.
 - Add space between the capability map divider and the Role-based capabilities heading.
 - Move CPT Wizard steps into a left sidebar beside the current settings, tighten the introductory card, and hide the active section accordion header while keeping its Labels Reset action in the step footer.
+- Restore the Wizard introduction to full width and let active settings fill the entire right column. Show a connected, read-only timeline with completed checkmarks and navigate through Previous and Next.
