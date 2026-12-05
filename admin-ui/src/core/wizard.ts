@@ -158,12 +158,37 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	const footer = nav;
 	footer.hidden = true;
 
+	const optionsArea = navigation?.closest( '.wpe-ui-builder-workspace__other-options' );
+	const navigationHome = navigation?.parentElement;
+	const columns = document.createElement( 'div' );
+	columns.className = 'wpe-ui-cpt-wizard-layout';
+	const stage = document.createElement( 'div' );
+	stage.className = 'wpe-ui-cpt-wizard-stage';
+	const arrangeCptWizard = ( on: boolean ): void => {
+		if ( options.prefix !== 'cpt' || ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
+		if ( on && ! columns.isConnected ) {
+			panel.before( columns );
+			columns.append( navigation, stage );
+			stage.append( panel, basics, optionsArea );
+		} else if ( ! on && columns.isConnected ) {
+			columns.before( panel, basics, optionsArea );
+			navigationHome.prepend( navigation );
+			columns.remove();
+		}
+	};
+
 	let index = 0;
+	let resetHome: { control: HTMLElement; next: ChildNode | null; summary: HTMLElement } | undefined;
 	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.closest( '[hidden]' ) ) );
 
 	const render = ( focus = false ): void => {
+		if ( resetHome ) {
+			resetHome.summary.insertBefore( resetHome.control, resetHome.next );
+			resetHome = undefined;
+		}
 		const on = toggle.checked;
 		form.classList.toggle( 'is-wizard', on );
+		arrangeCptWizard( on );
 		panel.hidden = ! on;
 		list.hidden = ! on;
 		const navigationTitle = navigation?.querySelector( 'h3' );
@@ -196,7 +221,16 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 			if ( node instanceof HTMLDetailsElement ) node.open = true;
 		}
 		// The navigation sits right after the current step's last section.
-		step.nodes[ step.nodes.length - 1 ]?.after( footer );
+		const last = step.nodes[ step.nodes.length - 1 ];
+		last?.after( footer );
+		if ( options.prefix === 'cpt' ) {
+			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
+			const control = accordion?.querySelector<HTMLElement>( ':scope > summary > .wpessential-cpt-section-reset' );
+			if ( control?.parentElement ) {
+				resetHome = { control, next: control.nextSibling, summary: control.parentElement };
+				nav.insertBefore( control, next );
+			}
+		}
 		counter.textContent = `Step ${ index + 1 } of ${ steps.length }`;
 		title.textContent = step.title;
 		explain.textContent = step.explain;

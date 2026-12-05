@@ -1,3 +1,7 @@
+# 2026-12-05 — CPT Wizard sidebar
+
+- PR #1685 moves the step list left and the active settings right, removes the duplicate accordion header, and tightens the introduction. Fresh hosted CI remains required.
+
 # 2026-12-05 — CPT assignment alignment and Templates
 
 - Follow-up to PR #1685 head `1c101384d6014797cf0025e1b97129e346b4ddb3`. Stack assignment controls on two aligned lines, rename Templates, and put anchored help above the sticky sidebar. Both targeted browser checks passed.

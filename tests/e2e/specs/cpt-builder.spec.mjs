@@ -559,6 +559,7 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
 });
 
 test('CPT editor wizard mode walks one section per step with explanations', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await visitCpts(page);
   await page.getByRole('switch', { name: 'Wizard mode' }).check();
   const wizard = page.locator('.wpe-ui-wizard');
@@ -569,12 +570,21 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
-  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
+  const publicSwitch = page.getByRole('switch', { name: 'Public' });
+  await expect(publicSwitch).toBeVisible();
   await expect(page.getByLabel('Plural name')).toBeHidden();
+  const steps = page.getByRole('list', { name: 'Wizard steps' });
+  const stage = page.locator('.wpe-ui-cpt-wizard-stage');
+  expect((await steps.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  await expect(steps.getByRole('button', { name: '2 Behavior' })).toHaveAttribute('aria-current', 'step');
+  await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   // More steps at the Advanced level.
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(wizard).toContainText('Step 2 of 9');
+  await steps.getByRole('button', { name: /Labels$/ }).click();
+  await expect(stage.locator('.wpe-ui-wizard__nav').getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
+  await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
   await expect(page.getByLabel('Plural name')).toBeVisible();
