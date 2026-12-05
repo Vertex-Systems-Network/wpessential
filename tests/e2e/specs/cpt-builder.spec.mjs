@@ -611,6 +611,11 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await form.locator('#wpessential-cpt-custom-support-name').fill('editor-notes-test');
   await supports.getByRole('button', { name: 'Add support' }).click();
   await expect(supports.getByLabel('Editor Notes Test')).toBeChecked();
+  await supports.getByLabel('Editor Notes Test').uncheck();
+  await form.locator('#wpessential-cpt-custom-support-name').fill('second-custom-feature');
+  await supports.getByRole('button', { name: 'Add support' }).click();
+  await expect(supports.getByLabel('Editor Notes Test')).not.toBeChecked();
+  await expect(supports.getByLabel('Second Custom Feature')).toBeChecked();
   await expect(supports.locator('.wpessential-cpt-custom-support__list').locator('xpath=preceding-sibling::*[1]')).toHaveClass(/wpe-ui-checks__more/);
   await page.getByLabel('Title').uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();

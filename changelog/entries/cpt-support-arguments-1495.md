@@ -19,6 +19,7 @@
 - Expanded Taxonomy label authoring to include editable plural and singular name labels alongside the complete existing WordPress taxonomy label set, and kept label sections collapsed when opening or editing a definition.
 - Updated the editor browser assertions to follow the accordion layout and expanded Taxonomy label coverage from 28 to 30 keys.
 - Added browser assertions for Notes divider removal and custom support placement directly after built-in Supports.
+- Preserve unchecked custom support choices when adding or removing another support, so an off option stays available to turn back on.
 - Local typecheck, JS/CSS lint, admin build and diff checks pass. Hosted exact-head CI remains pending.
 - Fixed the PHP coding-standard findings from the first follow-up run: formatted the menu/media/capability controls, marked toolkit-rendered buttons as trusted output, and expanded inline validation branches. This changes presentation/formatting only; rerun PHP Quality and runtime suites on the new exact head.
 

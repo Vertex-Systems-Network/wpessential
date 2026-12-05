@@ -322,6 +322,10 @@ function customSupportValues(): string[] {
 	return Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]' ) ).filter( ( input ) => input.checked ).map( ( input ) => input.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
 }
 
+function customSupportKeys(): string[] {
+	return Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]' ) ).map( ( input ) => input.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
+}
+
 function renderCustomSupports( values: string[] ): void {
 	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
 	if ( !list ) return;
@@ -333,7 +337,7 @@ function renderCustomSupports( values: string[] ): void {
 		const checkbox = document.createElement( 'input' ); checkbox.type = 'checkbox'; checkbox.checked = true; checkbox.dataset.wpeCustomSupport = feature; checkbox.setAttribute( 'aria-label', label );
 		const name = document.createElement( 'span' ); name.textContent = label;
 		check.append( checkbox, name );
-		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.setAttribute( 'aria-label', `Remove ${ label } support` ); remove.addEventListener( 'click', () => renderCustomSupports( customSupportValues().filter( ( item ) => item !== feature ) ) );
+		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.setAttribute( 'aria-label', `Remove ${ label } support` ); remove.addEventListener( 'click', () => renderCustomSupports( customSupportKeys().filter( ( item ) => item !== feature ) ) );
 		row.append( check, remove ); list.append( row );
 	}
 }
@@ -344,7 +348,7 @@ function bindCustomSupports(): void {
 	button?.addEventListener( 'click', () => {
 		const value = input?.value.trim().toLowerCase().replace( /[^a-z0-9_-]+/g, '_' ).replace( /^[^a-z]+/, '' );
 		if ( !value ) return;
-		const current = customSupportValues();
+		const current = customSupportKeys();
 		if ( !current.includes( value ) ) current.push( value );
 		renderCustomSupports( current );
 		if ( input ) input.value = '';
