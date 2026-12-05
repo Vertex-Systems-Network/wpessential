@@ -310,12 +310,17 @@ final class CustomPostTypeAdminController {
 		echo '</span><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
 		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a theme or plugin feature to the editor. It will appear here as a checked option and be sent to WordPress using its support key.', 'wpessential' ) . '</p>';
 		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64" data-wpe-counter="off">';
-		echo Field::input(
-			'wpessential-cpt-custom-support-description',
-			__( 'Support description (optional)', 'wpessential' ),
-			[ 'maxlength' => '240', 'data-wpe-counter' => 'off' ],
-			__( 'Explain what this support option does. The description appears under its checkbox.', 'wpessential' )
-		); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
+		echo self::escapeFieldMarkup(
+			Field::input(
+				'wpessential-cpt-custom-support-description',
+				__( 'Support description (optional)', 'wpessential' ),
+				[
+					'maxlength'        => '240',
+					'data-wpe-counter' => 'off',
+				],
+				__( 'Explain what this support option does. The description appears under its checkbox.', 'wpessential' )
+			)
+		);
 		$addSupportButton = Button::button(
 			__( 'Add support', 'wpessential' ),
 			'secondary',
@@ -328,10 +333,19 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo Field::select( 'wpessential-cpt-locked', __( 'Protection', 'wpessential' ), [
-			''       => __( 'Unlocked', 'wpessential' ),
-			'locked' => __( 'Locked', 'wpessential' ),
-		], '', [], __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
+		echo self::escapeFieldMarkup(
+			Field::select(
+				'wpessential-cpt-locked',
+				__( 'Protection', 'wpessential' ),
+				[
+					''       => __( 'Unlocked', 'wpessential' ),
+					'locked' => __( 'Locked', 'wpessential' ),
+				],
+				'',
+				[],
+				__( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' )
+			)
+		);
 		echo '</fieldset>';
 
 		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
@@ -612,7 +626,10 @@ final class CustomPostTypeAdminController {
 			$labels .= Field::input(
 				'wpessential-cpt-label-' . $key,
 				ucfirst( str_replace( '_', ' ', $key ) ),
-				[ 'data-wpessential-cpt-label' => $key, 'data-wpe-counter-target' => '30' ]
+				[
+					'data-wpessential-cpt-label' => $key,
+					'data-wpe-counter-target'   => '30',
+				]
 			);
 		}
 		$html .= $section(
@@ -679,7 +696,12 @@ final class CustomPostTypeAdminController {
 					'data-kind'                => 'rest-provider',
 				],
 				__( 'Select a WordPress controller or a custom controller registered by an installed plugin.', 'wpessential' )
-			) . Field::input( 'wpessential-cpt-opt-' . $slot . '-custom', __( 'Custom PHP class', 'wpessential' ), [ 'data-wpessential-cpt-opt-custom' => $slot ], __( 'Enter the fully qualified name of a controller registered for this slot.', 'wpessential' ) );
+			) . Field::input(
+				'wpessential-cpt-opt-' . $slot . '-custom',
+				__( 'Custom PHP class', 'wpessential' ),
+				[ 'data-wpessential-cpt-opt-custom' => $slot ],
+				__( 'Enter the fully qualified name of a controller registered for this slot.', 'wpessential' )
+			);
 		}
 		$callbacks = [ '' => __( 'WordPress routes only', 'wpessential' ) ];
 		foreach ( PostTypeRestProviderRegistry::routeCallbacks() as $id => $callback ) {
@@ -690,9 +712,17 @@ final class CustomPostTypeAdminController {
 			__( 'Custom REST route callback', 'wpessential' ),
 			$callbacks + [ '_custom' => __( 'Custom', 'wpessential' ) ],
 			'',
-			[ 'data-wpessential-cpt-opt' => 'rest_route_callback', 'data-kind' => 'rest-provider' ],
+			[
+				'data-wpessential-cpt-opt' => 'rest_route_callback',
+				'data-kind'                => 'rest-provider',
+			],
 			__( 'Select a PHP function registered by an installed plugin to add routes for this post type.', 'wpessential' )
-		) . Field::input( 'wpessential-cpt-opt-rest_route_callback-custom', __( 'Custom PHP function', 'wpessential' ), [ 'data-wpessential-cpt-opt-custom' => 'rest_route_callback' ], __( 'Enter a function registered as a REST route callback by an installed plugin.', 'wpessential' ) );
+		) . Field::input(
+			'wpessential-cpt-opt-rest_route_callback-custom',
+			__( 'Custom PHP function', 'wpessential' ),
+			[ 'data-wpessential-cpt-opt-custom' => 'rest_route_callback' ],
+			__( 'Enter a function registered as a REST route callback by an installed plugin.', 'wpessential' )
+		);
 		$restProviders .= $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
 		$restProviders .= $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'URL path for this collection in the REST API; for example /wp/v2/books/.', 'wpessential' ) );
 		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Register this post type after the main WordPress REST routes. Use this only when another integration requires that order.', 'wpessential' ) );
@@ -782,13 +812,16 @@ final class CustomPostTypeAdminController {
 			$caps .= Field::input(
 				'wpessential-cpt-cap-' . $cap,
 				$label,
-				[ 'data-wpessential-cpt-cap' => $cap, 'maxlength' => 64 ]
+				[
+					'data-wpessential-cpt-cap' => $cap,
+					'maxlength'                => 64,
+				]
 			);
 		}
 		if ( current_user_can( 'list_users' ) ) {
 			$users = [];
 			foreach ( get_users( [ 'fields' => [ 'ID', 'display_name' ], 'orderby' => 'display_name' ] ) as $user ) {
-				$users[(string) $user->ID] = $user->display_name . ' (#' . $user->ID . ')';
+				$users[ (string) $user->ID ] = $user->display_name . ' (#' . $user->ID . ')';
 			}
 			$caps .= self::assignmentGroup( 'roles', __( 'Role-based capabilities', 'wpessential' ), __( 'Role', 'wpessential' ), array_map( 'translate_user_role', wp_roles()->get_names() ), $capabilityOptions );
 			$caps .= self::assignmentGroup( 'users', __( 'User-based capabilities', 'wpessential' ), __( 'User', 'wpessential' ), $users, $capabilityOptions );
@@ -817,11 +850,54 @@ final class CustomPostTypeAdminController {
 		};
 		return '<fieldset class="wpe-cpt-assignment-group" data-wpe-cpt-assignments="' . esc_attr( $key ) . '"><legend>' . esc_html( $title ) . '</legend>'
 			. '<div data-wpe-cpt-assignment-list></div><template><div class="wpe-cpt-assignment-row">'
-			. '<div><span>' . esc_html( $label ) . '</span><select data-wpe-cpt-assignment-subject aria-label="' . esc_attr( $label ) . '">' . $options( [ '' => __( 'Choose…', 'wpessential' ) ] + $subjects ) . '</select></div>'
-			. '<div><span>' . esc_html__( 'Mapped capabilities', 'wpessential' ) . '</span><select data-wpe-cpt-assignment-capabilities data-wpe-multiselect aria-label="' . esc_attr__( 'Mapped capabilities', 'wpessential' ) . '" multiple>' . $options( $capabilities ) . '</select></div>'
-			. Button::button( __( 'Remove', 'wpessential' ), 'danger', [ 'type' => 'button', 'data-wpe-cpt-assignment-remove' => '1' ] )
-			. '</div></template>' . Button::button( $key === 'roles' ? __( 'Add role', 'wpessential' ) : __( 'Add user', 'wpessential' ), 'secondary', [ 'type' => 'button', 'data-wpe-cpt-assignment-add' => '1' ] )
+			. '<div><span>' . esc_html( $label ) . '</span><select data-wpe-cpt-assignment-subject aria-label="' . esc_attr( $label ) . '">' . $options(
+				[
+					'' => __( 'Choose…', 'wpessential' ),
+				] + $subjects
+			) . '</select></div>'
+			. '<div><span>' . esc_html__( 'Mapped capabilities', 'wpessential' ) . '</span><select data-wpe-cpt-assignment-capabilities data-wpe-multiselect aria-label="' . esc_attr__( 'Mapped capabilities', 'wpessential' ) . '" multiple>' . $options(
+				$capabilities
+			) . '</select></div>'
+			. Button::button(
+				__( 'Remove', 'wpessential' ),
+				'danger',
+				[
+					'type'                             => 'button',
+					'data-wpe-cpt-assignment-remove' => '1',
+				]
+			)
+			. '</div></template>' . Button::button(
+				$key === 'roles' ? __( 'Add role', 'wpessential' ) : __( 'Add user', 'wpessential' ),
+				'secondary',
+				[
+					'type'                          => 'button',
+					'data-wpe-cpt-assignment-add' => '1',
+				]
+			)
 			. '</fieldset>';
+	}
+
+	/** Allow only the markup and attributes used by the escaped field components. */
+	private static function escapeFieldMarkup( string $html ): string {
+		return wp_kses(
+			$html,
+			[
+				'p'      => [ 'class' => true ],
+				'label'  => [ 'for' => true ],
+				'input'  => [
+					'type'             => true,
+					'id'               => true,
+					'maxlength'        => true,
+					'data-wpe-counter' => true,
+				],
+				'select' => [ 'id' => true ],
+				'option' => [
+					'value'    => true,
+					'selected' => true,
+				],
+				'span'   => [ 'class' => true ],
+			]
+		);
 	}
 
 	/** @param list<array<string,mixed>> $definitions */

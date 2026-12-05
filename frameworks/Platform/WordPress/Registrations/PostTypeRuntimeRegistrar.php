@@ -84,13 +84,17 @@ final class PostTypeRuntimeRegistrar {
 				continue;
 			}
 			if ( $routeCallback !== null && $result instanceof \WP_Post_Type ) {
-				add_action( 'rest_api_init', function ( \WP_REST_Server $server ) use ( $routeCallback, $result, $key ): void {
-					try {
-						$routeCallback( $result, $server );
-					} catch ( \Throwable $exception ) {
-						$this->errors[ $key ] = $exception->getMessage();
-					}
-				}, 100 );
+				add_action(
+					'rest_api_init',
+					function ( \WP_REST_Server $server ) use ( $routeCallback, $result, $key ): void {
+						try {
+							$routeCallback( $result, $server );
+						} catch ( \Throwable $exception ) {
+							$this->errors[ $key ] = $exception->getMessage();
+						}
+					},
+					100
+				);
 			}
 			$this->permalinks?->addPostType( $key, $permalink, $payload );
 			$this->registered[] = $key;

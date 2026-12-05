@@ -14,12 +14,26 @@ use WP_User;
 /** Keep capability assignments scoped to an individual registered post type. */
 final class PostTypeCapabilityAssignments {
 	public const ARG = '_wpe_post_type_capability_assignments';
-	public const META = [ 'edit_post', 'read_post', 'delete_post' ];
+	public const META = [
+		'edit_post',
+		'read_post',
+		'delete_post',
+	];
 	public const KEYS = [
-		'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts',
-		'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts',
-		'delete_private_posts', 'delete_published_posts', 'delete_others_posts',
-		'edit_private_posts', 'edit_published_posts',
+		'edit_post',
+		'read_post',
+		'delete_post',
+		'edit_posts',
+		'edit_others_posts',
+		'delete_posts',
+		'publish_posts',
+		'read_private_posts',
+		'create_posts',
+		'delete_private_posts',
+		'delete_published_posts',
+		'delete_others_posts',
+		'edit_private_posts',
+		'edit_published_posts',
 	];
 
 	/** @return array<string,array{roles:list<string>,users:list<int>}> */
@@ -49,7 +63,10 @@ final class PostTypeCapabilityAssignments {
 				}
 			}
 			if ( $roles !== [] || $users !== [] ) {
-				$assignments[ $key ] = [ 'roles' => array_values( array_unique( $roles ) ), 'users' => array_values( array_unique( $users ) ) ];
+			$assignments[ $key ] = [
+				'roles' => array_values( array_unique( $roles ) ),
+				'users' => array_values( array_unique( $users ) ),
+			];
 			}
 		}
 		return $assignments;
@@ -65,11 +82,13 @@ final class PostTypeCapabilityAssignments {
 
 		$grants = [];
 		$meta   = [];
-		$native = get_post_type_capabilities( (object) [
-			'capability_type' => $args['capability_type'] ?? 'post',
-			'capabilities'    => $args['capabilities'] ?? [],
-			'map_meta_cap'    => true,
-		] );
+		$native = get_post_type_capabilities(
+			(object) [
+				'capability_type' => $args['capability_type'] ?? 'post',
+				'capabilities'    => $args['capabilities'] ?? [],
+				'map_meta_cap'    => true,
+			]
+		);
 		foreach ( $rules as $key => $rule ) {
 			if ( in_array( $key, self::META, true ) ) {
 				$meta[ $key ] = $rule;
@@ -82,27 +101,37 @@ final class PostTypeCapabilityAssignments {
 		}
 		$args['map_meta_cap'] = true;
 		if ( $grants !== [] ) {
-			add_filter( 'user_has_cap', static function ( array $all, array $required, array $context, WP_User $user ) use ( $grants ): array {
-				foreach ( $required as $cap ) {
-					if ( isset( $grants[ $cap ] ) ) {
-						$all[ $cap ] = self::matches( $grants[ $cap ], $user );
+			add_filter(
+				'user_has_cap',
+				static function ( array $all, array $required, array $context, WP_User $user ) use ( $grants ): array {
+					foreach ( $required as $cap ) {
+						if ( isset( $grants[ $cap ] ) ) {
+							$all[ $cap ] = self::matches( $grants[ $cap ], $user );
+						}
 					}
-				}
-				return $all;
-			}, 10, 4 );
+					return $all;
+				},
+				10,
+				4
+			);
 		}
 		if ( $meta !== [] ) {
-			add_filter( 'map_meta_cap', static function ( array $required, string $cap, int $userId, array $context ) use ( $type, $meta ): array {
-				if ( ! isset( $meta[ $cap ] ) || ! isset( $context[0] ) || ! is_numeric( $context[0] ) ) {
-					return $required;
-				}
-				$postId = (int) $context[0];
-				if ( get_post_type( wp_is_post_revision( $postId ) ?: $postId ) !== $type ) {
-					return $required;
-				}
-				$user = get_userdata( $userId );
-				return $user instanceof WP_User && self::matches( $meta[ $cap ], $user ) ? $required : [ 'do_not_allow' ];
-			}, 10, 4 );
+			add_filter(
+				'map_meta_cap',
+				static function ( array $required, string $cap, int $userId, array $context ) use ( $type, $meta ): array {
+					if ( ! isset( $meta[ $cap ] ) || ! isset( $context[0] ) || ! is_numeric( $context[0] ) ) {
+						return $required;
+					}
+					$postId = (int) $context[0];
+					if ( get_post_type( wp_is_post_revision( $postId ) ?: $postId ) !== $type ) {
+						return $required;
+					}
+					$user = get_userdata( $userId );
+					return $user instanceof WP_User && self::matches( $meta[ $cap ], $user ) ? $required : [ 'do_not_allow' ];
+				},
+				10,
+				4
+			);
 		}
 	}
 

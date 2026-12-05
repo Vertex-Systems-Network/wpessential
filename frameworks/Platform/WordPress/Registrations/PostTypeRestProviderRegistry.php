@@ -54,8 +54,13 @@ final class PostTypeRestProviderRegistry {
 		if ( ! is_array( $registered ) ) {
 			return [];
 		}
-		return array_filter( $registered, static fn ( mixed $callback, mixed $id ): bool => is_string( $id )
-			&& preg_match( '/^[a-z][a-z0-9_.-]{0,79}$/D', $id ) === 1 && is_callable( $callback ), ARRAY_FILTER_USE_BOTH );
+		return array_filter(
+			$registered,
+			static fn ( mixed $callback, mixed $id ): bool => is_string( $id )
+				&& preg_match( '/^[a-z][a-z0-9_.-]{0,79}$/D', $id ) === 1
+				&& is_callable( $callback ),
+			ARRAY_FILTER_USE_BOTH
+		);
 	}
 
 	public static function routeCallback( mixed $id ): callable {
