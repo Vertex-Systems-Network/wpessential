@@ -2208,6 +2208,7 @@ tbody .wpe-ui-table__check {
 		display: block;
 		position: fixed;
 		z-index: 100100;
+		inset: auto;
 		left: var(--wpe-tip-left, 0px);
 		top: var(--wpe-tip-top, 0px);
 		box-sizing: border-box;
@@ -2471,12 +2472,20 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	}
 	.wpe-cpt-assignment-row {
 		display: grid;
-		grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
 		align-items: start;
-		gap: var(--wpe-space-3);
+		gap: var(--wpe-space-2) var(--wpe-space-4);
 		margin-block-end: var(--wpe-space-3);
-		select { width: 100%; }
-		> button { align-self: start; }
-		@media (max-width: 782px) { grid-template-columns: minmax(0, 1fr); }
+
+		> div { display: contents; }
+		> div > span { grid-column: 1; display: flex; align-items: center; min-height: 36px; }
+		> div > :is(select, .wpe-dd) { grid-column: 2; width: 100%; min-width: 0; }
+		> div:first-child > * { grid-row: 1; }
+		> div:nth-child(2) > * { grid-row: 2; }
+		> button { grid-area: 2 / 3; }
+		@media (max-width: 782px) {
+			grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+			> button { grid-area: 3 / 2; justify-self: end; }
+		}
 	}
 }

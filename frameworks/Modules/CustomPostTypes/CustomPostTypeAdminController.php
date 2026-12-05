@@ -754,7 +754,7 @@ final class CustomPostTypeAdminController {
 
 		$html .= $section(
 			'expert',
-			__( 'Developer settings', 'wpessential' ),
+			__( 'Templates', 'wpessential' ),
 			__( 'Configure the starting block template and its editing restrictions.', 'wpessential' ),
 			$developer
 		);

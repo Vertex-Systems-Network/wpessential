@@ -606,8 +606,15 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await sidebar.getByRole('button', { name: 'About Essential' }).hover();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
+  const essentialHelp = sidebar.getByRole('button', { name: 'About Essential' });
+  await essentialHelp.hover();
+  const essentialTip = sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' });
+  await expect(essentialTip).toBeVisible();
+  const helpBox = await essentialHelp.boundingBox();
+  const tipBox = await essentialTip.boundingBox();
+  expect(tipBox.y - (helpBox.y + helpBox.height)).toBeCloseTo(8, 0);
+  expect(helpBox.x + helpBox.width / 2).toBeGreaterThan(tipBox.x);
+  expect(helpBox.x + helpBox.width / 2).toBeLessThan(tipBox.x + tipBox.width);
   await expect(sidebar.getByRole('button', { name: 'About Protection' })).toHaveCount(0);
   await expect(publishing.getByText('Locked entries cannot be deleted', { exact: false })).toBeVisible();
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
@@ -706,10 +713,10 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
 
   await expect(supports.locator('[data-wpessential-cpt-support="title"]')).not.toBeChecked();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
-  const developerSettings = sections.locator('> details').filter({ has: page.locator('summary').getByText('Developer settings', { exact: true }) });
-  await expect(developerSettings).toBeVisible();
+  const templates = sections.locator('> details').filter({ has: page.locator('summary').getByText('Templates', { exact: true }) });
+  await expect(templates).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
-  await expect(developerSettings).toBeHidden();
+  await expect(templates).toBeHidden();
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('7');
   await form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' }).check();
   await expect(sections.locator('> details[open]')).toHaveCount(0);

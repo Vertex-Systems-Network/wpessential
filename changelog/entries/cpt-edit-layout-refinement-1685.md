@@ -37,3 +37,5 @@
 - Remove the CPT Wizard description and help icon, and align the switch at the right edge of the heading.
 - Use the shared dropdown for capability assignment subjects and an opt-in searchable multiselect with removable selections for mapped capabilities. Keep a single divider between the role and user groups.
 - Keep the multiselect open when removing a selected capability so filtering and selection can continue.
+- Lay out role and user assignments in two aligned lines, with the principal selector first and capabilities plus Remove second.
+- Rename Developer settings to Templates in the editor and Wizard. Anchor help bubbles to their icons in a viewport-level popover so the sticky sidebar cannot clip them.

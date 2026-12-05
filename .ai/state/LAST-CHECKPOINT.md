@@ -1,3 +1,7 @@
+# 2026-12-05 — CPT assignment alignment and Templates
+
+- Follow-up to PR #1685 head `1c101384d6014797cf0025e1b97129e346b4ddb3`. Stack assignment controls on two aligned lines, rename Templates, and put anchored help above the sticky sidebar. Both targeted browser checks passed.
+
 # 2026-12-05 — PR #1685 capability dropdown and Wizard cleanup
 
 - Remove CPT Wizard descriptions and use the shared selector for role/user assignment rows, including searchable mapped capabilities with removable selections. Draw one separator between assignment groups.

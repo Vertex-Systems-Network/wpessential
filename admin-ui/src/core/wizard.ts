@@ -271,6 +271,6 @@ export const CPT_WIZARD_EXPLANATIONS: Record< string, string > = {
 	Taxonomies: 'Connect categories, tags or your own taxonomies so items can be grouped and filtered.',
 	Labels: 'Every word WordPress shows for this type. They are written from the names; change any of them, and Reset brings the generated text back.',
 	'Permissions, export & REST': 'Who may edit, whether items are included in Tools → Export, what happens to them when their author is deleted, and the REST API address.',
-	'Developer settings': 'REST namespace and permalink details for developers. Leave them on default unless you need them.',
+	Templates: 'Configure the starting block template and its editing restrictions.',
 	'Capability map': 'Rename single capabilities for custom roles. Leave them empty to use the ones made from the capability type.',
 };

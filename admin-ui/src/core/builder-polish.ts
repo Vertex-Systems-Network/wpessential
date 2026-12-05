@@ -39,6 +39,8 @@ export function bindBuilderHelp( form: HTMLElement ): void {
 		const icon = help.querySelector<HTMLButtonElement>( 'button' );
 		const tip = help.querySelector<HTMLElement>( '[role="tooltip"]' );
 		if ( ! icon || ! tip ) continue;
+		const topLayer = typeof tip.showPopover === 'function';
+		if ( topLayer ) tip.setAttribute( 'popover', 'manual' );
 		const position = (): void => {
 			const rect = icon.getBoundingClientRect();
 			const width = tip.offsetWidth;
@@ -51,8 +53,15 @@ export function bindBuilderHelp( form: HTMLElement ): void {
 			tip.style.setProperty( '--wpe-tip-arrow', Math.max( 9, Math.min( width - 9, center - left ) ) + 'px' );
 			tip.toggleAttribute( 'data-above', above );
 		};
-		const open = (): void => { help.dataset.wpeTipOpen = ''; position(); };
-		const close = (): void => { delete help.dataset.wpeTipOpen; };
+		const open = (): void => {
+			if ( topLayer && ! tip.matches( ':popover-open' ) ) tip.showPopover();
+			help.dataset.wpeTipOpen = '';
+			position();
+		};
+		const close = (): void => {
+			delete help.dataset.wpeTipOpen;
+			if ( topLayer && tip.matches( ':popover-open' ) ) tip.hidePopover();
+		};
 		help.addEventListener( 'mouseenter', open );
 		help.addEventListener( 'mouseleave', () => { if ( document.activeElement !== icon ) close(); } );
 		icon.addEventListener( 'focus', open );
