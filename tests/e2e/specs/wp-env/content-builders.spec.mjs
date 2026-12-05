@@ -46,8 +46,9 @@ for (const builder of [
       await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
       if (builder.cli === 'post-type') {
         for (const [id, value] of Object.entries(builder.overrides).filter(([id]) => /rest_controller|rest_autosave_controller|rest_revisions_controller|late_route_registration/.test(id))) {
-          await expect(form.locator('#' + id)).toBeVisible();
-          await expect(form.locator('#' + id)).toHaveValue(value);
+          const field = form.locator('#' + id);
+          await expect(field.locator('xpath=../..').locator('.wpe-dd__button')).toBeVisible();
+          await expect(field).toHaveValue(value);
         }
       }
       entered = await snapshot(form);
