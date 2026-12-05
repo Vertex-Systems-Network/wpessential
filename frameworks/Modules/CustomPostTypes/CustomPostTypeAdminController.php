@@ -302,12 +302,11 @@ final class CustomPostTypeAdminController {
 			}
 			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked, false ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 			if ( $support === 'editor' ) {
-				echo '<span class="wpessential-cpt-support-child">' . Check::render( __( 'Notes', 'wpessential' ), [ 'data-wpessential-cpt-editor-notes' => '1' ], false, false ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+				echo '<span class="wpessential-cpt-support-child" data-wpessential-cpt-editor-notes-wrap hidden>' . Check::render( __( 'Notes', 'wpessential' ), [ 'data-wpessential-cpt-editor-notes' => '1' ], false, false ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 			}
 		}
-		echo '</span></fieldset>';
-		echo '<div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
-		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a WordPress support feature supplied by your theme or plugin. Use a lowercase feature key; it will be passed to register_post_type().', 'wpessential' ) . '</p>';
+		echo '</span><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
+		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a theme or plugin feature to the editor. It will appear here as a checked option and be sent to WordPress using its support key.', 'wpessential' ) . '</p>';
 		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64">';
 		$addSupportButton = Button::button(
 			__( 'Add support', 'wpessential' ),
@@ -317,7 +316,7 @@ final class CustomPostTypeAdminController {
 				'id'   => 'wpessential-cpt-custom-support-add',
 			]
 		);
-		echo $addSupportButton . '</div><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
+		echo $addSupportButton . '</div><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div></div></fieldset>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
@@ -434,11 +433,6 @@ final class CustomPostTypeAdminController {
 		$section  = static fn ( string $tier, string $title, string $desc, string $body ): string => '<section class="wpe-ui-builder__group" data-wpessential-cpt-tier-min="' . esc_attr( $tier ) . '" hidden><h3 class="wpe-ui-builder__section">' . esc_html( $title ) . '</h3>'
 			. '<p class="wpe-ui-muted">' . esc_html( $desc ) . '</p><div class="wpe-ui-field-grid">' . $body . '</div></section>';
 
-		$icons = [ '' => __( 'Default (Posts icon)', 'wpessential' ) ];
-		foreach ( self::DASHICONS as $icon ) {
-			$icons[ 'dashicons-' . $icon ] = ucwords( str_replace( '-', ' ', $icon ) );
-		}
-		$icons['none'] = __( 'No icon', 'wpessential' );
 		$yesNo         = [
 			''      => __( 'Default', 'wpessential' ),
 			'true'  => __( 'Yes', 'wpessential' ),
@@ -446,52 +440,68 @@ final class CustomPostTypeAdminController {
 		];
 
 		$chooseIconButton = Button::button(
-			__( 'Choose image', 'wpessential' ),
+			__( 'Choose from Media Library', 'wpessential' ),
 			'secondary',
 			[
 				'type' => 'button',
 				'id'   => 'wpessential-cpt-menu-icon-choose',
 			]
 		); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
+		$dashiconButtons = implode(
+			'',
+			array_map(
+				static function ( string $icon ): string {
+					$label = ucwords( str_replace( '-', ' ', $icon ) );
+					$class = 'dashicons-' . esc_attr( $icon );
+					return '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="' . $class . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">'
+						. '<span class="dashicons ' . $class . '" aria-hidden="true"></span></button>';
+				},
+				self::DASHICONS,
+			)
+		);
+		$iconPicker = '<div class="wpessential-cpt-menu-icon-picker">'
+			. '<p class="wpe-ui-field__label">' . esc_html__( 'Menu icon', 'wpessential' ) . '</p>'
+			. '<p class="wpe-ui-field__help">' . esc_html__( 'Choose a WordPress Dashicon or use an image/SVG from your Media Library for this post type’s admin menu item.', 'wpessential' ) . '</p>'
+			. '<fieldset><legend>' . esc_html__( 'Choose icon type', 'wpessential' ) . '</legend>'
+			. '<label><input type="radio" name="wpessential-cpt-menu-icon-source" value="dashicon" checked> '
+			. esc_html__( 'Dashicon', 'wpessential' ) . '</label>'
+			. '<label><input type="radio" name="wpessential-cpt-menu-icon-source" value="media"> '
+			. esc_html__( 'Image or SVG', 'wpessential' ) . '</label></fieldset>'
+			. '<div class="wpessential-cpt-menu-icon-picker__dashicons">'
+			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="" aria-label="'
+			. esc_attr__( 'Default icon', 'wpessential' ) . '">' . esc_html__( 'Default', 'wpessential' ) . '</button>'
+			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="none" aria-label="'
+			. esc_attr__( 'No icon', 'wpessential' ) . '">' . esc_html__( 'None', 'wpessential' ) . '</button>'
+			. $dashiconButtons . '</div><div class="wpessential-cpt-menu-icon-picker__media" hidden>';
+		$iconPicker .= Field::input(
+			'wpessential-cpt-menu-icon-media',
+			__( 'Custom menu icon image', 'wpessential' ),
+			[
+				'type'                             => 'url',
+				'data-wpessential-menu-icon-media' => '1',
+				'placeholder'                      => __( 'Select an SVG or image', 'wpessential' ),
+			],
+			__( 'Use a square image or SVG from your Media Library as the dashboard menu icon.', 'wpessential' )
+		) . $chooseIconButton . '</div></div>';
 
 		// Advanced: where it appears.
 		$html = $section(
 			'advanced',
 			__( 'Where it appears', 'wpessential' ),
 			__( 'The admin menu, navigation menus, the admin bar and site search.', 'wpessential' ),
-			Field::select(
-				'wpessential-cpt-opt-menu_icon',
-				__( 'Menu icon', 'wpessential' ),
-				$icons,
-				'',
-				[
-					'data-wpessential-cpt-opt' => 'menu_icon',
-					'data-kind'                => 'text',
-				]
-			)
-			. Field::input(
-				'wpessential-cpt-menu-icon-media',
-				__( 'Custom menu icon image', 'wpessential' ),
-				[
-					'type'                         => 'url',
-					'data-wpessential-menu-icon-media' => '1',
-					'placeholder'                  => __( 'Select an SVG or image', 'wpessential' ),
-				],
-				__( 'Choose a square SVG or image from the Media Library to use instead of a Dashicon.', 'wpessential' )
-			)
-			. $chooseIconButton
-			. $text( 'menu_position', __( 'Menu position', 'wpessential' ), '25', __( '0–999. 5 is below Posts, 20 below Pages.', 'wpessential' ), 'int' )
+			$iconPicker
+			. '<input type="hidden" id="wpessential-cpt-opt-menu_icon" value="" data-wpessential-cpt-opt="menu_icon" data-kind="text">'
 			. $tri( 'show_ui', __( 'Show admin screens', 'wpessential' ), __( 'The list and edit screens in the dashboard.', 'wpessential' ) )
 			. Field::select(
 				'wpessential-cpt-opt-show_in_menu',
-				__( 'Show in admin menu', 'wpessential' ),
+				__( 'Place under menu', 'wpessential' ),
 				$this->adminMenuChoices(),
 				'',
 				[
 					'data-wpessential-cpt-opt' => 'show_in_menu',
 					'data-kind'                => 'menu-parent',
 				],
-				__( 'Choose an existing dashboard menu to place this post type beneath. Default follows Show admin screens.', 'wpessential' )
+				__( 'Choose the existing WordPress admin menu where people will find this post type. Choose No menu to keep its screens accessible without a sidebar item.', 'wpessential' )
 			)
 			. $tri( 'show_in_nav_menus', __( 'Available in navigation menus', 'wpessential' ) )
 			. $tri( 'show_in_admin_bar', __( 'Show in the admin bar "New" menu', 'wpessential' ) )

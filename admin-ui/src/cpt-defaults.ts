@@ -42,7 +42,6 @@ export function refreshCptDefaults(): void {
 		'[data-wpessential-cpt-opt="rest_base"]': key,
 		'[data-wpessential-cpt-opt="rest_namespace"]': 'wp/v2',
 		'[data-wpessential-cpt-opt="capability_type"]': 'post',
-		'[data-wpessential-cpt-opt="menu_position"]': '25 (below Comments)',
 	};
 	for ( const [ selector, text ] of Object.entries( placeholders ) ) {
 		const input = document.querySelector< HTMLInputElement >( selector );

@@ -65,6 +65,36 @@ export function bindBuilderHelp( form: HTMLFormElement ): void {
 }
 
 const descriptions: Record<string, string> = {
+	public: 'Controls whether WordPress treats this content type as public. Turn it off to keep it for internal or admin-only use.',
+	rest: 'Makes this content type available to the WordPress REST API, which is used by the block editor and external integrations.',
+	show_in_rest: 'Makes this taxonomy available through the WordPress REST API for the block editor and integrations.',
+	hierarchical: 'Allows items to have a parent and child relationship, like Pages. Turn it off for a flat list, like Posts.',
+	archive: 'Creates an archive page that lists this post type’s items. Its address follows the archive slug below.',
+	name: 'The plural name WordPress shows in menus and lists for this content type.',
+	singular_name: 'The name WordPress uses when referring to one item of this content type.',
+	description: 'An optional note describing what this content type is for. It does not change the content itself.',
+	post_type_key: 'The unique internal key WordPress uses to identify this post type in code and URLs.',
+	taxonomy_key: 'The unique internal key WordPress uses to identify this taxonomy in code and URLs.',
+	admin_column: 'Adds a column for this taxonomy to the related post type list in the WordPress dashboard.',
+	show_ui: 'Shows the WordPress admin screens for managing this content type. Turn it off to hide its list and edit screens.',
+	show_in_nav_menus: 'Lets site editors add this content type’s archives to navigation menus.',
+	show_tagcloud: 'Allows this taxonomy to be used in the Tag Cloud widget or block.',
+	show_in_quick_edit: 'Adds this taxonomy to the Quick Edit controls on the related content list.',
+	show_in_admin_bar: 'Adds this content type to the admin bar’s New menu for quick creation.',
+	exclude_from_search: 'Removes this content type’s items from public site search results when enabled.',
+	publicly_queryable: 'Controls whether visitors can open individual items on the front end. Admin access is controlled separately.',
+	'title': 'Adds the title field to the editor for this post type.',
+	'editor': 'Adds the main content editor. WordPress can also show the Notes sub-option when this support is enabled.',
+	'thumbnail': 'Adds the Featured image panel to the editor.',
+	'excerpt': 'Adds a separate summary field that themes can show in lists and previews.',
+	'custom-fields': 'Enables custom fields in the editor for structured values stored with each item.',
+	'comments': 'Allows comments and displays comment controls for these items.',
+	'revisions': 'Stores earlier versions so editors can compare or restore changes.',
+	'page-attributes': 'Adds menu order and parent controls to the editor.',
+	'author': 'Lets editors assign an author to each item.',
+	'trackbacks': 'Enables the legacy trackback and pingback controls for these items.',
+	'post-formats': 'Enables theme-supported post format choices in the editor.',
+	'autosave': 'Allows WordPress to save editor changes automatically while someone is working.',
 	rewrite: 'Enable human-readable permalink rules or customize the URL base.',
 	query_var: 'Allow WordPress query-string requests for this type; use a custom key when needed.',
 	'show_in_menu-custom': 'Enter the existing admin menu slug under which this type appears.',
@@ -72,8 +102,7 @@ const descriptions: Record<string, string> = {
 	rest_namespace: 'REST API namespace, for example wp/v2.',
 	rest_base: 'URL segment identifying this collection within the REST namespace.',
 	menu_icon: 'Choose the symbol shown beside this post type in the WordPress dashboard menu.',
-	menu_position: 'Set the menu order. Lower numbers appear higher; selecting a parent menu nests this type beneath an existing dashboard menu.',
-	show_in_menu: 'Choose whether this type has a dashboard menu and where it appears. Hiding it does not remove its content.',
+	show_in_menu: 'Choose the dashboard menu where editors can open this content type. No menu hides its sidebar link but keeps the content.',
 	automatic_labels: 'When enabled, missing labels are filled from the post type names. When disabled, WordPress supplies missing labels.',
 	rest_controller: 'Select the registered controller for the post or term collection endpoint.',
 	rest_autosave_controller: 'Select the registered controller for autosave endpoints.',
@@ -99,11 +128,15 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
 			if ( control.dataset.wpeDescriptionBound || control.id === 'wpessential-' + prefix + '-locked' ) continue;
+			if ( control.closest( '.wpessential-cpt-custom-support__list' ) ) {
+				control.dataset.wpeDescriptionBound = '1';
+				continue;
+			}
 			if ( control.closest( '.wpessential-cpt-taxonomy-grid' ) ) {
 				control.dataset.wpeDescriptionBound = '1';
 				continue;
 			}
-			const key = control.getAttribute( 'data-wpessential-cpt-opt' ) ?? control.getAttribute( 'data-wpessential-taxonomy-optional-bool' ) ?? control.getAttribute( 'data-wpessential-taxonomy-runtime-provider' ) ?? control.getAttribute( 'data-wpessential-cpt-rewrite' ) ?? control.id.replace( 'wpessential-' + prefix + '-', '' ).replace( /^opt-/, '' );
+			const key = control.getAttribute( 'data-wpessential-cpt-opt' ) ?? control.getAttribute( 'data-wpessential-cpt-support' ) ?? control.getAttribute( 'data-wpessential-taxonomy-optional-bool' ) ?? control.getAttribute( 'data-wpessential-taxonomy-runtime-provider' ) ?? control.getAttribute( 'data-wpessential-cpt-rewrite' ) ?? control.id.replace( 'wpessential-' + prefix + '-', '' ).replace( /^opt-/, '' );
 			const text = descriptions[key] ?? descriptions[key.replaceAll( '-', '_' )];
 			const wrapper = control.closest( '.wpe-ui-field, .wpe-ui-check, .wpessential-taxonomy-object-type-option, p' );
 			if ( ! wrapper ) continue;
@@ -119,8 +152,8 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 			}
 			const fieldLabel = control.labels?.[ 0 ]?.textContent?.replace( /\s+/g, ' ' ).trim() || control.getAttribute( 'aria-label' ) || 'This setting';
 			const fallback = prefix === 'cpt'
-				? `WordPress uses this value for ${ fieldLabel.toLowerCase() } on this post type.`
-				: `WordPress uses this value for ${ fieldLabel.toLowerCase() } on this taxonomy.`;
+				? `This controls ${ fieldLabel.toLowerCase() } for this post type in WordPress.`
+				: `This controls ${ fieldLabel.toLowerCase() } for this taxonomy in WordPress.`;
 			const note = document.createElement( 'span' );
 			note.className = 'wpe-ui-builder-option-description';
 			note.id = 'wpe-' + prefix + '-option-description-' + ++sequence;

@@ -171,10 +171,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
 	publishing.append( status, actions, lock );
-	const levelTitle = document.createElement( 'p' );
-	levelTitle.className = 'wpe-ui-builder-workspace__field-title';
-	levelTitle.textContent = 'Settings level';
-	preferences.append( levelTitle, levels );
+	preferences.append( levels );
 	if ( levelHint ) preferences.append( levelHint );
 	activity.append( revision, dates );
 	bindBuilderHistory( form, prefix, activity );
@@ -430,6 +427,33 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
+	const syncMenuIconPicker = (): void => {
+		const source = form.querySelector<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"]:checked' )?.value;
+		const dashicons = form.querySelector<HTMLElement>( '.wpessential-cpt-menu-icon-picker__dashicons' );
+		const mediaPanel = form.querySelector<HTMLElement>( '.wpessential-cpt-menu-icon-picker__media' );
+		if ( dashicons ) dashicons.hidden = source !== 'dashicon';
+		if ( mediaPanel ) mediaPanel.hidden = source !== 'media';
+	};
+	form.addEventListener( 'change', syncMenuIconPicker );
+	for ( const button of form.querySelectorAll<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) {
+		button.addEventListener( 'click', () => {
+			const target = form.querySelector<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
+			const mediaInput = form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
+			const dashiconSource = form.querySelector<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="dashicon"]' );
+			if ( dashiconSource ) dashiconSource.checked = true;
+			if ( target ) target.value = button.dataset.wpessentialDashicon ?? '';
+			if ( mediaInput ) mediaInput.value = '';
+			for ( const choice of form.querySelectorAll<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) choice.setAttribute( 'aria-pressed', String( choice === button ) );
+			syncMenuIconPicker();
+			form.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		} );
+	}
+	form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' )?.addEventListener( 'input', () => {
+		const mediaSource = form.querySelector<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="media"]' );
+		if ( mediaSource ) mediaSource.checked = true;
+		syncMenuIconPicker();
+	} );
+	syncMenuIconPicker();
 	form.querySelector<HTMLButtonElement>( '#wpessential-cpt-menu-icon-choose' )?.addEventListener( 'click', () => {
 		const media = (window as unknown as { wp?: { media?: ( options: Record<string, unknown> ) => { on: ( event: string, callback: () => void ) => void; open: () => void; state: () => { get: ( key: string ) => { toJSON: () => { url?: string } } } } } }).wp?.media;
 		const input = form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );

@@ -312,8 +312,14 @@ function editorNotesEnabled(): boolean {
 	return document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' )?.checked ?? false;
 }
 
+function refreshEditorNotesVisibility(): void {
+	const editor = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-support="editor"]' );
+	const notes = document.querySelector<HTMLElement>( '[data-wpessential-cpt-editor-notes-wrap]' );
+	if ( notes ) notes.hidden = ! ( editor?.checked ?? false );
+}
+
 function customSupportValues(): string[] {
-	return Array.from( document.querySelectorAll<HTMLElement>( '[data-wpe-custom-support]' ) ).map( ( node ) => node.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
+	return Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]' ) ).filter( ( input ) => input.checked ).map( ( input ) => input.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
 }
 
 function renderCustomSupports( values: string[] ): void {
@@ -322,10 +328,13 @@ function renderCustomSupports( values: string[] ): void {
 	list.replaceChildren();
 	for ( const feature of values ) {
 		const row = document.createElement( 'div' ); row.className = 'wpessential-cpt-custom-support__item';
-		const name = document.createElement( 'code' ); name.textContent = feature;
+		const label = feature.replace( /[-_]+/g, ' ' ).replace( /\b\w/g, ( character ) => character.toUpperCase() );
+		const check = document.createElement( 'label' ); check.className = 'wpe-ui-check';
+		const checkbox = document.createElement( 'input' ); checkbox.type = 'checkbox'; checkbox.checked = true; checkbox.dataset.wpeCustomSupport = feature; checkbox.setAttribute( 'aria-label', label );
+		const name = document.createElement( 'span' ); name.textContent = label;
+		check.append( checkbox, name );
 		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.addEventListener( 'click', () => renderCustomSupports( customSupportValues().filter( ( item ) => item !== feature ) ) );
-		const hidden = document.createElement( 'input' ); hidden.type = 'hidden'; hidden.dataset.wpeCustomSupport = feature;
-		row.append( name, remove, hidden ); list.append( row );
+		row.append( check, remove ); list.append( row );
 	}
 }
 
@@ -340,6 +349,8 @@ function bindCustomSupports(): void {
 		renderCustomSupports( current );
 		if ( input ) input.value = '';
 	} );
+	for ( const input of supportInputs() ) input.addEventListener( 'change', refreshEditorNotesVisibility );
+	refreshEditorNotesVisibility();
 }
 
 function setSupportValues( value: unknown ): void {
@@ -351,6 +362,7 @@ function setSupportValues( value: unknown ): void {
 			input.dataset.wpessentialCptSupport ?? ''
 		);
 	}
+	refreshEditorNotesVisibility();
 }
 
 function setNotice( message: string, error = false ): void {

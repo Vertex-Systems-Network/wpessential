@@ -1,3 +1,11 @@
+# 2026-12-05 — PR #1685 CPT menu, icon and support UX follow-up
+
+- Branch: `feat/cpt-support-feature-args-1495`, PR #1685. Starting head: `4b100cffc`.
+- Replaced the visible numeric menu position field with a selector backed by existing WordPress dashboard menus. Added mutually exclusive Dashicon picker and Media Library image/SVG selection.
+- Custom editor supports are now checked options with readable labels; Notes is only visible when Editor support is enabled. Removed the Settings level caption and right-aligned the All post types button.
+- Added human-readable descriptions for core CPT/Taxonomy behavior and refined field, tab-adjacent, support, and icon-picker spacing.
+- Verification passed: TypeScript typecheck, JS lint, CSS lint, package lint, admin build, `git diff --check`. PHP lint could not run because PHP is not installed. Push and require fresh exact-head CI before merge.
+
 # 2026-12-05 — PR #1685 sticky CPT tabs and shared page frame
 
 - Recovery: PR #1685 stale upload was reverted as `800c3988e18b1c4d74b59052e81fb9b910c87aeb`; the source tree again matches its complete pre-follow-up base. Local checkout is now aligned to that PR history. Re-applied the full CPT/Taxonomy editor follow-up as a real cherry-pick and corrected PHP coding-standard findings from the first attempt. Local TypeScript, JS/CSS/package lint, build, E2E spec syntax and diff checks pass; PHP/Composer are unavailable. Next: commit the PHPCS correction/changelog/state, push, and inspect all exact-head workflows. Keep draft until Browser E2E, WordPress E2E and aggregate CI pass.

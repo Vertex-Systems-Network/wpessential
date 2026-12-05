@@ -9,7 +9,6 @@ type Payload = Record< string, unknown >;
 export const ADVANCED_KEYS = [
 	'show_ui',
 	'show_in_menu',
-	'menu_position',
 	'menu_icon',
 	'show_in_nav_menus',
 	'show_in_admin_bar',
@@ -164,8 +163,10 @@ export function collectAdvanced(): Payload {
 		}
 	}
 	const iconMedia = field<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
-	const icon = field<HTMLSelectElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
-	if ( iconMedia?.value.trim() ) out.menu_icon = iconMedia.value.trim();
+	const iconSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"]:checked' );
+	const icon = field<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
+	if ( iconSource?.value === 'media' && iconMedia?.value.trim() ) out.menu_icon = iconMedia.value.trim();
+	else if ( iconSource?.value === 'media' ) { /* No selected media means WordPress default. */ }
 	else if ( icon?.value === 'none' ) out.menu_icon = 'none';
 	else if ( icon?.value.trim() ) out.menu_icon = icon.value.trim();
 
@@ -335,8 +336,13 @@ export function fillAdvanced( payload: Payload ): void {
 	const iconMedia = field<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
 	const iconValue = payload.menu_icon;
 	if ( iconMedia ) iconMedia.value = typeof iconValue === 'string' && !iconValue.startsWith( 'dashicons-' ) && iconValue !== 'none' ? iconValue : '';
-	const icon = field<HTMLSelectElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
+	const icon = field<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
 	if ( icon ) setValue( icon, typeof iconValue === 'string' && ( iconValue.startsWith( 'dashicons-' ) || iconValue === 'none' ) ? iconValue : '' );
+	const mediaSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="media"]' );
+	if ( mediaSource ) mediaSource.checked = typeof iconValue === 'string' && iconValue !== '' && !iconValue.startsWith( 'dashicons-' ) && iconValue !== 'none';
+	const dashiconSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="dashicon"]' );
+	if ( dashiconSource ) dashiconSource.checked = !mediaSource?.checked;
+	for ( const button of all<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) button.setAttribute( 'aria-pressed', String( button.dataset.wpessentialDashicon === ( icon?.value ?? '' ) ) );
 	const caps =
 		payload.capabilities && typeof payload.capabilities === 'object'
 			? ( payload.capabilities as Payload )
@@ -393,7 +399,6 @@ export const CPT_DEPENDENCIES: Dependency[] = [
 	{ field: 'wpessential-cpt-permalink-pattern', on: 'wpessential-cpt-opt-permalink', when: is( 'custom' ), need: 'is set to “Custom pattern”' },
 	{ field: 'wpessential-cpt-opt-permalink', on: 'wpessential-cpt-opt-rewrite', when: isNot( 'false' ), need: 'is not Off' },
 	{ field: 'wpessential-cpt-opt-query_var-custom', on: 'wpessential-cpt-opt-query_var', when: is( 'custom' ), need: 'is set to “Custom query variable”' },
-	{ field: 'wpessential-cpt-opt-menu_position', on: 'wpessential-cpt-opt-show_in_menu', when: isNot( 'false' ), need: 'is not No menu' },
 	{ field: 'wpessential-cpt-opt-menu_icon', on: 'wpessential-cpt-opt-show_in_menu', when: isNot( 'false' ), need: 'is not No' },
 	{ field: 'wpessential-cpt-opt-show_in_menu', on: 'wpessential-cpt-opt-show_ui', when: isNot( 'false' ), need: 'is not No' },
 	{ field: 'wpessential-cpt-opt-rest_base', on: 'wpessential-cpt-rest', when: isOn, need: 'is on' },
