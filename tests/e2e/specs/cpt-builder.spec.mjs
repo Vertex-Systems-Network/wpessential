@@ -100,17 +100,21 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Post type key')).toBeVisible();
   await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Singular name')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Behavior' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Editor supports' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
+  await expect(page.locator('.wpessential-cpt-options--behavior')).toHaveCount(1);
+  await expect(page.locator('.wpessential-cpt-options--supports')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
   await expect(page.getByRole('link', { name: /All post types/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const wizardToggle = page.getByRole('switch', { name: 'Wizard mode' });
+  if (await wizardToggle.isChecked()) await wizardToggle.uncheck();
   await page.getByLabel('Post type key').fill('book');
-  await page.getByLabel('Has archive').check();
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await page.locator('details').filter({ has: page.locator('summary').getByText('Visibility', { exact: true }) }).locator('> summary').click();
+  await page.getByLabel('Has archive').check();
+  await page.locator('details').filter({ has: page.locator('summary').getByText('Permalink', { exact: true }) }).locator('> summary').click();
   const urlPreview = page.locator('[data-wpessential-cpt-url-preview]');
   await expect(urlPreview).toContainText('Archive: /book/');
   await expect(urlPreview).toContainText('Single: /book/example/');
@@ -355,7 +359,7 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   const rows = page.locator('[data-wpessential-cpt-row]:visible');
   // WordPress, theme and plugin post types are rows of the same table.
   const existing = await page.locator('[data-wpe-existing]').count();
-  const showDefault = page.getByRole('switch', { name: 'Built-in' });
+  const showDefault = page.locator('#wpessential-cpt-show-default');
   await expect(showDefault).toBeChecked();
   await showDefault.uncheck();
   await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
