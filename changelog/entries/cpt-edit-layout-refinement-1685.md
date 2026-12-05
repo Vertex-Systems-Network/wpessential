@@ -8,3 +8,9 @@
 - Align CPT browser assertions with Behavior switches, Supports checkboxes, horizontal renamed tabs and removal of the All sections tab, including wizard and advanced support controls.
 - Record the published screenshot correction, passing local Node/build checks, and the need for exact-head hosted verification after checkpoint reconciliation.
 - Synchronize the complete progress and runner metadata in the published tree and rerun the required gates after the Governance diff-hygiene failure.
+- Fix CPT tab wrapping at the navigation selector's effective specificity and scope the removed heading to CPT; preserve Taxonomy's vertical tabs and heading, as covered by both builder specs.
+- Rerun local engine, type, JS/CSS/package lint, build, E2E syntax and diff checks; publish for fresh exact-head hosted Browser and WordPress verification.
+- Keep CPT navigation sticky and edge-to-edge with prev/next angle controls, horizontal paging, and first-section-only initial visibility; place each Behavior switch opposite its label and description in equal columns.
+- Align option field rows and apply the shared 40px WPEssential admin page gutters, full-bleed topbar, and zero WordPress content left padding.
+- Add browser assertions for initial active/hidden tabs, horizontal arrow paging, switch-description pairing, sticky navigation, and the shared admin frame.
+- Refine switch dimensions, animation and keyboard focus styling for clearer control affordance.

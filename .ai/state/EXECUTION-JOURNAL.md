@@ -163,3 +163,14 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - Governance workflow 47504300561 failed on head `75966b543053b253817b7d76fd17bf6701a0f3e8` at `git diff --check`: the remote `runner-benchmark.json` blob had binary trailing bytes although the local JSON is valid. The large-file upload response had been truncated during transfer.
 - Repair by re-uploading the complete README and runner benchmark through bounded chunks, record the correction in the incremental changelog, and obtain fresh exact-head CI. Do not waive diff hygiene.
+
+# 2026-12-05 — PR #1685 CPT navigation regression repair
+
+- Browser E2E `47504696660` found 2 failures on the screenshot-follow-up commit: legacy selector specificity wrapped CPT tabs, and the globally removed heading violated Taxonomy workspace assertions. CI Complete `47504696706` failed as aggregate; the WordPress E2E run on that old head was still pending at observation.
+- Applied the horizontal pill and nowrap styles in the high-specificity CPT nav rule; limited heading removal to CPT and restored the Taxonomy vertical tabs/heading. Local engine/typecheck/JS/CSS/package lint/build, both builder spec syntax checks, JSON parse and diff checks pass. Standalone browser dependencies and PHP/Composer are unavailable; publish and require fresh exact-head hosted CI.
+
+
+# 2026-12-05 — PR #1685 sticky navigation and global admin frame
+
+- Latest screenshots requested a sticky edge-to-edge CPT tab strip with previous/next angle arrows, first tab active with other sections hidden, Behavior descriptions below labels opposite their switches, corrected field alignment, and a consistent WPEssential page frame. Implemented scoped CPT tabs; Taxonomy keeps vertical All sections navigation and its heading. Applied 40px horizontal content gutters, full-bleed padded topbar and `#wpcontent` left padding reset to WPEssential admin screens.
+- Behavior toggles are wrapped into equal-width label/help and switch columns. Browser assertions cover the first active tab, hidden options, arrows, switch-description pairing, sticky rail and shared frame. Local engine/typecheck/JS/CSS/package lint/build, both spec syntax checks, JSON parse and diff checks pass; hosted exact-head verification is pending.

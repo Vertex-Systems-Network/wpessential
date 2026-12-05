@@ -535,7 +535,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
 });
 
 test('CPT workspace keeps Basics and sticky settings while section counts follow the level', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize({ width: 1280, height: 1080 });
   await visitCpts(page);
   const form = page.locator('#wpessential-cpt-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
@@ -570,10 +570,13 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
+  await expect(page.locator('#wpcontent')).toHaveCSS('padding-left', '0px');
+  await expect(page.locator('.wpe-ui.wrap')).toHaveCSS('padding-left', '40px');
+  await expect(page.locator('.wpe-ui-topbar')).toHaveCSS('padding-left', '40px');
   await expect(form.locator('.wpe-ui-builder-workspace__other-options')).not.toContainText('Other options');
   await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
   await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
-  await expect(sectionNavigation).toHaveCSS('position', 'static');
+  await expect(sectionNavigation).toHaveCSS('position', 'sticky');
   await expect(tabs.getByRole('button', { name: 'All sections', exact: true })).toHaveCount(0);
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
@@ -585,9 +588,25 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   }
   await expect(basics.locator('#wpessential-cpt-name-count')).toHaveCSS('position', 'static');
   await expect(basics.locator('.wpe-ui-field').first()).toHaveCSS('border-bottom-width', '1px');
-  await expect(tabs).toHaveCSS('flex-wrap', 'nowrap');
+  const tabTrack = tabs.locator('.wpe-ui-builder-workspace__tab-track');
+  const visibilityTab = tabs.getByRole('button', { name: 'Visibility', exact: true });
+  const previousTabs = tabs.getByRole('button', { name: 'Previous editor sections' });
+  const nextTabs = tabs.getByRole('button', { name: 'Next editor sections' });
+  await expect(tabTrack).toHaveCSS('flex-wrap', 'nowrap');
+  await expect(visibilityTab).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Title')).toBeHidden();
+  await expect(previousTabs).toBeDisabled();
+  await expect(nextTabs).toBeEnabled();
+  await nextTabs.click();
+  await expect.poll(() => tabTrack.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+  await previousTabs.click();
+  await expect.poll(() => tabTrack.evaluate(node => node.scrollLeft)).toBe(0);
   await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public' }).locator('xpath=..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.getByRole('switch', { name: 'Public' })).toHaveCSS('width', '38px');
+  const behaviorRow = form.locator('.wpessential-cpt-behavior-row').first();
+  await expect(behaviorRow.locator('.wpessential-cpt-behavior-copy .wpe-ui-builder-option-description')).toBeVisible();
+  await expect(behaviorRow.locator(':scope > .wpessential-cpt-behavior-switch')).toBeVisible();
   await expect(tabs.getByRole('button', { name: 'Visibility', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
   await expect(page.getByLabel('Plural name')).toBeVisible();
   const supports = tabs.getByRole('button', { name: 'Supports', exact: true });

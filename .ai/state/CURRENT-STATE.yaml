@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Publish the corrected complete runner benchmark and progress metadata, then run and repair the exact-head #1685 workflow matrix."
-waiting_external: "Exact head 75966b543053b253817b7d76fd17bf6701a0f3e8 Governance run 47504300561 failed the diff-hygiene gate because the remotely published runner-benchmark blob contained trailing binary bytes. The workspace JSON is valid; the Git data upload is being corrected without weakening the gate. A fresh full exact-head matrix is required."
+next_safe_action: "Publish the sticky CPT tab/page-frame screenshot follow-up and run a fresh exact-head #1685 workflow matrix."
+waiting_external: "CPT tab wrapping and Taxonomy heading regressions are corrected. Latest owner screenshot changes add sticky arrow-paged CPT tabs, first-tab visibility, Behavior label/help/switch rows and global WPEssential gutters. Local gates pass; exact-head hosted CI is required."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

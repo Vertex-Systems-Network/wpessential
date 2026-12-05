@@ -1,3 +1,15 @@
+# 2026-12-05 — PR #1685 sticky CPT tabs and shared page frame
+
+- Latest screenshot follow-up is implemented locally: CPT editor tabs now stay sticky, use a single edge-to-edge white rail with horizontal angle-arrow paging, and open on the first section with other option sections hidden. Taxonomy retains its vertical all-sections navigation.
+- Behavior controls now use a 50/50 row: label and description on the left, switch on the right. Field rows have improved spacing/alignment. Every WPEssential admin screen gets a 40px horizontal page gutter, full-bleed 40px-padded topbar and `#wpcontent { padding-left: 0; }`.
+- Engine, typecheck, JS/CSS/package lint, build, CPT/Taxonomy browser spec syntax, benchmark JSON and diff checks pass locally. Publish the correction and require fresh exact-head hosted CI; standalone browser runner dependencies remain unavailable locally.
+
+# 2026-12-05 — PR #1685 CPT tab regression correction
+
+- Active issue #1495, draft PR #1685, queue slot `cpt-support-args-1495`, RB-0155. Existing latest CI-green source before this follow-up was `b58622e4a2e46140b59d57edb67bbb5185275a80`.
+- Browser E2E `47504696660` on the previously published screenshot commit found two failures: a higher-specificity legacy CPT nav rule still forced wrapping, while removing the heading globally broke the Taxonomy workspace contract. Restored the Taxonomy heading/vertical tabs and applied nowrap/pill styling at the effective CPT selector.
+- `npm run check:engines`, `npm run typecheck`, `npm run lint:js`, `npm run lint:css`, `npm run lint:package`, `npm run build`, both CPT/Taxonomy spec syntax checks, benchmark JSON parse and `git diff --check` pass locally. Browser dependencies and PHP/Composer are unavailable locally. Publish the scoped correction, then require a fresh exact-head workflow matrix before merge.
+
 # 2026-12-04 — PR #1685 owner UI follow-up
 
 - Active issue #1495, draft PR #1685, queue slot `cpt-support-args-1495`, RB-0155. Remote base `18e69046c00e13c4467949a979aec60b922ecb34`; current published head `6f033edc4c846cb806aba6a3b837ff82591a9436`.

@@ -194,6 +194,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	if ( search ) content.append( search );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
+	if ( prefix === 'taxonomy' ) {
+		const otherOptionsTitle = document.createElement( 'h3' );
+		otherOptionsTitle.className = 'wpe-ui-builder__section';
+		otherOptionsTitle.textContent = 'Other options';
+		otherOptions.append( otherOptionsTitle );
+	}
 	const options = document.createElement( 'div' );
 	options.className = 'wpe-ui-builder-workspace__options';
 	const optionPanels = document.createElement( 'div' );
@@ -203,6 +209,18 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	tabs.className = 'wpe-ui-tabs wpe-ui-builder-workspace__tabs';
 	tabs.setAttribute( 'role', 'group' );
 	tabs.setAttribute( 'aria-label', 'Editor sections' );
+	const tabTrack = document.createElement( 'div' );
+	tabTrack.className = 'wpe-ui-builder-workspace__tab-track';
+	const tabPrevious = document.createElement( 'button' );
+	tabPrevious.type = 'button';
+	tabPrevious.className = 'wpe-ui-builder-workspace__tab-arrow';
+	tabPrevious.setAttribute( 'aria-label', 'Previous editor sections' );
+	tabPrevious.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>';
+	const tabNext = document.createElement( 'button' );
+	tabNext.type = 'button';
+	tabNext.className = 'wpe-ui-builder-workspace__tab-arrow';
+	tabNext.setAttribute( 'aria-label', 'Next editor sections' );
+	tabNext.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>';
 	const all = document.createElement( 'button' );
 	all.type = 'button';
 	all.className = 'wpe-ui-tab';
@@ -217,7 +235,9 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	navigationTitle.className = 'wpe-ui-builder__section';
 	navigationTitle.id = 'wpessential-' + prefix + '-card-navigation';
 	navigationTitle.textContent = 'Editor sections';
-	navigation.append( navigationTitle, tabs );
+	tabs.append( tabPrevious, tabTrack, tabNext );
+	if ( prefix === 'taxonomy' ) navigation.append( navigationTitle );
+	navigation.append( tabs );
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
 
@@ -246,10 +266,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
 		badge.setAttribute( 'aria-hidden', 'true' );
 		button.append( badge );
-		tabs.append( button );
+		tabTrack.append( button );
 		entries.push( { panel, title, button, badge } );
 	};
-	if ( prefix === 'taxonomy' ) tabs.append( all );
+	if ( prefix === 'taxonomy' ) tabTrack.append( all );
 
 	// Taxonomy has nested sections owned by its existing tier container.
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
@@ -300,7 +320,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		label.append( mark );
 	}
 
-	let selected: Entry | null = null;
+	let selected: Entry | null = prefix === 'cpt' ? entries[ 0 ] ?? null : null;
 	const rank = (): number => {
 		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
 		return LEVEL_RANK[ active ] ?? 0;
@@ -344,11 +364,22 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		refresh();
 		form.dispatchEvent( new Event( 'wpe:builder-tab' ) );
 	};
+	tabPrevious.addEventListener( 'click', () => tabTrack.scrollBy( { left: -Math.max( 240, tabTrack.clientWidth * 0.7 ), behavior: 'smooth' } ) );
+	tabNext.addEventListener( 'click', () => tabTrack.scrollBy( { left: Math.max( 240, tabTrack.clientWidth * 0.7 ), behavior: 'smooth' } ) );
+	const updateTabArrows = (): void => {
+		const scrollable = tabTrack.scrollWidth > tabTrack.clientWidth + 1;
+		tabPrevious.disabled = ! scrollable || tabTrack.scrollLeft <= 1;
+		tabNext.disabled = ! scrollable || tabTrack.scrollLeft + tabTrack.clientWidth >= tabTrack.scrollWidth - 1;
+	};
+	tabTrack.addEventListener( 'scroll', updateTabArrows, { passive: true } );
+	new ResizeObserver( updateTabArrows ).observe( tabTrack );
 	if ( prefix === 'taxonomy' ) all.addEventListener( 'click', () => choose( null ) );
 	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
 	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );
+	if ( selected ) choose( selected ); else refresh();
+	requestAnimationFrame( updateTabArrows );
 	// Native constraints and setting search must reveal a hidden panel before focusing.
 	const reveal = ( control: Element ): void => {
 		const entry = entries.find( ( item ) => item.panel.contains( control ) );

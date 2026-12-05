@@ -123,6 +123,18 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 				item.className = 'wpe-ui-builder-support-option';
 				wrapper.before( item );
 				item.append( wrapper, note );
+			} else if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {
+				const row = document.createElement( 'div' );
+				row.className = 'wpessential-cpt-behavior-row';
+				const copy = document.createElement( 'div' );
+				copy.className = 'wpessential-cpt-behavior-copy';
+				const toggle = control;
+				const toggleLabel = document.createElement( 'label' );
+				toggleLabel.className = 'wpe-ui-check wpessential-cpt-behavior-switch';
+				wrapper.before( row );
+				copy.append( wrapper, note );
+				toggleLabel.append( toggle );
+				row.append( copy, toggleLabel );
 			} else if ( wrapper.matches( 'label' ) ) wrapper.after( note ); else wrapper.append( note );
 			control.dataset.wpeDescriptionBound = '1';
 		}
