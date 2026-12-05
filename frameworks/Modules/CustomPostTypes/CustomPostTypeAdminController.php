@@ -26,6 +26,8 @@ use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\WordPress\Abilities\WordPressExecutionContextFactory;
 use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 
 final class CustomPostTypeAdminController {
 
@@ -261,8 +263,8 @@ final class CustomPostTypeAdminController {
 
 	private function renderEditor(): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-cpt-editor-title">';
-		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'file', 20 ) . '</span><h2 id="wpessential-cpt-editor-title">' . esc_html__( 'Add custom post type', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<form id="wpessential-cpt-form">';
+		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'file', 20 ) . '</span><h2 id="wpessential-cpt-editor-title">' . esc_html__( 'Add custom post type', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<input type="hidden" id="wpessential-cpt-id" value="">';
 		echo '<input type="hidden" id="wpessential-cpt-revision" value="">';
 		echo Levels::render( 'cpt', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
@@ -326,7 +328,10 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo Check::render( __( 'Lock this entry', 'wpessential' ), [ 'id' => 'wpessential-cpt-locked' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo Field::select( 'wpessential-cpt-locked', __( 'Protection', 'wpessential' ), [
+			''       => __( 'Unlocked', 'wpessential' ),
+			'locked' => __( 'Locked', 'wpessential' ),
+		] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
 		echo '</fieldset>';
 
 		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
@@ -389,7 +394,7 @@ final class CustomPostTypeAdminController {
 		return [ 'admin-post', 'admin-page', 'admin-media', 'admin-links', 'admin-comments', 'admin-users', 'admin-tools', 'admin-generic', 'admin-home', 'admin-site', 'book', 'book-alt', 'portfolio', 'products', 'cart', 'store', 'calendar', 'calendar-alt', 'clock', 'location', 'location-alt', 'building', 'groups', 'businessperson', 'id', 'awards', 'star-filled', 'heart', 'format-gallery', 'format-image', 'format-video', 'format-audio', 'format-quote', 'format-chat', 'media-document', 'clipboard', 'list-view', 'feedback', 'testimonial', 'megaphone', 'tickets-alt', 'welcome-learn-more', 'lightbulb', 'hammer', 'car', 'airplane', 'food', 'pets', 'palmtree', 'tag', 'category', 'archive', 'database', 'shield', 'lock', 'email', 'phone', 'money-alt', 'chart-bar' ];
 	}
 
-	private const CAPABILITY_KEYS = [ 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ];
+
 
 	/**
 	 * Every remaining CustomPostTypeDefinitionProjector option, grouped like the option contract
@@ -486,10 +491,6 @@ final class CustomPostTypeAdminController {
 			. '<label><input type="radio" name="wpessential-cpt-menu-icon-source" value="media"> '
 			. esc_html__( 'Image or SVG', 'wpessential' ) . '</label></fieldset>'
 			. '<div class="wpessential-cpt-menu-icon-picker__dashicons">'
-			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="" aria-label="'
-			. esc_attr__( 'Default icon', 'wpessential' ) . '" aria-pressed="true">' . esc_html__( 'Default', 'wpessential' ) . '</button>'
-			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="none" aria-label="'
-			. esc_attr__( 'No icon', 'wpessential' ) . '">' . esc_html__( 'None', 'wpessential' ) . '</button>'
 			. $dashiconButtons . '</div><div class="wpessential-cpt-menu-icon-picker__media" hidden>';
 		$iconPicker .= Field::input(
 			'wpessential-cpt-menu-icon-media',
@@ -500,7 +501,7 @@ final class CustomPostTypeAdminController {
 				'placeholder'                      => __( 'Select an SVG or image', 'wpessential' ),
 			],
 			__( 'Use a square image or SVG from your Media Library as the dashboard menu icon.', 'wpessential' )
-		) . $chooseIconButton . '<div class="wpessential-cpt-menu-icon-picker__media-preview" hidden><img alt="" src=""><span>' . esc_html__( 'No image selected', 'wpessential' ) . '</span></div></div></div>';
+		) . $chooseIconButton . '<div class="wpessential-cpt-menu-icon-picker__media-preview" hidden><img alt="" hidden><span>' . esc_html__( 'No image selected', 'wpessential' ) . '</span></div></div></div>';
 
 		// Advanced: where it appears.
 		$html = $section(
@@ -526,6 +527,15 @@ final class CustomPostTypeAdminController {
 			. $tri( 'exclude_from_search', __( 'Exclude from front-end search', 'wpessential' ) )
 			. $tri( 'publicly_queryable', __( 'Publicly queryable', 'wpessential' ), __( 'Off hides single pages and archives from visitors while keeping the admin screens.', 'wpessential' ) )
 		);
+
+		$rewriteOptions = '';
+		foreach ( [
+			'with_front' => __( 'Prefix with the permalink front base', 'wpessential' ),
+			'feeds'      => __( 'Feed permalinks', 'wpessential' ),
+			'pages'      => __( 'Paged permalinks', 'wpessential' ),
+		] as $key => $label ) {
+			$rewriteOptions .= Field::select( 'wpessential-cpt-rewrite-' . $key, $label, $yesNo, '', [ 'data-wpessential-cpt-rewrite' => $key ], __( 'Used when Pretty permalinks is Custom.', 'wpessential' ) );
+		}
 
 		// Advanced: web address.
 		$html .= $section(
@@ -582,6 +592,7 @@ final class CustomPostTypeAdminController {
 				[ 'placeholder' => 'books/%book_genre%/%postname%' ],
 				__( 'End with the post name tag. Tags you can use:', 'wpessential' ) . ' %postname% %year% %monthnum% %day% %author% %your_taxonomy_key%'
 			)
+			. $rewriteOptions
 			. $boolText( 'query_var', __( 'Query variable', 'wpessential' ), __( 'Custom query variable', 'wpessential' ), 'book' )
 			. '<div class="wpe-ui-field" aria-live="polite"><strong>' . esc_html__( 'Example URL preview', 'wpessential' ) . '</strong><p class="wpe-ui-muted" data-wpessential-cpt-url-preview></p></div>'
 		);
@@ -648,7 +659,7 @@ final class CustomPostTypeAdminController {
 			. $tri( 'delete_with_user', __( 'Delete posts with their author', 'wpessential' ) )
 		);
 
-		// Native REST provider IDs only: arbitrary PHP class names are not user input.
+		// Offer WordPress controllers and controllers registered by installed integrations.
 		$restProviders = '';
 		foreach ( [
 			'rest_controller'           => [ __( 'REST controller', 'wpessential' ), 'wordpress.posts', __( 'WordPress posts controller', 'wpessential' ) ],
@@ -661,18 +672,31 @@ final class CustomPostTypeAdminController {
 				[
 					''  => __( 'Default (WordPress)', 'wpessential' ),
 					$id => $providerLabel,
-				],
+				] + PostTypeRestProviderRegistry::customControllers( $slot ),
 				'',
 				[
 					'data-wpessential-cpt-opt' => $slot,
 					'data-kind'                => 'text',
 				],
-				__( 'Only the registered native controller is supported. No arbitrary PHP classes.', 'wpessential' )
+				__( 'Select a WordPress controller or a custom controller registered by an installed plugin.', 'wpessential' )
 			);
 		}
+		$callbacks = [ '' => __( 'WordPress routes only', 'wpessential' ) ];
+		foreach ( PostTypeRestProviderRegistry::routeCallbacks() as $id => $callback ) {
+			$callbacks[ $id ] = is_string( $callback ) ? $id . ' (' . $callback . ')' : $id;
+		}
+		$restProviders .= Field::select(
+			'wpessential-cpt-opt-rest_route_callback',
+			__( 'Custom REST route callback', 'wpessential' ),
+			$callbacks,
+			'',
+			[ 'data-wpessential-cpt-opt' => 'rest_route_callback', 'data-kind' => 'text' ],
+			__( 'Select a PHP function registered by an installed plugin to add routes for this post type.', 'wpessential' )
+		);
+		$restProviders .= $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
 		$restProviders .= $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'URL path for this collection in the REST API; for example /wp/v2/books/.', 'wpessential' ) );
 		$restProviders .= $tri( 'late_route_registration', __( 'Late REST route registration', 'wpessential' ), __( 'Register this post type after the main WordPress REST routes. Use this only when another integration requires that order.', 'wpessential' ) );
-		$html .= $section( 'advanced', __( 'REST controllers', 'wpessential' ), __( 'Choose native controller providers and route registration order. Turning REST off preserves your selections.', 'wpessential' ), $restProviders );
+		$html .= $section( 'advanced', __( 'REST controllers', 'wpessential' ), __( 'Choose controller providers and route registration order. Turning REST off preserves your selections.', 'wpessential' ), $restProviders );
 
 		$metaBoxProviders = [
 			'' => __( 'Default (WordPress)', 'wpessential' ),
@@ -701,8 +725,7 @@ final class CustomPostTypeAdminController {
 		);
 
 		// Expert: developer settings.
-		$developer  = $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
-		$developer .= Field::input(
+		$developer = Field::input(
 			'wpessential-cpt-opt-template',
 			__( 'Block template', 'wpessential' ),
 			[
@@ -728,32 +751,53 @@ final class CustomPostTypeAdminController {
 			],
 			__( 'How much editors can change the block layout of new posts.', 'wpessential' )
 		);
-		foreach ( [
-			'with_front' => __( 'Prefix with the permalink front base', 'wpessential' ),
-			'feeds'      => __( 'Feed permalinks', 'wpessential' ),
-			'pages'      => __( 'Paged permalinks', 'wpessential' ),
-		] as $key => $label ) {
-			$developer .= Field::select( 'wpessential-cpt-rewrite-' . $key, $label, $yesNo, '', [ 'data-wpessential-cpt-rewrite' => $key ], __( 'Used when Pretty permalinks is Custom.', 'wpessential' ) );
-		}
+
 		$html .= $section(
 			'expert',
 			__( 'Developer settings', 'wpessential' ),
-			__( 'REST namespace and permalink details. Leave on Default unless you know you need them.', 'wpessential' ),
+			__( 'Configure the starting block template and its editing restrictions.', 'wpessential' ),
 			$developer
 		);
 
 		$caps = $tri( 'map_meta_cap', __( 'Map meta capabilities', 'wpessential' ), __( 'Lets WordPress check per-post permissions (editing others\' posts and so on).', 'wpessential' ) );
-		foreach ( self::CAPABILITY_KEYS as $cap ) {
-			$caps .= Field::input(
-				'wpessential-cpt-cap-' . $cap,
-				$cap,
-				[ 'data-wpessential-cpt-cap' => $cap ]
-			);
+		$roles = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : [];
+		$defaults = function_exists( 'get_post_type_capabilities' )
+			? get_post_type_capabilities( (object) [ 'capability_type' => 'post', 'capabilities' => [], 'map_meta_cap' => true ] )
+			: (object) [];
+		foreach ( PostTypeCapabilityAssignments::KEYS as $cap ) {
+			$label = match ( $cap ) {
+				'edit_post' => __( 'Edit a post', 'wpessential' ),
+				'read_post' => __( 'Read a post', 'wpessential' ),
+				'delete_post' => __( 'Delete a post', 'wpessential' ),
+				'edit_posts' => __( 'Edit posts', 'wpessential' ),
+				'edit_others_posts' => __( 'Edit others’ posts', 'wpessential' ),
+				'publish_posts' => __( 'Publish posts', 'wpessential' ),
+				'delete_posts' => __( 'Delete posts', 'wpessential' ),
+				'read_private_posts' => __( 'Read private posts', 'wpessential' ),
+				'create_posts' => __( 'Create posts', 'wpessential' ),
+				'delete_private_posts' => __( 'Delete private posts', 'wpessential' ),
+				'delete_published_posts' => __( 'Delete published posts', 'wpessential' ),
+				'delete_others_posts' => __( 'Delete others’ posts', 'wpessential' ),
+				'edit_private_posts' => __( 'Edit private posts', 'wpessential' ),
+				'edit_published_posts' => __( 'Edit published posts', 'wpessential' ),
+			};
+			$id = 'wpessential-cpt-cap-' . $cap;
+			$default = $defaults->{$cap} ?? '';
+			$roleOptions = '';
+			foreach ( $roles as $role => $roleLabel ) {
+				$roleOptions .= '<option value="' . esc_attr( $role ) . '">' . esc_html( translate_user_role( $roleLabel ) ) . '</option>';
+			}
+			$caps .= '<fieldset class="wpe-cpt-capability" data-wpe-cpt-capability><legend>' . esc_html( $label ) . '</legend>'
+				. Check::render( __( 'Use a custom capability name', 'wpessential' ), [ 'data-wpe-cpt-cap-toggle' => $cap ], false )
+				. Field::input( $id, __( 'Capability name', 'wpessential' ), [ 'data-wpessential-cpt-cap' => $cap, 'maxlength' => 64, 'disabled' => true, 'placeholder' => $default ] )
+				. Field::wrap( $id . '-roles', __( 'Roles', 'wpessential' ), '<select id="' . esc_attr( $id . '-roles' ) . '" multiple data-wpe-cpt-cap-roles="' . esc_attr( $cap ) . '">' . $roleOptions . '</select>' )
+				. Field::input( $id . '-users', __( 'Individual user IDs', 'wpessential' ), [ 'data-wpe-cpt-cap-users' => $cap, 'placeholder' => '12, 34', 'pattern' => '[1-9][0-9]*(, *[1-9][0-9]*)*', 'data-wpe-counter' => 'off' ] )
+				. '</fieldset>';
 		}
 		$html .= $section(
 			'expert',
 			__( 'Capability map', 'wpessential' ),
-			__( 'Rename individual capabilities. Leave empty to use the ones made from the capability type.', 'wpessential' ),
+			__( 'Empty assignments use the WordPress capability mapping. Roles and user IDs configure access for this post type only.', 'wpessential' ),
 			$caps
 		);
 

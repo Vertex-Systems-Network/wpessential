@@ -24,3 +24,8 @@
 - Normalize spacing between CPT option labels and help, remove final-row dividers, align Notes in the Supports grid, and add a right-aligned custom support action with a saved optional description and danger Remove styling.
 - Keep per-field Reset available with automatic generation off so a label can return to its WordPress default.
 - Keep the Supports badge synchronized with added, removed, and visible support choices, and cover saved descriptions, counters, reset order, and row dividers in the browser spec.
+
+- Place the add-support form immediately after the last checkbox in the Supports grid. Select the native post Dashicon by default and show the Media Library image preview beside the field, with the action underneath.
+- Group REST namespace under REST API Controllers and the three rewrite switches under Permalink. Installed PHP integrations can register controller IDs through `wpessential_post_type_rest_controllers` (provider map and slot name) and route callback IDs through `wpessential_post_type_rest_route_callbacks` (provider map). Route callbacks receive the registered `WP_Post_Type` and `WP_REST_Server`.
+- Add readable capability labels, native mapping defaults, optional name overrides, and role or individual user assignments scoped to the current CPT. Assigned per-post actions still pass WordPress object checks. Standalone PHP export rejects configurations with site-local assignments or registered route callbacks.
+- Align section padding, restore the Description divider, place Protection beside Status, and move Wizard mode with anchored help into the CPT editor heading.

@@ -63,10 +63,17 @@ final class PostTypeRuntimeRegistrar {
 				continue;
 			}
 
-			$permalink = PermalinkRuntime::extract( $payload );
+			$permalink     = PermalinkRuntime::extract( $payload );
+			$callbackId    = $payload[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] ?? null;
+			$routeCallback = null;
+			unset( $payload[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] );
 			try {
+				if ( $callbackId !== null && ( $payload['show_in_rest'] ?? false ) ) {
+					$routeCallback = PostTypeRestProviderRegistry::routeCallback( $callbackId );
+				}
 				$payload = $this->providers->apply( $payload );
 				$payload = PostTypeRestProviderRegistry::resolve( $payload );
+				PostTypeCapabilityAssignments::attach( $key, $payload );
 			} catch ( \Throwable $exception ) {
 				$this->errors[ $key ] = $exception->getMessage();
 				continue;
@@ -75,6 +82,15 @@ final class PostTypeRuntimeRegistrar {
 			if ( function_exists( 'is_wp_error' ) && is_wp_error( $result ) ) {
 				$this->errors[ $key ] = $result->get_error_message();
 				continue;
+			}
+			if ( $routeCallback !== null && $result instanceof \WP_Post_Type ) {
+				add_action( 'rest_api_init', function ( \WP_REST_Server $server ) use ( $routeCallback, $result, $key ): void {
+					try {
+						$routeCallback( $result, $server );
+					} catch ( \Throwable $exception ) {
+						$this->errors[ $key ] = $exception->getMessage();
+					}
+				}, 100 );
 			}
 			$this->permalinks?->addPostType( $key, $permalink, $payload );
 			$this->registered[] = $key;

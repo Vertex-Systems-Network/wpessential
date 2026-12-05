@@ -9,11 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use InvalidArgumentException;
+use WP_REST_Controller;
 
-/** Core-only REST providers. User input selects stable IDs, never PHP class names. */
+/** REST controller IDs registered by WordPress or trusted installed PHP integrations. */
 final class PostTypeRestProviderRegistry {
 
 	public const ARG = '_wpe_post_type_rest_providers';
+	public const ROUTE_CALLBACK_ARG = '_wpe_post_type_rest_route_callback';
 
 	public const SLOTS = [
 		'rest_controller'           => 'rest_controller_class',
@@ -27,11 +29,51 @@ final class PostTypeRestProviderRegistry {
 		'rest_revisions_controller' => [ 'wordpress.revisions' => 'WP_REST_Revisions_Controller' ],
 	];
 
-	public static function nativeClass( string $slot, mixed $id ): string {
-		if ( ! is_string( $id ) || ! isset( self::NATIVE[ $slot ][ $id ] ) ) {
-			throw new InvalidArgumentException( 'Unknown or incompatible post type REST provider ID.' );
+	/** @return array<string,string> Provider IDs and installed controller class names. */
+	public static function customControllers( string $slot ): array {
+		if ( ! isset( self::SLOTS[ $slot ] ) || ! function_exists( 'apply_filters' ) ) {
+			return [];
 		}
-		return self::NATIVE[ $slot ][ $id ];
+		$registered = apply_filters( 'wpessential_post_type_rest_controllers', [], $slot );
+		if ( ! is_array( $registered ) ) {
+			return [];
+		}
+		$controllers = [];
+		foreach ( $registered as $id => $class ) {
+			if ( is_string( $id ) && preg_match( '/^[a-z][a-z0-9_.-]{0,79}$/D', $id ) === 1
+				&& ! str_starts_with( $id, 'wordpress.' ) && is_string( $class ) && is_subclass_of( $class, WP_REST_Controller::class ) ) {
+				$controllers[ $id ] = $class;
+			}
+		}
+		return $controllers;
+	}
+
+	/** @return array<string,callable> Installed integrations can register named route callbacks. */
+	public static function routeCallbacks(): array {
+		$registered = function_exists( 'apply_filters' ) ? apply_filters( 'wpessential_post_type_rest_route_callbacks', [] ) : [];
+		if ( ! is_array( $registered ) ) {
+			return [];
+		}
+		return array_filter( $registered, static fn ( mixed $callback, mixed $id ): bool => is_string( $id )
+			&& preg_match( '/^[a-z][a-z0-9_.-]{0,79}$/D', $id ) === 1 && is_callable( $callback ), ARRAY_FILTER_USE_BOTH );
+	}
+
+	public static function routeCallback( mixed $id ): callable {
+		$callback = is_string( $id ) ? ( self::routeCallbacks()[ $id ] ?? null ) : null;
+		if ( $callback === null ) {
+			throw new InvalidArgumentException( 'Unknown post type REST route callback provider ID.' );
+		}
+		return $callback;
+	}
+
+	public static function nativeClass( string $slot, mixed $id ): string {
+		if ( is_string( $id ) ) {
+			$class = self::NATIVE[ $slot ][ $id ] ?? self::customControllers( $slot )[ $id ] ?? null;
+			if ( $class !== null ) {
+				return $class;
+			}
+		}
+		throw new InvalidArgumentException( 'Unknown or incompatible post type REST provider ID.' );
 	}
 
 	/**

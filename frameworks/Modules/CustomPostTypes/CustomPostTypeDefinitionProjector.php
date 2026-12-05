@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
@@ -44,6 +45,7 @@ final class CustomPostTypeDefinitionProjector {
 		'rest_base',
 		'rest_namespace',
 		'rest_controller',
+		'rest_route_callback',
 		'rest_autosave_controller',
 		'rest_revisions_controller',
 		'late_route_registration',
@@ -56,6 +58,7 @@ final class CustomPostTypeDefinitionProjector {
 		'menu_icon',
 		'capability_type',
 		'capabilities',
+		'capability_assignments',
 		'map_meta_cap',
 		'taxonomies',
 		'has_archive',
@@ -213,6 +216,10 @@ final class CustomPostTypeDefinitionProjector {
 		if ( $restProviders !== [] ) {
 			$args[ PostTypeRestProviderRegistry::ARG ] = $restProviders;
 		}
+		if ( isset( $payload['rest_route_callback'] ) ) {
+			PostTypeRestProviderRegistry::routeCallback( $payload['rest_route_callback'] );
+			$args[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] = $payload['rest_route_callback'];
+		}
 		$this->copyOptionalBool( $payload, $args, 'late_route_registration' );
 		if ( array_key_exists( 'meta_box_provider', $payload ) && $payload['meta_box_provider'] !== null && $payload['meta_box_provider'] !== '' ) {
 			if ( ! is_string( $payload['meta_box_provider'] ) || ! $this->runtimeProviders->hasMetaBoxProvider( $payload['meta_box_provider'] ) ) {
@@ -233,6 +240,13 @@ final class CustomPostTypeDefinitionProjector {
 			$args['capabilities'] = $this->capabilities( $payload['capabilities'] );
 		}
 		$this->copyOptionalBool( $payload, $args, 'map_meta_cap' );
+		$assignments = PostTypeCapabilityAssignments::validate( $payload['capability_assignments'] ?? [] );
+		if ( $assignments !== [] ) {
+			if ( ( $args['map_meta_cap'] ?? true ) === false ) {
+				throw new InvalidArgumentException( 'Enable meta capability mapping before assigning CPT permissions to roles or users.' );
+			}
+			$args[ PostTypeCapabilityAssignments::ARG ] = $assignments;
+		}
 		if ( array_key_exists( 'taxonomies', $payload ) ) {
 			$args['taxonomies'] = $this->taxonomies( $payload['taxonomies'] );
 		}

@@ -18,6 +18,12 @@ final class RegistrationPhpExport {
 		}
 		$args     = $taxonomy ? $registration->payload['args'] : $registration->payload;
 		$warnings = [];
+		if ( ! $taxonomy && isset( $args[ PostTypeCapabilityAssignments::ARG ] ) ) {
+			throw new \InvalidArgumentException( 'This post type uses site-local role or user assignments. Standalone PHP export would discard those permissions.' );
+		}
+		if ( ! $taxonomy && isset( $args[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] ) ) {
+			throw new \InvalidArgumentException( 'This post type uses a registered REST route callback that requires the WPEssential runtime.' );
+		}
 		$config   = PermalinkRuntime::extract( $args );
 		if ( $config['mode'] !== 'default' ) {
 			$warnings[] = 'Custom WPEssential permalink behavior is not portable; native rewrite arguments are exported instead.';

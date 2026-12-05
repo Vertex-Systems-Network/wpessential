@@ -13,6 +13,7 @@ import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
 	CPT_DEPENDENCIES,
+	bindCptCapabilityFields,
 	collectAdvanced,
 	collectTaxonomies,
 	fillAdvanced,
@@ -729,7 +730,8 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 	const supportArgs = definition.payload.support_arguments;
 	if ( notes ) notes.checked = isBootstrapRecord( supportArgs ) && supportArgs.editor_notes === true || ( definition.payload.supports as unknown[] | undefined )?.some( ( support ) => typeof support === 'object' && support !== null && 'editor' in support && (support as {editor?:{notes?:boolean}}).editor?.notes === true ) === true;
 	fillSupportArguments( definition.payload.support_arguments, supportSchemas );
-	setBoolInput( 'wpessential-cpt-locked', definition.payload.locked );
+	const protection = selectInput( 'wpessential-cpt-locked' );
+	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
 	fillAdvanced( definition.payload );
 	refreshLevel( 'cpt' );
 	// Values filled in by script: re-check dependencies.
@@ -821,7 +823,7 @@ function collectCptEditorRequest(
 			public: boolInput( 'wpessential-cpt-public' ),
 			show_in_rest: boolInput( 'wpessential-cpt-rest' ),
 			hierarchical: boolInput( 'wpessential-cpt-hierarchical' ),
-			...( boolInput( 'wpessential-cpt-locked' ) ? { locked: true } : {} ),
+			...( selectInput( 'wpessential-cpt-locked' )?.value === 'locked' ? { locked: true } : {} ),
 			has_archive: archiveValue,
 			supports: [ ...preservedSupports, ...selectedSupports ],
 		},
@@ -884,6 +886,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	}
 	if ( cptForm instanceof HTMLFormElement ) {
 		bindCustomSupports();
+		bindCptCapabilityFields( cptForm );
 		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );

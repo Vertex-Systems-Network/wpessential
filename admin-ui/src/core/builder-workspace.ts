@@ -57,7 +57,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
 	// Move the existing lock explanation into a focusable tooltip.
 	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
-	const lockLabel = lock.querySelector< HTMLElement >( '.wpe-ui-check' );
+	const lockLabel = lock.querySelector< HTMLElement >( prefix === 'cpt' ? 'label' : '.wpe-ui-check' );
 	if ( lockLabel ) {
 		const help = document.createElement( 'span' );
 		help.className = 'wpe-ui-builder-help';
@@ -65,14 +65,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		icon.type = 'button';
 		icon.className = 'wpe-ui-builder-help__icon';
 		icon.textContent = '?';
-		icon.setAttribute( 'aria-label', 'About Lock this entry' );
+		icon.setAttribute( 'aria-label', prefix === 'cpt' ? 'About Protection' : 'About Lock this entry' );
 		const tip = document.createElement( 'span' );
 		tip.textContent = lockHint?.textContent?.trim() || 'A locked entry cannot be deleted or moved to the Trash until it is unlocked.';
 		tip.id = 'wpessential-' + prefix + '-lock-help';
 		tip.className = 'wpe-ui-builder-help__tooltip';
 		tip.setAttribute( 'role', 'tooltip' );
 		icon.setAttribute( 'aria-describedby', tip.id );
-		lock.querySelector( 'input' )?.setAttribute( 'aria-describedby', tip.id );
+		lock.querySelector( 'input, select' )?.setAttribute( 'aria-describedby', tip.id );
 		help.append( icon, tip );
 		lockLabel.after( help );
 		lockHint?.remove();
@@ -170,7 +170,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( control ) actions.append( control );
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
-	publishing.append( status, actions, lock );
+	if ( prefix === 'cpt' ) {
+		const settings = document.createElement( 'div' );
+		settings.className = 'wpe-ui-cpt-publishing-settings';
+		const protection = lock.querySelector( '.wpe-ui-field' );
+		if ( protection ) settings.append( status, protection );
+		lock.remove();
+		publishing.append( settings, actions );
+	} else publishing.append( status, actions, lock );
 	preferences.append( levels );
 	if ( levelHint ) preferences.append( levelHint );
 	activity.append( revision, dates );
@@ -426,19 +433,28 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( dashicons ) dashicons.hidden = source !== 'dashicon';
 		if ( mediaPanel ) mediaPanel.hidden = source !== 'media';
 		for ( const button of form.querySelectorAll<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) {
-			button.setAttribute( 'aria-pressed', String( source === 'dashicon' && button.dataset.wpessentialDashicon === iconValue ) );
+			button.setAttribute( 'aria-pressed', String( source === 'dashicon' && button.dataset.wpessentialDashicon === ( iconValue === '' ? 'dashicons-admin-post' : iconValue ) ) );
 		}
 		if ( preview && previewImage ) {
 			let safeUrl = '';
 			try {
-				const parsed = new URL( mediaValue, window.location.href );
+				const parsed = new URL( mediaValue );
 				if ( parsed.protocol === 'http:' || parsed.protocol === 'https:' ) safeUrl = parsed.href;
 			} catch { /* Keep the empty preview for an invalid URL. */ }
-			preview.hidden = source !== 'media' || ! safeUrl;
-			previewImage.src = safeUrl;
-			previewImage.hidden = ! safeUrl;
-			if ( previewText ) previewText.textContent = safeUrl ? mediaValue.split( '/' ).pop() ?? mediaValue : 'No image selected';
-			previewImage.onerror = () => { previewImage.hidden = true; };
+			preview.hidden = source !== 'media';
+			if ( ( previewImage.getAttribute( 'src' ) ?? '' ) === safeUrl ) return;
+			previewImage.hidden = true;
+			if ( previewText ) previewText.textContent = safeUrl ? 'Loading preview…' : 'No image selected';
+			previewImage.onload = () => {
+				previewImage.hidden = false;
+				if ( previewText ) previewText.textContent = '';
+			};
+			previewImage.onerror = () => {
+				previewImage.hidden = true;
+				if ( previewText ) previewText.textContent = 'Image preview unavailable';
+			};
+			if ( safeUrl ) previewImage.src = safeUrl;
+			else previewImage.removeAttribute( 'src' );
 		}
 	};
 	form.addEventListener( 'change', syncMenuIconPicker );
@@ -462,11 +478,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	} );
 	syncMenuIconPicker();
 	form.querySelector<HTMLButtonElement>( '#wpessential-cpt-menu-icon-choose' )?.addEventListener( 'click', () => {
-		const media = (window as unknown as { wp?: { media?: ( options: Record<string, unknown> ) => { on: ( event: string, callback: () => void ) => void; open: () => void; state: () => { get: ( key: string ) => { toJSON: () => { url?: string } } } } } }).wp?.media;
+		const media = (window as unknown as { wp?: { media?: ( options: Record<string, unknown> ) => { on: ( event: string, callback: () => void ) => void; open: () => void; state: () => { get: ( key: string ) => { first: () => { toJSON: () => { url?: string } } | undefined } } } } }).wp?.media;
 		const input = form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
 		if ( !media || !input ) return;
 		const frame = media( { title: 'Choose menu icon', library: { type: [ 'image/svg+xml', 'image/png', 'image/jpeg', 'image/webp' ] }, button: { text: 'Use this icon' }, multiple: false } );
-		frame.on( 'select', () => { input.value = frame.state().get( 'selection' ).toJSON().url ?? ''; input.dispatchEvent( new Event( 'input', { bubbles: true } ) ); } );
+		frame.on( 'select', () => { input.value = frame.state().get( 'selection' ).first()?.toJSON().url ?? ''; input.dispatchEvent( new Event( 'input', { bubbles: true } ) ); } );
 		frame.open();
 	} );
 	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );

@@ -1,5 +1,7 @@
 # WPEssential
 
+**2026-12-05 — PR #1685 CPT editor and permissions follow-up.** Align editor settings and media preview, group permalink and REST controls, and add installed REST controller and route callback providers. Per-capability roles and individual users are scoped to each CPT. Local browser, PHP projector and WordPress runtime checks pass. Hosted CI is required for integration.
+
 **2026-12-05 — PR #1685 CPT naming, Labels and Supports follow-up.** Added advisory character counts, aligned CPT option descriptions, and moved the danger-styled Labels reset before the option count. Custom support options accept a saved description, with Notes aligned to the Supports grid. Local build, typecheck and lint pass. Fresh hosted checks are required before merge.
 
 **2026-12-05 — T09 / PR #1685 CPT menu, support and UI follow-up:** CPT menu placement now selects from existing WordPress admin menus instead of a numeric position. Menu icons have exclusive Dashicon and Media Library image/SVG modes; custom supports render as checked, readable options, and Notes only appears when Editor support is enabled. Removed the Settings level caption, right-aligned the editor return action, expanded human-readable option guidance, and refined field spacing. Typecheck, JS/CSS/package lint, admin build and diff checks pass; PHP is unavailable locally. Push and require fresh exact-head hosted CI.

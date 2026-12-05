@@ -34,7 +34,7 @@ export function bindBuilderReport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 	report.prepend( close );
 }
 
-export function bindBuilderHelp( form: HTMLFormElement ): void {
+export function bindBuilderHelp( form: HTMLElement ): void {
 	for ( const help of form.querySelectorAll<HTMLElement>( '.wpe-ui-builder-help' ) ) {
 		const icon = help.querySelector<HTMLButtonElement>( 'button' );
 		const tip = help.querySelector<HTMLElement>( '[role="tooltip"]' );
@@ -127,7 +127,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
-			if ( control.dataset.wpeDescriptionBound || control.id === 'wpessential-' + prefix + '-locked' ) continue;
+			if ( control.dataset.wpeDescriptionBound || control.id === 'wpessential-' + prefix + '-locked' || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
 			if ( control.closest( '.wpessential-cpt-custom-support__list' ) ) {
 				control.dataset.wpeDescriptionBound = '1';
 				continue;

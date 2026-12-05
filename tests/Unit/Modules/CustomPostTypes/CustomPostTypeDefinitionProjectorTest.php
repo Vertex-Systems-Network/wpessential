@@ -13,6 +13,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
@@ -118,6 +119,7 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
             ['rest_controller' => 'wordpress.revisions'],
             ['rest_autosave_controller' => ['wordpress.autosaves']],
             ['rest_revisions_controller' => 'unknown.provider'],
+            ['rest_route_callback' => 'phpinfo'],
             ['late_route_registration' => 'true'],
             ['rest_controller_class' => 'WP_REST_Posts_Controller'],
             ['register_meta_box_cb' => 'arbitrary_callback'],
@@ -129,6 +131,34 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function testCapabilityAssignmentsRemainSeparateFromNativeMappings(): void
+    {
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $rule = ['publish_posts' => ['roles' => ['editor'], 'users' => [23]]];
+        $projector = new CustomPostTypeDefinitionProjector();
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + [
+            'capabilities' => ['publish_posts' => 'publish_books'],
+            'capability_assignments' => $rule,
+        ]));
+        self::assertSame(['publish_posts' => 'publish_books'], $registration->payload['capabilities']);
+        self::assertSame($rule, $registration->payload[PostTypeCapabilityAssignments::ARG]);
+
+        foreach ([
+            ['capability_assignments' => ['manage_options' => ['roles' => ['editor']]]],
+            ['capability_assignments' => ['publish_posts' => ['users' => [0]]]],
+            ['capability_assignments' => $rule, 'map_meta_cap' => false],
+        ] as $invalid) {
+            try {
+                $projector->project($this->definition(DefinitionStatus::Published, $base + $invalid));
+                self::fail('Accepted an invalid CPT capability assignment');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        RegistrationPhpExport::build($registration);
     }
 
     public function testMetaBoxProviderUsesTrustedRegisteredIdsAndPreservesRestProviderSelection(): void

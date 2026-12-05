@@ -1,3 +1,9 @@
+# 2026-12-05 — PR #1685 CPT editor follow-up
+
+- Follow-up to published head `99f436d6830cddae58bb6bfd10bc89c0f1360c59`. Updated support sequencing, icon selection and preview, option grouping, sidebar Protection, Wizard mode, and CPT capability authoring.
+- Custom REST controllers and functions resolve through installed integration provider IDs. Role and user assignments use CPT-scoped primitives and retain native object checks for meta capabilities. Standalone PHP export rejects rules or route callbacks that depend on this runtime.
+- Local verification passed TypeScript, lint, admin build, targeted browser layout and save-contract checks, projector PHPUnit and WordPress Playground role, user, controller and callback tests. Fresh hosted CI is required before any merge.
+
 # 2026-12-05 — PR #1685 CPT counters, Labels and Supports
 
 - Based on `9645dcabf8171ae5475e373e97284c4f4e30d07e`. Added advisory name and label counts, consistent option spacing, Labels reset placement and danger styles, and optional custom support descriptions retained in definition payloads.
