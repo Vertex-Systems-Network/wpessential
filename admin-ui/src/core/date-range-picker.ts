@@ -358,8 +358,10 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	panel.addEventListener( 'keydown', ( event ) => { if ( event.key === 'Escape' ) { closePicker(); trigger.focus(); } } );
 	document.addEventListener('click', (event) => {
 		const target = event.target as Element | null;
-		if ( ! target || ! element.contains( target ) ) { closePicker(); }
-		else if ( ! target.closest( '.wpe-ui-timepicker' ) ) closeTimeControls();
+		// A date click rebuilds the grids and detaches its target before bubbling here.
+		// Use the original event path so that click is not mistaken for an outside click.
+		if ( ! event.composedPath().includes( element ) ) { closePicker(); }
+		else if ( ! target?.closest( '.wpe-ui-timepicker' ) ) closeTimeControls();
 	});
 	render();
 	return {
