@@ -17,3 +17,5 @@
 - Render CPT taxonomy associations as plain three-column native checkboxes without per-option help text.
 - Keep new CPT keys manually editable while generating WordPress-style hyphenated keys and collision suffixes from registered post type keys.
 - Complete the CPT label editor with the core `name` and `singular_name` keys, per-field Reset/Generate controls, and a Labels-tab Reset; remove the visible generated-state row.
+- Put a proper left-side angle arrow on each collapsible section and keep the Labels Reset action hidden until that section is open; tighten the label-to-description spacing.
+- Show the default icon as selected, provide every Dashicon shipped with the active WordPress version, and add a media icon preview; rename the CPT and Taxonomy list filter to “All”.

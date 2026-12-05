@@ -281,26 +281,26 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		const titleText = document.createElement( 'span' );
 		titleText.className = 'wpe-ui-builder-workspace__summary-title';
 		titleText.textContent = visibleTitle;
-		summary.append( titleText );
+		const chevron = document.createElement( 'span' );
+		chevron.className = 'wpe-ui-builder-workspace__chevron';
+		chevron.setAttribute( 'aria-hidden', 'true' );
+		chevron.innerHTML = '<svg viewBox="0 0 20 20" focusable="false"><path d="m7.5 4.5 5.5 5.5-5.5 5.5" /></svg>';
+		summary.append( chevron, titleText );
 		const badge = document.createElement( 'span' );
 		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
 		badge.setAttribute( 'aria-hidden', 'true' );
 		summary.append( badge );
-		const chevron = document.createElement( 'span' );
-		chevron.className = 'wpe-ui-builder-workspace__chevron';
-		chevron.setAttribute( 'aria-hidden', 'true' );
-		chevron.textContent = '⌄';
-		summary.append( chevron );
 		if ( accordion === panel ) {
 			const existingSummary = panel.querySelector<HTMLElement>( ':scope > summary' );
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
 			oldDescription?.remove();
 			if ( existingSummary ) {
+				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
 				const label = existingSummary.querySelector( 'strong' ) ?? existingSummary;
 				label.textContent = visibleTitle;
 				existingSummary.className = 'wpe-ui-builder-workspace__summary';
-				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
 				existingSummary.append( badge, chevron );
+				existingSummary.prepend( chevron );
 				if ( resetButton ) existingSummary.insertBefore( resetButton, badge );
 			} else panel.prepend( summary );
 		} else {
@@ -418,8 +418,28 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		const source = form.querySelector<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"]:checked' )?.value;
 		const dashicons = form.querySelector<HTMLElement>( '.wpessential-cpt-menu-icon-picker__dashicons' );
 		const mediaPanel = form.querySelector<HTMLElement>( '.wpessential-cpt-menu-icon-picker__media' );
+		const iconValue = form.querySelector<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' )?.value ?? '';
+		const mediaValue = form.querySelector<HTMLInputElement>( '[data-wpessential-menu-icon-media]' )?.value.trim() ?? '';
+		const preview = form.querySelector<HTMLElement>( '.wpessential-cpt-menu-icon-picker__media-preview' );
+		const previewImage = preview?.querySelector<HTMLImageElement>( 'img' );
+		const previewText = preview?.querySelector<HTMLElement>( 'span' );
 		if ( dashicons ) dashicons.hidden = source !== 'dashicon';
 		if ( mediaPanel ) mediaPanel.hidden = source !== 'media';
+		for ( const button of form.querySelectorAll<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) {
+			button.setAttribute( 'aria-pressed', String( source === 'dashicon' && button.dataset.wpessentialDashicon === iconValue ) );
+		}
+		if ( preview && previewImage ) {
+			let safeUrl = '';
+			try {
+				const parsed = new URL( mediaValue, window.location.href );
+				if ( parsed.protocol === 'http:' || parsed.protocol === 'https:' ) safeUrl = parsed.href;
+			} catch { /* Keep the empty preview for an invalid URL. */ }
+			preview.hidden = source !== 'media' || ! safeUrl;
+			previewImage.src = safeUrl;
+			previewImage.hidden = ! safeUrl;
+			if ( previewText ) previewText.textContent = safeUrl ? mediaValue.split( '/' ).pop() ?? mediaValue : 'No image selected';
+			previewImage.onerror = () => { previewImage.hidden = true; };
+		}
 	};
 	form.addEventListener( 'change', syncMenuIconPicker );
 	for ( const button of form.querySelectorAll<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) {

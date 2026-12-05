@@ -369,7 +369,19 @@ final class CustomPostTypeAdminController {
 		echo '</section>';
 	}
 
-	private const DASHICONS = [ 'admin-post', 'admin-page', 'admin-media', 'admin-links', 'admin-comments', 'admin-users', 'admin-tools', 'admin-generic', 'admin-home', 'admin-site', 'book', 'book-alt', 'portfolio', 'products', 'cart', 'store', 'calendar', 'calendar-alt', 'clock', 'location', 'location-alt', 'building', 'groups', 'businessperson', 'id', 'awards', 'star-filled', 'heart', 'format-gallery', 'format-image', 'format-video', 'format-audio', 'format-quote', 'format-chat', 'media-document', 'clipboard', 'list-view', 'feedback', 'testimonial', 'megaphone', 'tickets-alt', 'welcome-learn-more', 'lightbulb', 'hammer', 'car', 'airplane', 'food', 'pets', 'palmtree', 'tag', 'category', 'archive', 'database', 'shield', 'lock', 'email', 'phone', 'money-alt', 'chart-bar' ];
+	/** @return list<string> */
+	private static function dashicons(): array {
+		$cssFile = ABSPATH . WPINC . '/css/dashicons.css';
+		if ( is_readable( $cssFile ) ) {
+			$css = file_get_contents( $cssFile ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read local WordPress core CSS to expose its supported icon set.
+			if ( is_string( $css ) && preg_match_all( '/\.dashicons-([a-z0-9-]+):before/i', $css, $matches ) ) {
+				$icons = array_values( array_unique( $matches[1] ) );
+				sort( $icons );
+				return $icons;
+			}
+		}
+		return [ 'admin-post', 'admin-page', 'admin-media', 'admin-links', 'admin-comments', 'admin-users', 'admin-tools', 'admin-generic', 'admin-home', 'admin-site', 'book', 'book-alt', 'portfolio', 'products', 'cart', 'store', 'calendar', 'calendar-alt', 'clock', 'location', 'location-alt', 'building', 'groups', 'businessperson', 'id', 'awards', 'star-filled', 'heart', 'format-gallery', 'format-image', 'format-video', 'format-audio', 'format-quote', 'format-chat', 'media-document', 'clipboard', 'list-view', 'feedback', 'testimonial', 'megaphone', 'tickets-alt', 'welcome-learn-more', 'lightbulb', 'hammer', 'car', 'airplane', 'food', 'pets', 'palmtree', 'tag', 'category', 'archive', 'database', 'shield', 'lock', 'email', 'phone', 'money-alt', 'chart-bar' ];
+	}
 
 	private const CAPABILITY_KEYS = [ 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ];
 
@@ -456,7 +468,7 @@ final class CustomPostTypeAdminController {
 					return '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="' . $class . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">'
 						. '<span class="dashicons ' . $class . '" aria-hidden="true"></span></button>';
 				},
-				self::DASHICONS,
+				self::dashicons(),
 			)
 		);
 		$iconPicker = '<div class="wpessential-cpt-menu-icon-picker">'
@@ -469,7 +481,7 @@ final class CustomPostTypeAdminController {
 			. esc_html__( 'Image or SVG', 'wpessential' ) . '</label></fieldset>'
 			. '<div class="wpessential-cpt-menu-icon-picker__dashicons">'
 			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="" aria-label="'
-			. esc_attr__( 'Default icon', 'wpessential' ) . '">' . esc_html__( 'Default', 'wpessential' ) . '</button>'
+			. esc_attr__( 'Default icon', 'wpessential' ) . '" aria-pressed="true">' . esc_html__( 'Default', 'wpessential' ) . '</button>'
 			. '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="none" aria-label="'
 			. esc_attr__( 'No icon', 'wpessential' ) . '">' . esc_html__( 'None', 'wpessential' ) . '</button>'
 			. $dashiconButtons . '</div><div class="wpessential-cpt-menu-icon-picker__media" hidden>';
@@ -482,7 +494,7 @@ final class CustomPostTypeAdminController {
 				'placeholder'                      => __( 'Select an SVG or image', 'wpessential' ),
 			],
 			__( 'Use a square image or SVG from your Media Library as the dashboard menu icon.', 'wpessential' )
-		) . $chooseIconButton . '</div></div>';
+		) . $chooseIconButton . '<div class="wpessential-cpt-menu-icon-picker__media-preview" hidden><img alt="" src=""><span>' . esc_html__( 'No image selected', 'wpessential' ) . '</span></div></div></div>';
 
 		// Advanced: where it appears.
 		$html = $section(

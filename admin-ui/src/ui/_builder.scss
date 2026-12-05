@@ -1327,7 +1327,7 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 		grid-template-rows: auto auto;
 		column-gap: var(--wpe-space-6);
 		align-items: start;
-		row-gap: 6px;
+		row-gap: 2px;
 		margin: 0;
 		padding: var(--wpe-space-3) 0;
 		border-bottom: 1px solid var(--wpe-line);
@@ -1471,9 +1471,11 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels > [data-wpe-builder-accordion] > .wpe-ui-builder-workspace__summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 4px; list-style: none; cursor: pointer; font-weight: 600; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels > [data-wpe-builder-accordion] > .wpe-ui-builder-workspace__summary::-webkit-details-marker { display: none; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__summary-title { flex: 1; }
-.wpe-ui.wrap .wpe-ui-builder-workspace__chevron { color: var(--wpe-muted); font-size: 20px; transition: transform .18s ease; }
-.wpe-ui.wrap details[open] > .wpe-ui-builder-workspace__summary .wpe-ui-builder-workspace__chevron { transform: rotate(180deg); }
-.wpe-ui.wrap .wpe-ui-builder-workspace__summary .wpessential-cpt-section-reset { min-height: 30px; padding: 4px 10px; font-size: 12px; }
+.wpe-ui.wrap .wpe-ui-builder-workspace__chevron { display: inline-flex; flex: 0 0 18px; width: 18px; height: 18px; align-items: center; justify-content: center; color: var(--wpe-muted); transition: transform .18s ease; }
+.wpe-ui.wrap .wpe-ui-builder-workspace__chevron svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8; }
+.wpe-ui.wrap details[open] > .wpe-ui-builder-workspace__summary .wpe-ui-builder-workspace__chevron { transform: rotate(90deg); }
+.wpe-ui.wrap .wpe-ui-builder-workspace__summary .wpessential-cpt-section-reset { min-height: 30px; padding: 4px 10px; font-size: 12px; display: none; }
+.wpe-ui.wrap details[open] > .wpe-ui-builder-workspace__summary .wpessential-cpt-section-reset { display: inline-flex; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__accordion > fieldset,
 .wpe-ui.wrap .wpe-ui-builder-workspace__accordion > section { padding: 10px 4px 22px; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__accordions { display: block; grid-template-columns: minmax(0, 1fr); gap: 0; }
@@ -1505,11 +1507,14 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 .wpe-ui.wrap .wpessential-cpt-menu-icon-picker legend { margin-bottom: 6px; font-weight: 600; }
 .wpe-ui.wrap #wpessential-cpt-opt-menu_icon { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: end; margin-top: 12px; }
-.wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media .wpe-ui-field { margin: 0; }
+.wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media .wpe-ui-field { grid-column: 1; grid-row: 1; margin: 0; }
 .wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media .wpe-ui-button { grid-column: 2; grid-row: 1; }
+.wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media-preview { display: inline-flex; grid-column: 1; grid-row: 2; min-height: 52px; align-items: center; gap: 12px; color: var(--wpe-muted); font-size: 12px; }
+.wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media-preview img { width: 40px; height: 40px; object-fit: contain; border: 1px solid var(--wpe-line); border-radius: var(--wpe-radius-sm); background: var(--wpe-card); }
+.wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media-preview[hidden] { display: none; }
 .wpe-ui.wrap .wpessential-cpt-menu-icon-picker__media[hidden], .wpe-ui.wrap .wpessential-cpt-menu-icon-picker__dashicons[hidden] { display: none; }
 
-.wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field { row-gap: 8px; padding-block: 18px; }
+.wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field { row-gap: 3px; padding-block: 12px; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > label { align-self: start; font-size: 13px; line-height: 1.4; }
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > .description,
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > .wpe-ui-field__help,

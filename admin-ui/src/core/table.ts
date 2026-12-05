@@ -95,7 +95,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( defaultRowsToggle ) {
 		const label = defaultRowsToggle.closest( 'label' );
 		if ( label ) {
-			if ( label.lastChild?.nodeType === Node.TEXT_NODE ) label.lastChild.textContent = ' Built-in';
+			if ( label.lastChild?.nodeType === Node.TEXT_NODE ) label.lastChild.textContent = ' All';
 			if ( ! label.querySelector( '.wpe-ui-brand' ) ) {
 				const brand = document.createElement( 'span' );
 				brand.className = 'wpe-ui-brand';
