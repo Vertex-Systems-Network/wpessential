@@ -2,6 +2,7 @@
 
 - Replaced the numeric CPT menu position control with a selector for existing WordPress admin menus. Added mutually exclusive Dashicon and Media Library image/SVG icon modes, readable checkbox labels for custom editor supports, and conditional Notes visibility under Editor support.
 - Removed the Settings level caption, right-aligned the All post types action, expanded human-readable CPT/Taxonomy field guidance, and refined option-row, support, and icon-picker spacing to prevent cramped labels and descriptions.
+- Updated CPT editor coverage to recognize the existing-menu selector while retaining `menu_position` compatibility for older definitions and imports.
 
 - Added a taxonomy runtime-provider extension filter and typed plugin argument schemas with bounded boolean, integer, string and enum controls; schema values validate server-side and compile to native taxonomy registration args.
 - Core-owned taxonomy argument names are reserved, so plugin schemas cannot override core visibility, labels, rewrite, capabilities, REST or callback settings.
