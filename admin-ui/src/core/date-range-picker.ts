@@ -246,6 +246,8 @@ export function createDateRangePicker(label: string): DateRangePicker {
 			}, String(day));
 			button.addEventListener('click', () => {
 				closeTimeControls();
+				// Keep the selected month anchored after rebuilding both calendar grids.
+				shownMonth = new Date( monthDate.getFullYear(), monthDate.getMonth(), 1 );
 				activePreset = 'custom';
 				if ( from === '' || to !== '' ) {
 					from = key;

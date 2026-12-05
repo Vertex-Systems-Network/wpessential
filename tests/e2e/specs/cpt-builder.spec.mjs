@@ -243,7 +243,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
 
   await page.getByLabel('Plural name').fill('RC Books Updated');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
-  await page.getByRole('switch', { name: 'Trackbacks', exact: true }).check();
+  await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
@@ -399,6 +399,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
 	// Select ISO-keyed day cells so rerendering both month grids cannot make the end-day ambiguous.
   await picker.locator('[data-date="2025-02-01"]').click();
+  await expect(picker.locator('[data-date="2025-02-03"]')).toBeVisible();
   await picker.locator('[data-date="2025-02-03"]').click();
   await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
   await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
@@ -521,7 +522,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
-  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Public' })).toBeVisible();
   await expect(page.getByLabel('Plural name')).toBeHidden();
 
   // More steps at the Advanced level.
@@ -591,7 +592,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await tabs.getByRole('button', { name: 'Permalink', exact: true }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
   await expect(page.getByLabel('Title')).toBeHidden();
-  await tabs.getByRole('button', { name: 'Editor supports', exact: true }).click();
+  await tabs.getByRole('button', { name: 'Supports', exact: true }).click();
   await expect(page.getByLabel('Title')).not.toBeChecked();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeVisible();

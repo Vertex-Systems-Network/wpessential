@@ -139,3 +139,8 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 # 2026-12-04 — PR #1685 Browser E2E follow-up
 
 - Exact head `6f033edc4c846cb806aba6a3b837ff82591a9436` passed 10/11 workflows; WordPress E2E passed. Browser E2E failed four stale tests: role=switch assertions for the intentionally changed native checkboxes, sticky navigation expectation for the requested horizontal CPT tabs, and date selection by unstable calendar index. Added explicit ISO date keys to day buttons and updated the browser assertions to current UI; fresh CI is required. Workspace execution environment went offline before local gate rerun.
+
+# 2026-12-05 — PR #1685 Browser E2E retry diagnosis
+
+- Browser E2E attempt 3/job `145583531210` logs show Trackbacks and Public still used `role=switch`, the CPT workspace test clicked the removed “Editor supports” tab, and the date-range end-day cell was absent after the start-date rerender. A legacy-label failure was also exposed and fixed in the current test patch. The run was cancelled during retries before artifact upload, so there is no final browser summary. CI Complete `47414521212` remains failed as aggregate. Retry attempt 4/job `145596686988` started on old head `27d88f76c7ea4a3bf80e7e091d1ab1bb0506a4a4` and is superseded by this repair.
+- Patched CPT role/tab selectors and made range selection reanchor the visible month before rebuilding; end-day visibility is asserted before click. Incremental changelog update is included. This is not a PASS claim; rerun local Node checks and publish a fresh exact head with full required CI.
