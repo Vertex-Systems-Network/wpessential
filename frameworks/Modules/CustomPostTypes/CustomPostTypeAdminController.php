@@ -371,7 +371,7 @@ final class CustomPostTypeAdminController {
 
 	/** @return list<string> */
 	private static function dashicons(): array {
-		$cssFile = ABSPATH . WPINC . '/css/dashicons.css';
+		$cssFile = ABSPATH . 'wp-includes/css/dashicons.css';
 		if ( is_readable( $cssFile ) ) {
 			$css = file_get_contents( $cssFile ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read local WordPress core CSS to expose its supported icon set.
 			if ( is_string( $css ) && preg_match_all( '/\.dashicons-([a-z0-9-]+):before/i', $css, $matches ) ) {
