@@ -430,6 +430,8 @@ final class TaxonomyAdminController {
 	/** @return array<string,string> */
 	private function labelFields(): array {
 		$labels = [
+			'name'                       => __( 'Plural name', 'wpessential' ),
+			'singular_name'              => __( 'Singular name', 'wpessential' ),
 			'menu_name'                  => __( 'Menu name', 'wpessential' ),
 			'search_items'               => __( 'Search items', 'wpessential' ),
 			'popular_items'              => __( 'Popular items', 'wpessential' ),

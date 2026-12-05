@@ -327,13 +327,13 @@ function renderCustomSupports( values: string[] ): void {
 	if ( !list ) return;
 	list.replaceChildren();
 	for ( const feature of values ) {
-		const row = document.createElement( 'div' ); row.className = 'wpessential-cpt-custom-support__item';
+		const row = document.createElement( 'div' ); row.className = 'wpessential-cpt-custom-support__entry';
 		const label = feature.replace( /[-_]+/g, ' ' ).replace( /\b\w/g, ( character ) => character.toUpperCase() );
 		const check = document.createElement( 'label' ); check.className = 'wpe-ui-check';
 		const checkbox = document.createElement( 'input' ); checkbox.type = 'checkbox'; checkbox.checked = true; checkbox.dataset.wpeCustomSupport = feature; checkbox.setAttribute( 'aria-label', label );
 		const name = document.createElement( 'span' ); name.textContent = label;
 		check.append( checkbox, name );
-		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.addEventListener( 'click', () => renderCustomSupports( customSupportValues().filter( ( item ) => item !== feature ) ) );
+		const remove = document.createElement( 'button' ); remove.type = 'button'; remove.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'; remove.textContent = 'Remove'; remove.setAttribute( 'aria-label', `Remove ${ label } support` ); remove.addEventListener( 'click', () => renderCustomSupports( customSupportValues().filter( ( item ) => item !== feature ) ) );
 		row.append( check, remove ); list.append( row );
 	}
 }

@@ -11,8 +11,8 @@ active_branch: feat/cpt-support-feature-args-1495
 current_milestone: "T08 typed CPT support arguments / #1495"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Publish the reconciled CPT/Taxonomy editor follow-up after the PHP formatting repair, then run fresh exact-head #1685 workflows."
-waiting_external: "PR #1685 has a new local UI follow-up on head 4b100cff: CPT menu placement uses existing WP admin-menu choices, Dashicon/Media Library icon selection is exclusive, custom support options are readable checkboxes, Notes follows Editor support, Settings level caption is removed, editor back action is right-aligned, and CPT/Taxonomy descriptions and spacing were refined. Typecheck, JS/CSS/package lint, build, and diff checks pass. PHP is unavailable locally. Publish and require fresh exact-head hosted CI."
+next_safe_action: "Publish the collapsed-section, custom Supports, and Taxonomy labels follow-up to #1685; then require fresh exact-head browser and WordPress workflows."
+waiting_external: "Local source is based on PR head 005dc102316be19e12b48cb0388dc1283509ac2e. CPT/Taxonomy tabs are now collapsed-by-default sections; Notes has no divider; custom editor supports appear as native checkboxes after built-ins; Taxonomy labels include plural/singular name options. Node syntax, typecheck, JS/CSS/package lint, build and diff checks pass. PHP/Composer and browser E2E were unavailable locally. Previous head's Browser E2E was running and WordPress E2E failed, so publish and obtain fresh CI before merge."
 next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

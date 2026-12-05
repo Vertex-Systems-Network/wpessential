@@ -3,7 +3,7 @@ import { bindBuilderHistory } from './builder-history';
 import { bindBuilderReport, bindBuilderHelp, bindBuilderDescriptions } from './builder-polish';
 // Shared CPT/Taxonomy editor presentation. Move existing controls, never clone them:
 // the canonical form, validation, revision, and save handlers retain the same elements.
-type Entry = { panel: HTMLElement; title: string; button: HTMLButtonElement; badge: HTMLElement };
+type Entry = { panel: HTMLElement; accordion: HTMLDetailsElement; badge: HTMLElement };
 const LEVEL_RANK: Record< string, number > = { essential: 0, advanced: 1, expert: 2 };
 const OPTIONS = 'input:not([type="hidden"]):not([type="search"]):not([type="button"]):not([type="submit"]):not([type="reset"]), select, textarea';
 
@@ -199,49 +199,20 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	options.className = 'wpe-ui-builder-workspace__options';
 	const optionPanels = document.createElement( 'div' );
 	optionPanels.className = 'wpe-ui-builder-workspace__option-panels';
-
-	const tabs = document.createElement( 'div' );
-	tabs.className = 'wpe-ui-tabs wpe-ui-builder-workspace__tabs';
-	tabs.setAttribute( 'role', 'group' );
-	tabs.setAttribute( 'aria-label', 'Editor sections' );
-	const tabTrack = document.createElement( 'div' );
-	tabTrack.className = 'wpe-ui-builder-workspace__tab-track';
-	const tabPrevious = document.createElement( 'button' );
-	tabPrevious.type = 'button';
-	tabPrevious.className = 'wpe-ui-builder-workspace__tab-arrow';
-	tabPrevious.setAttribute( 'aria-label', 'Previous editor sections' );
-	tabPrevious.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m12.5 4.5-5.5 5.5 5.5 5.5"/></svg>';
-	const tabNext = document.createElement( 'button' );
-	tabNext.type = 'button';
-	tabNext.className = 'wpe-ui-builder-workspace__tab-arrow';
-	tabNext.setAttribute( 'aria-label', 'Next editor sections' );
-	tabNext.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4.5 5.5 5.5-5.5 5.5"/></svg>';
 	const navigation = document.createElement( 'section' );
 	navigation.className = 'wpe-ui-builder-workspace__navigation wpe-ui-builder-workspace__card';
 	navigation.dataset.wpeBuilderNav = prefix;
 	navigation.dataset.wpeBuilderCard = 'navigation';
-	navigation.setAttribute( 'aria-labelledby', 'wpessential-' + prefix + '-card-navigation' );
 	const navigationTitle = document.createElement( 'h3' );
 	navigationTitle.className = 'wpe-ui-builder__section';
-	navigationTitle.id = 'wpessential-' + prefix + '-card-navigation';
 	navigationTitle.textContent = 'Editor sections';
-	tabs.append( tabPrevious, tabTrack, tabNext );
-	if ( prefix === 'taxonomy' ) navigation.append( navigationTitle );
-	navigation.append( tabs );
+	navigation.append( navigationTitle );
+
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
-		const headingNode = headingOf( panel );
-		const description = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
-		if ( headingNode && description && !panel.querySelector( ':scope > .wpe-ui-builder__intro' ) ) {
-			const intro = document.createElement( 'p' );
-			intro.className = 'wpe-ui-builder__intro';
-			intro.textContent = description.textContent?.trim() ?? '';
-			intro.setAttribute( 'data-wpe-builder-intro', '' );
-			headingNode.after( intro );
-		}
 		if ( title === 'Labels' || title === 'Customize labels' ) {
 			const panelHeading = headingOf( panel );
 			if ( panelHeading && ! panelHeading.querySelector( '.wpessential-cpt-section-reset' ) ) {
@@ -251,7 +222,9 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				resetSection.className = 'wpe-ui-button wpe-ui-button--secondary wpessential-cpt-section-reset';
 				resetSection.textContent = 'Reset';
 				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
-				resetSection.addEventListener( 'click', () => {
+				resetSection.addEventListener( 'click', ( event ) => {
+					event.preventDefault();
+					event.stopPropagation();
 					for ( const select of panel.querySelectorAll< HTMLSelectElement >( 'select' ) ) select.value = Array.from( select.options ).find( ( option ) => option.defaultSelected )?.value ?? '';
 					if ( prefix === 'cpt' ) {
 						const automatic = panel.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
@@ -275,11 +248,19 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		panel.id = id;
 		panel.dataset.wpeBuilderStep = title;
 		panel.dataset.wpeBuilderSection = '';
-		const button = document.createElement( 'button' );
-		button.type = 'button';
-		button.className = 'wpe-ui-tab';
-		button.dataset.wpeBuilderTab = id;
-		button.setAttribute( 'aria-controls', id );
+		const accordion = panel instanceof HTMLDetailsElement ? panel : document.createElement( 'details' );
+		if ( accordion !== panel ) {
+			accordion.className = 'wpe-ui-builder-workspace__accordion';
+			accordion.dataset.wpeBuilderAccordion = '';
+			panel.before( accordion );
+			accordion.append( panel );
+		} else {
+			accordion.classList.add( 'wpe-ui-builder-workspace__accordion' );
+			accordion.dataset.wpeBuilderAccordion = '';
+		}
+		accordion.open = false;
+		const summary = document.createElement( 'summary' );
+		summary.className = 'wpe-ui-builder-workspace__summary';
 		const cptTabTitles: Record< string, string > = {
 			Behavior: 'Visibility',
 			'Editor supports': 'Supports',
@@ -296,15 +277,44 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			'Expert controls': 'Advanced options',
 			'Controlled runtime providers': 'REST API & editor',
 		};
-		button.append( document.createTextNode( ( prefix === 'cpt' ? cptTabTitles[ title ] ?? title : taxonomyTabTitles[ title ] ?? title ) + ' ' ) );
+		const visibleTitle = prefix === 'cpt' ? cptTabTitles[ title ] ?? title : taxonomyTabTitles[ title ] ?? title;
+		const titleText = document.createElement( 'span' );
+		titleText.className = 'wpe-ui-builder-workspace__summary-title';
+		titleText.textContent = visibleTitle;
+		summary.append( titleText );
 		const badge = document.createElement( 'span' );
 		badge.className = 'wpe-ui-badge wpe-ui-badge--free wpe-ui-builder-workspace__count';
 		badge.setAttribute( 'aria-hidden', 'true' );
-		button.append( badge );
-		tabTrack.append( button );
-		entries.push( { panel, title, button, badge } );
+		summary.append( badge );
+		const chevron = document.createElement( 'span' );
+		chevron.className = 'wpe-ui-builder-workspace__chevron';
+		chevron.setAttribute( 'aria-hidden', 'true' );
+		chevron.textContent = '⌄';
+		summary.append( chevron );
+		if ( accordion === panel ) {
+			const existingSummary = panel.querySelector<HTMLElement>( ':scope > summary' );
+			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
+			oldDescription?.remove();
+			if ( existingSummary ) {
+				const label = existingSummary.querySelector( 'strong' ) ?? existingSummary;
+				label.textContent = visibleTitle;
+				existingSummary.className = 'wpe-ui-builder-workspace__summary';
+				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
+				existingSummary.append( badge, chevron );
+				if ( resetButton ) existingSummary.insertBefore( resetButton, badge );
+			} else panel.prepend( summary );
+		} else {
+			const oldHeading = headingOf( panel );
+			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
+			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
+			oldHeading?.remove();
+			oldDescription?.remove();
+			if ( resetButton ) summary.append( resetButton );
+			accordion.prepend( summary );
+		}
+		entries.push( { panel, accordion, badge } );
 	};
-	// No overview tab: open the first real section and keep navigation focused.
+	// Each setting group is an independent, collapsed section.
 
 	// Taxonomy has nested sections owned by its existing tier container.
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
@@ -349,6 +359,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			optionPanels.append( node );
 		}
 	}
+	options.classList.add( 'wpe-ui-builder-workspace__accordions' );
 	options.append( navigation, optionPanels );
 	otherOptions.append( options );
 	content.append( otherOptions );
@@ -370,7 +381,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		label.append( mark );
 	}
 
-	let selected: Entry | null = entries[ 0 ] ?? null;
 	const rank = (): number => {
 		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
 		return LEVEL_RANK[ active ] ?? 0;
@@ -396,35 +406,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		} ).length;
 	};
 	const refresh = (): void => {
-		if ( selected && ! available( selected.panel ) ) selected = null;
 		for ( const entry of entries ) {
 			const total = count( entry );
 			entry.badge.textContent = String( total );
-			entry.button.title = entry.title + ' (' + total + ' options)';
-			entry.button.setAttribute( 'aria-description', total + ( total === 1 ? ' option' : ' options' ) );
-			entry.button.hidden = ! available( entry.panel );
-			entry.button.setAttribute( 'aria-pressed', selected === entry ? 'true' : 'false' );
-			entry.panel.toggleAttribute( 'data-wpe-builder-tab-off', selected !== null && selected !== entry );
-		}
-		for ( const parent of content.querySelectorAll< HTMLElement >( '[data-wpe-builder-tier-container]' ) ) {
-			parent.toggleAttribute( 'data-wpe-builder-tab-off', selected !== null && ! parent.contains( selected.panel ) );
+			entry.accordion.hidden = ! available( entry.panel );
 		}
 	};
-	const choose = ( entry: Entry | null ): void => {
-		selected = entry;
-		refresh();
-		form.dispatchEvent( new Event( 'wpe:builder-tab' ) );
-	};
-	tabPrevious.addEventListener( 'click', () => tabTrack.scrollBy( { left: -Math.max( 240, tabTrack.clientWidth * 0.7 ), behavior: 'smooth' } ) );
-	tabNext.addEventListener( 'click', () => tabTrack.scrollBy( { left: Math.max( 240, tabTrack.clientWidth * 0.7 ), behavior: 'smooth' } ) );
-	const updateTabArrows = (): void => {
-		const scrollable = tabTrack.scrollWidth > tabTrack.clientWidth + 1;
-		tabPrevious.disabled = ! scrollable || tabTrack.scrollLeft <= 1;
-		tabNext.disabled = ! scrollable || tabTrack.scrollLeft + tabTrack.clientWidth >= tabTrack.scrollWidth - 1;
-	};
-	tabTrack.addEventListener( 'scroll', updateTabArrows, { passive: true } );
-	new ResizeObserver( updateTabArrows ).observe( tabTrack );
-	for ( const entry of entries ) entry.button.addEventListener( 'click', () => choose( entry ) );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
 	const syncMenuIconPicker = (): void => {
@@ -463,8 +450,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		frame.open();
 	} );
 	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );
-	if ( selected ) choose( selected ); else refresh();
-	requestAnimationFrame( updateTabArrows );
+	refresh();
 	// Native constraints and setting search must reveal a hidden panel before focusing.
 	const reveal = ( control: Element ): void => {
 		const entry = entries.find( ( item ) => item.panel.contains( control ) );
@@ -476,8 +462,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const min = entry.panel.closest( '[' + tierAttr + ']' )?.getAttribute( tierAttr );
 			if ( min ) levels.querySelector< HTMLInputElement >( '[data-wpessential-' + prefix + '-tier="' + min + '"]' )?.click();
 		}
-		if ( entry.panel instanceof HTMLDetailsElement ) entry.panel.open = true;
-		choose( entry );
+		entry.accordion.open = true;
+		entry.accordion.scrollIntoView( { behavior: 'smooth', block: 'nearest' } );
 	};
 	form.addEventListener( 'wpe:builder-reveal', ( event ) => {
 		if ( event.target instanceof Element ) reveal( event.target );

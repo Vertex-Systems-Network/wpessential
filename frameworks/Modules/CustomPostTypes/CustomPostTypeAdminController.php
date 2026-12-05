@@ -305,7 +305,7 @@ final class CustomPostTypeAdminController {
 				echo '<span class="wpessential-cpt-support-child" data-wpessential-cpt-editor-notes-wrap hidden>' . Check::render( __( 'Notes', 'wpessential' ), [ 'data-wpessential-cpt-editor-notes' => '1' ], false, false ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 			}
 		}
-		echo '</span><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
+		echo '</span><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
 		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a theme or plugin feature to the editor. It will appear here as a checked option and be sent to WordPress using its support key.', 'wpessential' ) . '</p>';
 		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64">';
 		$addSupportButton = Button::button(
@@ -316,7 +316,7 @@ final class CustomPostTypeAdminController {
 				'id'   => 'wpessential-cpt-custom-support-add',
 			]
 		);
-		echo $addSupportButton . '</div><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div></div></fieldset>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
+		echo $addSupportButton . '</div></div></fieldset>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
