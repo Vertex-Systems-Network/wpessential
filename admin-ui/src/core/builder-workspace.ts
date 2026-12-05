@@ -243,6 +243,30 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
+		if ( prefix === 'cpt' && title === 'Labels' ) {
+			const panelHeading = headingOf( panel );
+			if ( panelHeading && ! panelHeading.querySelector( '.wpessential-cpt-section-reset' ) ) {
+				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
+				const resetSection = document.createElement( 'button' );
+				resetSection.type = 'button';
+				resetSection.className = 'wpe-ui-button wpe-ui-button--secondary wpessential-cpt-section-reset';
+				resetSection.textContent = 'Reset';
+				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
+				resetSection.addEventListener( 'click', () => {
+					for ( const select of panel.querySelectorAll< HTMLSelectElement >( 'select' ) ) select.value = Array.from( select.options ).find( ( option ) => option.defaultSelected )?.value ?? '';
+					for ( const input of panel.querySelectorAll< HTMLInputElement >( 'input' ) ) {
+						if ( input.matches( '[data-wpessential-cpt-label]' ) ) {
+							panel.querySelector< HTMLButtonElement >( `#${ CSS.escape( input.id ) } + .wpe-ui-autofill-actions .wpe-ui-autofill-reset` )?.click();
+						} else if ( input.type === 'checkbox' || input.type === 'radio' ) input.checked = input.defaultChecked;
+						else input.value = input.defaultValue;
+					}
+					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+					panel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+					form.dispatchEvent( new Event( 'change' ) );
+				} );
+				panelHeading.append( resetSection );
+			}
+		}
 		const id = panel.id || 'wpessential-' + prefix + '-section-' + ( entries.length + 1 );
 		panel.id = id;
 		panel.dataset.wpeBuilderStep = title;

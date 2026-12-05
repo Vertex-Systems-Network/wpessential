@@ -1,5 +1,8 @@
 # 2026-12-05 — PR #1685 sticky CPT tabs and shared page frame
 
+- Latest screenshot work extends the CPT editor: taxonomy associations are plain three-column checkboxes with no per-option descriptions; new post type keys stay manually editable, use hyphens, and get `-2`, `-3` suffixes against the registered and WPEssential key catalog; the Labels tab exposes all 37 core label keys including `name` and `singular_name`, with section Reset and per-field Reset/Generate actions. The visible standalone Generated row is removed.
+- Local TypeScript typecheck, JavaScript/CSS lint, admin build and diff hygiene pass. PHP and browser E2E runners are unavailable locally. Changelog and live progress are reconciled; publish this scoped follow-up and require a fresh exact-head workflow matrix.
+
 - Latest screenshot follow-up is implemented locally: CPT editor tabs now stay sticky, use a single edge-to-edge white rail with horizontal angle-arrow paging, and open on the first section with other option sections hidden. Taxonomy retains its vertical all-sections navigation.
 - Behavior controls now use a 50/50 row: label and description on the left, switch on the right. Field rows have improved spacing/alignment. Every WPEssential admin screen gets a 40px horizontal page gutter, full-bleed 40px-padded topbar and `#wpcontent { padding-left: 0; }`.
 - Engine, typecheck, JS/CSS/package lint, build, CPT/Taxonomy browser spec syntax, benchmark JSON and diff checks pass locally. Publish the correction and require fresh exact-head hosted CI; standalone browser runner dependencies remain unavailable locally.

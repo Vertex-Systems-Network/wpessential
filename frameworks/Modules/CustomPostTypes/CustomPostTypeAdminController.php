@@ -195,6 +195,7 @@ final class CustomPostTypeAdminController {
 				],
 			],
 			'definitions' => $definitions,
+			'registeredPostTypeKeys' => function_exists( 'get_post_types' ) ? array_values( get_post_types( [], 'names' ) ) : [],
 			'view'        => $view,
 			'listUrl'     => AdminUrl::page( self::LIST_SLUG ),
 			'editorUrl'   => AdminUrl::page( self::PAGE_SLUG ),
@@ -266,7 +267,7 @@ final class CustomPostTypeAdminController {
 		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
 		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Filled in from the singular name. Lowercase, up to 20 characters; it cannot change after saving.', 'wpessential' ) );
+		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit it before saving; existing post type keys stay locked after saving.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false, __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
 		echo '</div>';
 
@@ -512,12 +513,12 @@ final class CustomPostTypeAdminController {
 		$taxonomies = '';
 		if ( function_exists( 'get_taxonomies' ) ) {
 			foreach ( get_taxonomies( [ 'show_ui' => true ], 'objects' ) as $taxonomy ) {
-				$taxonomies .= Check::render( (string) $taxonomy->label . ' (' . $taxonomy->name . ')', [ 'data-wpessential-cpt-taxonomy' => $taxonomy->name ] );
+				$taxonomies .= Check::render( (string) $taxonomy->label . ' (' . $taxonomy->name . ')', [ 'data-wpessential-cpt-taxonomy' => $taxonomy->name ], false, false );
 			}
 		}
 		$html .= '<section class="wpe-ui-builder__group" data-wpessential-cpt-tier-min="advanced" hidden><h3 class="wpe-ui-builder__section">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h3>'
 			. '<p class="wpe-ui-muted">' . esc_html__( 'Categories, tags or your own taxonomies to use with this post type.', 'wpessential' ) . '</p>'
-			. '<div class="wpe-ui-checks">' . ( $taxonomies !== '' ? $taxonomies : '<span class="wpe-ui-muted">' . esc_html__( 'No taxonomies found.', 'wpessential' ) . '</span>' ) . '</div></section>';
+			. '<div class="wpe-ui-checks wpessential-cpt-taxonomy-grid">' . ( $taxonomies !== '' ? $taxonomies : '<span class="wpe-ui-muted">' . esc_html__( 'No taxonomies found.', 'wpessential' ) . '</span>' ) . '</div></section>';
 
 		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ), __( 'On: adapt labels to your names. Off: leave missing labels to WordPress. Explicit overrides are always retained.', 'wpessential' ) );
 		foreach ( CustomPostTypeDefinitionProjector::LABEL_KEYS as $key ) {

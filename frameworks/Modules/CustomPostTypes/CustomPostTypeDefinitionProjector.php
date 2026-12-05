@@ -90,6 +90,8 @@ final class CustomPostTypeDefinitionProjector {
 
 	/** @var list<string> */
 	public const LABEL_KEYS = [
+		'name',
+		'singular_name',
 		'add_new',
 		'add_new_item',
 		'edit_item',

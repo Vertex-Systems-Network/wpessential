@@ -70,6 +70,7 @@ type CptBootstrap = {
 		importCommit?: CptRoute;
 	};
 	definitions: CptDefinition[];
+	registeredPostTypeKeys?: string[];
 	supportArgumentSchemas: SupportArgumentSchema[];
 	/** Which page this is: the list or the Add/Edit editor. */
 	view: 'list' | 'editor';
@@ -753,7 +754,11 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	const keyInput = textInput( 'wpessential-cpt-key' );
 	const singularInput = textInput( 'wpessential-cpt-singular' );
 	if ( keyInput && singularInput ) {
-		bindKeyFromName( keyInput, singularInput, 20 );
+		const reserved = [ 'post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face' ];
+		bindKeyFromName( keyInput, singularInput, 20, {
+			separator: '-',
+			uniqueValues: () => [ ...reserved, ...( bootstrap.registeredPostTypeKeys ?? [] ), ...bootstrap.definitions.map( ( definition ) => definition.payload.post_type_key ).filter( ( value ): value is string => typeof value === 'string' ) ],
+		} );
 	}
 	const cptForm = document.getElementById( 'wpessential-cpt-form' );
 	const pluralInput = textInput( 'wpessential-cpt-name' );

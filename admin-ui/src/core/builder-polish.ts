@@ -95,6 +95,10 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
 			if ( control.dataset.wpeDescriptionBound || control.id === 'wpessential-' + prefix + '-locked' ) continue;
+			if ( control.closest( '.wpessential-cpt-taxonomy-grid' ) ) {
+				control.dataset.wpeDescriptionBound = '1';
+				continue;
+			}
 			const key = control.getAttribute( 'data-wpessential-cpt-opt' ) ?? control.getAttribute( 'data-wpessential-taxonomy-optional-bool' ) ?? control.getAttribute( 'data-wpessential-taxonomy-runtime-provider' ) ?? control.getAttribute( 'data-wpessential-cpt-rewrite' ) ?? control.id.replace( 'wpessential-' + prefix + '-', '' ).replace( /^opt-/, '' );
 			const text = descriptions[key] ?? descriptions[key.replaceAll( '-', '_' )];
 			const wrapper = control.closest( '.wpe-ui-field, .wpe-ui-check, .wpessential-taxonomy-object-type-option, p' );

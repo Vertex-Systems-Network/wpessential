@@ -14,3 +14,6 @@
 - Align option field rows and apply the shared 40px WPEssential admin page gutters, full-bleed topbar, and zero WordPress content left padding.
 - Add browser assertions for initial active/hidden tabs, horizontal arrow paging, switch-description pairing, sticky navigation, and the shared admin frame.
 - Refine switch dimensions, animation and keyboard focus styling for clearer control affordance.
+- Render CPT taxonomy associations as plain three-column native checkboxes without per-option help text.
+- Keep new CPT keys manually editable while generating WordPress-style hyphenated keys and collision suffixes from registered post type keys.
+- Complete the CPT label editor with the core `name` and `singular_name` keys, per-field Reset/Generate controls, and a Labels-tab Reset; remove the visible generated-state row.
