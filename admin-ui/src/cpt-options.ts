@@ -31,7 +31,6 @@ export const ADVANCED_KEYS = [
 	'custom_supports',
 	'custom_support_descriptions',
 	'capabilities',
-	'capability_assignments',
 	'map_meta_cap',
 	'delete_with_user',
 	'template',
@@ -182,16 +181,6 @@ export function collectAdvanced(): Payload {
 	if ( Object.keys( caps ).length ) {
 		out.capabilities = caps;
 	}
-
-	const assignments: Record<string, { roles: string[]; users: number[] }> = {};
-	for ( const select of all<HTMLSelectElement>( '[data-wpe-cpt-cap-roles]' ) ) {
-		const key = select.dataset.wpeCptCapRoles ?? '';
-		const roles = Array.from( select.selectedOptions, ( option ) => option.value );
-		const raw = field<HTMLInputElement>( `[data-wpe-cpt-cap-users="${ key }"]` )?.value.trim() ?? '';
-		const users = raw ? raw.split( ',' ).map( ( item ) => Number( item.trim() ) ) : [];
-		if ( key && ( roles.length || users.length ) ) assignments[ key ] = { roles, users };
-	}
-	if ( Object.keys( assignments ).length ) out.capability_assignments = assignments;
 
 	const labels: Record< string, string > = {};
 	for ( const el of all< HTMLInputElement >(
@@ -366,23 +355,6 @@ export function fillAdvanced( payload: Payload ): void {
 		const toggle = el.closest( '[data-wpe-cpt-capability]' )?.querySelector<HTMLInputElement>( '[data-wpe-cpt-cap-toggle]' );
 		if ( toggle ) toggle.checked = el.value !== '';
 		el.disabled = el.value === '';
-	}
-	const assignments = payload.capability_assignments && typeof payload.capability_assignments === 'object'
-		? payload.capability_assignments as Record<string, { roles?: string[]; users?: number[] }>
-		: {};
-	for ( const select of all<HTMLSelectElement>( '[data-wpe-cpt-cap-roles]' ) ) {
-		const key = select.dataset.wpeCptCapRoles ?? '';
-		const assignment = assignments[ key ];
-		for ( const option of Array.from( select.querySelectorAll( '[data-wpe-missing-role]' ) ) ) option.remove();
-		for ( const role of assignment?.roles ?? [] ) {
-			if ( Array.from( select.options ).some( ( option ) => option.value === role ) ) continue;
-			const option = new Option( `${ role } (unavailable)`, role );
-			option.dataset.wpeMissingRole = '';
-			select.add( option );
-		}
-		for ( const option of Array.from( select.options ) ) option.selected = assignment?.roles?.includes( option.value ) ?? false;
-		const users = field<HTMLInputElement>( `[data-wpe-cpt-cap-users="${ key }"]` );
-		if ( users ) users.value = assignment?.users?.join( ', ' ) ?? '';
 	}
 	const labels =
 		payload.labels && typeof payload.labels === 'object'

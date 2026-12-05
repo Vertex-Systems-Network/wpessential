@@ -57,7 +57,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
 	// Move the existing lock explanation into a focusable tooltip.
 	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
-	const lockLabel = lock.querySelector< HTMLElement >( prefix === 'cpt' ? 'label' : '.wpe-ui-check' );
+	const lockLabel = lock.querySelector< HTMLElement >( '.wpe-ui-check' );
 	if ( lockLabel ) {
 		const help = document.createElement( 'span' );
 		help.className = 'wpe-ui-builder-help';
@@ -65,7 +65,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		icon.type = 'button';
 		icon.className = 'wpe-ui-builder-help__icon';
 		icon.textContent = '?';
-		icon.setAttribute( 'aria-label', prefix === 'cpt' ? 'About Protection' : 'About Lock this entry' );
+		icon.setAttribute( 'aria-label', 'About Lock this entry' );
 		const tip = document.createElement( 'span' );
 		tip.textContent = lockHint?.textContent?.trim() || 'A locked entry cannot be deleted or moved to the Trash until it is unlocked.';
 		tip.id = 'wpessential-' + prefix + '-lock-help';
@@ -197,6 +197,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( child === basicsGrid ) break;
 		child = next;
 	}
+	const editorHead = prefix === 'cpt' ? form.querySelector( ':scope > .wpe-ui-panel__head' ) : null;
+	if ( editorHead ) content.append( editorHead );
 	content.append( basics );
 	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
 	if ( search ) content.append( search );

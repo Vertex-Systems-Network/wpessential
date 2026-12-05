@@ -1,3 +1,8 @@
+# 2026-12-05 — PR #1685 CPT editor layout correction
+
+- Restore the title and Wizard toggle to the top of the left column. Show the Protection explanation below its select. Remove role and user editors from Capability map while retaining stored access rules, readable labels, and right-aligned mapping overrides.
+- Parent published head: `82dd7010872b9ae449a5d402902545baf93845b2`. Require fresh hosted CI on the follow-up.
+
 # 2026-12-05 — PR #1685 CPT editor follow-up
 
 - Follow-up to published head `99f436d6830cddae58bb6bfd10bc89c0f1360c59`. Updated support sequencing, icon selection and preview, option grouping, sidebar Protection, Wizard mode, and CPT capability authoring.

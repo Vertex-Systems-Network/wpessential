@@ -144,6 +144,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
       show_in_rest: true,
       hierarchical: false,
       supports: ['title', 'editor', 'author'],
+      capability_assignments: { publish_posts: { roles: ['editor'], users: [12, 34] } },
       custom_supports: ['reading-time'],
       custom_support_descriptions: { 'reading-time': 'Shows estimated reading time.' },
       support_arguments: {
@@ -250,13 +251,13 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.locator('summary').filter({ has: page.getByText('Capability map', { exact: true }) }).click();
-  const publishMapping = page.getByRole('group', { name: 'Publish posts', exact: true });
-  await expect(publishMapping.getByRole('switch')).not.toBeChecked();
-  await expect(publishMapping.getByLabel('Capability name', { exact: true })).toHaveAttribute('placeholder', 'publish_posts');
-  await publishMapping.getByRole('switch').check();
-  await publishMapping.getByLabel('Capability name', { exact: true }).fill('publish_rc_books');
-  await publishMapping.getByLabel('Roles', { exact: true }).selectOption('editor');
-  await publishMapping.getByLabel('Individual user IDs').fill('12, 34');
+  const publishToggle = page.getByRole('switch', { name: 'Customize capability: Publish posts', exact: true });
+  const publishMapping = page.getByLabel('Publish posts', { exact: true });
+  await expect(publishToggle).not.toBeChecked();
+  await expect(publishMapping).toBeDisabled();
+  await publishToggle.check();
+  await publishMapping.fill('publish_rc_books');
+  await expect(page.getByLabel('Individual user IDs')).toHaveCount(0);
   await page.locator('#wpessential-cpt-locked').selectOption('locked');
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
@@ -587,8 +588,8 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
-  await sidebar.getByRole('button', { name: 'About Protection' }).focus();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: 'About Protection' })).toHaveCount(0);
+  await expect(publishing.getByText('Locked entries cannot be deleted', { exact: false })).toBeVisible();
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(sidebar.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
@@ -596,6 +597,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
+  await expect(form.locator('.wpe-ui-builder-workspace__main > .wpe-ui-panel__head:first-child').getByRole('heading', { name: 'Add custom post type' })).toBeVisible();
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
   await expect(page.locator('#wpcontent')).toHaveCSS('padding-left', '0px');
   await expect(page.locator('.wpe-ui.wrap')).toHaveCSS('padding-left', '40px');

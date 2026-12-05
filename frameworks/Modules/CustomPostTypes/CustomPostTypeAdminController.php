@@ -331,7 +331,7 @@ final class CustomPostTypeAdminController {
 		echo Field::select( 'wpessential-cpt-locked', __( 'Protection', 'wpessential' ), [
 			''       => __( 'Unlocked', 'wpessential' ),
 			'locked' => __( 'Locked', 'wpessential' ),
-		] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
+		], '', [], __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its output.
 		echo '</fieldset>';
 
 		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
@@ -760,7 +760,6 @@ final class CustomPostTypeAdminController {
 		);
 
 		$caps = $tri( 'map_meta_cap', __( 'Map meta capabilities', 'wpessential' ), __( 'Lets WordPress check per-post permissions (editing others\' posts and so on).', 'wpessential' ) );
-		$roles = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : [];
 		$defaults = function_exists( 'get_post_type_capabilities' )
 			? get_post_type_capabilities( (object) [ 'capability_type' => 'post', 'capabilities' => [], 'map_meta_cap' => true ] )
 			: (object) [];
@@ -783,21 +782,19 @@ final class CustomPostTypeAdminController {
 			};
 			$id = 'wpessential-cpt-cap-' . $cap;
 			$default = $defaults->{$cap} ?? '';
-			$roleOptions = '';
-			foreach ( $roles as $role => $roleLabel ) {
-				$roleOptions .= '<option value="' . esc_attr( $role ) . '">' . esc_html( translate_user_role( $roleLabel ) ) . '</option>';
-			}
-			$caps .= '<fieldset class="wpe-cpt-capability" data-wpe-cpt-capability><legend>' . esc_html( $label ) . '</legend>'
-				. Check::render( __( 'Use a custom capability name', 'wpessential' ), [ 'data-wpe-cpt-cap-toggle' => $cap ], false )
-				. Field::input( $id, __( 'Capability name', 'wpessential' ), [ 'data-wpessential-cpt-cap' => $cap, 'maxlength' => 64, 'disabled' => true, 'placeholder' => $default ] )
-				. Field::wrap( $id . '-roles', __( 'Roles', 'wpessential' ), '<select id="' . esc_attr( $id . '-roles' ) . '" multiple data-wpe-cpt-cap-roles="' . esc_attr( $cap ) . '">' . $roleOptions . '</select>' )
-				. Field::input( $id . '-users', __( 'Individual user IDs', 'wpessential' ), [ 'data-wpe-cpt-cap-users' => $cap, 'placeholder' => '12, 34', 'pattern' => '[1-9][0-9]*(, *[1-9][0-9]*)*', 'data-wpe-counter' => 'off' ] )
-				. '</fieldset>';
+			$caps .= '<div class="wpe-cpt-capability" data-wpe-cpt-capability>'
+				. Field::input( $id, $label, [ 'data-wpessential-cpt-cap' => $cap, 'data-wpe-counter' => 'off', 'maxlength' => 64, 'disabled' => true, 'placeholder' => $default ] )
+				. Check::render(
+					sprintf( /* translators: %s: Capability label. */ __( 'Customize capability: %s', 'wpessential' ), $label ),
+					[ 'data-wpe-cpt-cap-toggle' => $cap ],
+					false
+				)
+				. '</div>';
 		}
 		$html .= $section(
 			'expert',
 			__( 'Capability map', 'wpessential' ),
-			__( 'Empty assignments use the WordPress capability mapping. Roles and user IDs configure access for this post type only.', 'wpessential' ),
+			__( 'Enable a toggle to enter a custom capability name. WordPress uses the default mapping when the field is empty.', 'wpessential' ),
 			$caps
 		);
 
