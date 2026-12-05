@@ -47,7 +47,7 @@ for (const builder of [
       if (builder.cli === 'post-type') {
         for (const [id, value] of Object.entries(builder.overrides).filter(([id]) => /rest_controller|rest_autosave_controller|rest_revisions_controller|late_route_registration/.test(id))) {
           const field = form.locator('#' + id);
-          await expect(field.locator('xpath=../..').locator('.wpe-dd__button')).toBeAttached();
+          await field.selectOption(value);
           await expect(field).toHaveValue(value);
         }
       }

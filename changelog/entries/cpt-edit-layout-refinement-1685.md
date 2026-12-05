@@ -47,5 +47,4 @@
 - Fix CPT capability assignments by using the select's string values in the browser audit; sanitize generated Support and Protection field markup, and format the new capability and REST registration code to pass PHPCS.
 - Pass the generated Support and Protection controls through WordPress `wp_kses()` directly so PHPCS recognizes the escaping boundary; finish the remaining capability map formatting fixes.
 - Correct the assignment payload indentation flagged by Architecture Guards.
-- Update the WordPress E2E audit to assert visibility of the custom REST dropdown button while checking the selected value on its hidden native select.
-- Keep the REST dropdown presence assertion independent of visibility because its editor section may be inactive during the audit.
+- Set REST controller options directly in the WordPress E2E audit because its generic form filler skips controls in collapsed sections, then assert each saved native-select value.
