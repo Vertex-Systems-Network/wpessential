@@ -158,3 +158,8 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 
 - Published source commit `66bd203c2f57c1981e061f7458c8e6d7763a8d29` on the existing draft #1685 branch. Browser E2E and ten other workflows started; Changelog passed. Local Node engine/typecheck/JS/CSS/package lint/build, browser-spec syntax and diff checks pass. Local browser E2E could not launch because the test-only Playwright and WordPress Playground packages are unavailable.
 - Resume state, README, checkpoint, runner record and incremental changelog now record the published change and verification limits. Run the full exact-head matrix after this reconciliation commit.
+
+# 2026-12-05 — PR #1685 Governance upload repair
+
+- Governance workflow 47504300561 failed on head `75966b543053b253817b7d76fd17bf6701a0f3e8` at `git diff --check`: the remote `runner-benchmark.json` blob had binary trailing bytes although the local JSON is valid. The large-file upload response had been truncated during transfer.
+- Repair by re-uploading the complete README and runner benchmark through bounded chunks, record the correction in the incremental changelog, and obtain fresh exact-head CI. Do not waive diff hygiene.
