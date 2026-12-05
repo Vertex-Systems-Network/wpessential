@@ -7,6 +7,8 @@
 export type LabelTemplates = Record< string, string >;
 
 export const CPT_LABEL_TEMPLATES: LabelTemplates = {
+	name: '{P}',
+	singular_name: '{S}',
 	add_new: 'Add New {S}',
 	add_new_item: 'Add New {S}',
 	edit_item: 'Edit {S}',
@@ -171,7 +173,6 @@ export function bindAutofill( options: AutofillOptions ): void {
 		return;
 	}
 
-	const resetButtons = new Map< HTMLInputElement, HTMLButtonElement >();
 	const stateNodes = new Map< HTMLInputElement, HTMLElement >();
 	const updateState = ( input: HTMLInputElement, key: string ): void => {
 		const state = stateNodes.get( input );
@@ -179,10 +180,11 @@ export function bindAutofill( options: AutofillOptions ): void {
 	};
 	const mark = ( input: HTMLInputElement, auto: boolean ): void => {
 		input.dataset.wpeAuto = auto ? '1' : '0';
-		const reset = resetButtons.get( input );
-		if ( reset ) {
-			reset.hidden = auto;
-		}
+	};
+	const syncActions = (): void => {
+		const automatic = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
+		const show = automatic?.value !== 'false';
+		for ( const actions of form.querySelectorAll<HTMLElement>( '.wpe-ui-autofill-actions' ) ) actions.hidden = !show;
 	};
 	const refresh = (): void => {
 		for ( const { input, key } of options.labels() ) {
@@ -195,26 +197,41 @@ export function bindAutofill( options: AutofillOptions ): void {
 	};
 
 	for ( const { input, key } of options.labels() ) {
+		const actions = document.createElement( 'div' );
+		actions.className = 'wpe-ui-autofill-actions';
+		actions.dataset.wpeLabelActions = '';
 		const reset = document.createElement( 'button' );
 		reset.type = 'button';
-		reset.className = 'wpe-ui-link-button wpe-ui-autofill-reset';
+		reset.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm wpe-ui-autofill-reset';
 		reset.textContent = 'Reset';
 		reset.setAttribute( 'aria-label', options.showState ? `Reset ${ key.replaceAll( '_', ' ' ) } to default` : `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
-		reset.hidden = true;
 		reset.addEventListener( 'click', () => {
 			mark( input, true );
 			input.value = generated( key, input );
 			updateState( input, key );
 			input.dispatchEvent( new Event( 'wpe:autofill' ) );
 		} );
-		input.after( reset );
-		resetButtons.set( input, reset );
+		const generate = document.createElement( 'button' );
+		generate.type = 'button';
+		generate.className = 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm wpe-ui-autofill-generate';
+		generate.textContent = 'Generate';
+		generate.setAttribute( 'aria-label', `Generate ${ key.replaceAll( '_', ' ' ) } from the current post type name` );
+		generate.addEventListener( 'click', () => {
+			mark( input, false );
+			input.value = generated( key, input );
+			updateState( input, key );
+			input.dispatchEvent( new Event( 'wpe:autofill' ) );
+		} );
+		actions.append( reset, generate );
+		input.after( actions );
 		if ( options.showState ) {
+			// State remains available to assistive technology without adding a separate
+			// visible "Generated" row beneath every label field.
 			const state = document.createElement( 'span' );
-			state.className = 'wpe-ui-muted';
+			state.className = 'screen-reader-text';
 			state.id = `${ input.id }-label-state`;
 			input.setAttribute( 'aria-describedby', [ input.getAttribute( 'aria-describedby' ), state.id ].filter( Boolean ).join( ' ' ) );
-			reset.after( state );
+			actions.after( state );
 			stateNodes.set( input, state );
 		}
 		// Capture on the form: runs before the field's own listeners (e.g. the taxonomy label
@@ -236,6 +253,9 @@ export function bindAutofill( options: AutofillOptions ): void {
 			updateState( input, key );
 		} );
 	}
+	form.addEventListener( 'change', syncActions );
+	form.addEventListener( 'reset', () => window.setTimeout( syncActions ) );
+	syncActions();
 
 	// The singular follows the plural until it is typed in; the key then follows the singular.
 	let singularTouched = false;

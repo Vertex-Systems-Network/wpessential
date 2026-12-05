@@ -1,14 +1,16 @@
+import { bindAutofill, TAXONOMY_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
-import { TAXONOMY_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
-import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { bindWizard } from './core/wizard';
+import { icon } from './core/controls';
+import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName } from './core/levels';
-import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { enhanceTable } from './core/table';
+import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
+import { enhanceTable } from './core/table';
+import { duplicatePayload } from './core/duplicate';
+import { bindWizard } from './core/wizard';
+import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import './admin.scss';
 import {
 	bindTaxonomyEditorSafety,
@@ -31,8 +33,11 @@ import {
 	bindTaxonomyVisibility,
 	collectTaxonomyVisibility,
 	resetTaxonomyVisibility,
+	runtimeProvidersFromInputs,
 	setTaxonomyVisibility,
+	setTaxonomyTier,
 } from './taxonomy-visibility';
+import { bindTaxonomyRouting } from './taxonomy-routing';
 
 type RecordValue = Record< string, unknown >;
 type TaxonomyPayload = RecordValue;
@@ -124,11 +129,56 @@ type Bootstrap = {
 	};
 	definitions: TaxonomyDefinition[];
 	objectTypes: ObjectTypeOption[];
+	argumentSchemas: TaxonomyArgumentSchema[];
 	/** Which page this is: the list or the Add/Edit editor. */
 	view: 'list' | 'editor';
 	listUrl: string;
 	editorUrl: string;
 };
+type TaxonomyArgumentSchema = { id: string; label: string; description: string; fields: Record<string, { label: string; type: 'boolean'|'integer'|'string'|'enum'; required: boolean; min?: number; max?: number; max_length?: number; options?: string[] }> };
+
+function renderTaxonomyArgumentSchemas(schemas: TaxonomyArgumentSchema[]): void {
+	const root = document.getElementById('wpessential-taxonomy-argument-schemas');
+	if (!root || schemas.length === 0) return;
+	for (const schema of schemas) {
+		const fieldset = document.createElement('fieldset');
+		fieldset.className = 'wpessential-cpt-options';
+		const legend = document.createElement('legend'); legend.textContent = schema.label; fieldset.append(legend);
+		if (schema.description) { const help = document.createElement('p'); help.className = 'description'; help.textContent = schema.description; fieldset.append(help); }
+		for (const [key, field] of Object.entries(schema.fields)) {
+			const label = document.createElement('label'); label.className = 'wpe-ui-field'; label.append(document.createTextNode(field.label));
+			let input: HTMLInputElement | HTMLSelectElement;
+			if (field.type === 'boolean' || field.type === 'enum') {
+				const select = document.createElement('select');
+				const empty = document.createElement('option'); empty.value = ''; empty.textContent = field.required ? 'Choose an option' : 'Default'; select.append(empty);
+				for (const value of (field.type === 'boolean' ? ['true','false'] : field.options ?? [])) { const option = document.createElement('option'); option.value = value; option.textContent = field.type === 'boolean' ? (value === 'true' ? 'Enabled' : 'Disabled') : value; select.append(option); }
+				input = select;
+			} else {
+				const text = document.createElement('input'); text.type = field.type === 'integer' ? 'number' : 'text';
+				if (field.type === 'integer') { text.step = '1'; if (field.min !== undefined) text.min = String(field.min); if (field.max !== undefined) text.max = String(field.max); }
+				if (field.max_length !== undefined) text.maxLength = field.max_length; input = text;
+			}
+			input.dataset.wpeTaxonomySchemaValue = schema.id + ':' + key; input.required = field.required; label.append(input); fieldset.append(label);
+		}
+		root.append(fieldset);
+	}
+	root.hidden = false;
+}
+
+function setTaxonomyArguments(value: unknown, schemas: TaxonomyArgumentSchema[]): void {
+	if (!isRecord(value) || typeof value.schema_id !== 'string' || !isRecord(value.values)) return;
+	const schema = schemas.find(item => item.id === value.schema_id); if (!schema) return;
+	for (const key of Object.keys(schema.fields)) { const control = document.querySelector<HTMLInputElement|HTMLSelectElement>('[data-wpe-taxonomy-schema-value="' + schema.id + ':' + key + '"]'); const saved = value.values[key]; if (control && saved !== undefined) control.value = String(saved); }
+}
+
+function collectTaxonomyArguments(schemas: TaxonomyArgumentSchema[]): RecordValue | undefined {
+	for (const schema of schemas) {
+		const values: RecordValue = {};
+		for (const [key, field] of Object.entries(schema.fields)) { const control = document.querySelector<HTMLInputElement|HTMLSelectElement>('[data-wpe-taxonomy-schema-value="' + schema.id + ':' + key + '"]'); if (!control || control.value === '') continue; values[key] = field.type === 'boolean' ? control.value === 'true' : field.type === 'integer' ? Number(control.value) : control.value; }
+		if (Object.keys(values).length) return { schema_id: schema.id, values };
+	}
+	return undefined;
+}
 type EditorRequest = {
 	id: string;
 	revision: number;
@@ -285,6 +335,7 @@ function parseBootstrap( value: unknown ): Bootstrap | null {
 		},
 		definitions: value.definitions,
 		objectTypes: value.objectTypes,
+		argumentSchemas: Array.isArray(value.argumentSchemas) ? value.argumentSchemas as TaxonomyArgumentSchema[] : [],
 		view: value.view === 'list' ? 'list' : 'editor',
 		listUrl: typeof value.listUrl === 'string' ? value.listUrl : '',
 		editorUrl: typeof value.editorUrl === 'string' ? value.editorUrl : '',
@@ -898,9 +949,10 @@ async function postRoute(
 	return envelope.data;
 }
 
-function cell( text: string ): HTMLTableCellElement {
+function cell( text: string, column?: string ): HTMLTableCellElement {
 	const element = document.createElement( 'td' );
 	element.textContent = text;
+	if (column) element.dataset.wpeColumn = column;
 	return element;
 }
 
@@ -932,11 +984,6 @@ function upsertDefinition(
 	] );
 }
 
-function humanizeState( value: string ): string {
-	const label = value.replaceAll( '_', ' ' );
-	return label.charAt( 0 ).toUpperCase() + label.slice( 1 );
-}
-
 function renderRows( definitions: TaxonomyDefinition[] ): void {
 	const rows = document.getElementById( 'wpessential-taxonomy-rows' );
 	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
@@ -948,10 +995,11 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 	queueMicrotask( () => rows.append( ...existing ) );
 
 	if ( definitions.length === 0 ) {
+		if ( existing.length > 0 ) return;
 		const row = document.createElement( 'tr' );
 		row.dataset.wpessentialTaxonomyEmpty = '';
 		const empty = cell( 'No taxonomies have been created yet.' );
-		empty.colSpan = 8;
+		empty.colSpan = 11;
 		row.append( empty );
 		rows.append( row );
 		return;
@@ -968,44 +1016,44 @@ function renderRows( definitions: TaxonomyDefinition[] ): void {
 			typeof definition.payload.taxonomy_key === 'string'
 				? definition.payload.taxonomy_key
 				: '';
-		const objectTypes = Array.isArray( definition.payload.object_types )
-			? definition.payload.object_types
-					.filter(
-						( value ): value is string => typeof value === 'string'
-					)
-					.map( ( value ) => postTypeLabels()[ value ] ?? value )
-					.join( ', ' )
-			: '';
-		const runtimeState = definition.read_model.runtime_health.state;
-		const runtimeHealth = cell( humanizeState( runtimeState ) );
-		runtimeHealth.dataset.wpessentialTaxonomyRuntimeHealth = runtimeState;
-		const dependencyCount = definition.read_model.dependency_usage.count;
-		const dependencies = cell( String( dependencyCount ) );
-		dependencies.dataset.wpessentialTaxonomyDependencyCount =
-			String( dependencyCount );
-
 		const locked = definition.payload.locked === true;
-		const nameCell = cell( name );
+		const nameCell = cell( name, 'name' );
+		nameCell.tabIndex = 0;
+		const title = document.createElement('strong');
+		title.textContent = name;
+		nameCell.replaceChildren(title);
+		if (definition.status === 'disabled') {
+			const inactive=document.createElement('span');
+			inactive.className='wpe-ui-inactive-badge';
+			inactive.innerHTML=icon('eye-off',16);
+			inactive.append(document.createTextNode('Inactive'));
+			nameCell.append(document.createElement('br'),inactive);
+		}
 		if ( locked ) {
 			const badge = document.createElement( 'span' );
 			badge.className = 'wpe-ui-lock-badge';
 			badge.textContent = 'Locked';
 			nameCell.append( ' ', badge );
 		}
+		nameCell.append(rowActions(definition));
+		const countsRaw=document.getElementById('wpessential-taxonomy-table')?.dataset.wpessentialTaxonomyCounts;
+		let counts:Record<string,number>={};
+		try{counts=countsRaw?JSON.parse(countsRaw) as Record<string,number>:{};}catch{}
+		const status=statusCell(definition.status);status.dataset.wpeColumn='status';
 		row.append(
 			nameCell,
-			cell( key ),
-			cell( objectTypes ),
-			statusCell( definition.status ),
-			cell( String( definition.revision ) ),
-			runtimeHealth,
-			dependencies
+			cell(typeof definition.payload.description==='string'?definition.payload.description:'','description'),
+			cell(key,'key'),
+			postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [], key ),
+			cell('—','fields'),
+			cell(String(counts[key]??0),'terms'),
+			cell(String(definition.revision),'revision'),
+			cell(typeof (definition as unknown as {created_by?:unknown}).created_by==='string'?(definition as unknown as {created_by:string}).created_by:'—','by'),
+			status,
+			cell(typeof (definition as unknown as {updated_at?:unknown}).updated_at==='string'?(definition as unknown as {updated_at:string}).updated_at:'—','date'),
+			cell(typeof (definition as unknown as {created_at?:unknown}).created_at==='string'?(definition as unknown as {created_at:string}).created_at:'—','created')
 		);
-
-		const actions = document.createElement( 'td' );
-		actions.append( rowActions( definition ) );
 		markRow( row, definition );
-		row.append( actions );
 		rows.append( row );
 	}
 }
@@ -1048,6 +1096,8 @@ function resetForm(): void {
 	document.getElementById( 'wpessential-taxonomy-form' )?.dispatchEvent( new Event( 'change' ) );
 }
 
+let activeTaxonomySchemas: TaxonomyArgumentSchema[] = [];
+
 function editDefinition( definition: TaxonomyDefinition ): void {
 	const id = textInput( 'wpessential-taxonomy-id' );
 	const revision = textInput( 'wpessential-taxonomy-revision' );
@@ -1084,6 +1134,7 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 	setBoolInput( 'wpessential-taxonomy-locked', definition.payload.locked );
 	setTaxonomyLabels( definition.payload );
 	setTaxonomyVisibility( definition.payload );
+	setTaxonomyArguments(definition.payload.custom_arguments, activeTaxonomySchemas);
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
 		status.value = definition.status;
@@ -1127,6 +1178,8 @@ function collectEditor( definitions: TaxonomyDefinition[] ): EditorRequest {
 			description: fieldValue( 'description' ),
 			...collectTaxonomyLabels(),
 			...collectTaxonomyVisibility(),
+			...(collectTaxonomyArguments(activeTaxonomySchemas) ? { custom_arguments: collectTaxonomyArguments(activeTaxonomySchemas) } : {}),
+			...(runtimeProvidersFromInputs() ? { runtime_providers: runtimeProvidersFromInputs() } : {}),
 			public: boolInput( 'wpessential-taxonomy-public' ),
 			show_in_rest: boolInput( 'wpessential-taxonomy-rest' ),
 			hierarchical: boolInput( 'wpessential-taxonomy-hierarchical' ),
@@ -1177,6 +1230,8 @@ function boot(): void {
 		root.dataset.wpessentialEnhanced = 'invalid-bootstrap';
 		return;
 	}
+	activeTaxonomySchemas = bootstrap.argumentSchemas;
+	renderTaxonomyArgumentSchemas(activeTaxonomySchemas);
 
 	let definitions = sortedDefinitions( bootstrap.definitions );
 	let busy = false;
@@ -1306,7 +1361,7 @@ function boot(): void {
 		}
 	);
 
-	// Row and bulk actions: Publish / Disable, Lock / Unlock, Trash, Restore, Delete permanently.
+	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: TaxonomyDefinition ): Promise< void > => {
 		const routes = bootstrap.routes;
 		const route =
@@ -1365,6 +1420,23 @@ function boot(): void {
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
 			return;
 		}
+		if ( target.dataset.wpeDuplicate ) {
+			const source = definitions.find( ( item ) => item.id === target.dataset.wpeDuplicate );
+			if ( source ) void run( async () => {
+				const keys = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-taxonomy-table [data-wpe-column="key"]' ), ( cell ) => cell.textContent?.trim() ?? '' ) );
+				const names = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-taxonomy-table [data-wpe-column="name"] strong' ), ( cell ) => cell.textContent?.trim().toLocaleLowerCase() ?? '' ) );
+				const payload = duplicatePayload( source.payload, 'taxonomy_key', keys, names, 32 );
+				const editor = { ...source, id: '', revision: 0, status: 'draft', payload };
+				const report = parseReport( await postRoute( bootstrap, bootstrap.routes.validate, mutationRequest( editor, true ) ) );
+				if ( ! report?.valid ) throw new Error( 'The copied taxonomy did not pass validation.' );
+				await postRoute( bootstrap, bootstrap.routes.save, mutationRequest( editor ) );
+				await refresh();
+				const saved = definitions.find( ( item ) => item.payload.taxonomy_key === payload.taxonomy_key );
+				if ( ! saved ) throw new Error( 'The copied taxonomy could not be saved.' );
+				const url = new URL( bootstrap.editorUrl || window.location.href, window.location.href ); url.searchParams.set( 'definition', saved.id ); window.location.assign( url.toString() );
+			} );
+			return;
+		}
 		const action = target.dataset.wpeRowAction;
 		const id = target.dataset.wpeRowId ?? '';
 		if ( action === 'edit' && bootstrap.view === 'list' ) {
@@ -1388,7 +1460,10 @@ function boot(): void {
 
 	ensureDiagnosticsPanel();
 	bindTaxonomyLabelEditor();
-	bindTaxonomyVisibility();
+	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
+		setTaxonomyTier( 'advanced' );
+		requestAnimationFrame( () => document.getElementById( 'wpessential-taxonomy-cptui-preview' )?.scrollIntoView( { behavior: 'smooth', block: 'start' } ) );
+	}
 	const keyField = document.getElementById( 'wpessential-taxonomy-key' );
 	const singularField = document.getElementById( 'wpessential-taxonomy-singular' );
 	if (
@@ -1424,6 +1499,9 @@ function boot(): void {
 		} );
 	}
 	if ( taxonomyForm instanceof HTMLFormElement ) {
+		// Add all native dynamic Taxonomy controls before moving them into shared tabs.
+		bindTaxonomyRouting();
+		bindTaxonomyVisibility();
 		bindDependencies( taxonomyForm, TAXONOMY_DEPENDENCIES, 'taxonomy' );
 		bindCounters( taxonomyForm );
 		bindBuilderWorkspace( taxonomyForm, 'taxonomy' );
@@ -1441,19 +1519,34 @@ function boot(): void {
 				actions: BULK_ACTIONS,
 				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
+				eligible: ( row ) => row.dataset.wpeExisting !== '1',
+				canApply: lifecycleActionApplies,
+				keepControlsEnabled: true,
 			},
 			filters: [
-				{ column: 2, label: 'Post types', split: true },
-				{ column: 3, label: 'Status' },
-				{ column: 5, label: 'Runtime health' },
+				{ column: 3, label: 'Post types', split: true, visible: true },
+				{ column: 4, label: 'Field Group', visible: false },
+				{ column: 5, label: 'Terms Count', visible: false },
+				{ column: 8, label: 'Status', visible: true },
+				{ column: 9, label: 'Date', visible: false },
 			],
+			dateFilter: { column: 9, label: 'On date', visible: false },
+			dateRange: { column: 9, label: 'Date range', visible: false },
 			sortable: [
 				{ column: 0 },
-				{ column: 1 },
-				{ column: 3 },
-				{ column: 4, numeric: true },
+				{ column: 2 },
+				{ column: 5, numeric: true },
 				{ column: 6, numeric: true },
 			],
+			columns: [
+				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
+				{key:'types',label:'Post Types',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'terms',label:'Terms',visible:true},
+				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
+				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
+			],
+			settingsButton: document.getElementById('wpessential-taxonomy-table-settings'),
+			settingsPanel: document.getElementById('wpessential-taxonomy-table-settings-panel'),
+			defaultRowsToggle: document.getElementById( 'wpessential-taxonomy-show-default' ) as HTMLInputElement | null,
 		} );
 	}
 
@@ -1506,4 +1599,24 @@ function postTypeLabels(): Record< string, string > {
 	} catch {
 		return {};
 	}
+}
+
+function postTypeLinks(): Record<string,{label:string;url:string;count:number}> {
+	const raw = document.getElementById( 'wpessential-taxonomy-table' )?.dataset.wpessentialPostTypeLinks;
+	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string,{label:string;url:string;count:number}> : {}; } catch { return {}; }
+}
+
+function postTypeCell( keys: string[], taxonomyKey: string ): HTMLTableCellElement {
+	const cell = document.createElement( 'td' ); cell.dataset.wpeColumn = 'types';
+	for ( const [ index, key ] of keys.entries() ) {
+		if ( index ) cell.append( document.createTextNode( ', ' ) );
+		const item = postTypeLinks()[ key ];
+		if ( ! item ) { cell.append( document.createTextNode( postTypeLabels()[ key ] ?? key ) ); continue; }
+		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
+		const tooltipId = `wpe-post-count-${taxonomyKey}-${key}`;
+		const link = document.createElement( 'a' ); link.href = item.url; link.textContent = item.label; link.setAttribute( 'aria-describedby', tooltipId );
+		const tip = document.createElement( 'span' ); tip.id = tooltipId; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${item.count} ${item.count === 1 ? 'post' : 'posts'}`;
+		wrapper.append( link, tip ); cell.append( wrapper );
+	}
+	return cell;
 }

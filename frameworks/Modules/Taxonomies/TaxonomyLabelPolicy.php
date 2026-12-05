@@ -21,6 +21,8 @@ final class TaxonomyLabelPolicy {
 
 	/** @var list<string> */
 	private const OVERRIDE_KEYS = [
+		'name',
+		'singular_name',
 		'menu_name',
 		'search_items',
 		'popular_items',
@@ -53,6 +55,8 @@ final class TaxonomyLabelPolicy {
 
 	/** @var list<string> */
 	private const COMMON_GENERATED_KEYS = [
+		'name',
+		'singular_name',
 		'menu_name',
 		'search_items',
 		'all_items',

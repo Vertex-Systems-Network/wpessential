@@ -168,6 +168,10 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		for ( const step of all ) {
 			const current = on && step === steps[ index ];
 			for ( const node of step.nodes ) {
+				const accordion = node.matches( 'details.wpe-ui-builder-workspace__accordion' )
+					? node as HTMLDetailsElement
+					: node.closest< HTMLDetailsElement >( 'details.wpe-ui-builder-workspace__accordion' );
+				if ( on && accordion ) accordion.open = current;
 				if ( on && ! current ) {
 					node.dataset.wpeWizardOff = '';
 				} else {

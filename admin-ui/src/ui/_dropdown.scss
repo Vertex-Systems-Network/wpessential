@@ -55,7 +55,7 @@
 		}
 
 		&:hover {
-			border-color: var(--wpe-muted);
+			border-color: var(--wpe-blue);
 		}
 
 		&:focus-visible {
@@ -145,9 +145,16 @@
 		color: var(--wpe-text);
 		font-size: 13px;
 		cursor: pointer;
+		transition: background-color 0.12s ease, color 0.12s ease;
+
+		&:hover,
+		&.is-active {
+			background: var(--wpe-blue-tint);
+			color: var(--wpe-indigo);
+		}
 
 		&.is-active {
-			background: var(--wpe-surface);
+			font-weight: 600;
 		}
 
 		&[aria-selected="true"] {

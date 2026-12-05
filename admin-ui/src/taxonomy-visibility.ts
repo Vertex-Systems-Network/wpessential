@@ -436,10 +436,9 @@ function ensureRuntimeDefaults(): void {
 	if ( document.getElementById( RUNTIME_DEFAULTS_ID ) ) {
 		return;
 	}
-	const expert = document.getElementById(
-		'wpessential-taxonomy-tier-expert'
-	);
-	if ( ! ( expert instanceof HTMLElement ) ) {
+	const expert = document.getElementById( 'wpessential-taxonomy-tier-expert' );
+	const advanced = document.getElementById( 'wpessential-taxonomy-tier-advanced' );
+	if ( ! ( expert instanceof HTMLElement ) || ! ( advanced instanceof HTMLElement ) ) {
 		return;
 	}
 
@@ -536,7 +535,7 @@ function ensureRuntimeDefaults(): void {
 		]
 	);
 
-	expert.append( section );
+	advanced.append( section );
 }
 
 function defaultTermFromInputs(): RecordValue | undefined {
@@ -634,7 +633,7 @@ function updateRuntimeProviderState( slot: string ): void {
 	}
 }
 
-function runtimeProvidersFromInputs(): RecordValue | undefined {
+export function runtimeProvidersFromInputs(): RecordValue | undefined {
 	const providers: RecordValue = {};
 	for ( const slot of RUNTIME_PROVIDER_SLOTS ) {
 		const value = providerSelect( slot )?.value.trim() ?? '';

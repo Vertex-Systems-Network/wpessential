@@ -12,6 +12,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 final class CustomPostTypeLabelPolicy {
 
 	private const TEMPLATES = [
+		'name'                     => '{P}',
+		'singular_name'            => '{S}',
 		'add_new'                  => 'Add New {S}',
 		'add_new_item'             => 'Add New {S}',
 		'edit_item'                => 'Edit {S}',

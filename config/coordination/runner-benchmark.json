@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+  "anchor_main_sha": "18e69046c00e13c4467949a979aec60b922ecb34",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -3128,7 +3128,7 @@
       "authorization": "Exact #1323 27-file source/test/browser/shared-truth scope; trusted manual refresh + loading state + lifecycle_inactive browser reconciliation only; no cache/job/provider/portability/shared-Platform widening.",
       "merge_blocking": true,
       "security_critical": true,
-      "expected_minutes": 30,
+      "expected_minutes": 35,
       "dedup_key": "dashboard-widgets|manual-refresh-loading|issue1323|exact-head",
       "disposition": "TERMINAL_RECONCILED",
       "status": "PASS",
@@ -4618,9 +4618,45 @@
       "expected_minutes": 25,
       "dedup_key": "cpt|1495|trusted-metabox-provider|exact-head-after-1683",
       "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact PR #1684 head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows (WordPress E2E Audit and CI Complete passed after retries); merged as 18e69046c00e13c4467949a979aec60b922ecb34."
+      ]
+    },
+    {
+      "id": "RB-0155",
+      "source": "Issue #1495 / PR #1685 typed CPT support plus shared CPT/Taxonomy listing UX follow-up",
+      "category": "CPT_TYPED_SUPPORT_ARGUMENTS_AND_LISTING_UX",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT/Taxonomy Runtime, WordPress E2E CPT/Taxonomy Show Default visibility, definition duplication, import, registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "environment": "Disposable WordPress and PHP CI; fixture plugin registers typed editor support schema",
+      "dependencies": [
+        "PR #1684 merged as 18e69046c00e13c4467949a979aec60b922ecb34"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 30,
+      "dedup_key": "cpt|1495|typed-support-args|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Previous #1684 head 086f43c9a10271de110937bc49c53d15667fe99a passed 11/11 before siblings integrated. Now reconcile branch against ba854301aaf19c706c3d30d4c6b5ad7d70061662 and require fresh exact-head acceptance. Stable trusted provider IDs only; arbitrary callbacks/classes remain forbidden."
+        "Exact-head merge gate for declarative typed schemas and the accepted shared CPT/Taxonomy listing follow-up. No free-form maps, callbacks or migration.",
+        "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
+        "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required.",
+        "Latest local source adds Show Default, footer bulk actions, Duplicate, taxonomy import access, linked count tooltips and shared spacing; typecheck, JS/CSS lint, package lint, admin build and git diff --check passed. PHP is unavailable in the local shell; require the full exact-head GitHub CI matrix before merge.",
+        "Previous exact head cfa29178fadf48c058f558056a1084bd01e711c6 passed WordPress E2E Audit, but Browser E2E Accessibility was cancelled and CI Complete failed; refresh the full exact-head matrix after current calendar and table QA fixes.",
+        "Published exact head 249a795bf636c02455e3efa52ccb9156de494f71 with full month titles, per-calendar month/year selectors, time-menu toggle correction, checkbox alignment, registered-row Trash hover and a calendar interaction browser regression. Its Browser E2E job 47293588826 was cancelled at the 30-minute workflow timeout; logs identified stale UI expectations in Runtime Observatory and Taxonomy tests plus taxonomy list helper/status failures. CI Complete 47293588812 failed as a consequence; this is not a source runtime failure signal.",
+        "Pushed follow-up source head b5520f447c12f99a1dcd74127488dc44f8c5263a: corrected stale default-row/empty-state and Active-status assertions, removed the blanket description assertion that contradicted the accepted concise-help design, aligned taxonomy list selectors and hover navigation with the current shared UI, and added missing lock help plus stronger danger hover/focus styling. Local typecheck, JS/CSS/package lint, admin build, changed E2E syntax checks and diff check pass.",
+        "A final cross-spec audit found additional legacy selectors in the CPT and Taxonomy builder acceptance specs: saved-list table names, empty-copy assertions, removed taxonomy health/dependency columns and Published/Draft status text. These are being corrected in a follow-up and must receive fresh exact-head workflows; b5520f4 CI is superseded after that push.",
+        "Exact-head workflows started for b5520f447c12f99a1dcd74127488dc44f8c5263a: Browser 47300037415, PHP Quality 47300037408, Compatibility 47300037300, Package 47300037222, Architecture 47300037253, Taxonomy Runtime 47300037250, CPT Runtime 47300037230, Changelog 47300037342, WordPress E2E 47300037365, Governance 47300037328 and CI Complete 47300037340. Awaiting results; no pass claim.",
+        "Exact source head 2c420e9b94ccfea1b7ad1550cbb03c0364dce711 passed Changelog 47307602377, Governance 47307602404, PHP Quality 47307602578, Platform Compatibility 47307602374, Taxonomy Runtime 47307602410, CPT Runtime 47307602327, Architecture Guards 47307602551, Distributable Package 47307602487 and WordPress E2E Audit 47307602393. Browser E2E Accessibility 47307602437 and CI Complete 47307602441 are still in progress; no all-green or merge claim.",
+        "Exact head 2c420e9b94ccfea1b7ad1550cbb03c0364dce711 passed nine workflows; Browser E2E Accessibility 47307602437 and CI Complete 47307602441 failed on stale test selectors only: Revision was hidden by default and the standalone date picker accessible label follows browser locale. The fix enables Revision via Settings and selects the visible date cell without locale assumptions; fresh exact-head CI is required after push.",
+        "Exact remote head e02e6f5c32c3d02cb0ec633dc86516284f2912ee completed: 9/11 workflows pass; Browser E2E 47337046559 failed because the table settings drawer intercepted the date-range picker click (job 145055021152); CI Complete 47337046418 failed as aggregate. Owner UI fixes were published as 43470bc1141d92d5f326a9567baa42f032c0c049 after local composer gate PASS. That exact head passed 9/11 workflows; Browser E2E 47364317482 found three stale/ambiguous test selectors and CI Complete 47364317486 failed as aggregate. Follow-up head 78d5957f4a08f82af123f749a3563c9c9f39cfc3 passed local gate; Governance and Platform Compatibility passed, but Changelog 47368825764 required the incremental commit to touch its own changelog entry. Head 51578a0b001c0b5e04e5a4b8eecad29ce8800c6f passed local gate and 9/11 workflows including WordPress E2E 47369763399; Browser E2E 47369763365 failed the date-range end-day locator after a calendar rerender, and CI Complete 47369763702 failed as aggregate. Head 5c7dc3186f33566c21b72c9475418fa51b6acb42 passed local gate and 9/11 workflows including WordPress E2E 47376804844; Browser E2E 47376804714 still failed only the date-range selection because a February month-container filter did not resolve; CI Complete 47376804717 failed as aggregate. Date selection now targets first visible exact day-number matches across the combined grids, in DOM order; a new exact-head gate is pending.",
+        "Published screenshot correction commit 66bd203c2f57c1981e061f7458c8e6d7763a8d29 on draft PR #1685. Engine, TypeScript, JS/CSS/package lint, admin build, E2E syntax and diff checks pass locally; the focused local browser test could not launch because test-only @playwright/test and WordPress Playground packages are absent. Hosted runs started for that head, but a required compact-state reconciliation follows, so the final branch head needs a fresh exact-head matrix.",
+        "Governance run 47504300561 failed on head 75966b543053b253817b7d76fd17bf6701a0f3e8: remote runner-benchmark.json had trailing binary bytes and failed git diff --check. The local JSON is valid; re-upload complete README and benchmark blobs in bounded chunks, then rerun all checks on the corrected exact head.",
+        "Browser E2E run 47504696660 on the prior screenshot head identified two regressions: a higher-specificity CPT navigation rule forced wrapping, and removing Other options globally violated Taxonomy workspace expectations. Both are corrected locally; the aggregate CI Complete run 47504696706 failed as a consequence. Fresh exact-head workflows required.",
+        "Owner follow-up now adds a sticky edge-to-edge CPT tab strip with accessible previous/next angle arrows, first-tab-only initial visibility, behavior toggles in 50/50 label-description/control rows, aligned field rows, and shared WPEssential admin 40px page gutters with zero #wpcontent left padding. Local engine/typecheck/JS/CSS/package lint/build, builder-spec syntax, JSON parse and diff checks pass; fresh hosted exact-head CI is required."
       ]
     }
   ],
@@ -4636,9 +4672,10 @@
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
   },
   "immediate_pending": [
-    "RB-0154"
+    "RB-0155"
   ],
   "terminal_pass": [
+    "RB-0154",
     "RB-0153"
   ]
 }

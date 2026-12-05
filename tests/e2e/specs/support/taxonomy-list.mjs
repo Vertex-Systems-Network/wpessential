@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { clickRowAction } from './row-actions.mjs';
 
 /**
  * The Taxonomy list and the Add/Edit editor are separate pages. Saves the editor, then opens the
@@ -52,7 +53,7 @@ export async function reopenTaxonomyFromList(page, serverUrl, definition, ...row
   for (const text of rowTexts) {
     await expect(row).toContainText(text);
   }
-  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
   await expect(page.getByLabel('Taxonomy key')).toHaveValue(key);
   await expect(page.locator('#wpessential-taxonomy-root')).not.toHaveAttribute('aria-busy', 'true');

@@ -4,6 +4,8 @@
 // above and below the table, and sortable column headers. Works on the rows the page script
 // renders and re-applies itself whenever they are re-rendered (refresh, status change).
 import { icon } from './controls';
+import { createDateRangePicker } from './date-range-picker';
+import { createPagination } from './pagination';
 
 export interface TableOptions {
 	/** Rows that are data (not the empty-state row). */
@@ -11,12 +13,20 @@ export interface TableOptions {
 	/** Column (0-based) whose values become the status views above the table. */
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
-	filters?: Array< { column: number; label: string; split?: boolean } >;
+	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean } >;
+	/** A specific date and optional date range for the same date column. */
+	dateFilter?: { column: number; label: string; visible?: boolean };
+	dateRange?: { column: number; label: string; visible?: boolean };
 	/** Columns (0-based) that can be sorted; numeric columns sort as numbers. */
 	sortable?: Array< { column: number; numeric?: boolean } >;
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
 	itemsLabel: string;
 	perPage?: number;
+	columns?: Array<{ key: string; label: string; visible: boolean }>;
+	settingsButton?: HTMLElement | null;
+	settingsPanel?: HTMLElement | null;
+	/** Toggles registered WordPress/theme/plugin rows while keeping custom definitions visible. */
+	defaultRowsToggle?: HTMLInputElement | null;
 	/** Fixed views matched on row state (All / Published / Draft / Locked / Trash); replaces viewsColumn. */
 	views?: Array< { key: string; label: string; match: ( row: HTMLTableRowElement ) => boolean } >;
 	/** Bulk actions: adds a checkbox column with select-all, and a "Bulk actions" select with Apply. */
@@ -25,6 +35,11 @@ export interface TableOptions {
 		run: ( action: string, ids: string[] ) => void | Promise< void >;
 		/** Row attribute holding the item id. */
 		idOf: ( row: HTMLTableRowElement ) => string;
+		eligible?: ( row: HTMLTableRowElement ) => boolean;
+		/** Whether an action can run for a row in its current lifecycle state. */
+		canApply?: ( action: string, row: HTMLTableRowElement ) => boolean;
+		/** Keep the bulk selector and Apply available even when current rows have no eligible actions. */
+		keepControlsEnabled?: boolean;
 	};
 }
 
@@ -49,44 +64,6 @@ function el< K extends keyof HTMLElementTagNameMap >(
 	return node;
 }
 
-/** First / previous / [n] of N / next / last, like WordPress' .tablenav-pages (SVG icons, no glyphs). */
-function pagerControls( id: string, onPage: ( page: number ) => void ) {
-	const wrap = el( 'div', { class: 'wpe-ui-tablenav__pages' } );
-	const count = el( 'span', { class: 'wpe-ui-tablenav__count' } );
-	const first = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'First page' } );
-	first.innerHTML = icon( 'chevrons-left', 14 );
-	const prev = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Previous page' } );
-	prev.innerHTML = icon( 'chevron-left', 14 );
-	const input = el( 'input', { type: 'number', min: '1', class: 'wpe-ui-pageinput', id, 'aria-label': 'Current page' } );
-	const total = el( 'span', { class: 'wpe-ui-tablenav__total' } );
-	const next = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Next page' } );
-	next.innerHTML = icon( 'chevron-right', 14 );
-	const last = el( 'button', { type: 'button', class: 'wpe-ui-pagebtn', 'aria-label': 'Last page' } );
-	last.innerHTML = icon( 'chevrons-right', 14 );
-	const paging = el( 'span', { class: 'wpe-ui-tablenav__paging' } );
-	paging.append( first, prev, input, total, next, last );
-	wrap.append( count, paging );
-	let pages = 1;
-	first.addEventListener( 'click', () => onPage( 1 ) );
-	prev.addEventListener( 'click', () => onPage( Number( input.value ) - 1 ) );
-	next.addEventListener( 'click', () => onPage( Number( input.value ) + 1 ) );
-	last.addEventListener( 'click', () => onPage( pages ) );
-	input.addEventListener( 'change', () => onPage( Number( input.value ) ) );
-	return {
-		wrap,
-		update( items: number, page: number, pageCount: number ): void {
-			pages = pageCount;
-			count.textContent = `${ items } item${ items === 1 ? '' : 's' }`;
-			input.value = String( page );
-			input.max = String( pageCount );
-			total.textContent = ` of ${ pageCount } `;
-			paging.hidden = pageCount <= 1;
-			first.disabled = prev.disabled = page <= 1;
-			next.disabled = last.disabled = page >= pageCount;
-		},
-	};
-}
-
 export function enhanceTable( table: HTMLTableElement, options: TableOptions ): void {
 	const maybeBody = table.tBodies[ 0 ];
 	if ( ! maybeBody || table.dataset.wpeTable === 'ready' ) {
@@ -94,6 +71,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	}
 	const body: HTMLTableSectionElement = maybeBody;
 	table.dataset.wpeTable = 'ready';
+	// PHP renders a no-script placeholder. Replace it with the shared empty state once enhanced.
+	body.querySelectorAll( '[data-wpessential-cpt-empty], [data-wpessential-taxonomy-empty]' ).forEach( ( row ) => { row.remove(); } );
 	const id = table.id || 'wpe-table';
 	// The bulk checkbox column comes first; option columns count from the first data column.
 	const offset = options.bulk ? 1 : 0;
@@ -105,7 +84,121 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		sort: null as null | { column: number; direction: Direction; numeric: boolean },
 		page: 1,
 		size: options.perPage ?? 20,
+		mode: 'pagination' as 'pagination' | 'infinite',
+		shown: options.perPage ?? 20,
+		date: '',
+		dateFrom: '',
+		dateTo: '',
 	};
+	const settingsKey = 'wpe-list-settings:' + id;
+	const defaultRowsToggle = options.defaultRowsToggle;
+	if ( defaultRowsToggle ) {
+		const label = defaultRowsToggle.closest( 'label' );
+		if ( label ) {
+			if ( label.lastChild?.nodeType === Node.TEXT_NODE ) label.lastChild.textContent = ' All';
+			if ( ! label.querySelector( '.wpe-ui-brand' ) ) {
+				const brand = document.createElement( 'span' );
+				brand.className = 'wpe-ui-brand';
+				brand.textContent = 'WPEssential';
+				label.classList.add( 'wpe-ui-check-brand' );
+				label.prepend( brand, document.createTextNode( ' ' ) );
+			}
+		}
+	}
+	let showDefaults = true;
+	const columnPrefs: Record<string, boolean> = {};
+	const filterPrefs: Record<string, boolean> = {};
+	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
+	for (const filter of options.filters ?? []) filterPrefs[ `column:${ filter.column }` ] = filter.visible ?? true;
+	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
+	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
+	try {
+		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		if (saved.mode === 'infinite') state.mode = 'infinite';
+		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
+		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
+		Object.assign(columnPrefs, saved.columns ?? {});
+		Object.assign(filterPrefs, saved.filters ?? {});
+	} catch {}
+	if ( defaultRowsToggle ) defaultRowsToggle.checked = showDefaults;
+	columnPrefs.name = true;
+	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,columns:columnPrefs,filters:filterPrefs})); } catch {} };
+	const applyColumnVisibility = (): void => {
+		let visibleCount = 0;
+		for (const col of options.columns ?? []) {
+			const visible = col.key === 'name' || columnPrefs[col.key] !== false;
+			if (visible) visibleCount++;
+			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
+		}
+		table.dataset.wpeVisibleColumns = String(visibleCount);
+		table.style.width = '100%';
+		table.style.minWidth = '100%';
+		table.style.maxWidth = 'none';
+	};
+	const settingsPanel = options.settingsPanel;
+	if (settingsPanel && options.columns?.length) {
+		settingsPanel.replaceChildren();
+		settingsPanel.classList.add('wpe-ui', 'wpe-ui-table-settings');
+		document.body.append(settingsPanel);
+		const heading = el('h3', {}, 'Settings');
+		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
+		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
+		settingsPanel.append(heading,close,el('h4',{},'Columns'));
+		for(const col of options.columns) {
+			if (col.key === 'name') continue;
+			const label=el('label',{class:'wpe-ui-table-settings__row'});
+			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
+			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
+			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
+		}
+		settingsPanel.append(el('h4',{},'Filters'));
+		const addFilterSetting = ( key: string, labelText: string ): void => {
+			const label = el( 'label', { class: 'wpe-ui-table-settings__row' } );
+			const check = el( 'input', { type: 'checkbox' } );
+			check.checked = filterPrefs[ key ] !== false;
+			check.dataset.wpeFilterSetting = key;
+			label.append( check, document.createTextNode( labelText ) );
+			settingsPanel.append( label );
+		};
+		for ( const filter of options.filters ?? [] ) addFilterSetting( `column:${ filter.column }`, filter.label );
+		if ( options.dateFilter ) addFilterSetting( 'date', options.dateFilter.label );
+		if ( options.dateRange ) addFilterSetting( 'dateRange', options.dateRange.label );
+		settingsPanel.append(el('h4',{},'Loading'));
+		const mode=el('select',{class:'wpe-ui-select','aria-label':'Loading type'});
+		mode.append(el('option',{value:'pagination'},'Pagination'),el('option',{value:'infinite'},'Infinite Load More')); mode.value=state.mode;
+		const perPageLabel=el('div',{class:'wpe-ui-table-settings__per-page'});
+		const perPageCaption=el('label',{id:`${id}-per-page-label`},'Items per page');
+		const perPage=el('select',{class:'wpe-ui-select','aria-labelledby':`${id}-per-page-label`});
+		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
+		perPage.append(el('option',{value:'custom'},'Custom…'));
+		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:'500',step:'1',inputmode:'numeric'});
+		customPerPage.value=String(state.size);
+		const presets=[10,20,50,100];
+		perPage.value=presets.includes(state.size)?String(state.size):'custom';
+		customPerPage.hidden=perPage.value!=='custom';
+		perPageLabel.append(perPageCaption,perPage,customPerPage);
+		const sync=():void=>{state.mode=mode.value==='infinite'?'infinite':'pagination';perPageLabel.hidden=state.mode==='infinite';state.page=1;state.shown=state.size;saveSettings();apply();};
+		mode.addEventListener('change',sync);
+		perPage.addEventListener('change',()=>{
+			customPerPage.hidden=perPage.value!=='custom';
+			if(perPage.value==='custom'){customPerPage.focus();return;}
+			state.size=Number(perPage.value);state.page=1;state.shown=state.size;saveSettings();apply();
+		});
+		customPerPage.addEventListener('change',()=>{
+			const size=Number(customPerPage.value);
+			if(!Number.isInteger(size)||size<1||size>500){customPerPage.setAttribute('aria-invalid','true');return;}
+			customPerPage.removeAttribute('aria-invalid');state.size=size;state.page=1;state.shown=state.size;saveSettings();apply();
+		});
+		settingsPanel.append(mode,perPageLabel);
+		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
+	}
+	defaultRowsToggle?.addEventListener( 'change', () => {
+		showDefaults = defaultRowsToggle.checked;
+		state.page = 1;
+		state.shown = state.size;
+		saveSettings();
+		apply();
+	} );
 
 	// Row 1: status views (left) and search box (right).
 	const top = el( 'div', { class: 'wpe-ui-tablenav__head' } );
@@ -121,42 +214,148 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// Row 2: filter dropdowns + Filter button (left), item count and paging (right).
 	const nav = el( 'div', { class: 'wpe-ui-tablenav' } );
 	const filterBox = el( 'div', { class: 'wpe-ui-tablenav__filters' } );
-	const selects: Array< { column: number; label: string; split: boolean; select: HTMLSelectElement } > = [];
+	const selects: Array< { column: number; label: string; split: boolean; select: HTMLSelectElement; wrapper: HTMLDivElement } > = [];
 	// "a, b" cells (several taxonomies or post types) filter on each value, not the whole text.
 	const cellValues = ( row: HTMLTableRowElement, column: number, split: boolean ): string[] => {
 		const value = text( row, column );
 		return split ? value.split( ',' ).map( ( part ) => part.trim() ).filter( Boolean ) : [ value ];
 	};
 	for ( const filter of options.filters ?? [] ) {
-		const select = el( 'select', { class: 'wpe-ui-select', 'aria-label': `Filter by ${ filter.label.toLowerCase() }` } );
-		selects.push( { column: filter.column, label: filter.label, split: filter.split ?? false, select } );
-		filterBox.append( select );
+		const select = el( 'select', { class: 'wpe-ui-select', 'aria-label': `Filter by ${ filter.label.toLowerCase() }`, 'data-wpe-search': '' } );
+		const wrapper = el( 'div', { class: 'wpe-ui-tablenav__filter' } );
+		selects.push( { column: filter.column, label: filter.label, split: filter.split ?? false, select, wrapper } );
+		wrapper.append( select );
+		filterBox.append( wrapper );
 	}
+	const makeDateInput = ( label: string, suffix: string ): { wrapper: HTMLDivElement; input: HTMLInputElement; setVisible: ( visible: boolean ) => void } => {
+		const wrapper = el( 'div', { class: 'wpe-ui-tablenav__date-filter' } );
+		const picker = el( 'div', { class: 'wpe-ui-datepicker' } );
+		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'DD/MM/YYYY', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
+		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
+		trigger.innerHTML = icon( 'calendar', 16 );
+		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
+		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
+		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
+		previous.innerHTML = icon( 'chevron-left', 16 );
+		const month = el( 'button', { type: 'button', class: 'wpe-ui-datepicker__month', 'aria-haspopup': 'dialog', 'aria-expanded': 'false' } );
+		const monthPicker = el( 'div', { class: 'wpe-ui-datepicker__month-picker', role: 'dialog', 'aria-label': 'Choose month and year', hidden: '' } );
+		const monthSelect = el( 'select', { class: 'wpe-ui-select', 'aria-label': 'Month', 'data-wpe-native': '' } );
+		const yearSelect = el( 'select', { class: 'wpe-ui-select', 'aria-label': 'Year', 'data-wpe-native': '' } );
+		for ( let index = 0; index < 12; index++ ) {
+			monthSelect.append( el( 'option', { value: String( index ) }, new Date( 2020, index, 1 ).toLocaleDateString( undefined, { month: 'long' } ) ) );
+		}
+		for ( let year = 1900; year <= 2100; year++ ) yearSelect.append( el( 'option', { value: String( year ) }, String( year ) ) );
+		monthPicker.append( monthSelect, yearSelect );
+		const next = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Next month' } );
+		next.innerHTML = icon( 'chevron-right', 16 );
+		header.append( previous, month, next );
+		const grid = el( 'div', { class: 'wpe-ui-datepicker__grid', role: 'grid' } );
+		panel.append( header, monthPicker, grid );
+		let shownMonth = new Date();
+		const formatDate = ( date: Date ): string => `${ String( date.getDate() ).padStart( 2, '0' ) }/${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }/${ date.getFullYear() }`;
+		const dateKey = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
+		const syncIcons = (): void => { trigger.hidden = false; };
+		const renderMonth = (): void => {
+			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
+			monthSelect.value = String( shownMonth.getMonth() );
+			yearSelect.value = String( shownMonth.getFullYear() );
+			month.setAttribute( 'aria-expanded', String( ! monthPicker.hidden ) );
+			grid.replaceChildren();
+			for ( const weekday of [ 'Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa' ] ) grid.append( el( 'span', { class: 'wpe-ui-datepicker__weekday', role: 'columnheader' }, weekday ) );
+			const first = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), 1 ).getDay();
+			for ( let blank = 0; blank < first; blank++ ) grid.append( el( 'span', { class: 'wpe-ui-datepicker__blank', role: 'presentation' } ) );
+			const days = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 0 ).getDate();
+			for ( let day = 1; day <= days; day++ ) {
+				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
+				const selected = dateKey( date ) === ( input.dataset.dateKey ?? '' );
+				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ selected ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': String( selected ) }, String( day ) );
+				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				grid.append( button );
+			}
+		};
+		previous.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() - 1, 1 ); renderMonth(); } );
+		next.addEventListener( 'click', () => { shownMonth = new Date( shownMonth.getFullYear(), shownMonth.getMonth() + 1, 1 ); renderMonth(); } );
+		month.addEventListener( 'click', () => { monthPicker.hidden = ! monthPicker.hidden; month.setAttribute( 'aria-expanded', String( ! monthPicker.hidden ) ); } );
+		const changeMonth = (): void => {
+			shownMonth = new Date( Number( yearSelect.value ), Number( monthSelect.value ), 1 );
+			renderMonth();
+		};
+		monthSelect.addEventListener( 'change', changeMonth );
+		yearSelect.addEventListener( 'change', changeMonth );
+		const togglePanel = (): void => { shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
+		trigger.addEventListener( 'click', togglePanel );
+		input.addEventListener( 'click', togglePanel );
+		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
+		picker.append( input, trigger, panel );
+		wrapper.append( picker );
+		syncIcons();
+		renderMonth();
+		return { wrapper, input, setVisible: ( visible ) => { wrapper.hidden = ! visible; } };
+	};
+	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
+	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
+	const dateRangePicker = options.dateRange ? createDateRangePicker( options.dateRange.label ) : null;
+	if ( dateRangePicker ) filterBox.append( dateRangePicker.element );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
 	const bulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
-	bulkBox.append( bulkSelect, bulkApply );
-	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
-	if ( selects.length ) {
-		filterBox.append( filterButton );
-	}
-	const goTo = ( page: number ): void => {
-		state.page = page;
-		apply();
-	};
-	const topPager = pagerControls( `${ id }-page`, goTo );
-	nav.append( ...( options.bulk ? [ bulkBox ] : [] ), filterBox, topPager.wrap );
-	// Below the table: bulk actions, count and paging again, as in WordPress list tables.
-	const bottomNav = el( 'div', { class: 'wpe-ui-tablenav wpe-ui-tablenav--bottom' } );
-	const bottomPager = pagerControls( `${ id }-page-bottom`, goTo );
+	const bulkFeedback = el( 'span', { class: 'wpe-ui-tablenav__bulk-feedback', role: 'status', 'aria-live': 'polite' } );
+	bulkBox.append( bulkSelect, bulkApply, bulkFeedback );
 	const bottomBulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk-bottom`, 'aria-label': 'Bulk actions' } );
 	const bottomBulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
 	const bottomBulkBox = el( 'div', { class: 'wpe-ui-tablenav__bulk' } );
 	bottomBulkBox.append( bottomBulkSelect, bottomBulkApply );
+	const filterButton = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Filter' );
+	if ( selects.length || dateFilter || dateRangePicker ) {
+		filterBox.append( filterButton );
+	}
+	const syncFilterVisibility = (): void => {
+		for ( const item of selects ) {
+			const visible = filterPrefs[ `column:${ item.column }` ] !== false;
+			item.wrapper.hidden = ! visible;
+			if ( ! visible ) {
+				item.select.value = '';
+				state.filters.delete( item.column );
+			}
+		}
+		if ( dateFilter ) {
+			const visible = filterPrefs.date !== false;
+			dateFilter.setVisible( visible );
+			if ( ! visible ) { dateFilter.input.value = ''; state.date = ''; }
+		}
+		if ( dateRangePicker ) {
+			const visible = filterPrefs.dateRange !== false;
+			dateRangePicker.setVisible( visible );
+			if ( ! visible ) { dateRangePicker.clear(); state.dateFrom = ''; state.dateTo = ''; }
+		}
+		filterButton.hidden = ! ( selects.some( ( item ) => ! item.wrapper.hidden ) || Boolean( dateFilter && ! dateFilter.wrapper.hidden ) || Boolean( dateRangePicker && ! dateRangePicker.element.hidden ) );
+	};
+	settingsPanel?.querySelectorAll<HTMLInputElement>( '[data-wpe-filter-setting]' ).forEach( ( check ) => {
+		check.addEventListener( 'change', () => {
+			filterPrefs[ check.dataset.wpeFilterSetting ?? '' ] = check.checked;
+			saveSettings();
+			syncFilterVisibility();
+			state.page = 1;
+			state.shown = state.size;
+			apply();
+		} );
+	} );
+	syncFilterVisibility();
+	const goTo = ( page: number ): void => {
+		state.page = page;
+		apply();
+	};
+	const topPager = createPagination( `${ id }-page`, goTo );
+	nav.append( ...( options.bulk ? [ bulkBox ] : [] ), filterBox, topPager.wrap );
+	// Footer controls sit outside the table frame, with bulk actions at left and shared paging at right.
+	const bottomNav = el( 'div', { class: 'wpe-ui-tablenav wpe-ui-tablenav--bottom' } );
+	const bottomPager = createPagination( `${ id }-page-bottom`, goTo );
 	bottomNav.append( ...( options.bulk ? [ bottomBulkBox ] : [] ), bottomPager.wrap );
 
-	table.before( top, nav );
-	table.after( bottomNav );
+	// Keep the status views and filters outside the white list-table frame.
+	const listPanel = table.closest< HTMLElement >( '.wpe-ui-builder__list' ) ?? table;
+	listPanel.before( top, nav );
+	listPanel.after( bottomNav );
 
 	// Bulk selection: a checkbox column with select-all in the header (and footer).
 	const selectAll: HTMLInputElement[] = [];
@@ -208,6 +407,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				continue;
 			}
 			const cell = el( 'th', { scope: 'col' } );
+			if ( header.dataset.wpeColumn ) {
+				cell.dataset.wpeColumn = header.dataset.wpeColumn;
+			}
 			const sortButton = header.querySelector< HTMLButtonElement >( '.wpe-ui-sort' );
 			if ( sortButton ) {
 				// Same sort control as the header; it drives the header's state.
@@ -224,6 +426,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	const empty = el( 'tr', { class: 'wpe-ui-table-nomatch', hidden: '' } );
 	empty.append( el( 'td', { colspan: String( headers.length || 1 ) }, `No ${ options.itemsLabel.toLowerCase() } found.` ) );
+	const loadMore = el('button',{type:'button',class:'wpe-ui-button wpe-ui-button--secondary wpe-ui-table-more'},'Load more');
+	loadMore.hidden=true;
+	table.after(loadMore);
 
 	let observer: MutationObserver | null = null;
 	const rows = (): HTMLTableRowElement[] => Array.from( body.querySelectorAll< HTMLTableRowElement >( options.rowSelector ) );
@@ -243,7 +448,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		views.replaceChildren(
 			...list
 				.map( ( view ) => ( { view, n: all.filter( view.match ).length } ) )
-				// Every view stays listed (with its count, 0 included) so Trash, Disabled and Locked are always reachable.
+				// Keep every view visible with its count, including views with zero rows.
 				.map( ( { view, n } ) => {
 					const current = state.view === view.key;
 					const link = el( 'a', { href: '#', class: `wpe-ui-tab${ current ? ' is-active' : '' }`, 'data-wpe-view': view.key } );
@@ -255,6 +460,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 						event.preventDefault();
 						state.view = view.key;
 						state.page = 1;
+						state.shown = state.size;
 						apply();
 					} );
 					return link;
@@ -266,16 +472,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if ( ! options.bulk ) {
 			return;
 		}
-		const actions = options.bulk.actions( state.view );
-		for ( const box of [ bulkSelect, bottomBulkSelect ] ) {
-			const current = box.value;
-			box.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
-			box.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-		}
 		for ( const row of all ) {
 			if ( ! row.querySelector( ':scope > .wpe-ui-table__check' ) ) {
 				const name = text( row, 0 );
-				row.prepend( checkCell( 'td', `Select ${ name }` ).cell );
+				const control = checkCell( 'td', `Select ${ name }` );
+				const eligible = options.bulk?.eligible?.( row ) ?? true;
+				control.box.disabled = !eligible;
+				row.prepend( control.cell );
 			}
 		}
 		// Non-data rows (the empty state) span the extra column.
@@ -289,7 +492,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	const checkedIds = (): string[] =>
 		rows()
-			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked )
+			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked && ! row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.disabled )
 			.map( ( row ) => options.bulk?.idOf( row ) ?? '' )
 			.filter( Boolean );
 
@@ -324,6 +527,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					event.preventDefault();
 					state.view = value;
 					state.page = 1;
+					state.shown = state.size;
 					apply();
 				} );
 				return link;
@@ -345,7 +549,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	function apply(): void {
 		observer?.disconnect();
-		const all = rows();
+		const allRows = rows();
+		const all = allRows.filter( ( row ) => showDefaults || row.dataset.wpeExisting !== '1' );
+		for ( const row of allRows ) {
+			if ( row.dataset.wpeExisting === '1' && ! showDefaults ) row.hidden = true;
+		}
 		renderBulk( all );
 		renderViews( all );
 		renderFilterOptions( all );
@@ -366,6 +574,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					return false;
 				}
 			}
+			const dateAt = ( column: number ): string => {
+				const timestamp = Date.parse( text( row, column ) );
+				return Number.isNaN( timestamp ) ? '' : new Date( timestamp ).toISOString().slice( 0, 10 );
+			};
+			if ( options.dateFilter && state.date !== '' && dateAt( options.dateFilter.column ) !== state.date ) return false;
+			if ( options.dateRange && ( state.dateFrom !== '' || state.dateTo !== '' ) ) {
+				const timestamp = Date.parse( text( row, options.dateRange.column ) );
+				const from = state.dateFrom === '' ? Number.NEGATIVE_INFINITY : Date.parse( state.dateFrom );
+				const to = state.dateTo === '' ? Number.POSITIVE_INFINITY : Date.parse( state.dateTo );
+				if ( Number.isNaN( timestamp ) || timestamp < from || timestamp > to ) return false;
+			}
 			return true;
 		} );
 		const sort = state.sort;
@@ -385,35 +604,52 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const pages = Math.max( 1, Math.ceil( matching.length / state.size ) );
 		state.page = Math.min( Math.max( 1, state.page ), pages );
 		const start = ( state.page - 1 ) * state.size;
-		const visible = new Set( matching.slice( start, start + state.size ) );
+		const visibleRows = state.mode === 'infinite' ? matching.slice(0,state.shown) : matching.slice(start,start+state.size);
+		const visible = new Set( visibleRows );
 		for ( const row of all ) {
 			row.hidden = ! visible.has( row );
 		}
+		syncBulkControls( visibleRows );
 		const hasData = all.length > 0;
-		empty.hidden = ! hasData || matching.length > 0;
+		empty.hidden = matching.length > 0;
 		if ( empty.parentElement !== body ) {
 			body.append( empty );
 		}
 		top.hidden = nav.hidden = ! hasData;
+		applyColumnVisibility();
 		if ( table.tFoot ) {
-			table.tFoot.hidden = ! hasData;
+			table.tFoot.hidden = matching.length === 0;
 		}
 		bottomNav.hidden = ! hasData;
+		bottomPager.wrap.hidden = state.mode === 'infinite';
+		topPager.wrap.hidden = state.mode === 'infinite';
+		loadMore.hidden = state.mode !== 'infinite' || visibleRows.length >= matching.length;
 		topPager.update( matching.length, state.page, pages );
 		bottomPager.update( matching.length, state.page, pages );
 		observer?.observe( body, { childList: true } );
 	}
+	loadMore.addEventListener('click',()=>{state.shown+=state.size;apply();});
+	window.addEventListener('scroll', () => {
+		if (state.mode !== 'infinite' || loadMore.hidden) return;
+		if (loadMore.getBoundingClientRect().top < window.innerHeight + 240) {
+			state.shown += state.size;
+			apply();
+		}
+	}, { passive: true });
 
 	searchForm.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
 		state.query = search.value.trim();
 		state.page = 1;
+		state.shown = state.size;
 		apply();
 	} );
 	// Clearing the box (the search field's own ×) shows everything again, as in WordPress.
 	search.addEventListener( 'search', () => {
 		if ( search.value === '' ) {
 			state.query = '';
+			state.page = 1;
+			state.shown = state.size;
 			apply();
 		}
 	} );
@@ -421,7 +657,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const { column, select } of selects ) {
 			state.filters.set( column, select.value );
 		}
+		state.date = dateFilter?.input.dataset.dateKey ?? '';
+		state.dateFrom = dateRangePicker?.fromValue() ?? '';
+		state.dateTo = dateRangePicker?.toValue() ?? '';
 		state.page = 1;
+		state.shown = state.size;
 		apply();
 	} );
 
@@ -432,24 +672,59 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			}
 			for ( const row of rows() ) {
 				const check = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
-				if ( check && ! row.hidden ) {
+				if ( check && ! check.disabled && ! row.hidden ) {
 					check.checked = box.checked;
 				}
 			}
+			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
 		} );
 	}
-	bottomBulkApply.addEventListener( 'click', () => {
-		bulkSelect.value = bottomBulkSelect.value;
-		bulkApply.click();
+	table.addEventListener( 'change', ( event ) => {
+		if ( ( event.target as HTMLElement | null )?.matches( '.wpe-ui-table__check input[type="checkbox"]' ) ) {
+			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+		}
 	} );
-	bulkApply.addEventListener( 'click', () => {
-		const action = bulkSelect.value;
+	function syncBulkControls( visibleRows: HTMLTableRowElement[] ): void {
+		if ( ! options.bulk ) return;
+		const eligibleRows = visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const selected = visibleRows.filter( ( row ) => {
+			const checkbox = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
+			return Boolean( checkbox?.checked && ! checkbox.disabled );
+		} );
+		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
+		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
+			const current = select.value;
+			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
+			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
+			select.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
+			button.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
+		}
+		bulkFeedback.textContent = '';
+		for ( const box of selectAll ) {
+			box.disabled = eligibleRows.length === 0;
+			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
+		}
+	}
+	const syncBulkSelection = ( source: HTMLSelectElement, target: HTMLSelectElement ): void => {
+		target.value = source.value;
+		syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+	};
+	bulkSelect.addEventListener( 'change', () => syncBulkSelection( bulkSelect, bottomBulkSelect ) );
+	bottomBulkSelect.addEventListener( 'change', () => syncBulkSelection( bottomBulkSelect, bulkSelect ) );
+	const applyBulk = (): void => {
+		const action = bulkSelect.value || bottomBulkSelect.value;
 		const ids = checkedIds();
-		if ( action === '' || ids.length === 0 || ! options.bulk ) {
+		if ( ! options.bulk ) {
 			return;
 		}
+		if ( action === '' ) { bulkFeedback.textContent = 'Choose a bulk action first.'; return; }
+		if ( ids.length === 0 ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
+		bulkFeedback.textContent = '';
 		void options.bulk.run( action, ids );
-	} );
+	};
+	bulkApply.addEventListener( 'click', applyBulk );
+	bottomBulkApply.addEventListener( 'click', applyBulk );
 
 	// Rows are re-rendered by the page script on refresh and status changes.
 	observer = new MutationObserver( apply );

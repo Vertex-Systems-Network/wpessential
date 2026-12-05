@@ -83,7 +83,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 			}
 			list.append( li );
 		} );
-		if ( select.options.length >= SEARCH_FROM && ! search ) {
+		if ( ( select.dataset.wpeSearch !== undefined || select.options.length >= SEARCH_FROM ) && ! search ) {
 			search = document.createElement( 'input' );
 			search.type = 'search';
 			search.className = 'wpe-dd__search';
