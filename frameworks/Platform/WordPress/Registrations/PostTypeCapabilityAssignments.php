@@ -63,10 +63,10 @@ final class PostTypeCapabilityAssignments {
 				}
 			}
 			if ( $roles !== [] || $users !== [] ) {
-			$assignments[ $key ] = [
-				'roles' => array_values( array_unique( $roles ) ),
-				'users' => array_values( array_unique( $users ) ),
-			];
+				$assignments[ $key ] = [
+					'roles' => array_values( array_unique( $roles ) ),
+					'users' => array_values( array_unique( $users ) ),
+				];
 			}
 		}
 		return $assignments;
