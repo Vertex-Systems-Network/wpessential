@@ -310,7 +310,7 @@ final class CustomPostTypeAdminController {
 		echo '</span><div class="wpessential-cpt-custom-support__list" data-wpessential-cpt-custom-support-list></div><div class="wpe-ui-field wpessential-cpt-custom-support"><label for="wpessential-cpt-custom-support-name">' . esc_html__( 'Add custom editor support', 'wpessential' ) . '</label>';
 		echo '<p class="wpe-ui-field__help">' . esc_html__( 'Add a theme or plugin feature to the editor. It will appear here as a checked option and be sent to WordPress using its support key.', 'wpessential' ) . '</p>';
 		echo '<div class="wpessential-cpt-custom-support__controls"><input type="text" id="wpessential-cpt-custom-support-name" class="wpe-ui-input" placeholder="custom-feature" maxlength="64" data-wpe-counter="off">';
-		echo self::escapeFieldMarkup(
+		echo wp_kses(
 			Field::input(
 				'wpessential-cpt-custom-support-description',
 				__( 'Support description (optional)', 'wpessential' ),
@@ -319,7 +319,8 @@ final class CustomPostTypeAdminController {
 					'data-wpe-counter' => 'off',
 				],
 				__( 'Explain what this support option does. The description appears under its checkbox.', 'wpessential' )
-			)
+			),
+			self::fieldMarkupAllowedHtml()
 		);
 		$addSupportButton = Button::button(
 			__( 'Add support', 'wpessential' ),
@@ -333,7 +334,7 @@ final class CustomPostTypeAdminController {
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo self::escapeFieldMarkup(
+		echo wp_kses(
 			Field::select(
 				'wpessential-cpt-locked',
 				__( 'Protection', 'wpessential' ),
@@ -344,7 +345,8 @@ final class CustomPostTypeAdminController {
 				'',
 				[],
 				__( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' )
-			)
+			),
+			self::fieldMarkupAllowedHtml()
 		);
 		echo '</fieldset>';
 
@@ -820,7 +822,15 @@ final class CustomPostTypeAdminController {
 		}
 		if ( current_user_can( 'list_users' ) ) {
 			$users = [];
-			foreach ( get_users( [ 'fields' => [ 'ID', 'display_name' ], 'orderby' => 'display_name' ] ) as $user ) {
+			foreach ( get_users(
+				[
+					'fields'  => [
+						'ID',
+						'display_name',
+					],
+					'orderby' => 'display_name',
+				]
+			) as $user ) {
 				$users[ (string) $user->ID ] = $user->display_name . ' (#' . $user->ID . ')';
 			}
 			$caps .= self::assignmentGroup( 'roles', __( 'Role-based capabilities', 'wpessential' ), __( 'Role', 'wpessential' ), array_map( 'translate_user_role', wp_roles()->get_names() ), $capabilityOptions );
@@ -862,7 +872,7 @@ final class CustomPostTypeAdminController {
 				__( 'Remove', 'wpessential' ),
 				'danger',
 				[
-					'type'                             => 'button',
+					'type'                            => 'button',
 					'data-wpe-cpt-assignment-remove' => '1',
 				]
 			)
@@ -870,34 +880,31 @@ final class CustomPostTypeAdminController {
 				$key === 'roles' ? __( 'Add role', 'wpessential' ) : __( 'Add user', 'wpessential' ),
 				'secondary',
 				[
-					'type'                          => 'button',
+					'type'                         => 'button',
 					'data-wpe-cpt-assignment-add' => '1',
 				]
 			)
 			. '</fieldset>';
 	}
 
-	/** Allow only the markup and attributes used by the escaped field components. */
-	private static function escapeFieldMarkup( string $html ): string {
-		return wp_kses(
-			$html,
-			[
-				'p'      => [ 'class' => true ],
-				'label'  => [ 'for' => true ],
-				'input'  => [
-					'type'             => true,
-					'id'               => true,
-					'maxlength'        => true,
-					'data-wpe-counter' => true,
-				],
-				'select' => [ 'id' => true ],
-				'option' => [
-					'value'    => true,
-					'selected' => true,
-				],
-				'span'   => [ 'class' => true ],
-			]
-		);
+	/** @return array<string,true|array<string,true>> */
+	private static function fieldMarkupAllowedHtml(): array {
+		return [
+			'p'      => [ 'class' => true ],
+			'label'  => [ 'for' => true ],
+			'input'  => [
+				'type'             => true,
+				'id'               => true,
+				'maxlength'        => true,
+				'data-wpe-counter' => true,
+			],
+			'select' => [ 'id' => true ],
+			'option' => [
+				'value'    => true,
+				'selected' => true,
+			],
+			'span'   => [ 'class' => true ],
+		];
 	}
 
 	/** @param list<array<string,mixed>> $definitions */
