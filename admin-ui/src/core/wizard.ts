@@ -168,10 +168,10 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		if ( options.prefix !== 'cpt' || ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
 		if ( on && ! columns.isConnected ) {
 			panel.before( columns );
-			columns.append( navigation, stage );
+			columns.append( panel, navigation, stage, footer );
 			stage.append( basics, optionsArea );
 		} else if ( ! on && columns.isConnected ) {
-			columns.before( basics, optionsArea );
+			columns.before( panel, basics, optionsArea );
 			navigationHome.prepend( navigation );
 			columns.remove();
 		}
@@ -221,9 +221,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		for ( const node of step.nodes ) {
 			if ( node instanceof HTMLDetailsElement ) node.open = true;
 		}
-		// The navigation sits right after the current step's last section.
 		const last = step.nodes[ step.nodes.length - 1 ];
-		last?.after( footer );
+		if ( ! columns.isConnected ) last?.after( footer );
 		if ( options.prefix === 'cpt' ) {
 			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
 			const control = accordion?.querySelector<HTMLElement>( ':scope > summary > .wpessential-cpt-section-reset' );
@@ -271,7 +270,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		next.hidden = index >= steps.length - 1;
 		if ( focus ) {
 			title.focus( { preventScroll: true } );
-			panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
+			if ( options.prefix === 'cpt' ) window.scrollTo( { top: 0, behavior: 'instant' } );
+			else panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
 		}
 	};
 

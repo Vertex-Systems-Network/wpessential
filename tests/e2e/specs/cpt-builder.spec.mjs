@@ -580,6 +580,9 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(steps.locator('[data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
   await expect(steps.getByRole('button')).toHaveCount(0);
   expect((await wizard.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  expect((await wizard.boundingBox()).y).toBeLessThan((await stage.boundingBox()).y);
+  const footer = page.locator('.wpe-ui-cpt-wizard-layout > .wpe-ui-wizard__nav');
+  await expect(footer).toHaveCSS('position', 'sticky');
   const fields = stage.locator('.wpessential-cpt-options--behavior');
   expect((await fields.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
   await steps.getByText('Behavior').click();
@@ -594,8 +597,16 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(wizard).toContainText('Step 2 of 9');
   await steps.getByText('Labels', { exact: true }).click();
   await expect(wizard).toContainText('Step 2 of 9');
-  for (let step = 2; step < 7; step += 1) await page.getByRole('button', { name: 'Next →' }).click();
-  await expect(stage.locator('.wpe-ui-wizard__nav').getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 240));
+  await page.getByRole('button', { name: 'Next →' }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const support = stage.locator('.wpessential-cpt-custom-support');
+  await expect(support).toBeVisible();
+  expect((await support.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
+  const footerBox = await footer.boundingBox();
+  expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(901);
+  for (let step = 3; step < 7; step += 1) await page.getByRole('button', { name: 'Next →' }).click();
+  await expect(page.locator('.wpe-ui-cpt-wizard-layout > .wpe-ui-wizard__nav').getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
   await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();

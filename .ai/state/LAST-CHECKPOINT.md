@@ -1,3 +1,7 @@
+## CPT Wizard layout follow-up
+
+- Pin the intro first and navigation to a sticky footer, show a full-width support form, and reset scroll on step changes. PR #1685 requires fresh hosted CI.
+
 # 2026-12-05 — CPT Wizard sidebar
 
 - PR #1685 moves the step list left and the active settings right, removes the duplicate accordion header, and tightens the introduction. Fresh hosted CI remains required.

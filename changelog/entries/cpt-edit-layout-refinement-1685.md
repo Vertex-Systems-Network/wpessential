@@ -42,3 +42,4 @@
 - Add space between the capability map divider and the Role-based capabilities heading.
 - Move CPT Wizard steps into a left sidebar beside the current settings, tighten the introductory card, and hide the active section accordion header while keeping its Labels Reset action in the step footer.
 - Restore the Wizard introduction to full width and let active settings fill the entire right column. Show a connected, read-only timeline with completed checkmarks and navigate through Previous and Next.
+- Place the CPT Wizard introduction first, remove separators from step settings, and return to the top on navigation. Use a sticky Previous/Next footer and put Add custom editor support in a full-width card after the checkboxes.
