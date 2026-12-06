@@ -1207,7 +1207,18 @@ function mutationRequest(
 	return request;
 }
 
+function traceBoot( stage: string ): void {
+	try {
+		if ( window.localStorage.getItem( 'wpe.debug.taxonomy' ) === '1' ) {
+			console.info( `[wpe-taxonomy-boot] ${ stage }` );
+		}
+	} catch {
+		// Diagnostics are optional when browser storage is unavailable.
+	}
+}
+
 function boot(): void {
+	traceBoot( 'entry' );
 	const root = document.getElementById( 'wpessential-taxonomy-root' );
 	const script = document.getElementById( 'wpessential-taxonomy-bootstrap' );
 	if (
@@ -1230,8 +1241,10 @@ function boot(): void {
 		root.dataset.wpessentialEnhanced = 'invalid-bootstrap';
 		return;
 	}
+	traceBoot( 'bootstrap parsed' );
 	activeTaxonomySchemas = bootstrap.argumentSchemas;
 	renderTaxonomyArgumentSchemas(activeTaxonomySchemas);
+	traceBoot( 'argument schemas rendered' );
 
 	let definitions = sortedDefinitions( bootstrap.definitions );
 	let busy = false;
@@ -1293,6 +1306,7 @@ function boot(): void {
 		editorSafety = bindTaxonomyEditorSafety( root, form, () =>
 			JSON.stringify( collectEditor( definitions ) )
 		);
+		traceBoot( 'editor safety bound' );
 		form.addEventListener( 'input', clearValidation );
 		form.addEventListener( 'change', clearValidation );
 		form.addEventListener( 'submit', ( event ) => {
@@ -1459,7 +1473,9 @@ function boot(): void {
 	} );
 
 	ensureDiagnosticsPanel();
+	traceBoot( 'diagnostics panel ensured' );
 	bindTaxonomyLabelEditor();
+	traceBoot( 'label editor bound' );
 	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
 		setTaxonomyTier( 'advanced' );
 		requestAnimationFrame( () => document.getElementById( 'wpessential-taxonomy-cptui-preview' )?.scrollIntoView( { behavior: 'smooth', block: 'start' } ) );
@@ -1501,14 +1517,22 @@ function boot(): void {
 	if ( taxonomyForm instanceof HTMLFormElement ) {
 		// Add all native dynamic Taxonomy controls before moving them into shared tabs.
 		bindTaxonomyRouting();
+		traceBoot( 'routing bound' );
 		bindTaxonomyVisibility();
+		traceBoot( 'visibility bound' );
 		bindDependencies( taxonomyForm, TAXONOMY_DEPENDENCIES, 'taxonomy' );
+		traceBoot( 'dependencies bound' );
 		bindCounters( taxonomyForm );
+		traceBoot( 'counters bound' );
 		bindBuilderWorkspace( taxonomyForm, 'taxonomy' );
+		traceBoot( 'workspace bound' );
 		bindWizard( taxonomyForm, { prefix: 'taxonomy' } );
+		traceBoot( 'wizard bound' );
 	}
 	setObjectTypes( [ 'post' ] );
+	traceBoot( 'object types set' );
 	renderRows( definitions );
+	traceBoot( 'rows rendered' );
 	const taxonomyTable = document.getElementById( 'wpessential-taxonomy-table' );
 	if ( bootstrap.view === 'list' && taxonomyTable instanceof HTMLTableElement ) {
 		enhanceTable( taxonomyTable, {
@@ -1574,6 +1598,7 @@ function boot(): void {
 	}
 	editorSafety?.acceptBaseline();
 	root.dataset.wpessentialEnhanced = 'ready';
+	traceBoot( 'ready' );
 	window.dispatchEvent(
 		new CustomEvent( 'wpessential:admin-ready', {
 			detail: { surface: 'taxonomies', payload: bootstrap },

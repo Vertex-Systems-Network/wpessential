@@ -22,7 +22,11 @@ for (const builder of [
     const form = page.locator('#wpbody-content form').filter({ has: page.getByRole('button', { name: builder.save }) });
     const row = page.locator(`tr[${builder.row}]`).filter({ hasText: builder.key });
     const pageErrors = [];
+    const bootTrace = [];
     page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
+    page.on('console', (message) => {
+      if (message.text().startsWith('[wpe-taxonomy-boot]')) bootTrace.push(message.text());
+    });
     let entered = {};
     // Saving answers with a status line; a blocked save lists its reasons in the validation report.
     const save = async (done) => {
@@ -33,6 +37,9 @@ for (const builder of [
     };
 
     await audit(builder.module, 'create with every option set', async () => {
+      if (builder.cli === 'taxonomy') {
+        await page.addInitScript(() => window.localStorage.setItem('wpe.debug.taxonomy', '1'));
+      }
       await openAdmin(page, builder.list);
       await page.locator('.wpe-ui-page-title-row').getByRole('link', { name: builder.add, exact: true }).click();
       const root = page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root');
@@ -40,12 +47,7 @@ for (const builder of [
         await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
       } catch (error) {
         if (builder.cli !== 'taxonomy') throw error;
-        const diagnostics = await page.evaluate(() => ({
-          rootState: document.querySelector('#wpessential-taxonomy-root')?.getAttribute('data-wpessential-enhanced') ?? null,
-          bootstrapPresent: Boolean(document.querySelector('#wpessential-taxonomy-bootstrap')),
-          scripts: [...document.scripts].map((script) => script.src).filter(Boolean),
-        }));
-        throw new Error(`${error.message}; browser errors: ${pageErrors.join(' | ') || 'none'}; taxonomy boot diagnostics: ${JSON.stringify(diagnostics)}`);
+        throw new Error(`${error.message}; browser errors: ${pageErrors.join(' | ') || 'none'}; boot trace: ${bootTrace.join(' → ') || 'none'}`);
       }
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
