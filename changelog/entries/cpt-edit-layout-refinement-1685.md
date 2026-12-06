@@ -49,3 +49,4 @@
 - Correct the assignment payload indentation flagged by Architecture Guards.
 - Set REST controller options through their native value setter and dispatch input/change events in the WordPress E2E audit, because Playwright actions reject the visually hidden native dropdown in collapsed sections.
 - Keep the CPT runtime key read-only while editing an existing definition so label autofill cannot mutate its immutable registration key; cover this during the edit audit.
+- Report browser exceptions and script/bootstrap state when the Taxonomy editor fails to initialize in the WordPress E2E audit.

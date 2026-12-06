@@ -21,6 +21,8 @@ for (const builder of [
   test(`${builder.module}: create, reload, edit, front end, delete`, async ({ page, audit, anon }) => {
     const form = page.locator('#wpbody-content form').filter({ has: page.getByRole('button', { name: builder.save }) });
     const row = page.locator(`tr[${builder.row}]`).filter({ hasText: builder.key });
+    const pageErrors = [];
+    page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
     let entered = {};
     // Saving answers with a status line; a blocked save lists its reasons in the validation report.
     const save = async (done) => {
@@ -33,7 +35,18 @@ for (const builder of [
     await audit(builder.module, 'create with every option set', async () => {
       await openAdmin(page, builder.list);
       await page.locator('.wpe-ui-page-title-row').getByRole('link', { name: builder.add, exact: true }).click();
-      await expect(page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
+      const root = page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root');
+      try {
+        await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+      } catch (error) {
+        if (builder.cli !== 'taxonomy') throw error;
+        const diagnostics = await page.evaluate(() => ({
+          rootState: document.querySelector('#wpessential-taxonomy-root')?.getAttribute('data-wpessential-enhanced') ?? null,
+          bootstrapPresent: Boolean(document.querySelector('#wpessential-taxonomy-bootstrap')),
+          scripts: [...document.scripts].map((script) => script.src).filter(Boolean),
+        }));
+        throw new Error(`${error.message}; browser errors: ${pageErrors.join(' | ') || 'none'}; taxonomy boot diagnostics: ${JSON.stringify(diagnostics)}`);
+      }
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
       await fillAll(form, {
