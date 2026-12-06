@@ -1597,13 +1597,15 @@ function boot(): void {
 		} );
 	}
 	editorSafety?.acceptBaseline();
-	root.dataset.wpessentialEnhanced = 'ready';
-	traceBoot( 'ready' );
+	traceBoot( 'before ready event' );
 	window.dispatchEvent(
 		new CustomEvent( 'wpessential:admin-ready', {
 			detail: { surface: 'taxonomies', payload: bootstrap },
 		} )
 	);
+	traceBoot( 'ready event dispatched' );
+	root.dataset.wpessentialEnhanced = 'ready';
+	traceBoot( 'ready' );
 }
 
 if ( document.readyState === 'loading' ) {

@@ -52,3 +52,4 @@
 - Report browser exceptions and script/bootstrap state when the Taxonomy editor fails to initialize in the WordPress E2E audit.
 - Trace Taxonomy editor boot checkpoints in opt-in browser diagnostics and cap failed-audit screenshots so a blocked page cannot consume the whole E2E job timeout.
 - Keep Advanced and Expert taxonomy workspace accordions available while the tier controls govern their nested section visibility; the workspace previously hid the accordion a second time.
+- Mark the Taxonomy editor ready only after its admin-ready listeners finish, so boot diagnostics can distinguish editor initialization from post-boot event-handler stalls.
