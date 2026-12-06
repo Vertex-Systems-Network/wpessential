@@ -47,7 +47,11 @@ for (const builder of [
       if (builder.cli === 'post-type') {
         for (const [id, value] of Object.entries(builder.overrides).filter(([id]) => /rest_controller|rest_autosave_controller|rest_revisions_controller|late_route_registration/.test(id))) {
           const field = form.locator('#' + id);
-          await field.selectOption(value);
+          await field.evaluate((select, next) => {
+            select.value = next;
+            select.dispatchEvent(new Event('input', { bubbles: true }));
+            select.dispatchEvent(new Event('change', { bubbles: true }));
+          }, value);
           await expect(field).toHaveValue(value);
         }
       }
