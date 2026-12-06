@@ -669,7 +669,7 @@ function resetCptForm(): void {
 	}
 	if ( key ) {
 		key.readOnly = false;
-		key.setAttribute( 'aria-description', 'Changing a saved post type key needs a content migration and is blocked by current validation.' );
+		key.removeAttribute( 'aria-description' );
 	}
 	setSupportValues( [ 'title', 'editor' ] );
 	renderCustomSupports( [] );
@@ -743,7 +743,8 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 		status.value = definition.status;
 	}
 	if ( key ) {
-		key.readOnly = false;
+		key.readOnly = true;
+		key.setAttribute( 'aria-description', 'The post type key cannot be changed after this definition is created.' );
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {

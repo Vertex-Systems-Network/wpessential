@@ -103,6 +103,9 @@ for (const builder of [
 
     await audit(builder.module, 'edit and save again', async () => {
       await page.locator(`#${builder.prefix}-name`).fill(`${builder.plural} Edited`);
+      if (builder.cli === 'post-type') {
+        await expect(page.locator('#wpessential-cpt-key')).toHaveValue(builder.key);
+      }
       await save(/updated\./);
       await openAdmin(page, builder.list);
       await expect(row).toContainText(`${builder.plural} Edited`);
