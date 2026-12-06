@@ -57,3 +57,4 @@
 - Preserve post-type discovery diagnostics separately in the E2E failure message so earlier boot markers cannot truncate the useful trace.
 - Stop workspace count refreshes from rewriting unchanged badge text, which could make the section MutationObserver repeatedly trigger itself after dynamic Taxonomy fields render.
 - Keep section Reset controls outside interactive disclosure summaries, fixing the serious nested-interactive accessibility violation in the Taxonomy setting search audit.
+- Preserve the Labels reset action in the Wizard footer after moving it out of the disclosure summary, and align the browser assertions with that accessible placement.

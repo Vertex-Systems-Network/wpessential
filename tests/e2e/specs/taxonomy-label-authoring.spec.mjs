@@ -115,8 +115,8 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
 
   await page.getByLabel('Taxonomy key').fill('authoring_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await labelInput(page, 'menu_name').fill('Library Genres');
   await labelInput(page, 'not_found').fill('No library genres found');
   await expect(labelRow(page, 'menu_name')).toContainText('Explicit override');

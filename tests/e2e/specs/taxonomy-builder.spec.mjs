@@ -80,7 +80,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy list Show Default switch hides and restores registered WordPress rows', async ({ page }) => {
   await visitTaxonomies(page, 'wpessential-taxonomies');
   await expect(page.locator('.wpe-ui-check-brand').getByText('WPEssential')).toBeVisible();
-  const showDefault = page.getByRole('switch', { name: 'Built-in' });
+  const showDefault = page.getByRole('switch', { name: 'All' });
   await expect(page.locator('.wpe-ui-tablenav__bulk select')).toHaveCount(2);
   await expect(page.locator('.wpe-ui-tablenav__bulk select').first()).toBeEnabled();
   await expect(page.locator('.wpe-ui-tablenav__bulk button').first()).toBeEnabled();
@@ -112,8 +112,8 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(page.getByRole('heading', { name: 'Taxonomies', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Taxonomy key')).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Singular name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.getByRole('group', { name: 'Linked post types' })).toBeVisible();
   await expect(page.locator('[data-wpessential-taxonomy-object-type][value="post"]')).toBeVisible();
   await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
@@ -180,8 +180,8 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   );
 
   await page.getByLabel('Taxonomy key').fill('category');
-  await page.getByLabel('Plural name').fill('Categories');
-  await page.getByLabel('Singular name').fill('Category');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Categories');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Category');
   await postType.check();
   await externalTypes.fill('external_book');
   await expect(preservedGroup).toBeVisible();
@@ -211,8 +211,8 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(diagnostics).toBeHidden();
 
   await page.getByLabel('Taxonomy key').fill('library_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await postType.check();
   await externalTypes.fill('external_book');
   await page.getByRole('button', { name: 'Validate' }).click();
@@ -264,8 +264,8 @@ test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ 
   await visitTaxonomies(page);
 
   await page.getByLabel('Taxonomy key').fill('accessibility_genre');
-  await page.getByLabel('Plural name').fill('Accessibility Genres');
-  await page.getByLabel('Singular name').fill('Accessibility Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Accessibility Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Accessibility Genre');
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();
 
@@ -303,7 +303,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
-  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).not.toContainText('Other options');
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   await expect(sectionNavigation).toBeHidden();
   await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
@@ -340,7 +340,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(behavior).not.toHaveAttribute('open', '');
   await behavior.locator('> summary').click();
   await expect(page.getByRole('group', { name: 'Linked post types' })).toBeHidden();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   const expert = sections.locator('> details').filter({ hasText: 'Advanced options' });

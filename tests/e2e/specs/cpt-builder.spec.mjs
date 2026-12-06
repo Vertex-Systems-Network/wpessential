@@ -99,7 +99,7 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Post type key')).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.locator('.wpessential-cpt-options--behavior')).toHaveCount(1);
   await expect(page.locator('.wpessential-cpt-options--supports')).toHaveCount(1);
@@ -239,7 +239,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 
   await expect(page.getByLabel('Post type key')).toHaveValue('rc_book');
-  await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toHaveValue('RC Books');
   await page.locator('summary').filter({ has: page.getByText('Supports', { exact: true }) }).click();
   await expect(page.getByLabel('Reading Time', { exact: true })).toHaveAccessibleDescription('Shows estimated reading time.');
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeChecked();
@@ -250,7 +250,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:max_words"]')).toHaveValue('240');
   await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:media_buttons"]')).toHaveValue('false');
 
-  await page.getByLabel('Plural name').fill('RC Books Updated');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('RC Books Updated');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
@@ -532,7 +532,7 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   await visitCpts(page);
   await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('0/20');
   await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('0/20');
-  await page.getByLabel('Plural name').fill('Movies');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Movies');
   await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('6/20');
   await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('5/20');
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toHaveValue('Movie');
@@ -543,7 +543,8 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   const labelsSummary = page.locator('summary').filter({ has: page.getByText('Labels', { exact: true }) });
   await labelsSummary.click();
-  await expect(labelsSummary.locator('.wpe-ui-button--danger + .wpe-ui-builder-workspace__count')).toBeVisible();
+  await expect(labelsSummary.locator('.wpe-ui-builder-workspace__count')).toBeVisible();
+  await expect(labelsSummary.locator('xpath=following-sibling::*[contains(@class, "wpessential-cpt-section-reset")]')).toBeVisible();
   await expect(page.locator('#wpessential-cpt-label-add_new_item-count')).toHaveText('13/30');
   const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
   const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
@@ -569,14 +570,14 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   const wizard = page.locator('.wpe-ui-wizard');
   await expect(wizard).toContainText('Step 1 of 3');
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public' })).toBeHidden();
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
   const publicSwitch = page.getByRole('switch', { name: 'Public' });
   await expect(publicSwitch).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeHidden();
   const steps = page.getByRole('list', { name: 'Wizard steps' });
   const stage = page.locator('.wpe-ui-cpt-wizard-stage');
   expect((await steps.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
@@ -614,7 +615,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(wizard).toBeHidden();
 });
 
@@ -693,11 +694,11 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(behaviorRow.locator('.wpessential-cpt-behavior-copy .wpe-ui-builder-option-description')).toBeVisible();
   await expect(behaviorRow.locator(':scope > .wpessential-cpt-behavior-switch')).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   const supports = sections.locator('> details').filter({ has: page.locator('summary').getByText('Supports', { exact: true }) });
   await expect(supports.locator('.wpe-ui-badge')).toHaveText('5');
   await supports.locator('> summary').click();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true }).locator('xpath=..')).toHaveCSS('border-top-width', '0px');
   await expect(page.getByRole('checkbox', { name: 'Notes', exact: true })).toBeVisible();
@@ -770,7 +771,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
 
 test('CPT validation report has accessible dismiss and flat disclosure', async ({ page }) => {
   await visitCpts(page);
-  await page.getByLabel('Plural name').fill('Report Books');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Report Books');
   await page.getByLabel('Post type key').fill('report_book');
   await page.getByRole('button', { name: 'Validate' }).click();
   const report = page.locator('#wpessential-cpt-validation');

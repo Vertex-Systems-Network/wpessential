@@ -102,8 +102,8 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
   await expect(page.getByLabel('REST namespace')).toBeFocused();
 
   await page.getByLabel('Taxonomy key').fill('rest_genre');
-  await page.getByLabel('Plural name').fill('REST Genres');
-  await page.getByLabel('Singular name').fill('REST Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('REST Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('REST Genre');
   await expect(page.getByLabel('Show in REST API')).toBeChecked();
   await page.getByLabel('REST base').fill('genres');
   await page.getByLabel('REST namespace').fill('acme/v1');
@@ -160,8 +160,8 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
   await page.getByRole('button', { name: 'Cancel edit' }).click();
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('rest_topic');
-  await page.getByLabel('Plural name').fill('REST Topics');
-  await page.getByLabel('Singular name').fill('REST Topic');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('REST Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('REST Topic');
   await expect(page.getByLabel('REST base')).toHaveValue('');
   await expect(page.getByLabel('REST namespace')).toHaveValue('');
   await validate(page);

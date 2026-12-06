@@ -179,12 +179,12 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 
 	let index = 0;
 	const completed = new Set<Step>();
-	let resetHome: { control: HTMLElement; next: ChildNode | null; summary: HTMLElement } | undefined;
+	let resetHome: { control: HTMLElement; next: ChildNode | null; parent: HTMLElement } | undefined;
 	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.closest( '[hidden]' ) ) );
 
 	const render = ( focus = false ): void => {
 		if ( resetHome ) {
-			resetHome.summary.insertBefore( resetHome.control, resetHome.next );
+			resetHome.parent.insertBefore( resetHome.control, resetHome.next );
 			resetHome = undefined;
 		}
 		const on = toggle.checked;
@@ -225,9 +225,9 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		if ( ! columns.isConnected ) last?.after( footer );
 		if ( options.prefix === 'cpt' ) {
 			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
-			const control = accordion?.querySelector<HTMLElement>( ':scope > summary > .wpessential-cpt-section-reset' );
+			const control = accordion?.querySelector<HTMLElement>( ':scope > .wpessential-cpt-section-reset' );
 			if ( control?.parentElement ) {
-				resetHome = { control, next: control.nextSibling, summary: control.parentElement };
+				resetHome = { control, next: control.nextSibling, parent: control.parentElement };
 				nav.insertBefore( control, next );
 			}
 		}
