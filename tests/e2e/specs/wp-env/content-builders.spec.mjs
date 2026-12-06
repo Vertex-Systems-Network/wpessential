@@ -25,7 +25,7 @@ for (const builder of [
     const bootTrace = [];
     page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
     page.on('console', (message) => {
-      if (message.text().startsWith('[wpe-taxonomy-boot]')) bootTrace.push(message.text());
+      if (/^\[wpe-taxonomy-(boot|discovery)\]/.test(message.text())) bootTrace.push(message.text());
     });
     let entered = {};
     // Saving answers with a status line; a blocked save lists its reasons in the validation report.

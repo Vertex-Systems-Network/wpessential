@@ -53,3 +53,4 @@
 - Trace Taxonomy editor boot checkpoints in opt-in browser diagnostics and cap failed-audit screenshots so a blocked page cannot consume the whole E2E job timeout.
 - Keep Advanced and Expert taxonomy workspace accordions available while the tier controls govern their nested section visibility; the workspace previously hid the accordion a second time.
 - Mark the Taxonomy editor ready only after its admin-ready listeners finish, so boot diagnostics can distinguish editor initialization from post-boot event-handler stalls.
+- Add opt-in checkpoints around Taxonomy post-type discovery to isolate a synchronous stall within the `admin-ready` listener.
