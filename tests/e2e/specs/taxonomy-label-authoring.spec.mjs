@@ -85,9 +85,11 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   const labelFields = page.locator('[data-wpessential-taxonomy-label-field]');
 
   await expect(labelEditor).not.toHaveAttribute('open', '');
-  await page.getByText('Customize labels', { exact: true }).click();
+  await page.getByText('Labels', { exact: true }).click();
   await expect(labelEditor).toHaveAttribute('open', '');
-  await expect(labelFields).toHaveCount(28);
+  await expect(labelFields).toHaveCount(30);
+  await expect(labelRow(page, 'name')).toContainText('Generated');
+  await expect(labelRow(page, 'singular_name')).toContainText('Generated');
   await expect(automatic).toBeChecked();
   await expect(generationState).toContainText('tag-like');
 
@@ -113,8 +115,8 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
 
   await page.getByLabel('Taxonomy key').fill('authoring_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await labelInput(page, 'menu_name').fill('Library Genres');
   await labelInput(page, 'not_found').fill('No library genres found');
   await expect(labelRow(page, 'menu_name')).toContainText('Explicit override');
@@ -160,7 +162,7 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   await expect(page.getByText('Taxonomy created.')).toBeVisible();
 
   // The list is its own page; Edit reopens the saved taxonomy in the editor.
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Draft');
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Active');
 
   await expect(labelEditor).toHaveAttribute('open', '');
   await expect(automatic).not.toBeChecked();

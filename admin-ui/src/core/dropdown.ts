@@ -21,13 +21,16 @@ function items( select: HTMLSelectElement ): Item[] {
 }
 
 export function enhanceSelect( select: HTMLSelectElement ): void {
-	if ( select.closest( '[data-wpe-app-view]' ) || select.dataset[ DONE ] || select.multiple || select.dataset.wpeNative !== undefined || select.size > 1 ) {
+	const multiple = select.multiple && select.hasAttribute( 'data-wpe-multiselect' );
+	if ( select.closest( '[data-wpe-app-view]' ) || select.dataset[ DONE ] || ( select.multiple && ! multiple ) || select.dataset.wpeNative !== undefined || select.size > 1 ) {
 		return;
 	}
 	select.dataset[ DONE ] = '1';
 	const id = `wpe-dd-${ ++uid }`;
 	const wrap = document.createElement( 'div' );
 	wrap.className = 'wpe-dd';
+	const chips = multiple ? document.createElement( 'div' ) : null;
+	if ( chips ) chips.className = 'wpe-dd__chips';
 	const button = document.createElement( 'button' );
 	button.type = 'button';
 	button.className = 'wpe-dd__button';
@@ -41,22 +44,51 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 	const panel = document.createElement( 'div' );
 	panel.className = 'wpe-dd__panel';
 	panel.hidden = true;
-	panel.setAttribute( 'aria-hidden', 'true' );
+	if ( ! multiple ) panel.setAttribute( 'aria-hidden', 'true' );
 	const list = document.createElement( 'ul' );
 	list.id = `${ id }-list`;
 	list.className = 'wpe-dd__list';
 	list.setAttribute( 'role', 'listbox' );
+	if ( multiple ) list.setAttribute( 'aria-multiselectable', 'true' );
 	let search: HTMLInputElement | null = null;
 	let active = -1;
 
 	const options = (): HTMLLIElement[] => Array.from( list.querySelectorAll< HTMLLIElement >( '[role="option"]:not([hidden])' ) );
 
+	const emitChange = (): void => {
+		select.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	};
+
 	const sync = (): void => {
 		const current = select.options[ select.selectedIndex ];
-		text.textContent = current ? current.textContent?.trim() || '—' : '—';
+		const selected = Array.from( select.selectedOptions );
+		const selectedValues = new Set( selected.map( ( option ) => option.value ) );
+		text.textContent = multiple ? t( 'Choose capabilities…' ) : current ? current.textContent?.trim() || '—' : '—';
 		button.disabled = select.disabled;
 		for ( const li of Array.from( list.querySelectorAll< HTMLLIElement >( '[role="option"]' ) ) ) {
-			li.setAttribute( 'aria-selected', li.dataset.value === select.value ? 'true' : 'false' );
+			li.setAttribute( 'aria-selected', String( selectedValues.has( li.dataset.value ?? '' ) ) );
+		}
+		if ( ! chips ) return;
+		chips.replaceChildren();
+		chips.hidden = selected.length === 0;
+		for ( const option of selected ) {
+			const chip = document.createElement( 'button' );
+			chip.type = 'button';
+			chip.className = 'wpe-dd__chip';
+			chip.disabled = select.disabled;
+			chip.textContent = `${ option.label } ×`;
+			chip.setAttribute( 'aria-label', `${ t( 'Remove' ) } ${ option.label }` );
+			chip.addEventListener( 'click', () => {
+				option.selected = false;
+				emitChange();
+				if ( panel.hidden ) select.focus();
+				else {
+					position();
+					search?.focus();
+				}
+			} );
+			chips.append( chip );
 		}
 	};
 
@@ -83,7 +115,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 			}
 			list.append( li );
 		} );
-		if ( select.options.length >= SEARCH_FROM && ! search ) {
+		if ( ( multiple || select.dataset.wpeSearch !== undefined || select.options.length >= SEARCH_FROM ) && ! search ) {
 			search = document.createElement( 'input' );
 			search.type = 'search';
 			search.className = 'wpe-dd__search';
@@ -130,9 +162,9 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 			return;
 		}
 		panel.style.maxHeight = '';
-		const buttonRect = button.getBoundingClientRect();
-		const below = window.innerHeight - buttonRect.bottom - 12;
-		const above = buttonRect.top - 12;
+		const anchor = ( multiple ? wrap : button ).getBoundingClientRect();
+		const below = window.innerHeight - anchor.bottom - 12;
+		const above = anchor.top - 12;
 		const naturalHeight = panel.getBoundingClientRect().height;
 		const openAbove = below < naturalHeight && above > below;
 		wrap.classList.toggle( 'opens-up', openAbove );
@@ -174,10 +206,19 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		if ( ! li || li.getAttribute( 'aria-disabled' ) === 'true' ) {
 			return;
 		}
+		if ( multiple ) {
+			const option = Array.from( select.options ).find( ( entry ) => entry.value === li.dataset.value );
+			if ( option ) {
+				option.selected = ! option.selected;
+				emitChange();
+			}
+			position();
+			search?.focus();
+			return;
+		}
 		if ( select.value !== li.dataset.value ) {
 			select.value = li.dataset.value ?? '';
-			select.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-			select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+			emitChange();
 		}
 		sync();
 		close();
@@ -254,7 +295,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 	list.addEventListener( 'mousedown', ( event ) => event.preventDefault() );
 	list.addEventListener( 'click', ( event ) => choose( ( event.target as HTMLElement ).closest< HTMLLIElement >( '[role="option"]' ) ?? undefined ) );
 	document.addEventListener( 'click', ( event ) => {
-		if ( ! wrap.contains( event.target as Node ) ) {
+		if ( ! event.composedPath().includes( wrap ) ) {
 			close( false );
 		}
 	} );
@@ -281,6 +322,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 	select.before( wrap );
 	panel.append( list );
 	wrap.append( button, panel, select );
+	if ( chips ) wrap.append( chips );
 	build();
 }
 

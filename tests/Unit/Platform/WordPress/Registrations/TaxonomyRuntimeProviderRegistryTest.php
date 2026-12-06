@@ -21,6 +21,16 @@ final class TaxonomyRuntimeProviderRegistryTest extends TestCase
         self::assertFalse($registry->hasTermCountProvider('wordpress.post_terms'));
     }
 
+    public function testMergingASecondRegistryKeepsIdenticalBuiltInProvidersIdempotent(): void
+    {
+        $registry = new TaxonomyRuntimeProviderRegistry();
+
+        $registry->merge(new TaxonomyRuntimeProviderRegistry());
+
+        self::assertTrue($registry->hasRestController('wordpress.terms'));
+        self::assertTrue($registry->hasMetaBoxProvider('wordpress.disabled'));
+    }
+
     public function testAcceptsQualifiedClassAndStaticCallbackDescriptorShapesWithoutResolvingThemEarly(): void
     {
         $registry = new TaxonomyRuntimeProviderRegistry();
@@ -64,6 +74,25 @@ final class TaxonomyRuntimeProviderRegistryTest extends TestCase
             ['vendor.alpha', 'vendor.zeta', 'wordpress.disabled'],
             array_column($registry->catalog()['meta_box'], 'id'),
         );
+    }
+
+    public function testTypedArgumentSchemasValidateValuesAndMergePluginRegistryWithoutOverwritingBuiltIns(): void
+    {
+        $registry = new TaxonomyRuntimeProviderRegistry();
+        $plugin = new TaxonomyRuntimeProviderRegistry();
+        $plugin->registerArgumentSchema('vendor.taxonomy-options', 'Taxonomy options', [
+            'sort_order' => ['label' => 'Sort order', 'type' => 'enum', 'options' => ['asc', 'desc'], 'required' => true],
+            'max_terms' => ['label' => 'Maximum terms', 'type' => 'integer', 'min' => 0, 'max' => 100],
+            'hierarchy_enabled' => ['label' => 'Enable hierarchy', 'type' => 'boolean'],
+        ]);
+
+        $registry->merge($plugin);
+
+        self::assertSame(['sort_order' => 'desc', 'max_terms' => 25, 'hierarchy_enabled' => false], $registry->validateArguments('vendor.taxonomy-options', [
+            'sort_order' => 'desc', 'max_terms' => 25, 'hierarchy_enabled' => false,
+        ]));
+        self::assertSame('vendor.taxonomy-options', $registry->argumentSchemaCatalog()[0]['id']);
+
     }
 
     public function testRejectsMalformedQualifiedClassName(): void

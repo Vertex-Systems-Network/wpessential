@@ -67,8 +67,8 @@ test('packaged Taxonomy validation adaptively generates hierarchical and flat la
   await visitTaxonomies(page);
 
   await page.getByLabel('Taxonomy key').fill('adaptive_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
 
   const hierarchical = page.getByLabel('Hierarchical');
   await hierarchical.check();

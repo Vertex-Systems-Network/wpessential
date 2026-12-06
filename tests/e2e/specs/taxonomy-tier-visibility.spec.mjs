@@ -125,8 +125,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expect(showTagcloud).toHaveValue('inherit');
 
   await page.getByLabel('Taxonomy key').fill('tier_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   const explicit = await effectiveArgs(page);
@@ -153,9 +153,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();
-  await expect(expertSection).toContainText(
-    'Controlled providers, bounded runtime defaults, portability and guarded key migration',
-  );
+  await expect(expertSection).toContainText('Controlled runtime providers');
+  await expect(expertSection).toContainText('Bounded runtime defaults');
 
   await essential.focus();
   await expect(essential).toBeFocused();
@@ -185,8 +184,8 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await visitTaxonomies(page);
 
   await page.getByLabel('Taxonomy key').fill('dormant_policy_genre');
-  await page.getByLabel('Plural name').fill('Dormant Policy Genres');
-  await page.getByLabel('Singular name').fill('Dormant Policy Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Dormant Policy Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Dormant Policy Genre');
 
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   const showUi = page.getByLabel('Show Admin UI');

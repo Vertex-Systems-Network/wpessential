@@ -51,8 +51,8 @@ async function validate(page) {
 
 async function authorRoutingPolicy(page, { key, plural, singular }) {
   await page.getByLabel('Taxonomy key').fill(key);
-  await page.getByLabel('Plural name').fill(plural);
-  await page.getByLabel('Singular name').fill(singular);
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill(plural);
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill(singular);
   await page.getByLabel('Rewrite mode').selectOption('custom');
   await page.getByLabel('Rewrite slug').fill('library/genre');
   await page.getByLabel('Use front base').selectOption('false');
@@ -149,7 +149,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   const saved = captureTaxonomySave(page);
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('custom');
   await expect(page.getByLabel('Rewrite slug')).toHaveValue('library/genre');
@@ -164,8 +164,8 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   await page.getByRole('button', { name: 'Cancel edit' }).click();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('routing_topic');
-  await page.getByLabel('Plural name').fill('Routing Topics');
-  await page.getByLabel('Singular name').fill('Routing Topic');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Routing Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Routing Topic');
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('');
   await expect(page.getByLabel('Query variable mode')).toHaveValue('');
   await validate(page);

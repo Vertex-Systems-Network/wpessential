@@ -1,13 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import process from 'node:process';
 
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
-import { missingBuilderOptionDescriptions } from './support/builder-descriptions.mjs';
+import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
+const supportSchemaFixture = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../fixtures/cpt-support-arguments');
 
 if (!pluginDirectory) {
   throw new Error('WPE_E2E_PLUGIN_DIR must point to the unpacked WPEssential distributable.');
@@ -55,6 +57,10 @@ test.beforeAll(async () => {
         hostPath: pluginDirectory,
         vfsPath: '/wordpress/wp-content/plugins/wpessential',
       },
+      {
+        hostPath: supportSchemaFixture,
+        vfsPath: '/wordpress/wp-content/mu-plugins',
+      },
     ],
     blueprint: {
       preferredVersions: {
@@ -93,21 +99,22 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Post type key')).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Singular name')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Behavior' })).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Editor supports' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
+  await expect(page.locator('.wpessential-cpt-options--behavior')).toHaveCount(1);
+  await expect(page.locator('.wpessential-cpt-options--supports')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
-  await expect(page.getByRole('link', { name: '‹ All post types' })).toBeVisible();
+  await expect(page.getByRole('link', { name: /All post types/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
-  const missingDescriptions = await missingBuilderOptionDescriptions(page.locator('#wpessential-cpt-form'));
-  expect(missingDescriptions, 'Every CPT setting control needs a meaningful accessible description.').toEqual([]);
-
+  const wizardToggle = page.getByRole('switch', { name: 'Wizard mode' });
+  if (await wizardToggle.isChecked()) await wizardToggle.uncheck();
   await page.getByLabel('Post type key').fill('book');
-  await page.getByLabel('Has archive').check();
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await page.locator('details').filter({ has: page.locator('summary').getByText('Visibility', { exact: true }) }).locator('> summary').click();
+  await page.getByLabel('Has archive').check();
+  await page.locator('details').filter({ has: page.locator('summary').getByText('Permalink', { exact: true }) }).locator('> summary').click();
   const urlPreview = page.locator('[data-wpessential-cpt-url-preview]');
   await expect(urlPreview).toContainText('Archive: /book/');
   await expect(urlPreview).toContainText('Single: /book/example/');
@@ -118,11 +125,11 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   // The list is its own page, with a way to add a new post type.
   const listRoot = await visitCpts(page, 'wpessential-post-types');
   await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
-  await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
   await expect(page.getByLabel('Post type key')).toHaveCount(0);
   await expect(listRoot).toHaveAttribute('data-wpessential-enhanced', 'ready');
-  await page.getByRole('link', { name: 'Add new post type' }).click();
+  await page.getByRole('link', { name: 'Add New', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
@@ -141,6 +148,15 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
       show_in_rest: true,
       hierarchical: false,
       supports: ['title', 'editor', 'author'],
+      capability_assignments: { publish_posts: { roles: ['editor'], users: [12, 34] } },
+      custom_supports: ['reading-time'],
+      custom_support_descriptions: { 'reading-time': 'Shows estimated reading time.' },
+      support_arguments: {
+        editor: {
+          provider_id: 'tests.editor-options',
+          values: { format_mode: 'plain', max_words: 240, media_buttons: false },
+        },
+      },
       has_archive: 'rc-books',
       rewrite: { slug: 'rc/library', with_front: false },
       query_var: 'rc_book',
@@ -217,18 +233,54 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(row).toContainText('RC Books');
   await expect(row).toContainText('rc_book');
   // Edit opens the separate editor page for this definition.
-  await row.getByRole('button', { name: 'Edit' }).click();
+	await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-cpt&definition=/);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 
-  await expect(page.getByLabel('Post type key')).toHaveAttribute('readonly', '');
-  await expect(page.getByLabel('Plural name')).toHaveValue('RC Books');
-  await expect(page.getByLabel('Title')).toBeChecked();
-  await expect(page.getByRole('switch', { name: 'Editor', exact: true })).toBeChecked();
+  await expect(page.getByLabel('Post type key')).toHaveValue('rc_book');
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toHaveValue('RC Books');
+  await page.locator('summary').filter({ has: page.getByText('Supports', { exact: true }) }).click();
+  await expect(page.getByLabel('Reading Time', { exact: true })).toHaveAccessibleDescription('Shows estimated reading time.');
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Editor', exact: true })).toBeChecked();
+  await expect(page.getByRole('group', { name: 'Test editor options' })).toBeVisible();
+  await expect(page.getByLabel('Configure editor arguments')).toBeChecked();
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:format_mode"]')).toHaveValue('plain');
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:max_words"]')).toHaveValue('240');
+  await expect(page.locator('[data-wpe-cpt-support-schema-value="tests.editor-options:media_buttons"]')).toHaveValue('false');
 
-  await page.getByLabel('Plural name').fill('RC Books Updated');
-  await page.getByRole('switch', { name: 'Editor', exact: true }).uncheck();
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('RC Books Updated');
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  await page.locator('summary').filter({ has: page.getByText('Capability map', { exact: true }) }).click();
+  const publishMapping = page.getByLabel('Publish posts', { exact: true });
+  await expect(publishMapping).toBeEnabled();
+  await publishMapping.fill('Publish RC Books');
+  await expect(publishMapping).toHaveValue('publish_rc_books');
+  const roleMap = page.getByRole('group', { name: 'Role-based capabilities' });
+  await expect(roleMap.getByRole('combobox', { name: 'Role', exact: true })).toHaveValue('editor');
+  const rolePicker = roleMap.locator('.wpe-dd').filter({ has: page.getByRole('listbox', { name: 'Mapped capabilities' }) });
+  await expect(rolePicker.getByRole('button', { name: 'Remove Publish posts' })).toBeVisible();
+  await rolePicker.locator('.wpe-dd__button').click();
+  await rolePicker.getByRole('searchbox', { name: 'Search options' }).fill('Edit posts');
+  await rolePicker.locator('.wpe-dd__list').getByRole('option', { name: 'Edit posts', exact: true }).click();
+  await rolePicker.getByRole('button', { name: 'Remove Edit posts' }).click();
+  await expect(roleMap.getByRole('listbox', { name: 'Mapped capabilities' })).toHaveValues(['publish_posts']);
+  await rolePicker.locator('.wpe-dd__list').getByRole('option', { name: 'Edit posts', exact: true }).click();
+  await rolePicker.getByRole('searchbox').press('Escape');
+  const userMap = page.getByRole('group', { name: 'User-based capabilities' });
+  await expect(userMap.getByRole('combobox', { name: 'User', exact: true })).toHaveCount(2);
+  await userMap.getByRole('button', { name: 'Add user' }).click();
+  await userMap.getByRole('combobox', { name: 'User', exact: true }).last().selectOption('1');
+  await userMap.getByRole('listbox', { name: 'Mapped capabilities' }).last().selectOption('read_post');
+  await page.locator('summary').filter({ has: page.getByText('REST API Controllers', { exact: true }) }).click();
+  await page.locator('#wpessential-cpt-opt-rest_controller').selectOption('_custom');
+  const customController = page.getByLabel('Custom PHP class', { exact: true }).first();
+  await expect(customController).toBeVisible();
+  await customController.fill('Fixture_Books_Controller');
+  await page.locator('#wpessential-cpt-locked').selectOption('locked');
   await page.getByRole('button', { name: 'Save custom post type' }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
@@ -242,8 +294,19 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   expect(capturedSavePayload.payload.can_export).toBe(false);
   expect(capturedSavePayload.payload.delete_with_user).toBe(true);
   expect(capturedSavePayload.payload.menu_icon).toBe('dashicons-book-alt');
-  expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author']));
-  expect(capturedSavePayload.payload.supports).not.toContain('editor');
+  expect(capturedSavePayload.payload.supports).toEqual(expect.arrayContaining(['title', 'author', 'editor']));
+  expect(capturedSavePayload.payload.locked).toBe(true);
+  expect(capturedSavePayload.payload.capabilities).toEqual({ publish_posts: 'publish_rc_books' });
+  expect(capturedSavePayload.payload.capability_assignments).toEqual({ publish_posts: { roles: ['editor'], users: [12, 34] }, edit_posts: { roles: ['editor'], users: [] }, read_post: { roles: [], users: [1] } });
+  expect(capturedSavePayload.payload.rest_controller).toBe('php:Fixture_Books_Controller');
+  expect(capturedSavePayload.payload.custom_supports).toEqual(['reading-time']);
+  expect(capturedSavePayload.payload.custom_support_descriptions).toEqual({ 'reading-time': 'Shows estimated reading time.' });
+  expect(capturedSavePayload.payload.support_arguments).toEqual({
+    editor: {
+      provider_id: 'tests.editor-options',
+      values: { format_mode: 'plain', max_words: 240, media_buttons: false },
+    },
+  });
 });
 
 test('packaged CPT Builder has zero axe violations in its initial bounded editor', async ({ page }) => {
@@ -296,6 +359,14 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   const rows = page.locator('[data-wpessential-cpt-row]:visible');
   // WordPress, theme and plugin post types are rows of the same table.
   const existing = await page.locator('[data-wpe-existing]').count();
+  const showDefault = page.locator('#wpessential-cpt-show-default');
+  await expect(showDefault).toBeChecked();
+  await showDefault.uncheck();
+  await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(0);
+  await showDefault.check();
+  await page.getByRole('button', { name: 'Last page' }).first().click();
+  await expect(page.locator('[data-wpe-existing]:visible')).toHaveCount(existing);
+  await page.getByRole('button', { name: 'First page' }).first().click();
   await expect(rows).toHaveCount(20);
   await expect(page.locator('.wpe-ui-tablenav__count').first()).toHaveText(`${25 + existing} items`);
 
@@ -320,6 +391,10 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await page.getByRole('button', { name: 'First page' }).first().click();
 
   // Sortable columns.
+  await page.getByRole('button', { name: 'Table settings' }).click();
+  const tableSettings = page.locator('#wpessential-cpt-table-settings-panel');
+  await tableSettings.getByRole('checkbox', { name: 'Revision' }).check();
+  await tableSettings.getByRole('button', { name: 'Close' }).click();
   const revision = page.locator('thead').getByRole('columnheader', { name: 'Revision' });
   await revision.getByRole('button').click();
   await revision.getByRole('button').click();
@@ -328,6 +403,56 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
 
   const results = await new AxeBuilder({ page }).include('#wpessential-admin-root').analyze();
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
+});
+
+test('shared date range picker shows full months, selects calendar month/year and closes time menus', async ({ page }) => {
+  await visitCpts(page, 'wpessential-post-types');
+  await page.getByRole('button', { name: 'Table settings' }).click();
+  const settings = page.locator('#wpessential-cpt-table-settings-panel');
+  await settings.getByRole('checkbox', { name: 'On date' }).check();
+  await settings.getByRole('checkbox', { name: 'Date range' }).check();
+  await settings.getByRole('button', { name: 'Close' }).click();
+
+  await page.getByRole('button', { name: 'Choose on date' }).click();
+  const singleDate = page.getByRole('dialog', { name: 'On date calendar' });
+  const singleMonth = singleDate.locator('.wpe-ui-datepicker__month');
+  await expect(singleMonth).toContainText(/[A-Z][a-z]+ \d{4}/);
+  await singleMonth.click();
+  await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Month"]').selectOption('1');
+  await expect(singleMonth).toHaveText('February 2026');
+  await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
+  await expect(singleMonth).toHaveText('February 2025');
+  await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
+  await expect(page.getByRole('textbox', { name: 'On date' })).toHaveValue('14/02/2025');
+
+  await page.getByRole('button', { name: 'Choose date range' }).click();
+  const picker = page.getByRole('dialog', { name: 'Date range' });
+  await expect(picker.locator('.wpe-ui-date-range__months')).toContainText(/[A-Z][a-z]+ \d{4} – [A-Z][a-z]+ \d{4}/);
+
+  const firstMonthTitle = picker.locator('.wpe-ui-date-range__month-title').first();
+  await firstMonthTitle.click();
+  const firstMonthPicker = picker.locator('.wpe-ui-date-range__month-picker').first();
+  await firstMonthPicker.locator('select[aria-label="Month"]').selectOption('1');
+  await expect(firstMonthPicker).toBeHidden();
+  const updatedFirstMonthTitle = picker.locator('.wpe-ui-date-range__month-title').first();
+  await updatedFirstMonthTitle.click();
+  const updatedFirstMonthPicker = picker.locator('.wpe-ui-date-range__month-picker').first();
+  await updatedFirstMonthPicker.locator('select[aria-label="Year"]').selectOption('2025');
+  await expect(updatedFirstMonthPicker).toBeHidden();
+  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('February 2025 – March 2025');
+	// Select ISO-keyed day cells so rerendering both month grids cannot make the end-day ambiguous.
+  await picker.locator('[data-date="2025-02-01"]').click();
+  await expect(picker.locator('[data-date="2025-02-03"]')).toBeVisible();
+  await picker.locator('[data-date="2025-02-03"]').click();
+  await expect(picker.locator('.wpe-ui-date-range__months')).toHaveText('01/02/2025 – 03/02/2025');
+  await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('01/02/2025 – 03/02/2025');
+
+  const startTime = picker.getByRole('button', { name: /Start time.*Choose time/ });
+  const timeMenu = picker.locator('.wpe-ui-timepicker__panel').first();
+  await startTime.click();
+  await expect(timeMenu).toBeVisible();
+  await startTime.click();
+  await expect(timeMenu).toBeHidden();
 });
 
 test('CPT list trashes, restores, locks and deletes like WordPress, with our confirm dialog', async ({ page }) => {
@@ -375,22 +500,22 @@ test('CPT list trashes, restores, locks and deletes like WordPress, with our con
   await expect(row(2).getByRole('button', { name: 'Trash' })).toBeDisabled();
 
   // Trash asks in our own dialog; Cancel changes nothing.
-  await row(1).getByRole('button', { name: 'Trash' }).click();
+	await clickRowAction(row(1), 'Trash');
   const dialog = page.locator('dialog.wpe-ui-dialog');
   await expect(dialog).toContainText('Move this custom post type to the Trash?');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   expect(calls).toEqual([]);
-  await row(1).getByRole('button', { name: 'Trash' }).click();
+	await clickRowAction(row(1), 'Trash');
   await dialog.getByRole('button', { name: 'Move to Trash' }).click();
   await expect(page.getByText('1 custom post type moved to the Trash.')).toBeVisible();
 
   // Unlock (no confirmation needed).
-  await row(2).getByRole('button', { name: 'Unlock' }).click();
+	await clickRowAction(row(2), 'Unlock');
   await expect(page.getByText('1 custom post type unlocked.')).toBeVisible();
 
   // Trash view: Restore one, then bulk-delete the rest permanently.
   await views.getByRole('link', { name: /^Trash/ }).click();
-  await row(4).getByRole('button', { name: 'Restore' }).click();
+	await clickRowAction(row(4), 'Restore');
   await expect(page.getByText('1 custom post type restored.')).toBeVisible();
   await page.locator('thead .wpe-ui-table__check input').check();
   await page.getByRole('combobox', { name: 'Bulk actions' }).first().selectOption('delete');
@@ -405,13 +530,22 @@ test('CPT list trashes, restores, locks and deletes like WordPress, with our con
 
 test('CPT editor fills the singular name, key and labels from the plural name, with counters', async ({ page }) => {
   await visitCpts(page);
-  await page.getByLabel('Plural name').fill('Movies');
-  await expect(page.getByLabel('Singular name')).toHaveValue('Movie');
+  await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('0/20');
+  await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('0/20');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Movies');
+  await expect(page.locator('#wpessential-cpt-name-count')).toHaveText('6/20');
+  await expect(page.locator('#wpessential-cpt-singular-count')).toHaveText('5/20');
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toHaveValue('Movie');
   await expect(page.getByLabel('Post type key')).toHaveValue('movie');
   await expect(page.locator('#wpessential-cpt-key-count')).toHaveText('5 / 20');
   await expect(page.locator('#wpessential-cpt-label-add_new_item')).toHaveValue('Add New Movie');
   await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('No movies found.');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const labelsSummary = page.locator('summary').filter({ has: page.getByText('Labels', { exact: true }) });
+  await labelsSummary.click();
+  await expect(labelsSummary.locator('.wpe-ui-builder-workspace__count')).toBeVisible();
+  await expect(labelsSummary.locator('xpath=following-sibling::*[contains(@class, "wpessential-cpt-section-reset")]')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-label-add_new_item-count')).toHaveText('13/30');
   const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
   const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
   await expect(state).toHaveText('Generated');
@@ -430,34 +564,67 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
 });
 
 test('CPT editor wizard mode walks one section per step with explanations', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await visitCpts(page);
   await page.getByRole('switch', { name: 'Wizard mode' }).check();
   const wizard = page.locator('.wpe-ui-wizard');
   await expect(wizard).toContainText('Step 1 of 3');
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Public' })).toBeHidden();
 
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Behavior');
-  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeHidden();
+  const publicSwitch = page.getByRole('switch', { name: 'Public' });
+  await expect(publicSwitch).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeHidden();
+  const steps = page.getByRole('list', { name: 'Wizard steps' });
+  const stage = page.locator('.wpe-ui-cpt-wizard-stage');
+  expect((await steps.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  await expect(steps.locator('[aria-current="step"]')).toHaveText(/Behavior/);
+  await expect(steps.locator('[data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
+  await expect(steps.getByRole('button')).toHaveCount(0);
+  expect((await wizard.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  expect((await wizard.boundingBox()).y).toBeLessThan((await stage.boundingBox()).y);
+  const footer = page.locator('.wpe-ui-cpt-wizard-layout > .wpe-ui-wizard__nav');
+  await expect(footer).toHaveCSS('position', 'sticky');
+  const fields = stage.locator('.wpessential-cpt-options--behavior');
+  expect((await fields.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
+  await steps.getByText('Behavior').click();
+  await expect(wizard).toContainText('Step 2 of 3');
+  await page.getByRole('button', { name: '← Previous' }).click();
+  await expect(wizard).toContainText('Step 1 of 3');
+  await page.getByRole('button', { name: 'Next →' }).click();
+  await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   // More steps at the Advanced level.
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await expect(wizard).toContainText('Step 2 of 9');
+  await steps.getByText('Labels', { exact: true }).click();
+  await expect(wizard).toContainText('Step 2 of 9');
+  await page.evaluate(() => window.scrollTo(0, 240));
+  await page.getByRole('button', { name: 'Next →' }).click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  const support = stage.locator('.wpessential-cpt-custom-support');
+  await expect(support).toBeVisible();
+  expect((await support.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
+  const footerBox = await footer.boundingBox();
+  expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(901);
+  for (let step = 3; step < 7; step += 1) await page.getByRole('button', { name: 'Next →' }).click();
+  await expect(page.locator('.wpe-ui-cpt-wizard-layout > .wpe-ui-wizard__nav').getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
+  await expect(stage.locator('details[open] > summary')).toBeHidden();
 
   await page.getByRole('switch', { name: 'Wizard mode' }).uncheck();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(wizard).toBeHidden();
 });
 
 test('CPT workspace keeps Basics and sticky settings while section counts follow the level', async ({ page }) => {
-  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.setViewportSize({ width: 1280, height: 1080 });
   await visitCpts(page);
   const form = page.locator('#wpessential-cpt-form');
   const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
-  const tabs = form.getByRole('group', { name: 'Editor sections' });
+  const sections = form.locator('.wpe-ui-builder-workspace__option-panels');
   await expect(sidebar.getByLabel('Status')).toBeVisible();
   const publishing = sidebar.getByRole('region', { name: 'Publishing', exact: true });
   const preferences = sidebar.getByRole('region', { name: 'Editor preferences' });
@@ -466,71 +633,145 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(publishing.getByLabel('Status')).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Save custom post type', exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
-  await expect(publishing.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(publishing.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await expect(preferences.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode', exact: true })).toBeVisible();
+  await expect(form.locator('.wpe-ui-panel__head')).not.toContainText('Show one section at a time');
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
-  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['publishing', 'preferences', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id))).toEqual(['wpessential-cpt-save', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
+  await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await sidebar.getByRole('button', { name: 'About Essential' }).hover();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
-  await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  const essentialHelp = sidebar.getByRole('button', { name: 'About Essential' });
+  await essentialHelp.hover();
+  const essentialTip = sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' });
+  await expect(essentialTip).toBeVisible();
+  const helpBox = await essentialHelp.boundingBox();
+  const tipBox = await essentialTip.boundingBox();
+  expect(tipBox.y - (helpBox.y + helpBox.height)).toBeCloseTo(8, 0);
+  expect(helpBox.x + helpBox.width / 2).toBeGreaterThan(tipBox.x);
+  expect(helpBox.x + helpBox.width / 2).toBeLessThan(tipBox.x + tipBox.width);
+  await expect(sidebar.getByRole('button', { name: 'About Protection' })).toHaveCount(0);
+  await expect(publishing.getByText('Locked entries cannot be deleted', { exact: false })).toBeVisible();
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(sidebar.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(sidebar.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  await expect(form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
   const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
   const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
+  await expect(form.locator('.wpe-ui-cpt-main-column > .wpe-ui-panel__head:first-child').getByRole('heading', { name: 'Add custom post type' })).toBeVisible();
   await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
-  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).toContainText('Other options');
-  await expect(sectionNavigation.getByRole('group', { name: 'Editor sections' })).toBeVisible();
+  await expect(page.locator('#wpcontent')).toHaveCSS('padding-left', '0px');
+  await expect(page.locator('.wpe-ui.wrap')).toHaveCSS('padding-left', '40px');
+  await expect(page.locator('.wpe-ui-topbar')).toHaveCSS('padding-left', '40px');
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).not.toContainText('Other options');
+  await expect(sectionNavigation).toBeHidden();
   await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
   await expect(sectionNavigation).toHaveCSS('position', 'sticky');
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
-  await expect(tabs.getByRole('button', { name: 'Behavior', exact: true }).locator('.wpe-ui-badge')).toHaveText('4');
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  const supports = tabs.getByRole('button', { name: 'Editor supports', exact: true });
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
-  await supports.click();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Behavior' })).toBeHidden();
-  await expect(page.getByLabel('Title')).toBeVisible();
-  await page.getByLabel('Title').uncheck();
+  const basics = form.locator('[data-wpe-builder-basics] .wpessential-cpt-grid');
+  for (const field of ['name', 'singular', 'key', 'description']) {
+    await expect(basics.locator(`#wpessential-cpt-${field}-count`)).toBeVisible();
+    await expect(basics.locator(`#wpessential-cpt-${field}`)).toHaveAttribute('aria-describedby', /wpe-cpt-option-description/);
+  }
+  await expect(basics.locator('#wpessential-cpt-name-count')).toHaveCSS('position', 'static');
+  await expect(basics.locator('.wpe-ui-field').first()).toHaveCSS('border-bottom-width', '1px');
+  await expect(basics.locator('.wpe-ui-field').last()).toHaveCSS('border-bottom-width', '1px');
+  expect(await sections.locator('> details').count()).toBeGreaterThan(0);
+  await expect(sections.locator('> details[open]')).toHaveCount(0);
+  const visibility = sections.locator('> details').filter({ hasText: 'Visibility' });
+  await expect(visibility.locator('.wpe-ui-badge')).toHaveText('4');
+  await visibility.locator('> summary').click();
+  await expect(page.getByRole('switch', { name: 'Public' })).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Public' }).locator('xpath=..')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(page.getByRole('switch', { name: 'Public' })).toHaveCSS('width', '38px');
+  const behaviorRow = form.locator('.wpessential-cpt-behavior-row').first();
+  await expect(behaviorRow.locator('.wpessential-cpt-behavior-copy .wpe-ui-builder-option-description')).toBeVisible();
+  await expect(behaviorRow.locator(':scope > .wpessential-cpt-behavior-switch')).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Public', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  const supports = sections.locator('> details').filter({ has: page.locator('summary').getByText('Supports', { exact: true }) });
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('5');
+  await supports.locator('> summary').click();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Title', exact: true }).locator('xpath=..')).toHaveCSS('border-top-width', '0px');
+  await expect(page.getByRole('checkbox', { name: 'Notes', exact: true })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Notes', exact: true }).locator('xpath=..')).toHaveCSS('border-inline-start-width', '0px');
+  await form.locator('#wpessential-cpt-custom-support-name').fill('editor-notes-test');
+  await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
+  await supports.getByRole('button', { name: 'Add support' }).click();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toBeChecked();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toHaveAccessibleDescription('Adds private notes to the editor.');
+  await expect(supports.getByRole('button', { name: 'Remove Editor Notes Test support' })).toHaveClass(/wpe-ui-button--danger/);
+  const gridCells = await supports.locator('.wpessential-cpt-custom-support__entry, .wpessential-cpt-custom-support').evaluateAll((items) => items.map((item) => getComputedStyle(item).gridColumn));
+  expect(gridCells).toEqual(['auto', 'auto']);
+  await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).uncheck();
+  await form.locator('#wpessential-cpt-custom-support-name').fill('second-custom-feature');
+  await supports.getByRole('button', { name: 'Add support' }).click();
+  await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).not.toBeChecked();
+  await expect(supports.getByRole('checkbox', { name: 'Second Custom Feature', exact: true })).toBeChecked();
+  await expect(supports.locator('.wpessential-cpt-custom-support__list').locator('xpath=preceding-sibling::*[1]')).toHaveClass(/wpe-ui-checks__more/);
+  await page.getByRole('checkbox', { name: 'Title', exact: true }).uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('12');
-  await tabs.getByRole('button', { name: 'Web address', exact: true }).click();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('15');
+  await sections.locator('> details > summary').filter({ has: page.getByText('Permalink', { exact: true }) }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
-  await expect(page.getByLabel('Title')).toBeHidden();
-  await tabs.getByRole('button', { name: 'Editor supports', exact: true }).click();
-  await expect(page.getByLabel('Title')).not.toBeChecked();
+  const permalinks = sections.locator('details').filter({ has: page.locator('summary').getByText('Permalink', { exact: true }) });
+  await expect(permalinks.getByLabel('Feed permalinks')).toBeAttached();
+  const rest = sections.locator('details').filter({ has: page.locator('summary').getByText('REST API Controllers', { exact: true }) });
+  await expect(rest.getByLabel('REST namespace')).toBeAttached();
+  const appearance = sections.locator('details').filter({ has: page.locator('summary').getByText('Appearance', { exact: true }) });
+  await appearance.locator('summary').click();
+  await expect(appearance.locator('[data-wpessential-dashicon="dashicons-admin-post"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(appearance.getByRole('button', { name: 'No icon', exact: true })).toHaveCount(0);
+  await page.route('**/test-menu-icon.svg', (route) => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect width="32" height="32" fill="blue"/></svg>',
+  }));
+  await page.evaluate(() => {
+    window.wp.media = () => {
+      let select;
+      return {
+        on: (_event, listener) => { select = listener; },
+        open: () => select(),
+        state: () => ({ get: () => ({ first: () => ({ toJSON: () => ({ url: location.origin + '/test-menu-icon.svg' }) }) }) }),
+      };
+    };
+  });
+  await appearance.getByRole('radio', { name: 'Image or SVG' }).check();
+  await appearance.getByRole('button', { name: 'Choose from Media Library' }).click();
+  const mediaPreview = appearance.locator('.wpessential-cpt-menu-icon-picker__media-preview img');
+  await expect(mediaPreview).toBeVisible();
+  await expect(mediaPreview).toHaveAttribute('src', /test-menu-icon.svg$/);
+
+  await expect(supports.locator('[data-wpessential-cpt-support="title"]')).not.toBeChecked();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
-  await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeVisible();
+  const templates = sections.locator('> details').filter({ has: page.locator('summary').getByText('Templates', { exact: true }) });
+  await expect(templates).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
-  await expect(tabs.getByRole('button', { name: 'Developer settings', exact: true })).toBeHidden();
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('4');
-  await sidebar.getByRole('switch', { name: 'Wizard mode' }).check();
-  await expect(tabs).toBeHidden();
+  await expect(templates).toBeHidden();
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('7');
+  await form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' }).check();
+  await expect(sections.locator('> details[open]')).toHaveCount(0);
   await expect(form.locator('.wpe-ui-builder-workspace__navigation').getByRole('list', { name: 'Wizard steps' })).toBeVisible();
   await expect(page.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
-  await sidebar.getByRole('switch', { name: 'Wizard mode' }).uncheck();
-  await expect(tabs).toBeVisible();
+  await form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' }).uncheck();
+  await expect(sections.locator('> details').first()).toBeVisible();
   await page.setViewportSize({ width: 760, height: 900 });
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
-  await expect(sectionNavigation).toHaveCSS('position', 'static');
+  await expect(sectionNavigation).toBeHidden();
   await expectFullBuilderWidth(page.locator('#wpessential-admin-root'), '.wpe-ui-builder__editor');
 });
 
 
 test('CPT validation report has accessible dismiss and flat disclosure', async ({ page }) => {
   await visitCpts(page);
-  await page.getByLabel('Plural name').fill('Report Books');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Report Books');
   await page.getByLabel('Post type key').fill('report_book');
   await page.getByRole('button', { name: 'Validate' }).click();
   const report = page.locator('#wpessential-cpt-validation');

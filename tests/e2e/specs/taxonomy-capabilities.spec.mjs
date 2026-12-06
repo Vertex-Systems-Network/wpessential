@@ -102,8 +102,8 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await expect(page.getByLabel('Manage terms capability')).toBeFocused();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');
-  await page.getByLabel('Plural name').fill('Capability Genres');
-  await page.getByLabel('Singular name').fill('Capability Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Capability Genre');
   await page.getByLabel('Manage terms capability').fill('manage_library_genres');
   await page.getByLabel('Edit terms capability').fill('edit_library_genres');
   await page.getByLabel('Delete terms capability').fill('delete_library_genres');
@@ -142,7 +142,7 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   const saved = captureTaxonomySave(page);
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Manage terms capability')).toHaveValue('manage_library_genres');
   await expect(page.getByLabel('Edit terms capability')).toHaveValue('edit_library_genres');
@@ -152,8 +152,8 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await page.getByRole('button', { name: 'Cancel edit' }).click();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('cap_topic');
-  await page.getByLabel('Plural name').fill('Capability Topics');
-  await page.getByLabel('Singular name').fill('Capability Topic');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Capability Topic');
   await expect(page.getByLabel('Manage terms capability')).toHaveValue('');
   await expect(page.getByLabel('Edit terms capability')).toHaveValue('');
   await expect(page.getByLabel('Delete terms capability')).toHaveValue('');

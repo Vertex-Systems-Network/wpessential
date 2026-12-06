@@ -1,22 +1,26 @@
+import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
-import { CPT_LABEL_TEMPLATES, bindAutofill } from './core/autofill';
-import { bindCptUiImport } from './cptui-import';
-import { bindCounters } from './core/counter';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { CPT_WIZARD_EXPLANATIONS, bindWizard } from './core/wizard';
-import { bindCptDefaults } from './cpt-defaults';
+import { icon } from './core/controls';
+import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { enhanceTable } from './core/table';
+import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
+import { enhanceTable } from './core/table';
+import { bindWizard, CPT_WIZARD_EXPLANATIONS } from './core/wizard';
+import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
 	CPT_DEPENDENCIES,
+	bindCptCapabilityFields,
 	collectAdvanced,
 	collectTaxonomies,
 	fillAdvanced,
 } from './cpt-options';
+import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
+import { bindCptUiImport } from './cptui-import';
+import { duplicatePayload } from './core/duplicate';
 import './admin.scss';
 
 type BootstrapRecord = Record< string, unknown >;
@@ -67,6 +71,8 @@ type CptBootstrap = {
 		importCommit?: CptRoute;
 	};
 	definitions: CptDefinition[];
+	registeredPostTypeKeys?: string[];
+	supportArgumentSchemas: SupportArgumentSchema[];
 	/** Which page this is: the list or the Add/Edit editor. */
 	view: 'list' | 'editor';
 	listUrl: string;
@@ -197,6 +203,9 @@ function parseCptBootstrap( value: unknown ): CptBootstrap | null {
 			...( isCptRoute( value.routes.importCommit ) ? { importCommit: value.routes.importCommit } : {} ),
 		},
 		definitions: value.definitions,
+		supportArgumentSchemas: Array.isArray( value.supportArgumentSchemas )
+			? value.supportArgumentSchemas as SupportArgumentSchema[]
+			: [],
 		view: value.view === 'list' ? 'list' : 'editor',
 		listUrl: typeof value.listUrl === 'string' ? value.listUrl : '',
 		editorUrl: typeof value.editorUrl === 'string' ? value.editorUrl : '',
@@ -300,6 +309,87 @@ function supportValues(): string[] {
 		.filter( ( value ) => value !== '' );
 }
 
+function editorNotesEnabled(): boolean {
+	return document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' )?.checked ?? false;
+}
+
+function refreshEditorNotesVisibility(): void {
+	const editor = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-support="editor"]' );
+	const notes = document.querySelector<HTMLElement>( '[data-wpessential-cpt-editor-notes-wrap]' );
+	if ( notes ) notes.hidden = ! ( editor?.checked ?? false );
+}
+
+function customSupportValues(): string[] {
+	return Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]' ) ).filter( ( input ) => input.checked ).map( ( input ) => input.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
+}
+
+function renderCustomSupports( values: string[], descriptions: unknown = {} ): void {
+	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
+	if ( ! list ) return;
+	list.replaceChildren();
+	const notes = descriptions && typeof descriptions === 'object' ? descriptions as Record<string, unknown> : {};
+	for ( const feature of values ) {
+		const description = Object.hasOwn( notes, feature ) ? notes[ feature ] : undefined;
+		appendCustomSupport( list, feature, typeof description === 'string' ? description : '' );
+	}
+}
+
+function appendCustomSupport( list: HTMLElement, feature: string, description: string ): void {
+	const row = document.createElement( 'div' );
+	row.className = 'wpessential-cpt-custom-support__entry';
+	const label = feature.replace( /[-_]+/g, ' ' ).replace( /\b\w/g, ( character ) => character.toUpperCase() );
+	const copy = document.createElement( 'div' );
+	const check = document.createElement( 'label' );
+	check.className = 'wpe-ui-check';
+	const checkbox = document.createElement( 'input' );
+	checkbox.type = 'checkbox';
+	checkbox.checked = true;
+	checkbox.dataset.wpeCustomSupport = feature;
+	checkbox.setAttribute( 'aria-label', label );
+	const name = document.createElement( 'span' );
+	name.textContent = label;
+	check.append( checkbox, name );
+	copy.append( check );
+	if ( description ) {
+		const note = document.createElement( 'p' );
+		note.id = `wpessential-cpt-support-description-${ feature }`;
+		note.className = 'wpe-ui-builder-option-description';
+		note.textContent = description;
+		checkbox.setAttribute( 'aria-describedby', note.id );
+		checkbox.dataset.wpeSupportDescription = description;
+		copy.append( note );
+	}
+	const remove = document.createElement( 'button' );
+	remove.type = 'button';
+	remove.className = 'wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm';
+	remove.textContent = 'Remove';
+	remove.setAttribute( 'aria-label', `Remove ${ label } support` );
+	remove.addEventListener( 'click', () => {
+		row.remove();
+		list.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		buttonInput( 'wpessential-cpt-custom-support-add' )?.focus();
+	} );
+	row.append( copy, remove );
+	list.append( row );
+}
+
+function bindCustomSupports(): void {
+	const input = textInput( 'wpessential-cpt-custom-support-name' );
+	const description = textInput( 'wpessential-cpt-custom-support-description' );
+	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
+	const button = buttonInput( 'wpessential-cpt-custom-support-add' );
+	button?.addEventListener( 'click', () => {
+		const value = input?.value.trim().toLowerCase().replace( /[^a-z0-9_-]+/g, '_' ).replace( /^[^a-z]+/, '' );
+		if ( ! input || ! value || ! list || list.querySelector( `[data-wpe-custom-support="${ CSS.escape( value ) }"]` ) ) return;
+		appendCustomSupport( list, value, description?.value.trim() ?? '' );
+		input.value = '';
+		if ( description ) description.value = '';
+		list.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	} );
+	for ( const input of supportInputs() ) input.addEventListener( 'change', refreshEditorNotesVisibility );
+	refreshEditorNotesVisibility();
+}
+
 function setSupportValues( value: unknown ): void {
 	const supports = Array.isArray( value )
 		? value.filter( ( item ): item is string => typeof item === 'string' )
@@ -309,6 +399,7 @@ function setSupportValues( value: unknown ): void {
 			input.dataset.wpessentialCptSupport ?? ''
 		);
 	}
+	refreshEditorNotesVisibility();
 }
 
 function setNotice( message: string, error = false ): void {
@@ -446,6 +537,12 @@ function createCell( text: string ): HTMLTableCellElement {
 	return cell;
 }
 
+function listingCell( text: string, column: string ): HTMLTableCellElement {
+	const cell = createCell(text);
+	cell.dataset.wpeColumn = column;
+	return cell;
+}
+
 /** Post type key => attached taxonomy labels, printed by the PHP list. */
 function cptTaxonomyLabels(): Record< string, string > {
 	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset
@@ -460,6 +557,25 @@ function cptTaxonomyLabels(): Record< string, string > {
 	}
 }
 
+function cptTaxonomyLinkMap(): Record<string, Array<{label:string;url:string;count:number}>> {
+	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset.wpessentialCptTaxonomyLinks;
+	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string, Array<{label:string;url:string;count:number}>> : {}; } catch { return {}; }
+}
+
+function taxonomyCell( key: string ): HTMLTableCellElement {
+	const cell = listingCell( '', 'taxonomies' );
+	const links = cptTaxonomyLinkMap()[ key ] ?? [];
+	for ( const [ index, item ] of links.entries() ) {
+		if ( index ) cell.append( document.createTextNode( ', ' ) );
+		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
+		const anchor = document.createElement( 'a' ); anchor.href = item.url; anchor.textContent = item.label; anchor.setAttribute( 'aria-describedby', `wpe-taxonomy-count-${key}-${index}` );
+		const tip = document.createElement( 'span' ); tip.id = `wpe-taxonomy-count-${key}-${index}`; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${ item.count } ${ item.count === 1 ? 'term' : 'terms' }`;
+		wrapper.append( anchor, tip ); cell.append( wrapper );
+	}
+	if ( ! links.length ) cell.textContent = cptTaxonomyLabels()[ key ] ?? '';
+	return cell;
+}
+
 function renderCptRows( definitions: CptDefinition[] ): void {
 	const rows = document.getElementById( 'wpessential-cpt-rows' );
 	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
@@ -470,13 +586,13 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 	rows.replaceChildren();
 	queueMicrotask( () => rows.append( ...existing ) );
 
-	if ( definitions.length === 0 ) {
+	if ( definitions.length === 0 && existing.length === 0 ) {
 		const row = document.createElement( 'tr' );
 		row.dataset.wpessentialCptEmpty = '';
 		const cell = createCell(
 			'No custom post types have been created yet.'
 		);
-		cell.colSpan = 6;
+		cell.colSpan = 11;
 		row.append( cell );
 		rows.append( row );
 		return;
@@ -495,25 +611,44 @@ function renderCptRows( definitions: CptDefinition[] ): void {
 				: '';
 
 		const locked = definition.payload.locked === true;
-		const nameCell = createCell( name );
+		const nameCell = listingCell( name, 'name' );
+		nameCell.tabIndex = 0;
+		const title = document.createElement('strong');
+		title.textContent = name;
+		nameCell.replaceChildren(title);
+		if ( definition.status === 'disabled' ) {
+			const inactive = document.createElement('span');
+			inactive.className = 'wpe-ui-inactive-badge';
+			inactive.innerHTML = icon('eye-off',16);
+			inactive.append(document.createTextNode('Inactive'));
+			nameCell.append(document.createElement('br'),inactive);
+		}
 		if ( locked ) {
 			const badge = document.createElement( 'span' );
 			badge.className = 'wpe-ui-lock-badge';
 			badge.textContent = 'Locked';
 			nameCell.append( ' ', badge );
 		}
+		nameCell.append(rowActions(definition));
+		const countsRaw = document.getElementById('wpessential-cpt-table')?.dataset.wpessentialCptCounts;
+		let counts: Record<string, number> = {};
+		try { counts = countsRaw ? JSON.parse(countsRaw) as Record<string, number> : {}; } catch {}
+		const status = statusCell(definition.status);
+		status.dataset.wpeColumn='status';
 		row.append(
 			nameCell,
-			createCell( key ),
-			createCell( cptTaxonomyLabels()[ key ] ?? '' ),
-			statusCell( definition.status ),
-			createCell( String( definition.revision ) )
+			listingCell(typeof definition.payload.description === 'string' ? definition.payload.description : '', 'description'),
+			listingCell(key, 'key'),
+			taxonomyCell( key ),
+			listingCell('—', 'fields'),
+			listingCell(String(counts[key] ?? 0), 'posts'),
+			listingCell(String(definition.revision), 'revision'),
+			listingCell(typeof (definition as unknown as {created_by?: unknown}).created_by === 'string' ? (definition as unknown as {created_by:string}).created_by : '—', 'by'),
+			status,
+			listingCell(typeof (definition as unknown as {updated_at?: unknown}).updated_at === 'string' ? (definition as unknown as {updated_at:string}).updated_at : '—', 'date'),
+			listingCell(typeof (definition as unknown as {created_at?: unknown}).created_at === 'string' ? (definition as unknown as {created_at:string}).created_at : '—', 'created')
 		);
-
-		const actions = document.createElement( 'td' );
-		actions.append( rowActions( definition ) );
 		markRow( row, definition );
-		row.append( actions );
 		rows.append( row );
 	}
 }
@@ -534,8 +669,11 @@ function resetCptForm(): void {
 	}
 	if ( key ) {
 		key.readOnly = false;
+		key.removeAttribute( 'aria-description' );
 	}
 	setSupportValues( [ 'title', 'editor' ] );
+	renderCustomSupports( [] );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' ); if ( notes ) notes.checked = false;
 	fillAdvanced( {} );
 	refreshLevel( 'cpt' );
 	// Values filled in by script: re-check dependencies.
@@ -557,7 +695,7 @@ function resetCptForm(): void {
 	clearValidationReport();
 }
 
-function editCptDefinition( definition: CptDefinition ): void {
+function editCptDefinition( definition: CptDefinition, supportSchemas: SupportArgumentSchema[] ): void {
 	const id = textInput( 'wpessential-cpt-id' );
 	const revision = textInput( 'wpessential-cpt-revision' );
 	const key = textInput( 'wpessential-cpt-key' );
@@ -587,7 +725,13 @@ function editCptDefinition( definition: CptDefinition ): void {
 		typeof archiveValue === 'string' ? true : archiveValue
 	);
 	setSupportValues( definition.payload.supports );
-	setBoolInput( 'wpessential-cpt-locked', definition.payload.locked );
+	renderCustomSupports( Array.isArray( definition.payload.custom_supports ) ? definition.payload.custom_supports.filter( isStringValue ) : [], definition.payload.custom_support_descriptions );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' );
+	const supportArgs = definition.payload.support_arguments;
+	if ( notes ) notes.checked = isBootstrapRecord( supportArgs ) && supportArgs.editor_notes === true || ( definition.payload.supports as unknown[] | undefined )?.some( ( support ) => typeof support === 'object' && support !== null && 'editor' in support && (support as {editor?:{notes?:boolean}}).editor?.notes === true ) === true;
+	fillSupportArguments( definition.payload.support_arguments, supportSchemas );
+	const protection = selectInput( 'wpessential-cpt-locked' );
+	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
 	fillAdvanced( definition.payload );
 	refreshLevel( 'cpt' );
 	// Values filled in by script: re-check dependencies.
@@ -600,6 +744,7 @@ function editCptDefinition( definition: CptDefinition ): void {
 	}
 	if ( key ) {
 		key.readOnly = true;
+		key.setAttribute( 'aria-description', 'The post type key cannot be changed after this definition is created.' );
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -614,6 +759,7 @@ function editCptDefinition( definition: CptDefinition ): void {
 }
 
 function collectCptEditorRequest(
+	bootstrap: CptBootstrap,
 	definitions: CptDefinition[]
 ): CptEditorRequest {
 	const id = textInput( 'wpessential-cpt-id' )?.value ?? '';
@@ -622,6 +768,19 @@ function collectCptEditorRequest(
 	);
 	const existing = definitions.find( ( definition ) => definition.id === id );
 	const selectedSupports = supportValues();
+	const customSupports = customSupportValues();
+	const supportDescriptions = Object.fromEntries(
+		Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]:checked[data-wpe-support-description]' ), ( input ) => [
+			input.dataset.wpeCustomSupport,
+			input.dataset.wpeSupportDescription,
+		] )
+	);
+	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] ) ?? {};
+	if ( editorNotesEnabled() ) supportArguments.editor_notes = true;
+	else delete supportArguments.editor_notes;
+	for ( const feature of Object.keys( supportArguments ?? {} ) ) {
+		if ( ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
+	}
 	const editableSupports = visibleSupportKeys();
 	const existingSupports = Array.isArray( existing?.payload.supports )
 		? existing.payload.supports.filter( isStringValue )
@@ -642,6 +801,7 @@ function collectCptEditorRequest(
 	// Advanced keys are rebuilt from the form; anything else stored is kept as it was.
 	const base: CptPayload = { ...( existing?.payload ?? {} ) };
 	for ( const key of ADVANCED_KEYS ) {
+		if ( key === 'capability_assignments' && ! document.querySelector( '[data-wpe-cpt-assignments]' ) ) continue;
 		delete base[ key ];
 	}
 	delete base.locked;
@@ -654,6 +814,9 @@ function collectCptEditorRequest(
 		payload: {
 			...base,
 			...collectAdvanced(),
+			...( supportArguments ? { support_arguments: supportArguments } : {} ),
+			...( customSupports.length ? { custom_supports: customSupports } : {} ),
+			...( Object.keys( supportDescriptions ).length ? { custom_support_descriptions: supportDescriptions } : {} ),
 			...( taxonomies ? { taxonomies } : {} ),
 			post_type_key: cptFieldValue( 'post_type_key' ),
 			name: cptFieldValue( 'name' ),
@@ -662,7 +825,7 @@ function collectCptEditorRequest(
 			public: boolInput( 'wpessential-cpt-public' ),
 			show_in_rest: boolInput( 'wpessential-cpt-rest' ),
 			hierarchical: boolInput( 'wpessential-cpt-hierarchical' ),
-			...( boolInput( 'wpessential-cpt-locked' ) ? { locked: true } : {} ),
+			...( selectInput( 'wpessential-cpt-locked' )?.value === 'locked' ? { locked: true } : {} ),
 			has_archive: archiveValue,
 			supports: [ ...preservedSupports, ...selectedSupports ],
 		},
@@ -691,10 +854,19 @@ function saveRequest( editor: CptEditorRequest ): CptPayload {
 
 function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	bindLevels( 'cpt' );
+	renderSupportArgumentSchemas( bootstrap.supportArgumentSchemas ?? [] );
 	const keyInput = textInput( 'wpessential-cpt-key' );
 	const singularInput = textInput( 'wpessential-cpt-singular' );
 	if ( keyInput && singularInput ) {
-		bindKeyFromName( keyInput, singularInput, 20 );
+		const reserved = [ 'post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face' ];
+		bindKeyFromName( keyInput, singularInput, 20, {
+			separator: '-',
+			uniqueValues: () => {
+				const editingId = textInput( 'wpessential-cpt-id' )?.value;
+				const current = bootstrap.definitions.find( ( definition ) => definition.id === editingId )?.payload.post_type_key;
+				return [ ...reserved, ...( bootstrap.registeredPostTypeKeys ?? [] ).filter( ( value ) => value !== current ), ...bootstrap.definitions.map( ( definition ) => definition.payload.post_type_key ).filter( ( value ): value is string => typeof value === 'string' && value !== current ) ];
+			},
+		} );
 	}
 	const cptForm = document.getElementById( 'wpessential-cpt-form' );
 	const pluralInput = textInput( 'wpessential-cpt-name' );
@@ -715,6 +887,8 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	}
 	if ( cptForm instanceof HTMLFormElement ) {
+		bindCustomSupports();
+		bindCptCapabilityFields( cptForm );
 		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
@@ -799,7 +973,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		form.addEventListener( 'submit', ( event ) => {
 			event.preventDefault();
 			void run( async () => {
-				const editor = collectCptEditorRequest( definitions );
+				const editor = collectCptEditorRequest( bootstrap, definitions );
 				const report = await validate( editor );
 				if ( ! report.valid ) {
 					revealBuilderReport( 'cpt' );
@@ -825,7 +999,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 								editor.payload.post_type_key )
 				);
 				if ( saved ) {
-					editCptDefinition( saved );
+					editCptDefinition( saved, bootstrap.supportArgumentSchemas ?? [] );
 					rememberEditedDefinition( saved.id );
 				} else {
 					resetCptForm();
@@ -843,7 +1017,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		'click',
 		() => {
 			void run( async () => {
-				await validate( collectCptEditorRequest( definitions ) );
+				await validate( collectCptEditorRequest( bootstrap, definitions ) );
 				revealBuilderReport( 'cpt' );
 			} );
 		}
@@ -860,7 +1034,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	} );
 
-	// Row and bulk actions: Publish / Disable, Lock / Unlock, Trash, Restore, Delete permanently.
+	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: CptDefinition ): Promise< void > => {
 		const base = { id: definition.id, expected_revision: definition.revision };
 		const routes = bootstrap.routes;
@@ -916,6 +1090,22 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
 			return;
 		}
+		if ( target.dataset.wpeDuplicate ) {
+			const source = definitions.find( ( candidate ) => candidate.id === target.dataset.wpeDuplicate );
+			if ( source ) void run( async () => {
+				const usedKeys = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="key"]' ), ( cell ) => cell.textContent?.trim() ?? '' ) );
+				const usedNames = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="name"] strong' ), ( cell ) => cell.textContent?.trim().toLocaleLowerCase() ?? '' ) );
+				const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
+				const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
+				if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
+				await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
+				await refresh();
+				const saved = definitions.find( ( item ) => item.payload.post_type_key === payload.post_type_key );
+				if ( ! saved ) throw new Error( 'The copied post type could not be saved.' );
+				window.location.assign( cptEditorUrl( bootstrap, saved.id ) );
+			} );
+			return;
+		}
 
 		const action = target.dataset.wpeRowAction;
 		const id = target.dataset.wpeRowId ?? '';
@@ -926,7 +1116,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		if ( action === 'edit' ) {
 			const definition = definitions.find( ( candidate ) => candidate.id === id );
 			if ( definition ) {
-				editCptDefinition( definition );
+				editCptDefinition( definition, bootstrap.supportArgumentSchemas ?? [] );
 			}
 			return;
 		}
@@ -946,17 +1136,33 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				actions: BULK_ACTIONS,
 				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
 				idOf: ( row ) => row.dataset.wpeRowId ?? '',
+				eligible: ( row ) => row.dataset.wpeExisting !== '1',
+				canApply: lifecycleActionApplies,
 			},
 			filters: [
-				{ column: 2, label: 'Taxonomies', split: true },
-				{ column: 3, label: 'Status' },
+				{ column: 3, label: 'Taxonomies', split: true, visible: true },
+				{ column: 4, label: 'Field Group', visible: false },
+				{ column: 5, label: 'Posts Count', visible: false },
+				{ column: 8, label: 'Status', visible: true },
+				{ column: 9, label: 'Date', visible: false },
 			],
+			dateFilter: { column: 9, label: 'On date', visible: false },
+			dateRange: { column: 9, label: 'Date range', visible: false },
 			sortable: [
 				{ column: 0 },
-				{ column: 1 },
-				{ column: 3 },
-				{ column: 4, numeric: true },
+				{ column: 2 },
+				{ column: 5, numeric: true },
+				{ column: 6, numeric: true },
 			],
+			columns: [
+				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
+				{key:'taxonomies',label:'Taxonomies',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'posts',label:'Posts',visible:true},
+				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
+				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
+			],
+			settingsButton: document.getElementById('wpessential-cpt-table-settings'),
+			settingsPanel: document.getElementById('wpessential-cpt-table-settings-panel'),
+			defaultRowsToggle: document.getElementById( 'wpessential-cpt-show-default' ) as HTMLInputElement | null,
 		} );
 	}
 
@@ -969,7 +1175,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		const open = ( list: CptDefinition[] ): boolean => {
 			const found = list.find( ( candidate ) => candidate.id === requested );
 			if ( found ) {
-				editCptDefinition( found );
+				editCptDefinition( found, bootstrap.supportArgumentSchemas ?? [] );
 			}
 			return found !== undefined;
 		};

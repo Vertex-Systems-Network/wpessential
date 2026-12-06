@@ -94,8 +94,8 @@ test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime d
   await expect(page.getByLabel('Default term name')).toBeFocused();
 
   await page.getByLabel('Taxonomy key').fill('runtime_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await page.getByLabel('Default term name').fill('General');
   await page.getByLabel('Default term slug').fill('general');
   await page

@@ -123,7 +123,8 @@ export function bindLevels( prefix: string ): void {
 export function bindKeyFromName(
 	key: HTMLInputElement,
 	name: HTMLInputElement,
-	maxLength: number
+	maxLength: number,
+	options: { uniqueValues?: () => string[]; separator?: '_' | '-' } = {}
 ): void {
 	key.maxLength = maxLength;
 	let touched = key.value !== '';
@@ -137,13 +138,24 @@ export function bindKeyFromName(
 		if ( touched || key.readOnly ) {
 			return;
 		}
-		key.value = name.value
+		const separator = options.separator ?? '_';
+		const base = name.value
 			.toLowerCase()
 			.normalize( 'NFKD' )
-			.replace( /[^\w\s-]/g, '' )
+			.replace( /[\u0300-\u036f]/g, '' )
+			.replace( /[^a-z0-9\s_-]/g, '' )
 			.trim()
-			.replace( /[\s-]+/g, '_' )
+			.replace( /[\s_-]+/g, separator )
+			.replace( new RegExp( `^${ separator }+|${ separator }+$`, 'g' ), '' )
 			.slice( 0, maxLength );
+		const used = new Set( ( options.uniqueValues?.() ?? [] ).map( ( value ) => value.toLowerCase() ) );
+		let candidate = base;
+		let suffix = 2;
+		while ( candidate && used.has( candidate.toLowerCase() ) ) {
+			const tail = `${ separator }${ suffix++ }`;
+			candidate = base.slice( 0, Math.max( 1, maxLength - tail.length ) ).replace( new RegExp( `${ separator }+$` ), '' ) + tail;
+		}
+		key.value = candidate;
 		key.dispatchEvent( new Event( 'wpe:autofill' ) );
 	} );
 }

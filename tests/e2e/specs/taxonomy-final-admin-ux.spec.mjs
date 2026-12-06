@@ -78,8 +78,8 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
   expect(await commandBar.evaluate((element) => getComputedStyle(element.closest('.wpe-ui-builder-workspace__rail')).position)).toBe('sticky');
 
   await page.getByLabel('Taxonomy key').fill('final_ux_genre');
-  await page.getByLabel('Plural name').fill('Final UX Genres');
-  await page.getByLabel('Singular name').fill('Final UX Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Final UX Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Final UX Genre');
   await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'true');
 
   const dirtyBeforeUnload = await beforeUnloadState(page);
@@ -135,7 +135,7 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
 
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
   await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');
-  await page.getByLabel('Plural name').fill('Changed but unsaved');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Changed but unsaved');
   await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'true');
   await page.getByRole('button', { name: 'Cancel edit' }).click();
   await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');

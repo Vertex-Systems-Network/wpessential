@@ -60,6 +60,13 @@
 		font-size: 13px;
 	}
 
+	&--icon {
+		width: 40px;
+		min-width: 40px;
+		min-height: 40px;
+		padding: 0;
+	}
+
 	&:focus-visible {
 		outline: 2px solid var(--wpe-blue);
 		outline-offset: 2px;
@@ -334,6 +341,18 @@
 	background: var(--wpe-card);
 	color: var(--wpe-text);
 	font-size: 14px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+	&:hover:not(:disabled) {
+		border-color: var(--wpe-blue);
+	}
+
+	&:focus,
+	&:focus-visible {
+		border-color: var(--wpe-blue);
+		box-shadow: 0 0 0 3px var(--wpe-blue-tint);
+		outline: none;
+	}
 }
 
 .wpe-ui-toolbar {

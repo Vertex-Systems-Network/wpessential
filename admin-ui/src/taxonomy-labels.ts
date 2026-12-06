@@ -143,17 +143,13 @@ export function setTaxonomyLabels( payload: RecordValue ): void {
 	}
 
 	const labels = isRecord( payload.labels ) ? payload.labels : {};
-	let hasExplicitOverride = false;
 	for ( const input of labelInputs() ) {
 		const value = labels[ labelKey( input ) ];
 		input.value = typeof value === 'string' ? value : '';
-		hasExplicitOverride ||= input.value.trim() !== '';
 	}
 
 	const details = document.getElementById( 'wpessential-taxonomy-labels' );
-	if ( details instanceof HTMLDetailsElement ) {
-		details.open = hasExplicitOverride || automatic?.checked === false;
-	}
+	if ( details instanceof HTMLDetailsElement ) details.open = false;
 	updateTaxonomyLabelStates();
 }
 

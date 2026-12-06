@@ -105,3 +105,77 @@ WP15 source now connects custom viewport definitions and Media Library icon IDs 
 ## 2026-12-03 — T04 terminal acceptance
 
 PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.
+
+
+# 2026-12-04 — T08 typed CPT support arguments staged
+
+- PR #1684 layout correction merged as `18e69046c00e13c4467949a979aec60b922ecb34` after exact head `6b24045e4e8baea7fce3f38cb88bb837e31f9cbb` passed 11/11 required workflows, including WordPress E2E Audit and CI Complete after retries. RB-0154 PASS.
+- T08 #1495 typed support feature arguments are staged separately: trusted plugin-registered schemas, allowlisted built-in support keys, strict boolean/integer/bounded-string/enum values, UI and projector/export assertions. No free-form maps, executable values or storage migration. RB-0155 immediate exact-head merge gate; candidate PR pending push.
+
+
+# 2026-12-04 — PR #1685 opened; initial changelog gate repaired
+
+- Draft PR #1685 head `d7b202c87964997eae33b8db19ad6c8056d76b3d` opened from main `18e69046c00e13c4467949a979aec60b922ecb34`. Initial CI started; Changelog 47233400359 failed because the new entry used a section heading instead of the required top-level `#` heading. Corrected the entry and updated queue/runner/README/state; fresh exact-head CI is required.
+
+
+# 2026-12-04 — PR #1685 TypeScript build repair
+
+- PR #1685 head `b566fe7068e67cda2be9b09e4a0d80a4541bd088` passed Changelog 47233750241 and Governance 47233750249. Browser E2E Accessibility 47233750070 failed in the admin build typecheck: parsed `CptBootstrap` omitted `supportArgumentSchemas`, and `collectCptEditorRequest` referenced an unpassed `bootstrap`. Fixed parser fallback and both request call sites. Local `npm run lint:package`, `npm run typecheck`, `npm run build:admin`, `npm run lint:js`, `node --check` and `git diff --check` pass. Commit and push this correction with changelog update; fresh exact-head CI required.
+
+
+# 2026-12-04 — PR #1685 date picker CI diagnosis and owner UI follow-up
+
+- Exact remote head `e02e6f5c32c3d02cb0ec633dc86516284f2912ee` completed with nine workflows passing. Browser E2E `47337046559` failed in `cpt-builder.spec.mjs` because the test left the fixed table Settings drawer open; the drawer intercepted the date-range button. CI Complete `47337046418` failed as aggregate. Repaired test by closing the drawer after enabling date filters.
+- Implemented owner follow-up locally: `DD/MM/YYYY` date/range display while retaining ISO filter keys; standard field background and shorter widths; right-aligned editor back link with 20px back icon; Built-in label with WPEssential at the left of its toggle in both lists; Taxonomy bulk controls remain enabled; editor Reset to Default reloads the persisted entry; Editor preferences precedes Publishing; nested settings-rail scrollbar removed. Browser assertions updated for these behaviors.
+- Exact published head `43470bc1141d92d5f326a9567baa42f032c0c049` passed the required local gate and 9/11 hosted workflows. Browser E2E `47364317482` found stale back-link selectors in CPT/Taxonomy specs and an ambiguous day-1 selector across the two visible months; CI Complete `47364317486` failed as aggregate. The focused test repair and state reconciliation are now in progress for a new exact-head run.
+- Follow-up head `78d5957f4a08f82af123f749a3563c9c9f39cfc3` passed `composer gate:local`; Governance `47368825719` and Platform Compatibility `47368826025` passed. Changelog `47368825764` failed because every new PR commit must update its own changelog entry; seven remaining workflows were in progress at latest refresh. Added the required entry update to the next commit.
+- Head `51578a0b001c0b5e04e5a4b8eecad29ce8800c6f` passed local gate and 9/11 hosted workflows, including WordPress E2E `47369763399`. Browser E2E `47369763365` failed one test after the first date click rerendered the calendar and the end-day locator did not find Feb 3; CI Complete `47369763702` failed as aggregate. Repair now reacquires the February grid after the start-date selection.
+- Head `5c7dc3186f33566c21b72c9475418fa51b6acb42` passed the local gate and 9/11 hosted workflows, including WordPress E2E `47376804844`. Browser E2E `47376804714` still failed only the date-range test because the February month-container filter did not resolve the grid; CI Complete `47376804717` failed as aggregate. Simplified selection to the first visible day-number match across both calendar grids, in DOM order.
+# 2026-12-04 — PR #1685 CPT editor layout continuation
+
+- Confirmed head `f8472bc312a4a1db9a4c70a8d327c44287ab0da1`: 9/11 workflows passed; WordPress E2E passed, while Browser E2E and aggregate CI failed on the date-range end-day locator after calendar rerender. Replaced day-text matching with fresh month-grid positions.
+- Implemented latest owner UI requests locally: tightened list heading and Built-in pill; neutral date icon with divider and tuned text widths; edit back link beside title; CPT fields in 50/50 rows; CPT tabs horizontal, renamed and without All; Behavior/Supports use native checkbox grids with three equal columns. Typecheck, JS/CSS lint, build and PHP syntax pass. Composer local gate and new exact-head CI pending.
+
+# 2026-12-04 — PR #1685 Browser E2E follow-up
+
+- Exact head `6f033edc4c846cb806aba6a3b837ff82591a9436` passed 10/11 workflows; WordPress E2E passed. Browser E2E failed four stale tests: role=switch assertions for the intentionally changed native checkboxes, sticky navigation expectation for the requested horizontal CPT tabs, and date selection by unstable calendar index. Added explicit ISO date keys to day buttons and updated the browser assertions to current UI; fresh CI is required. Workspace execution environment went offline before local gate rerun.
+
+# 2026-12-05 — PR #1685 Browser E2E retry diagnosis
+
+- Browser E2E attempt 3/job `145583531210` logs show Trackbacks and Public still used `role=switch`, the CPT workspace test clicked the removed “Editor supports” tab, and the date-range end-day cell was absent after the start-date rerender. A legacy-label failure was also exposed and fixed in the current test patch. The run was cancelled during retries before artifact upload, so there is no final browser summary. CI Complete `47414521212` remains failed as aggregate. Retry attempt 4/job `145596686988` started on old head `27d88f76c7ea4a3bf80e7e091d1ab1bb0506a4a4` and is superseded by this repair.
+- Patched CPT role/tab selectors and made range selection reanchor the visible month before rebuilding; end-day visibility is asserted before click. Incremental changelog update is included. This is not a PASS claim; rerun local Node checks and publish a fresh exact head with full required CI.
+
+# 2026-12-05 — PR #1685 date-range outside-click diagnosis
+
+- Exact head `d764275a991b8678c34fd7e8520157d9db7371d7` passed hosted PHP Quality, CPT Runtime, Taxonomy Runtime, WordPress E2E, package, compatibility, architecture, changelog and governance. Browser E2E `47496001164` failed only the date-range picker test (47 passed); its artifact `15922918682` shows the summary updated to `01/02/2025 – …` while the popup had closed after the start-date click. The listener removed the clicked day from its DOM before testing `element.contains(target)`, so it misclassified that event as outside. CI Complete `47496001100` failed as aggregate.
+- Changed the containment check to use the original `event.composedPath()` and retained the visible end-day assertion. Incremental changelog/state/README updated. Local Node checks and fresh exact-head CI remain to run.
+# 2026-12-05 — PR #1685 CPT screenshot correction
+
+- Reconciled latest exact head `b58622e4a2e46140b59d57edb67bbb5185275a80`: all 11 hosted workflows green; Browser E2E 48/48 and WordPress E2E 58/58. Existing PR #1685 remains draft.
+- Implemented the new screenshot feedback locally in CPT field/help layout, tabs, Behavior switches, and Supports checkboxes. Updated changelog, README live progress, checkpoint, and browser assertions. Next: run focused checks, publish, and obtain fresh exact-head CI.
+
+# 2026-12-05 — PR #1685 screenshot correction published
+
+- Published source commit `66bd203c2f57c1981e061f7458c8e6d7763a8d29` on the existing draft #1685 branch. Browser E2E and ten other workflows started; Changelog passed. Local Node engine/typecheck/JS/CSS/package lint/build, browser-spec syntax and diff checks pass. Local browser E2E could not launch because the test-only Playwright and WordPress Playground packages are unavailable.
+- Resume state, README, checkpoint, runner record and incremental changelog now record the published change and verification limits. Run the full exact-head matrix after this reconciliation commit.
+
+# 2026-12-05 — PR #1685 Governance upload repair
+
+- Governance workflow 47504300561 failed on head `75966b543053b253817b7d76fd17bf6701a0f3e8` at `git diff --check`: the remote `runner-benchmark.json` blob had binary trailing bytes although the local JSON is valid. The large-file upload response had been truncated during transfer.
+- Repair by re-uploading the complete README and runner benchmark through bounded chunks, record the correction in the incremental changelog, and obtain fresh exact-head CI. Do not waive diff hygiene.
+
+# 2026-12-05 — PR #1685 CPT navigation regression repair
+
+- Browser E2E `47504696660` found 2 failures on the screenshot-follow-up commit: legacy selector specificity wrapped CPT tabs, and the globally removed heading violated Taxonomy workspace assertions. CI Complete `47504696706` failed as aggregate; the WordPress E2E run on that old head was still pending at observation.
+- Applied the horizontal pill and nowrap styles in the high-specificity CPT nav rule; limited heading removal to CPT and restored the Taxonomy vertical tabs/heading. Local engine/typecheck/JS/CSS/package lint/build, both builder spec syntax checks, JSON parse and diff checks pass. Standalone browser dependencies and PHP/Composer are unavailable; publish and require fresh exact-head hosted CI.
+
+
+# 2026-12-05 — PR #1685 sticky navigation and global admin frame
+
+- Latest screenshots requested a sticky edge-to-edge CPT tab strip with previous/next angle arrows, first tab active with other sections hidden, Behavior descriptions below labels opposite their switches, corrected field alignment, and a consistent WPEssential page frame. Implemented scoped CPT tabs; Taxonomy keeps vertical All sections navigation and its heading. Applied 40px horizontal content gutters, full-bleed padded topbar and `#wpcontent` left padding reset to WPEssential admin screens.
+- Behavior toggles are wrapped into equal-width label/help and switch columns. Browser assertions cover the first active tab, hidden options, arrows, switch-description pairing, sticky rail and shared frame. Local engine/typecheck/JS/CSS/package lint/build, both spec syntax checks, JSON parse and diff checks pass; hosted exact-head verification is pending.
+# 2026-12-05 — PR #1685 taxonomy, key, and labels follow-up
+
+- Implemented the latest screenshot requests: CPT Taxonomies now use plain native checkboxes in three columns with generated per-option help suppressed; new post type keys remain editable and auto-generate hyphenated WordPress-style slugs with numeric uniqueness suffixes against registered types and saved definitions.
+- Completed CPT label coverage with `name` and `singular_name` (37 core keys total), Labels-tab Reset, per-field Reset/Generate actions, and no visible Generated status row. Existing custom post type key immutability after save remains enforced by the existing UI/server contract.
+- `npm run typecheck`, `npm run lint:js`, `npm run lint:css`, `npm run build`, and `git diff --check` pass. PHP and browser E2E executables/dependencies are unavailable locally. Incremental changelog, README live progress and state checkpoint updated; publish then inspect exact-head workflows.

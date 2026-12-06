@@ -189,6 +189,16 @@ function preservedRow(
 }
 
 function bindTaxonomyObjectTypeDiscovery(): void {
+	const trace = ( stage: string ): void => {
+		try {
+			if ( window.localStorage.getItem( 'wpe.debug.taxonomy' ) === '1' ) {
+				console.info( `[wpe-taxonomy-discovery] ${ stage }` );
+			}
+		} catch {
+			// Discovery diagnostics are optional when browser storage is unavailable.
+		}
+	};
+	trace( 'entry' );
 	const fieldset = document.getElementById(
 		'wpessential-taxonomy-object-types'
 	);
@@ -210,6 +220,7 @@ function bindTaxonomyObjectTypeDiscovery(): void {
 	}
 
 	const entries = catalogEntries();
+	trace( `catalog ${ entries.length }` );
 	const knownKeys = new Set( entries.map( ( entry ) => entry.key ) );
 	const inputs = new Map< string, HTMLInputElement >();
 	for ( const input of Array.from(
@@ -219,6 +230,7 @@ function bindTaxonomyObjectTypeDiscovery(): void {
 	) ) {
 		inputs.set( input.value, input );
 	}
+	trace( `inputs ${ inputs.size }` );
 
 	const searchWrap = document.createElement( 'p' );
 	searchWrap.className = 'wpessential-taxonomy-object-type-search';
@@ -256,12 +268,15 @@ function bindTaxonomyObjectTypeDiscovery(): void {
 			originalLabels.set( key, label );
 		}
 	}
+	trace( `labels ${ originalLabels.size }` );
 
 	options.replaceChildren();
+	trace( 'options cleared' );
 	for ( const group of groups ) {
 		const matching = entries.filter( ( entry ) =>
 			group.sources.includes( entry.source )
 		);
+		trace( `group ${ group.key } ${ matching.length }` );
 		if ( matching.length === 0 ) {
 			continue;
 		}
@@ -304,6 +319,7 @@ function bindTaxonomyObjectTypeDiscovery(): void {
 	noResults.textContent = 'No linked post types match this search.';
 	noResults.hidden = true;
 	options.after( noResults );
+	trace( 'groups rendered' );
 
 	const applyFilter = (): void => {
 		const query = search.value.trim().toLowerCase();
@@ -374,7 +390,9 @@ function bindTaxonomyObjectTypeDiscovery(): void {
 	} ).observe( root, { attributes: true, attributeFilter: [ 'aria-busy' ] } );
 
 	fieldset.dataset.wpessentialTaxonomyObjectTypeDiscovery = 'ready';
+	trace( 'before preserved sync' );
 	syncPreserved();
+	trace( 'ready' );
 }
 
 window.addEventListener( 'wpessential:admin-ready', () => {

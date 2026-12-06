@@ -13,6 +13,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
@@ -118,6 +119,7 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
             ['rest_controller' => 'wordpress.revisions'],
             ['rest_autosave_controller' => ['wordpress.autosaves']],
             ['rest_revisions_controller' => 'unknown.provider'],
+            ['rest_route_callback' => 'phpinfo'],
             ['late_route_registration' => 'true'],
             ['rest_controller_class' => 'WP_REST_Posts_Controller'],
             ['register_meta_box_cb' => 'arbitrary_callback'],
@@ -129,6 +131,34 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
                 self::addToAssertionCount(1);
             }
         }
+    }
+
+    public function testCapabilityAssignmentsRemainSeparateFromNativeMappings(): void
+    {
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $rule = ['publish_posts' => ['roles' => ['editor'], 'users' => [23]]];
+        $projector = new CustomPostTypeDefinitionProjector();
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + [
+            'capabilities' => ['publish_posts' => 'publish_books'],
+            'capability_assignments' => $rule,
+        ]));
+        self::assertSame(['publish_posts' => 'publish_books'], $registration->payload['capabilities']);
+        self::assertSame($rule, $registration->payload[PostTypeCapabilityAssignments::ARG]);
+
+        foreach ([
+            ['capability_assignments' => ['manage_options' => ['roles' => ['editor']]]],
+            ['capability_assignments' => ['publish_posts' => ['users' => [0]]]],
+            ['capability_assignments' => $rule, 'map_meta_cap' => false],
+        ] as $invalid) {
+            try {
+                $projector->project($this->definition(DefinitionStatus::Published, $base + $invalid));
+                self::fail('Accepted an invalid CPT capability assignment');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+        $this->expectException(InvalidArgumentException::class);
+        RegistrationPhpExport::build($registration);
     }
 
     public function testMetaBoxProviderUsesTrustedRegisteredIdsAndPreservesRestProviderSelection(): void
@@ -175,6 +205,52 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
         $export = RegistrationPhpExport::build($registration);
         self::assertStringContainsString("'register_meta_box_cb' => false", $export['code']);
         self::assertSame([], $export['warnings']);
+    }
+
+    public function testTypedSupportArgumentsRequireARegisteredSchemaAndProjectAsNativeWordPressFeatureArguments(): void
+    {
+        $providers = new PostTypeRuntimeProviderRegistry();
+        $providers->registerSupportArgumentSchema('editor', 'vendor.editor-options', 'Vendor editor options', [
+            'format_mode' => ['label' => 'Format mode', 'type' => 'enum', 'options' => ['rich', 'plain'], 'required' => true],
+            'max_words' => ['label' => 'Maximum words', 'type' => 'integer', 'min' => 0, 'max' => 1000],
+            'media_buttons' => ['label' => 'Media buttons', 'type' => 'boolean'],
+        ]);
+        $projector = new CustomPostTypeDefinitionProjector($providers);
+        $base = ['post_type_key' => 'library_book', 'name' => 'Books', 'singular_name' => 'Book'];
+        $registration = $projector->project($this->definition(DefinitionStatus::Published, $base + [
+            'supports' => ['title', 'editor'],
+            'support_arguments' => [
+                'editor' => [
+                    'provider_id' => 'vendor.editor-options',
+                    'values' => ['format_mode' => 'plain', 'max_words' => 240, 'media_buttons' => false],
+                ],
+            ],
+        ]));
+
+        self::assertSame([0 => 'title', 'editor' => ['format_mode' => 'plain', 'max_words' => 240, 'media_buttons' => false]], $registration->payload['supports']);
+        self::assertStringContainsString("'format_mode' => 'plain'", RegistrationPhpExport::build($registration)['code']);
+
+        foreach ([
+            ['editor' => ['provider_id' => 'vendor.missing', 'values' => ['format_mode' => 'plain']]],
+            ['editor' => ['provider_id' => 'vendor.editor-options', 'values' => ['format_mode' => 'php', 'extra' => 'unsafe']]],
+        ] as $arguments) {
+            try {
+                $projector->project($this->definition(DefinitionStatus::Published, $base + ['supports' => ['editor'], 'support_arguments' => $arguments]));
+                self::fail('Accepted unregistered or out-of-schema support arguments.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+
+        try {
+            $projector->project($this->definition(DefinitionStatus::Published, $base + [
+                'supports' => ['title'],
+                'support_arguments' => ['editor' => ['provider_id' => 'vendor.editor-options', 'values' => ['format_mode' => 'plain']]],
+            ]));
+            self::fail('Accepted arguments for a disabled support feature.');
+        } catch (InvalidArgumentException) {
+            self::addToAssertionCount(1);
+        }
     }
 
     public function testAdaptiveLabelsHonorOptOutHierarchyAndOverrides(): void

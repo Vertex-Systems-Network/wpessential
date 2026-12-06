@@ -121,6 +121,7 @@ use WPEssential\Platform\WordPress\Registrations\RegistrationCompiler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationRuntimeLoader;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeRegistrar;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\WpdbCompiledRegistrationPersistenceGateway;
 use WPEssential\Platform\WordPress\Security\NativeWordPressNonceEnvironment;
 use WPEssential\Platform\WordPress\Security\NonceManager;
@@ -197,7 +198,14 @@ final class Plugin {
 			}
 		}
 		$postTypeRegistrar     = new PostTypeRuntimeRegistrar( $registrationRuntime, $permalinks, $postTypeRuntimeProviders );
-		$taxonomyRegistrar     = new TaxonomyRuntimeRegistrar( $registrationRuntime, null, $permalinks );
+		$taxonomyRuntimeProviders = new TaxonomyRuntimeProviderRegistry();
+		if ( function_exists( 'apply_filters' ) ) {
+			$registeredTaxonomyProviders = apply_filters( 'wpessential_taxonomy_runtime_providers', $taxonomyRuntimeProviders );
+			if ( $registeredTaxonomyProviders instanceof TaxonomyRuntimeProviderRegistry ) {
+				$taxonomyRuntimeProviders->merge( $registeredTaxonomyProviders );
+			}
+		}
+		$taxonomyRegistrar     = new TaxonomyRuntimeRegistrar( $registrationRuntime, $taxonomyRuntimeProviders, $permalinks );
 		$traces                = $debug ? new BoundedInMemoryTraceRecorder() : new NullTraceRecorder();
 
 		$pluginRoot         = dirname( __DIR__, 2 );

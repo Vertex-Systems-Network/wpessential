@@ -14,8 +14,10 @@ final class TaxonomyLabelPolicyTest extends TestCase
     {
         $keys = TaxonomyLabelPolicy::overrideKeys();
 
-        self::assertCount(28, $keys);
+        self::assertCount(30, $keys);
         self::assertSame($keys, array_values(array_unique($keys)));
+        self::assertSame(TaxonomyLabelPolicy::GENERATION_COMMON, TaxonomyLabelPolicy::generationMode('name'));
+        self::assertSame(TaxonomyLabelPolicy::GENERATION_COMMON, TaxonomyLabelPolicy::generationMode('singular_name'));
         self::assertSame(TaxonomyLabelPolicy::GENERATION_COMMON, TaxonomyLabelPolicy::generationMode('menu_name'));
         self::assertSame(TaxonomyLabelPolicy::GENERATION_COMMON, TaxonomyLabelPolicy::generationMode('not_found'));
         self::assertSame(TaxonomyLabelPolicy::GENERATION_HIERARCHICAL, TaxonomyLabelPolicy::generationMode('parent_item'));

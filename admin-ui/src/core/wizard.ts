@@ -99,7 +99,13 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
 	const levels = form.querySelector( '.wpe-ui-levels' );
 	const sidebar = form.querySelector( '[data-wpe-builder-card="preferences"]' ) ?? form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
-	if ( sidebar ) {
+	const header = options.prefix === 'cpt' ? form.querySelector( '.wpe-ui-panel__head' ) : null;
+	if ( header ) {
+		const controls = document.createElement( 'div' );
+		controls.className = 'wpe-ui-cpt-wizard-control';
+		controls.append( toggleWrap );
+		header.append( controls );
+	} else if ( sidebar ) {
 		const hint = document.createElement( 'p' );
 		hint.className = 'wpe-ui-builder-option-description';
 		hint.id = 'wpessential-' + options.prefix + '-wizard-help';
@@ -133,7 +139,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	body.append( copy, art );
 	const nav = document.createElement( 'div' );
 	nav.className = 'wpe-ui-wizard__nav';
-	const back = button( '← Back', 'ghost' );
+	const back = button( options.prefix === 'cpt' ? '← Previous' : '← Back', 'ghost' );
 	const next = button( 'Next →', 'primary' );
 	nav.append( back, next );
 	const navigation = form.querySelector( '.wpe-ui-builder-workspace__navigation' );
@@ -152,12 +158,38 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	const footer = nav;
 	footer.hidden = true;
 
+	const optionsArea = navigation?.closest( '.wpe-ui-builder-workspace__other-options' );
+	const navigationHome = navigation?.parentElement;
+	const columns = document.createElement( 'div' );
+	columns.className = 'wpe-ui-cpt-wizard-layout';
+	const stage = document.createElement( 'div' );
+	stage.className = 'wpe-ui-cpt-wizard-stage';
+	const arrangeCptWizard = ( on: boolean ): void => {
+		if ( options.prefix !== 'cpt' || ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
+		if ( on && ! columns.isConnected ) {
+			panel.before( columns );
+			columns.append( panel, navigation, stage, footer );
+			stage.append( basics, optionsArea );
+		} else if ( ! on && columns.isConnected ) {
+			columns.before( panel, basics, optionsArea );
+			navigationHome.prepend( navigation );
+			columns.remove();
+		}
+	};
+
 	let index = 0;
+	const completed = new Set<Step>();
+	let resetHome: { control: HTMLElement; next: ChildNode | null; parent: HTMLElement } | undefined;
 	const visibleSteps = (): Step[] => all.filter( ( step ) => step.nodes.every( ( node ) => ! node.closest( '[hidden]' ) ) );
 
 	const render = ( focus = false ): void => {
+		if ( resetHome ) {
+			resetHome.parent.insertBefore( resetHome.control, resetHome.next );
+			resetHome = undefined;
+		}
 		const on = toggle.checked;
 		form.classList.toggle( 'is-wizard', on );
+		arrangeCptWizard( on );
 		panel.hidden = ! on;
 		list.hidden = ! on;
 		const navigationTitle = navigation?.querySelector( 'h3' );
@@ -168,6 +200,10 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		for ( const step of all ) {
 			const current = on && step === steps[ index ];
 			for ( const node of step.nodes ) {
+				const accordion = node.matches( 'details.wpe-ui-builder-workspace__accordion' )
+					? node as HTMLDetailsElement
+					: node.closest< HTMLDetailsElement >( 'details.wpe-ui-builder-workspace__accordion' );
+				if ( on && accordion ) accordion.open = current;
 				if ( on && ! current ) {
 					node.dataset.wpeWizardOff = '';
 				} else {
@@ -185,8 +221,16 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		for ( const node of step.nodes ) {
 			if ( node instanceof HTMLDetailsElement ) node.open = true;
 		}
-		// The navigation sits right after the current step's last section.
-		step.nodes[ step.nodes.length - 1 ]?.after( footer );
+		const last = step.nodes[ step.nodes.length - 1 ];
+		if ( ! columns.isConnected ) last?.after( footer );
+		if ( options.prefix === 'cpt' ) {
+			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
+			const control = accordion?.querySelector<HTMLElement>( ':scope > .wpessential-cpt-section-reset' );
+			if ( control?.parentElement ) {
+				resetHome = { control, next: control.nextSibling, parent: control.parentElement };
+				nav.insertBefore( control, next );
+			}
+		}
 		counter.textContent = `Step ${ index + 1 } of ${ steps.length }`;
 		title.textContent = step.title;
 		explain.textContent = step.explain;
@@ -194,20 +238,31 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		list.replaceChildren(
 			...steps.map( ( item, position ) => {
 				const li = document.createElement( 'li' );
-				const jump = document.createElement( 'button' );
-				jump.type = 'button';
-				jump.className = 'wpe-ui-wizard__step';
-				jump.dataset.state = position < index ? 'done' : position === index ? 'current' : 'todo';
-				if ( position === index ) {
-					jump.setAttribute( 'aria-current', 'step' );
+				const interactive = options.prefix !== 'cpt';
+				const marker = interactive ? button( '', 'ghost' ) : document.createElement( 'span' );
+				marker.className = 'wpe-ui-wizard__step';
+				const done = interactive ? position < index : completed.has( item );
+				marker.dataset.state = position === index ? 'current' : done ? 'done' : 'todo';
+				if ( position === index ) marker.setAttribute( 'aria-current', 'step' );
+				const dot = document.createElement( 'span' );
+				dot.className = 'wpe-ui-wizard__dot';
+				if ( ! interactive ) dot.setAttribute( 'aria-hidden', 'true' );
+				dot.textContent = ! interactive && done ? '✓' : String( position + 1 );
+				const name = document.createElement( 'span' );
+				name.textContent = item.title;
+				marker.append( dot, name );
+				if ( interactive ) {
+					marker.addEventListener( 'click', () => {
+						index = position;
+						render( true );
+					} );
+				} else if ( done ) {
+					const status = document.createElement( 'span' );
+					status.className = 'screen-reader-text';
+					status.textContent = ' (completed)';
+					marker.append( status );
 				}
-				jump.innerHTML = `<span class="wpe-ui-wizard__dot">${ position + 1 }</span>`;
-				jump.append( item.title );
-				jump.addEventListener( 'click', () => {
-					index = position;
-					render( true );
-				} );
-				li.append( jump );
+				li.append( marker );
 				return li;
 			} )
 		);
@@ -215,7 +270,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		next.hidden = index >= steps.length - 1;
 		if ( focus ) {
 			title.focus( { preventScroll: true } );
-			panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
+			if ( options.prefix === 'cpt' ) window.scrollTo( { top: 0, behavior: 'instant' } );
+			else panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
 		}
 	};
 
@@ -224,6 +280,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		render( true );
 	} );
 	next.addEventListener( 'click', () => {
+		const step = visibleSteps()[ index ];
+		if ( step ) completed.add( step );
 		index += 1;
 		render( true );
 	} );
@@ -234,12 +292,14 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 			// Storage blocked: the mode lasts for this visit only.
 		}
 		index = 0;
+		completed.clear();
 		render();
 	} );
 	// Level changes (including search-driven changes) add or remove steps.
 	form.addEventListener( 'wpe:builder-level', () => render() );
 	form.addEventListener( 'reset', () => {
 		index = 0;
+		completed.clear();
 		window.setTimeout( () => render() );
 	} );
 
@@ -261,6 +321,6 @@ export const CPT_WIZARD_EXPLANATIONS: Record< string, string > = {
 	Taxonomies: 'Connect categories, tags or your own taxonomies so items can be grouped and filtered.',
 	Labels: 'Every word WordPress shows for this type. They are written from the names; change any of them, and Reset brings the generated text back.',
 	'Permissions, export & REST': 'Who may edit, whether items are included in Tools → Export, what happens to them when their author is deleted, and the REST API address.',
-	'Developer settings': 'REST namespace and permalink details for developers. Leave them on default unless you need them.',
+	Templates: 'Configure the starting block template and its editing restrictions.',
 	'Capability map': 'Rename single capabilities for custom roles. Leave them empty to use the ones made from the capability type.',
 };

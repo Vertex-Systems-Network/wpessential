@@ -28,8 +28,9 @@ final class CptEditorCoverageTest extends TestCase
     {
         $source  = $this->editorSource();
         $missing = [];
-        // Set from the list page (Trash / Restore), not from the editor.
-        $listManaged = ['trashed'];
+        // Trash / Restore are list actions. Numeric menu_position remains supported for imports
+        // and existing definitions; the editor now chooses a WordPress menu parent instead.
+        $listManaged = ['trashed', 'menu_position'];
         foreach (CustomPostTypeDefinitionProjector::TOP_LEVEL_KEYS as $key) {
             if (in_array($key, $listManaged, true)) {
                 continue;
@@ -40,6 +41,16 @@ final class CptEditorCoverageTest extends TestCase
         }
 
         self::assertSame([], $missing, 'CPT options without an editor control.');
+    }
+
+    public function testMenuPlacementUsesExistingWordPressMenuPicker(): void
+    {
+        $controller = (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeAdminController.php');
+
+        self::assertStringContainsString("'data-kind'", $controller);
+        self::assertStringContainsString("'menu-parent'", $controller);
+        self::assertStringContainsString("__( 'Place under menu', 'wpessential' )", $controller);
+        self::assertStringNotContainsString('$text( \'menu_position\'', $controller);
     }
 
     public function testEverySupportHasACheckChip(): void
