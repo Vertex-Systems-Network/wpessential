@@ -23,9 +23,11 @@ for (const builder of [
     const row = page.locator(`tr[${builder.row}]`).filter({ hasText: builder.key });
     const pageErrors = [];
     const bootTrace = [];
+    const discoveryTrace = [];
     page.on('pageerror', (error) => pageErrors.push(error.stack || error.message));
     page.on('console', (message) => {
-      if (/^\[wpe-taxonomy-(boot|discovery)\]/.test(message.text())) bootTrace.push(message.text());
+      if (message.text().startsWith('[wpe-taxonomy-boot]')) bootTrace.push(message.text());
+      if (message.text().startsWith('[wpe-taxonomy-discovery]')) discoveryTrace.push(message.text());
     });
     let entered = {};
     // Saving answers with a status line; a blocked save lists its reasons in the validation report.
@@ -47,7 +49,7 @@ for (const builder of [
         await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
       } catch (error) {
         if (builder.cli !== 'taxonomy') throw error;
-        throw new Error(`${error.message}; browser errors: ${pageErrors.join(' | ') || 'none'}; boot trace: ${bootTrace.join(' → ') || 'none'}`);
+        throw new Error(`${error.message}; browser errors: ${pageErrors.join(' | ') || 'none'}; boot trace: ${bootTrace.slice(-8).join(' → ') || 'none'}; discovery trace: ${discoveryTrace.join(' → ') || 'none'}`);
       }
       await page.getByRole('radio', { name: 'Expert', exact: true }).click();
       await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
