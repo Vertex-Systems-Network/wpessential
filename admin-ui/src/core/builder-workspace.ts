@@ -428,7 +428,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const refresh = (): void => {
 		for ( const entry of entries ) {
 			const total = count( entry );
-			entry.badge.textContent = String( total );
+			const nextCount = String( total );
+			if ( entry.badge.textContent !== nextCount ) entry.badge.textContent = nextCount;
 			entry.accordion.hidden = ! workspaceAvailability( entry.panel );
 		}
 	};

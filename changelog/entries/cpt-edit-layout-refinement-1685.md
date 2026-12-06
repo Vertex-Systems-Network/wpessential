@@ -55,3 +55,4 @@
 - Mark the Taxonomy editor ready only after its admin-ready listeners finish, so boot diagnostics can distinguish editor initialization from post-boot event-handler stalls.
 - Add opt-in checkpoints around Taxonomy post-type discovery to isolate a synchronous stall within the `admin-ready` listener.
 - Preserve post-type discovery diagnostics separately in the E2E failure message so earlier boot markers cannot truncate the useful trace.
+- Stop workspace count refreshes from rewriting unchanged badge text, which could make the section MutationObserver repeatedly trigger itself after dynamic Taxonomy fields render.
