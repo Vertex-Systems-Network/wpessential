@@ -316,7 +316,9 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				existingSummary.className = 'wpe-ui-builder-workspace__summary';
 				existingSummary.append( badge, chevron );
 				existingSummary.prepend( chevron );
-				if ( resetButton ) existingSummary.insertBefore( resetButton, badge );
+				// A <summary> is itself interactive. Keep the reset action as its
+				// sibling so it remains keyboard accessible without nesting controls.
+				if ( resetButton ) existingSummary.after( resetButton );
 			} else panel.prepend( summary );
 		} else {
 			const oldHeading = headingOf( panel );
@@ -324,8 +326,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
 			oldHeading?.remove();
 			oldDescription?.remove();
-			if ( resetButton ) summary.insertBefore( resetButton, badge );
 			accordion.prepend( summary );
+			if ( resetButton ) accordion.insertBefore( resetButton, panel );
 		}
 		entries.push( { panel, accordion, badge } );
 	};
