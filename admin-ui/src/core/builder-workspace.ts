@@ -218,6 +218,13 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
+	// Taxonomy tier containers are moved into the editor workspace but remain nested
+	// under their tier boundary. The tier controls hide that boundary themselves;
+	// the workspace must not also hide its accordion, or Expert settings disappear.
+	const workspaceAvailability = ( node: HTMLElement ): boolean => {
+		if ( prefix === 'taxonomy' && node.hasAttribute( tierAttr ) ) return true;
+		return available( node );
+	};
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
@@ -422,7 +429,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		for ( const entry of entries ) {
 			const total = count( entry );
 			entry.badge.textContent = String( total );
-			entry.accordion.hidden = ! available( entry.panel );
+			entry.accordion.hidden = ! workspaceAvailability( entry.panel );
 		}
 	};
 	form.addEventListener( 'wpe:builder-level', refresh );
