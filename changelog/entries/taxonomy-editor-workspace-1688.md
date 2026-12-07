@@ -6,4 +6,4 @@
 - Render Taxonomy and CPT descriptions as textareas and update editor/import serialization to read them correctly.
 - Local engine check, TypeScript, JS/CSS/package lint, admin build, JSON validation and E2E spec syntax pass. PHP is unavailable locally. Browser E2E could not launch because the Playwright Chromium download returned HTTP 403; hosted exact-head CI is required before merge.
 
-- Opened draft PR #1688 at head `a491eba86326dec26b0cdfa322d70bd28479e32a`; exact-head hosted CI is pending.
+- Opened draft PR #1688 at initial implementation head `a491eba86326dec26b0cdfa322d70bd28479e32a`; exact-head hosted CI must pass on the final branch head after state reconciliation.

@@ -4679,7 +4679,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "Exact-head merge gate for issue #1688; confirms taxonomy field rendering, searchable multi-select association persistence, shared tier visibility, Wizard behavior and CPT/Taxonomy textarea controls. No storage migration or live data change.",
-        "Draft PR #1688 opened at exact head a491eba86326dec26b0cdfa322d70bd28479e32a; new required workflows are the merge gate."
+        "Draft PR #1688 opened at exact head a491eba86326dec26b0cdfa322d70bd28479e32a; new required workflows are the merge gate.",
+        "Initial implementation head a491eba86326dec26b0cdfa322d70bd28479e32a was followed by required PR/state reconciliation; run the merge matrix only on the final branch head."
       ]
     }
   ],
