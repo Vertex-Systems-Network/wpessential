@@ -80,6 +80,8 @@ if ( ! is_readable( $wpessential_autoload ) ) {
 
 require_once $wpessential_autoload;
 
+\WPEssential\Platform\Admin\Core\ActivationRedirect::register( __FILE__ );
+
 if ( ! defined( 'WPE_FREE_BOOTSTRAP_READY' ) ) {
 	define( 'WPE_FREE_BOOTSTRAP_READY', true );
 }
