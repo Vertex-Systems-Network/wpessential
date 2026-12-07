@@ -674,6 +674,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
+  await expect(form.locator('#wpessential-cpt-description')).toHaveJSProperty('tagName', 'TEXTAREA');
   const basics = form.locator('[data-wpe-builder-basics] .wpessential-cpt-grid');
   for (const field of ['name', 'singular', 'key', 'description']) {
     await expect(basics.locator(`#wpessential-cpt-${field}-count`)).toBeVisible();

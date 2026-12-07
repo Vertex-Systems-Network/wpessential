@@ -199,8 +199,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	}
 	const editorHead = prefix === 'cpt' ? form.querySelector( ':scope > .wpe-ui-panel__head' ) : null;
 	content.append( basics );
-	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
-	if ( search ) content.append( search );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
 	const options = document.createElement( 'div' );

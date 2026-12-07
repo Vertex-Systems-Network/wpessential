@@ -56,46 +56,37 @@ test.afterAll(async () => {
   await playground?.server?.close();
 });
 
-test('Find Setting reveals tiered and collapsed Taxonomy controls accessibly', async ({ page }) => {
+test('Taxonomy editor omits setting search and uses the shared visibility levels', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const search = page.getByLabel('Find setting');
-  const results = page.locator('#wpessential-taxonomy-setting-results');
-  const status = page.locator('#wpessential-taxonomy-setting-search-status');
+  await expect(page.getByLabel('Find setting')).toHaveCount(0);
+  await expect(page.locator('#wpessential-taxonomy-find-setting')).toHaveCount(0);
+  const essential = page.getByRole('radio', { name: 'Essential', exact: true });
+  const advanced = page.getByRole('radio', { name: 'Advanced', exact: true });
+  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
-  const labels = page.locator('#wpessential-taxonomy-labels');
-
-  await expect(search).toBeVisible();
   await expect(advancedSection).toBeHidden();
+  await expect(essential).toBeChecked();
 
-  await search.fill('publicly queryable');
-  await expect(status).toContainText('1 taxonomy setting matched');
-  await expect(results).toBeVisible();
-  await page.getByRole('button', { name: 'Publicly queryable', exact: true }).click();
+  await advanced.click();
   await expect(advancedSection).toBeVisible();
-  await expect(page.getByRole('radio', { name: 'Advanced', exact: true })).toBeChecked();
-  await expect(page.getByLabel('Publicly queryable')).toBeFocused();
+  await expect(advanced).toBeChecked();
+  await expect(page.getByLabel('Publicly queryable')).toBeVisible();
 
-  await search.fill('search items');
-  await expect(labels).not.toHaveAttribute('open', '');
-  await page.getByRole('button', { name: 'Search items', exact: true }).click();
-  await expect(labels).toHaveAttribute('open', '');
-  await expect(page.locator('#wpessential-taxonomy-label-search-items')).toBeFocused();
+  await expert.click();
+  await expect(expert).toBeChecked();
+  await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
 
-  await search.fill('wpessential-taxonomy-status');
-  await search.press('Enter');
-  await expect(page.getByLabel('Status')).toBeFocused();
-
-  await search.fill('not-a-real-taxonomy-setting');
-  await expect(status).toHaveText('No taxonomy settings matched your search.');
-  await expect(results).toBeHidden();
+  await essential.click();
+  await expect(advancedSection).toBeHidden();
+  await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeHidden();
 
   const accessibility = await new AxeBuilder({ page })
     .include('#wpessential-taxonomy-root')
     .analyze();
   expect(
     accessibility.violations,
-    `Axe violations with Find Setting active: ${JSON.stringify(
+    `Axe violations with shared Taxonomy levels: ${JSON.stringify(
       accessibility.violations.map((violation) => ({
         id: violation.id,
         impact: violation.impact,

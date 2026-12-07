@@ -247,8 +247,8 @@ final class TaxonomyAdminController {
 	private function renderEditor( array $objectTypes ): void {
 		$isNew = isset( $_GET['wpe-new-taxonomy'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-new-taxonomy'] ) ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the initial editor status; no write is performed.
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-taxonomy-editor-title">';
-		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'tag', 20 ) . '</span><h2 id="wpessential-taxonomy-editor-title">' . esc_html__( 'Add taxonomy', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<form id="wpessential-taxonomy-form">';
+		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'tag', 20 ) . '</span><h2 id="wpessential-taxonomy-editor-title">' . esc_html__( 'Add taxonomy', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<input type="hidden" id="wpessential-taxonomy-id" value="">';
 		echo '<input type="hidden" id="wpessential-taxonomy-revision" value="">';
 
@@ -259,10 +259,9 @@ final class TaxonomyAdminController {
 		$this->renderTextField( 'wpessential-taxonomy-name', __( 'Plural name', 'wpessential' ), 'name', 'Genres', true );
 		$this->renderTextField( 'wpessential-taxonomy-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Genre', true );
 		$this->renderTextField( 'wpessential-taxonomy-key', __( 'Taxonomy key', 'wpessential' ), 'taxonomy_key', 'book_genre', true, __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description', '', false );
-		echo '</div>';
-
 		$this->renderObjectTypeSelector( $objectTypes );
+		$this->renderTextareaField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description' );
+		echo '</div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Essential behavior', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-public', __( 'Public', 'wpessential' ), true );
@@ -471,34 +470,23 @@ final class TaxonomyAdminController {
 
 	/** @param list<array{key:string,label:string,source:string,status:string,runtime_registered:bool}> $objectTypes */
 	private function renderObjectTypeSelector( array $objectTypes ): void {
-		echo '<fieldset class="wpessential-cpt-options" id="wpessential-taxonomy-object-types">';
-		echo '<legend>' . esc_html__( 'Linked post types', 'wpessential' ) . '</legend>';
-
-		if ( $objectTypes === [] ) {
-			echo '<p data-wpessential-taxonomy-object-types-empty>' . esc_html__( 'No runtime or WPEssential post types were discovered. You can still enter an external key below.', 'wpessential' ) . '</p>';
-		} else {
-			echo '<div data-wpessential-taxonomy-object-type-options>';
-			foreach ( $objectTypes as $objectType ) {
-				$key    = $objectType['key'];
-				$label  = $objectType['label'];
-				$source = $objectType['source'] === 'wpessential' ? __( 'WPEssential', 'wpessential' ) : __( 'WordPress/runtime', 'wpessential' );
-				$status = $objectType['runtime_registered']
-					? __( 'registered', 'wpessential' )
-					/* translators: %s: definition status. */
-					: sprintf( __( 'definition status: %s', 'wpessential' ), $objectType['status'] );
-				$id = 'wpessential-taxonomy-object-type-' . sanitize_html_class( $key );
-				echo '<label for="' . esc_attr( $id ) . '" class="wpessential-taxonomy-object-type-option">';
-				echo '<input type="checkbox" id="' . esc_attr( $id ) . '" value="' . esc_attr( $key ) . '" data-wpessential-taxonomy-object-type> ';
-				echo '<strong>' . esc_html( $label ) . '</strong> <code>' . esc_html( $key ) . '</code> ';
-				echo '<span class="description">(' . esc_html( $source . '; ' . $status ) . ')</span>';
-				echo '</label><br>';
-			}
-			echo '</div>';
+		$options = [];
+		foreach ( $objectTypes as $objectType ) {
+			$key    = $objectType['key'];
+			$source = $objectType['source'] === 'wpessential' ? __( 'WPEssential', 'wpessential' ) : __( 'WordPress/runtime', 'wpessential' );
+			$status = $objectType['runtime_registered']
+				? __( 'registered', 'wpessential' )
+				/* translators: %s: definition status. */
+				: sprintf( __( 'definition status: %s', 'wpessential' ), $objectType['status'] );
+			$options[ $key ] = $objectType['label'] . ' (' . $key . '; ' . $source . '; ' . $status . ')';
 		}
-
-		echo '<p><label for="wpessential-taxonomy-object-types-extra"><strong>' . esc_html__( 'Additional/external post type keys', 'wpessential' ) . '</strong></label><br>';
-		echo '<input class="regular-text" type="text" id="wpessential-taxonomy-object-types-extra" placeholder="external_book, legacy_item"></p>';
-		echo '</fieldset>';
+		$select = '<select id="wpessential-taxonomy-object-types" multiple data-wpe-multiselect data-wpe-search data-wpessential-taxonomy-object-types>';
+		foreach ( $options as $key => $label ) {
+			$select .= '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
+		}
+		$select .= '</select>';
+		echo Field::wrap( 'wpessential-taxonomy-object-types', __( 'Linked post types', 'wpessential' ), $select, __( 'Search and select one or more post types for this taxonomy.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper receives escaped control markup.
+		echo Field::input( 'wpessential-taxonomy-object-types-extra', __( 'Additional/external post type keys', 'wpessential' ), [ 'class' => 'regular-text', 'placeholder' => 'external_book, legacy_item' ], __( 'Comma-separated keys for post types not listed above.', 'wpessential' ) );
 	}
 
 	/** @param list<array<string,mixed>> $definitions */
@@ -621,6 +609,11 @@ final class TaxonomyAdminController {
 			$help
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+	}
+
+	private function renderTextareaField( string $id, string $label, string $field ): void {
+		$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-taxonomy-field="' . esc_attr( $field ) . '"></textarea>';
+		echo Field::wrap( $id, $label, $control ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped control and Field wrapper.
 	}
 
 	private function renderCheckbox( string $id, string $label, bool $checkedByDefault ): void {

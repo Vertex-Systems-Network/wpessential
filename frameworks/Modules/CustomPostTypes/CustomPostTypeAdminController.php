@@ -273,7 +273,7 @@ final class CustomPostTypeAdminController {
 		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false, __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
+		$this->renderTextareaField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
 		echo '</div>';
 
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
@@ -1069,6 +1069,11 @@ final class CustomPostTypeAdminController {
 			$help
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+	}
+
+	private function renderTextareaField( string $id, string $label, string $field, string $help = '' ): void {
+		$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-cpt-field="' . esc_attr( $field ) . '"></textarea>';
+		echo Field::wrap( $id, $label, $control, $help ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped control and Field wrapper.
 	}
 
 	private function renderCheckbox( string $id, string $label, bool $checkedByDefault, bool $switch = true ): void {

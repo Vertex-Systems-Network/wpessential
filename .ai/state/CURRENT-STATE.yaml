@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: IN_PROGRESS
-observed_main_sha: 18e69046c00e13c4467949a979aec60b922ecb34
-observed_main_source: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows; merged 18e69046c00e13c4467949a979aec60b922ecb34. #1495 remains open for remaining T08 work."
-active_issue: "#1495"
-active_work_item: "T08 / #1495 typed CPT support feature arguments"
-active_pr: "#1685"
-active_branch: feat/cpt-support-feature-args-1495
-current_milestone: "T08 typed CPT support arguments / #1495"
+observed_main_sha: a25fee7d4ca46993cfe339ef7ee448e6172d5960
+observed_main_source: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960."
+active_issue: "#1688"
+active_work_item: "Taxonomy New/Edit UX / #1688"
+active_pr: "pending"
+active_branch: agent/taxonomy-new-edit-1688
+current_milestone: "Taxonomy New/Edit UX / #1688"
 milestone_status: IN_PROGRESS
-last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
-next_safe_action: "Publish the CPT editor layout, REST providers and capability assignments follow-up to #1685 and require fresh exact-head CI before merge."
-waiting_external: "PR #1685 received the earlier CPT refinements as 99f436d6830cddae58bb6bfd10bc89c0f1360c59. The layout, REST provider and scoped permissions follow-up passed local verification and requires fresh hosted CI on its published head."
-next_planned_slot: cpt-support-args-1495
+last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
+next_safe_action: "Finish Taxonomy New/Edit UX #1688, run paired editor checks, open the implementation PR and require fresh exact-head CI before merge."
+waiting_external: "Local Browser E2E cannot launch: Playwright Chromium is absent and the download endpoint returned HTTP 403. Open PR #1689 and require exact-head hosted CI."
+next_planned_slot: taxonomy-new-edit-ux-1688
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -23,6 +23,7 @@ runner_benchmark:
   immediate_pending:
     - RB-0155
   terminal_pass:
+    - RB-0155
     - RB-0154
     - RB-0153
     - RB-0152

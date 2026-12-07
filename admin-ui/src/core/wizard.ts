@@ -99,7 +99,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
 	const levels = form.querySelector( '.wpe-ui-levels' );
 	const sidebar = form.querySelector( '[data-wpe-builder-card="preferences"]' ) ?? form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
-	const header = options.prefix === 'cpt' ? form.querySelector( '.wpe-ui-panel__head' ) : null;
+	const header = form.querySelector( '.wpe-ui-panel__head' );
 	if ( header ) {
 		const controls = document.createElement( 'div' );
 		controls.className = 'wpe-ui-cpt-wizard-control';
@@ -139,7 +139,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	body.append( copy, art );
 	const nav = document.createElement( 'div' );
 	nav.className = 'wpe-ui-wizard__nav';
-	const back = button( options.prefix === 'cpt' ? '← Previous' : '← Back', 'ghost' );
+	const back = button( '← Previous', 'ghost' );
 	const next = button( 'Next →', 'primary' );
 	nav.append( back, next );
 	const navigation = form.querySelector( '.wpe-ui-builder-workspace__navigation' );
@@ -164,8 +164,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	columns.className = 'wpe-ui-cpt-wizard-layout';
 	const stage = document.createElement( 'div' );
 	stage.className = 'wpe-ui-cpt-wizard-stage';
-	const arrangeCptWizard = ( on: boolean ): void => {
-		if ( options.prefix !== 'cpt' || ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
+	const arrangeWizard = ( on: boolean ): void => {
+		if ( ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
 		if ( on && ! columns.isConnected ) {
 			panel.before( columns );
 			columns.append( panel, navigation, stage, footer );
@@ -189,7 +189,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		}
 		const on = toggle.checked;
 		form.classList.toggle( 'is-wizard', on );
-		arrangeCptWizard( on );
+		arrangeWizard( on );
 		panel.hidden = ! on;
 		list.hidden = ! on;
 		const navigationTitle = navigation?.querySelector( 'h3' );
@@ -238,25 +238,19 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		list.replaceChildren(
 			...steps.map( ( item, position ) => {
 				const li = document.createElement( 'li' );
-				const interactive = options.prefix !== 'cpt';
-				const marker = interactive ? button( '', 'ghost' ) : document.createElement( 'span' );
+				const marker = document.createElement( 'span' );
 				marker.className = 'wpe-ui-wizard__step';
-				const done = interactive ? position < index : completed.has( item );
+				const done = completed.has( item );
 				marker.dataset.state = position === index ? 'current' : done ? 'done' : 'todo';
 				if ( position === index ) marker.setAttribute( 'aria-current', 'step' );
 				const dot = document.createElement( 'span' );
 				dot.className = 'wpe-ui-wizard__dot';
-				if ( ! interactive ) dot.setAttribute( 'aria-hidden', 'true' );
-				dot.textContent = ! interactive && done ? '✓' : String( position + 1 );
+				dot.setAttribute( 'aria-hidden', 'true' );
+				dot.textContent = done ? '✓' : String( position + 1 );
 				const name = document.createElement( 'span' );
 				name.textContent = item.title;
 				marker.append( dot, name );
-				if ( interactive ) {
-					marker.addEventListener( 'click', () => {
-						index = position;
-						render( true );
-					} );
-				} else if ( done ) {
+				if ( done ) {
 					const status = document.createElement( 'span' );
 					status.className = 'screen-reader-text';
 					status.textContent = ' (completed)';
@@ -270,8 +264,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		next.hidden = index >= steps.length - 1;
 		if ( focus ) {
 			title.focus( { preventScroll: true } );
-			if ( options.prefix === 'cpt' ) window.scrollTo( { top: 0, behavior: 'instant' } );
-			else panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
+			window.scrollTo( { top: 0, behavior: 'instant' } );
 		}
 	};
 

@@ -262,14 +262,14 @@ function buttonInput( id: string ): HTMLButtonElement | null {
 }
 
 function cptFieldValue( field: string ): string {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	return input?.value.trim() ?? '';
 }
 
 function setCptFieldValue( field: string, value: unknown ): void {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	if ( input ) {

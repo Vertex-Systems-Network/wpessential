@@ -475,14 +475,14 @@ function buttonInput( id: string ): HTMLButtonElement | null {
 }
 
 function fieldValue( field: string ): string {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-taxonomy-field="${ field }"]`
 	);
 	return input?.value.trim() ?? '';
 }
 
 function setFieldValue( field: string, value: unknown ): void {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-taxonomy-field="${ field }"]`
 	);
 	if ( input ) {
@@ -501,14 +501,6 @@ function setBoolInput( id: string, value: unknown, fallback = false ): void {
 	}
 }
 
-function objectTypeInputs(): HTMLInputElement[] {
-	return Array.from(
-		document.querySelectorAll< HTMLInputElement >(
-			'[data-wpessential-taxonomy-object-type]'
-		)
-	);
-}
-
 function splitObjectTypes( value: string ): string[] {
 	return value
 		.split( ',' )
@@ -517,9 +509,8 @@ function splitObjectTypes( value: string ): string[] {
 }
 
 function objectTypesFromInput(): string[] {
-	const selected = objectTypeInputs()
-		.filter( ( input ) => input.checked )
-		.map( ( input ) => input.value.trim() )
+	const selected = Array.from( selectInput( 'wpessential-taxonomy-object-types' )?.selectedOptions ?? [] )
+		.map( ( option ) => option.value.trim() )
 		.filter( ( value ) => value !== '' );
 	const additional = splitObjectTypes(
 		textInput( 'wpessential-taxonomy-object-types-extra' )?.value ?? ''
@@ -532,11 +523,14 @@ function setObjectTypes( value: unknown ): void {
 	const values = Array.isArray( value )
 		? value.filter( ( item ): item is string => typeof item === 'string' )
 		: [];
+	const select = selectInput( 'wpessential-taxonomy-object-types' );
 	const remaining = new Set( values );
-
-	for ( const input of objectTypeInputs() ) {
-		input.checked = remaining.has( input.value );
-		remaining.delete( input.value );
+	if ( select ) {
+		for ( const option of Array.from( select.options ) ) {
+			option.selected = remaining.has( option.value );
+			remaining.delete( option.value );
+		}
+		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 
 	const extra = textInput( 'wpessential-taxonomy-object-types-extra' );
