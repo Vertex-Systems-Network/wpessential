@@ -71,10 +71,11 @@ test.afterAll(async () => {
   await playground?.server?.close();
 });
 
-test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime defaults', async ({ page }) => {
+test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime defaults', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
+  const advanced = page.getByRole('radio', { name: 'Advanced', exact: true });
+  const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const runtimeDefaults = page.locator('#wpessential-taxonomy-runtime-defaults');
 
@@ -89,13 +90,13 @@ test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime d
     .getByRole('button', { name: 'Default term name', exact: true })
     .click();
   await expect(page.getByLabel('Default term name')).toBeFocused();
-  const expertDisclosure = expertSection.locator('..');
-  if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+  const advancedDisclosure = advancedSection.locator('..');
+  if ((await advancedDisclosure.getAttribute('open')) === null) {
+    await advancedDisclosure.locator(':scope > summary').click();
   }
-  await expect(expertSection).toBeVisible();
+  await expect(advancedSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
-  await expect(expert).toBeChecked();
+  await expect(advanced).toBeChecked();
 
   await page.getByLabel('Taxonomy key').fill('runtime_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');

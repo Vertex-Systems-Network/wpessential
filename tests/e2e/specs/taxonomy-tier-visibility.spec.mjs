@@ -176,7 +176,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();
   await expect(expertSection).toContainText('Controlled runtime providers');
-  await expect(expertSection).toContainText('Bounded runtime defaults');
+  await expect(advancedSection).toContainText('Bounded runtime defaults');
 
   await essential.focus();
   await expect(essential).toBeFocused();
