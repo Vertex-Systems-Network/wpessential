@@ -70,15 +70,22 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
         return !!record?.meta;
       }, { type, postId });
       const welcome = page.getByRole('dialog', { name: 'Welcome to the editor' });
-      if (await welcome.count()) await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+      if (await welcome.count()) {
+        await welcome.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(welcome).toBeHidden();
+      }
       const patternPicker = page.getByRole('dialog', { name: 'Choose a pattern' });
-      if (await patternPicker.count()) await patternPicker.getByRole('button', { name: 'Close', exact: true }).click();
-      if (!(await page.getByText('Width source', { exact: true }).count())) {
+      if (await patternPicker.count()) {
+        await patternPicker.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(patternPicker).toBeHidden();
+      }
+      const panel = page.locator('.wpessential-content-width-panel');
+      if (!(await panel.getByText('Width source', { exact: true }).isVisible().catch(() => false))) {
         await page.getByRole('heading', { name: 'Content width', exact: true }).click();
       }
-      await expect(page.getByText('Width source', { exact: true })).toBeVisible();
-      const panel = page.locator('.wpessential-content-width-panel');
+      await expect(panel.getByText('Width source', { exact: true })).toBeVisible();
       const mode = panel.getByRole('radio', { name: 'Custom', exact: true });
+      await expect(mode).toBeVisible();
       await mode.check();
       await expect(mode).toBeChecked();
       // UnitControl can expose a textbox or spinbutton depending on WordPress.
