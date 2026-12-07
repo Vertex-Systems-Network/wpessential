@@ -34,10 +34,14 @@ async function effectiveArgs(page) {
 
 async function chooseHouseDropdown(page, label, value) {
   const select = page.getByLabel(label);
-  const wrap = select.locator('..');
+  await select.evaluate(node => {
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+  });
+  const wrap = select.locator('xpath=..');
   await wrap.locator('.wpe-dd__button').click();
-  const option = page.locator('.wpe-dd__option').filter({ hasText: new RegExp(`^${value}$`) });
-  await option.click();
+  await wrap.locator('.wpe-dd__option').filter({ hasText: new RegExp(`^${value}$`) }).click();
   await expect(select).toHaveValue(value);
 }
 
