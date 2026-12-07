@@ -6,13 +6,13 @@ observed_main_sha: a25fee7d4ca46993cfe339ef7ee448e6172d5960
 observed_main_source: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960."
 active_issue: "#1688"
 active_work_item: "Taxonomy New/Edit UX / #1688"
-active_pr: "pending"
+active_pr: "#1688"
 active_branch: agent/taxonomy-new-edit-1688
 current_milestone: "Taxonomy New/Edit UX / #1688"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
-next_safe_action: "Finish Taxonomy New/Edit UX #1688, run paired editor checks, open the implementation PR and require fresh exact-head CI before merge."
-waiting_external: "Local Browser E2E cannot launch: Playwright Chromium is absent and the download endpoint returned HTTP 403. Open PR #1689 and require exact-head hosted CI."
+next_safe_action: "Refresh exact-head PR #1688 workflow matrix, repair any real failures, and merge only after all required checks pass."
+waiting_external: "PR #1688 head a491eba86326dec26b0cdfa322d70bd28479e32a is open; required exact-head hosted CI is pending."
 next_planned_slot: taxonomy-new-edit-ux-1688
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

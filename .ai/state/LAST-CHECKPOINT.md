@@ -1,7 +1,7 @@
 # 2026-12-07 — Issue #1688 Taxonomy New/Edit UX in progress
 
 - PR #1685 exact head `9b26932aaced4e998a632dcbf43a47592c3b39b2` passed all 11 hosted workflows and merged as `4b776a11dbbe9b68e4ec4c486942c3f0de958a36`; release main is `a25fee7d4ca46993cfe339ef7ee448e6172d5960`. Issue #1688 is active on `agent/taxonomy-new-edit-1688`; deterministic remote branch claim completed.
-- Current edits remove Find setting, share CPT tier visibility, add the searchable multi-select after taxonomy key, place Wizard mode beside Add taxonomy, and convert Taxonomy/CPT descriptions to textareas with import/save support. Engine check, typecheck, JS/CSS/package lint, admin build, JSON validation, changed browser-spec syntax pass. PHP unavailable locally; local Browser E2E could not launch because Playwright Chromium download returned HTTP 403. Exact-head hosted CI remains required.
+- Current edits remove Find setting, share CPT tier visibility, add the searchable multi-select after taxonomy key, place Wizard mode beside Add taxonomy, and convert Taxonomy/CPT descriptions to textareas with import/save support. Engine check, typecheck, JS/CSS/package lint, admin build, JSON validation, changed browser-spec syntax pass. PHP unavailable locally; local Browser E2E could not launch because Playwright Chromium download returned HTTP 403. PR #1688 opened at exact head `a491eba86326dec26b0cdfa322d70bd28479e32a`; hosted CI pending.
 
 ## CPT Wizard layout follow-up
 

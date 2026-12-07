@@ -9547,7 +9547,8 @@
       "runner_benchmark": [
         "RB-0156"
       ],
-      "close_condition": "Paired Taxonomy/CPT Description and field-placement checks; searchable multi-select and save/import round-trip; shared visibility-level behavior; matching Taxonomy Wizard header/sidebar/next-previous completion UX; exact-head required CI PASS; merge and close #1688."
+      "close_condition": "Paired Taxonomy/CPT Description and field-placement checks; searchable multi-select and save/import round-trip; shared visibility-level behavior; matching Taxonomy Wizard header/sidebar/next-previous completion UX; exact-head required CI PASS; merge and close #1688.",
+      "claim_pr": "#1688"
     }
   ],
   "historical_closeout": {
