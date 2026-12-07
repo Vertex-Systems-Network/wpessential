@@ -84,6 +84,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await advanced.click();
   await expect(essential).not.toBeChecked();
   await expect(advanced).toBeChecked();
+  await advancedSection.locator('..').locator(':scope > summary').click();
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential and Advanced controls are shown');

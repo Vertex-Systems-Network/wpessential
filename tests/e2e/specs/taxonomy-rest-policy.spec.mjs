@@ -134,7 +134,7 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     rest_namespace: 'acme/v1',
   });
 
-  await page.locator('.wpe-ui-builder-workspace__option-panels > details').filter({ hasText: 'Visibility' }).evaluate((node) => { node.open = true; });
+  await page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) }).click();
   await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').uncheck();
   await validate(page);
@@ -144,7 +144,7 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     page.locator('[data-wpessential-taxonomy-diagnostic="rest-route"]'),
   ).toHaveText('Disabled');
 
-  await page.locator('.wpe-ui-builder-workspace__option-panels > details').filter({ hasText: 'Visibility' }).evaluate((node) => { node.open = true; });
+  await page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) }).click();
   await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').check();
   await validate(page);

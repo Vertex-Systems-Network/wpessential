@@ -114,6 +114,7 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   await expect(page.getByLabel('Taxonomy key')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
+  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
   await expect(page.getByRole('group', { name: 'Linked post types' })).toBeVisible();
   await expect(page.locator('[data-wpessential-taxonomy-object-type][value="post"]')).toBeVisible();
   await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
@@ -179,6 +180,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
     '[data-wpessential-taxonomy-object-type-group="preserved"]',
   );
 
+  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
   await page.getByLabel('Taxonomy key').fill('category');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Categories');
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Category');
@@ -252,6 +254,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
+  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
   await expect(postType).toBeChecked();
   await expect(externalTypes).toHaveValue('external_book');
   await expect(preservedGroup).toBeVisible();
@@ -335,7 +338,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
-  const behavior = sections.locator('> details').filter({ hasText: 'Visibility' });
+  const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
   await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
   await expect(behavior).not.toHaveAttribute('open', '');
   await behavior.locator('> summary').click();

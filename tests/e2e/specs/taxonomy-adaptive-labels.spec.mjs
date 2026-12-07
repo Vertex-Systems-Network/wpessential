@@ -71,6 +71,8 @@ test('packaged Taxonomy validation adaptively generates hierarchical and flat la
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
 
   const hierarchical = page.getByLabel('Hierarchical');
+  const behavior = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await behavior.click();
   await hierarchical.check();
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();

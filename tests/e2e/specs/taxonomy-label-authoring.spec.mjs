@@ -108,6 +108,8 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   )).toBe(true);
   await expect(page.getByRole('button', { name: 'Reset Menu name' })).toBeVisible();
 
+  const visibility = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await visibility.click();
   await hierarchical.check();
   await expect(generationState).toContainText('category-like');
   await expect(labelRow(page, 'parent_item')).toContainText('Generated');

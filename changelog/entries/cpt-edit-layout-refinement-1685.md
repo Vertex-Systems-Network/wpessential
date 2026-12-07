@@ -58,3 +58,5 @@
 - Stop workspace count refreshes from rewriting unchanged badge text, which could make the section MutationObserver repeatedly trigger itself after dynamic Taxonomy fields render.
 - Keep section Reset controls outside interactive disclosure summaries, fixing the serious nested-interactive accessibility violation in the Taxonomy setting search audit.
 - Preserve the Labels reset action in the Wizard footer after moving it out of the disclosure summary, and align the browser assertions with that accessible placement.
+- Update Taxonomy browser audits to open the relevant collapsed section before interacting, use exact disclosure headings, and allow the full packaged suite 45 minutes after the prior 30-minute runner timeout cancelled near completion.
+- Route setting-search tier changes through the normal tier radio click path so change and click listeners stay synchronized when a result reveals an Expert setting.

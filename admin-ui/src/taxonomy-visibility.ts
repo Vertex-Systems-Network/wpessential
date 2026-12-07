@@ -232,7 +232,16 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 	);
 	const minimumTier = tierSection?.dataset.wpessentialTaxonomyTierMin;
 	if ( isTier( minimumTier ) ) {
-		setTaxonomyTier( minimumTier );
+		const tierControl = document.querySelector< HTMLInputElement >(
+			`[data-wpessential-taxonomy-tier="${ minimumTier }"]`
+		);
+		if ( tierControl && ! tierControl.checked ) {
+			// Use the normal control path so any listeners that depend on the
+			// native click/change events stay in sync with search-driven reveals.
+			tierControl.click();
+		} else {
+			setTaxonomyTier( minimumTier );
+		}
 	}
 
 	const details = entry.control.closest( 'details' );

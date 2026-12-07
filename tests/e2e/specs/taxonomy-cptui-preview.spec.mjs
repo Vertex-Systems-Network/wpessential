@@ -61,6 +61,7 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
 
   const section = page.locator('#wpessential-taxonomy-cptui-preview');
+  await page.locator('#wpessential-taxonomy-tier-advanced').locator('..').locator(':scope > summary').click();
   await expect(section).toBeVisible();
   await expect(
     page.locator('#wpessential-taxonomy-import-preview-bootstrap'),
