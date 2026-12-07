@@ -486,7 +486,16 @@ final class TaxonomyAdminController {
 		}
 		$select .= '</select>';
 		echo Field::wrap( 'wpessential-taxonomy-object-types', __( 'Linked post types', 'wpessential' ), $select, __( 'Search and select one or more post types for this taxonomy.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper receives escaped control markup.
-		echo Field::input( 'wpessential-taxonomy-object-types-extra', __( 'Additional/external post type keys', 'wpessential' ), [ 'class' => 'regular-text', 'placeholder' => 'external_book, legacy_item' ], __( 'Comma-separated keys for post types not listed above.', 'wpessential' ) );
+		$extraField = Field::input(
+			'wpessential-taxonomy-object-types-extra',
+			__( 'Additional/external post type keys', 'wpessential' ),
+			[
+				'class'       => 'regular-text',
+				'placeholder' => 'external_book, legacy_item',
+			],
+			__( 'Comma-separated keys for post types not listed above.', 'wpessential' )
+		);
+		echo $extraField; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes all generated markup and attributes.
 	}
 
 	/** @param list<array<string,mixed>> $definitions */
