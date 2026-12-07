@@ -61,6 +61,7 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
 
   const section = page.locator('#wpessential-taxonomy-cptui-preview');
+  await page.locator('#wpessential-taxonomy-tier-advanced').locator('..').locator(':scope > summary').click();
   await expect(section).toBeVisible();
   await expect(
     page.locator('#wpessential-taxonomy-import-preview-bootstrap'),
@@ -115,8 +116,8 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await apply.click();
   await expect(status).toContainText('Nothing has been saved');
   await expect(page.getByLabel('Taxonomy key')).toHaveValue('book_genre');
-  await expect(page.getByLabel('Plural name')).toHaveValue('Book Genres');
-  await expect(page.getByLabel('Singular name')).toHaveValue('Book Genre');
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toHaveValue('Book Genres');
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toHaveValue('Book Genre');
   await expect(page.getByLabel('REST base')).toHaveValue('genres');
   await expect(page.getByLabel('REST namespace')).toHaveValue('acme/v1');
   // Nothing is saved before an explicit import: the editor holds no stored definition.

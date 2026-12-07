@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
@@ -44,15 +45,20 @@ final class CustomPostTypeDefinitionProjector {
 		'rest_base',
 		'rest_namespace',
 		'rest_controller',
+		'rest_route_callback',
 		'rest_autosave_controller',
 		'rest_revisions_controller',
 		'late_route_registration',
 		'meta_box_provider',
 		'supports',
+		'support_arguments',
+		'custom_supports',
+		'custom_support_descriptions',
 		'menu_position',
 		'menu_icon',
 		'capability_type',
 		'capabilities',
+		'capability_assignments',
 		'map_meta_cap',
 		'taxonomies',
 		'has_archive',
@@ -89,6 +95,8 @@ final class CustomPostTypeDefinitionProjector {
 
 	/** @var list<string> */
 	public const LABEL_KEYS = [
+		'name',
+		'singular_name',
 		'add_new',
 		'add_new_item',
 		'edit_item',
@@ -162,14 +170,16 @@ final class CustomPostTypeDefinitionProjector {
 			throw new InvalidArgumentException( sprintf( 'Post type key "%s" is reserved by WordPress.', $key ) );
 		}
 
-		$name         = $this->requiredString( $payload, 'name' );
-		$singularName = $this->requiredString( $payload, 'singular_name' );
+		$name           = $this->requiredString( $payload, 'name' );
+		$singularName   = $this->requiredString( $payload, 'singular_name' );
+		$customSupports = $payload['custom_supports'] ?? [];
+		$this->assertCustomSupportDescriptions( $payload['custom_support_descriptions'] ?? [], $customSupports );
 		$args         = [
 			'labels'       => $this->labels( $name, $singularName, $this->boolValue( $payload, 'hierarchical', false ), $this->boolValue( $payload, 'automatic_labels', true ), $payload['labels'] ?? [] ),
 			'public'       => $this->boolValue( $payload, 'public', true ),
 			'hierarchical' => $this->boolValue( $payload, 'hierarchical', false ),
 			'show_in_rest' => $this->boolValue( $payload, 'show_in_rest', true ),
-			'supports'     => $this->supports( $payload['supports'] ?? [ 'title', 'editor' ] ),
+			'supports'     => $this->supportsWithArguments( $payload['supports'] ?? [ 'title', 'editor' ], $payload['support_arguments'] ?? [], $customSupports ),
 			'menu_icon'    => $this->menuIcon( $payload['menu_icon'] ?? 'dashicons-admin-post' ),
 			'has_archive'  => $this->archive( $payload['has_archive'] ?? false ),
 			'rewrite'      => $this->rewrite( $payload['rewrite'] ?? true ),
@@ -206,6 +216,10 @@ final class CustomPostTypeDefinitionProjector {
 		if ( $restProviders !== [] ) {
 			$args[ PostTypeRestProviderRegistry::ARG ] = $restProviders;
 		}
+		if ( isset( $payload['rest_route_callback'] ) ) {
+			PostTypeRestProviderRegistry::routeCallback( $payload['rest_route_callback'] );
+			$args[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] = $payload['rest_route_callback'];
+		}
 		$this->copyOptionalBool( $payload, $args, 'late_route_registration' );
 		if ( array_key_exists( 'meta_box_provider', $payload ) && $payload['meta_box_provider'] !== null && $payload['meta_box_provider'] !== '' ) {
 			if ( ! is_string( $payload['meta_box_provider'] ) || ! $this->runtimeProviders->hasMetaBoxProvider( $payload['meta_box_provider'] ) ) {
@@ -226,6 +240,13 @@ final class CustomPostTypeDefinitionProjector {
 			$args['capabilities'] = $this->capabilities( $payload['capabilities'] );
 		}
 		$this->copyOptionalBool( $payload, $args, 'map_meta_cap' );
+		$assignments = PostTypeCapabilityAssignments::validate( $payload['capability_assignments'] ?? [] );
+		if ( $assignments !== [] ) {
+			if ( ( $args['map_meta_cap'] ?? true ) === false ) {
+				throw new InvalidArgumentException( 'Enable meta capability mapping before assigning CPT permissions to roles or users.' );
+			}
+			$args[ PostTypeCapabilityAssignments::ARG ] = $assignments;
+		}
 		if ( array_key_exists( 'taxonomies', $payload ) ) {
 			$args['taxonomies'] = $this->taxonomies( $payload['taxonomies'] );
 		}
@@ -366,6 +387,78 @@ final class CustomPostTypeDefinitionProjector {
 		return $supports;
 	}
 
+	private function assertCustomSupportDescriptions( mixed $descriptions, mixed $features ): void {
+		if ( ! is_array( $descriptions ) || count( $descriptions ) > 30 ) {
+			throw new InvalidArgumentException( 'Custom support descriptions must be a map of up to 30 entries.' );
+		}
+		foreach ( $descriptions as $feature => $description ) {
+			if ( ! is_string( $feature ) || ! is_array( $features ) || ! in_array( $feature, $features, true )
+				|| ! is_string( $description ) || strlen( $description ) > 960 ) {
+				throw new InvalidArgumentException( 'Custom support descriptions must be text keyed by configured custom support names.' );
+			}
+		}
+	}
+
+	/**
+	 * @param mixed $supports
+	 * @param mixed $arguments
+	 * @return array<int|string,mixed>
+	 */
+	private function supportsWithArguments( mixed $supports, mixed $arguments, mixed $customSupports ): array {
+		$features = $this->supports( $supports );
+		if ( ! is_array( $customSupports ) || ! array_is_list( $customSupports ) || count( $customSupports ) > 30 ) {
+			throw new InvalidArgumentException( 'custom_supports must be a list of up to 30 feature names.' );
+		}
+		foreach ( $customSupports as $feature ) {
+			if ( ! is_string( $feature ) || preg_match( '/^[a-z][a-z0-9_-]{0,63}$/', $feature ) !== 1 || in_array( $feature, self::SUPPORT_KEYS, true ) ) {
+				throw new InvalidArgumentException( 'Custom support names must be unique lowercase feature keys.' );
+			}
+			if ( ! in_array( $feature, $features, true ) ) {
+				$features[] = $feature;
+			}
+		}
+		if ( ! is_array( $arguments ) || ( $arguments !== [] && array_is_list( $arguments ) ) ) {
+			throw new InvalidArgumentException( 'CPT support_arguments must be a feature map.' );
+		}
+		$notes = false;
+		if ( array_key_exists( 'editor_notes', $arguments ) ) {
+			$notes = $arguments['editor_notes'];
+			if ( ! is_bool( $notes ) ) {
+				throw new InvalidArgumentException( 'support_arguments.editor_notes must be boolean.' );
+			}
+			unset( $arguments['editor_notes'] );
+		}
+		if ( $notes ) {
+			if ( ! in_array( 'editor', $features, true ) ) {
+				throw new InvalidArgumentException( 'Editor notes can only be enabled when Editor support is enabled.' );
+			}
+			$index = array_search( 'editor', $features, true );
+			if ( $index !== false ) {
+				unset( $features[ $index ] );
+				$features['editor'] = [ 'notes' => true ];
+			}
+		}
+		foreach ( $arguments as $feature => $entry ) {
+			if ( ! is_string( $feature ) || ! in_array( $feature, $features, true ) ) {
+				throw new InvalidArgumentException( 'Support arguments can be configured only for an enabled editor feature.' );
+			}
+			if ( ! is_array( $entry ) || array_is_list( $entry ) || array_diff( array_keys( $entry ), [ 'provider_id', 'values' ] ) !== [] || ! is_string( $entry['provider_id'] ?? null ) || ! array_key_exists( 'values', $entry ) ) {
+				throw new InvalidArgumentException( sprintf( 'Support arguments for "%s" need a registered provider id and typed values.', $feature ) );
+			}
+			$values = $this->runtimeProviders->validateSupportArguments( $feature, $entry['provider_id'], $entry['values'] );
+			if ( $values === [] ) {
+				continue;
+			}
+			$index  = array_search( $feature, $features, true );
+			if ( $index === false ) {
+				throw new InvalidArgumentException( sprintf( 'Support feature "%s" is not enabled.', $feature ) );
+			}
+			unset( $features[ $index ] );
+			$features[ $feature ] = $values;
+		}
+		return $features;
+	}
+
 	/** @return list<array{0:string}> block names as register_post_type() template entries */
 	private function blockTemplate( mixed $value ): array {
 		if ( ! is_array( $value ) || ! array_is_list( $value ) || count( $value ) > 50 ) {
@@ -382,10 +475,26 @@ final class CustomPostTypeDefinitionProjector {
 	}
 
 	private function menuIcon( mixed $value ): string {
-		if ( ! is_string( $value ) || ( $value !== 'none' && preg_match( '/^dashicons-[a-z0-9-]+$/', $value ) !== 1 ) ) {
-			throw new InvalidArgumentException( 'menu_icon must be none or a Dashicons identifier in this runtime slice.' );
+		if ( ! is_string( $value ) || ( $value !== 'none' && preg_match( '/^dashicons-[a-z0-9-]+$/', $value ) !== 1 && ! $this->isSafeMediaIcon( $value ) ) ) {
+			throw new InvalidArgumentException( 'menu_icon must be none, a Dashicons identifier, or a safe image URL from the Media Library.' );
 		}
 		return $value;
+	}
+
+	private function isSafeMediaIcon( string $value ): bool {
+		if ( ! function_exists( 'wp_get_attachment_url' ) || ! function_exists( 'attachment_url_to_postid' ) ) {
+			return false;
+		}
+		$id = attachment_url_to_postid( $value );
+		if ( ! is_int( $id ) || $id < 1 || wp_get_attachment_url( $id ) !== $value ) {
+			return false;
+		}
+		$type = function_exists( 'get_post_mime_type' ) ? get_post_mime_type( $id ) : '';
+		return is_string( $type ) && in_array(
+			$type,
+			[ 'image/svg+xml', 'image/png', 'image/jpeg', 'image/webp', 'image/gif' ],
+			true
+		);
 	}
 
 	private function archive( mixed $value ): bool|string {

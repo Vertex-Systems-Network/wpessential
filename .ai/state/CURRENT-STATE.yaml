@@ -1,19 +1,19 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: VERIFYING
-observed_main_sha: ba854301aaf19c706c3d30d4c6b5ad7d70061662
-observed_main_source: "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed Browser E2E Accessibility 47211531083, WordPress E2E Audit 47211530933, Architecture Guards 47211530848, Distributable Package 47211531143, Governance Gate 47211531487, Changelog 47211531341 and CI Complete 47211530855; merged ba854301aaf19c706c3d30d4c6b5ad7d70061662. #1495 remains open for the trusted provider and typed support schemas."
+state_status: IN_PROGRESS
+observed_main_sha: 18e69046c00e13c4467949a979aec60b922ecb34
+observed_main_source: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows; merged 18e69046c00e13c4467949a979aec60b922ecb34. #1495 remains open for remaining T08 work."
 active_issue: "#1495"
-active_work_item: "T08 / #1495 trusted native CPT meta-box provider registry"
-active_pr: "#1684"
-active_branch: feat/cpt-metabox-provider-1495
-current_milestone: "T08 trusted meta-box provider / #1495"
-milestone_status: RECONCILING
-last_completed_milestone: "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required exact-head workflows and merged ba854301aaf19c706c3d30d4c6b5ad7d70061662; CPT/Taxonomy editor UX, field-description audit and incremental changelog requirements accepted. PR #1684 layout correction and complete README/runner JSON restore are published; fresh exact-head verification is active."
-next_safe_action: "Push the incremental changelog/state follow-up, then fix any fresh exact-head #1684 CI failures and continue the next bounded #1495 contract."
-waiting_external: "RB-0154 exact-head CI on PR #1684 after layout correction, compact-state fix, and full README/benchmark restoration. Previous intermediate Changelog failure identified a missing entry touch on the restore commit; incremental entry is now updated."
-next_planned_slot: cpt-metabox-provider-1495
+active_work_item: "T08 / #1495 typed CPT support feature arguments"
+active_pr: "#1685"
+active_branch: feat/cpt-support-feature-args-1495
+current_milestone: "T08 typed CPT support arguments / #1495"
+milestone_status: IN_PROGRESS
+last_completed_milestone: "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows (including WP E2E and CI Complete retries) and merged 18e69046c00e13c4467949a979aec60b922ecb34; RB-0154 PASS."
+next_safe_action: "Publish the CPT editor layout, REST providers and capability assignments follow-up to #1685 and require fresh exact-head CI before merge."
+waiting_external: "PR #1685 received the earlier CPT refinements as 99f436d6830cddae58bb6bfd10bc89c0f1360c59. The layout, REST provider and scoped permissions follow-up passed local verification and requires fresh hosted CI on its published head."
+next_planned_slot: cpt-support-args-1495
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0154
+    - RB-0155
   terminal_pass:
+    - RB-0154
     - RB-0153
     - RB-0152
     - RB-0151
@@ -196,3 +197,7 @@ notes:
   - "RB-0121 Issue #1399 post-create Published widget revalidation staged; CI pending, no second write."
   - "RB-0121 Issue #1399 / PR #1400 exact-head 14/14 CI PASS and protected merge 5f17579908d15db504ac495565cfd3b297fa63be; no public import/publish."
   - "Issue #1401 docs-only README/AI terminal reconciliation; next source READY, no recursive stale slot."
+
+notes:
+  - "RB-0154 PR #1684 exact-head 11/11 PASS; merge 18e69046c00e13c4467949a979aec60b922ecb34."
+  - "RB-0155 active: typed support args use trusted plugin schemas only; strict field/value validation, no migration or arbitrary maps."

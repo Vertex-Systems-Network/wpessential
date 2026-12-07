@@ -56,6 +56,7 @@ final class TaxonomyDefinitionProjector {
 		'capabilities',
 		'default_term',
 		'args',
+		'custom_arguments',
 		'runtime_providers',
 	];
 
@@ -172,6 +173,18 @@ final class TaxonomyDefinitionProjector {
 		}
 		if ( array_key_exists( 'args', $payload ) && $payload['args'] !== null ) {
 			$args['args'] = $this->objectTermArgs( $payload['args'] );
+		}
+		if ( array_key_exists( 'custom_arguments', $payload ) && $payload['custom_arguments'] !== null ) {
+			$custom = $payload['custom_arguments'];
+			if ( ! is_array( $custom ) || array_diff( array_keys( $custom ), [ 'schema_id', 'values' ] ) !== [] || ! is_string( $custom['schema_id'] ?? null ) || ! is_array( $custom['values'] ?? null ) ) {
+				throw new InvalidArgumentException( 'custom_arguments must contain a registered schema_id and typed values.' );
+			}
+			$typed = $this->runtimeProviders->validateArguments( $custom['schema_id'], $custom['values'] );
+			$existingArgs = $args['args'] ?? [];
+			if ( array_intersect( array_keys( $typed ), array_keys( $existingArgs ) ) !== [] ) {
+				throw new InvalidArgumentException( 'Typed taxonomy arguments cannot replace existing object-term argument keys.' );
+			}
+			$args['args'] = array_merge( $existingArgs, $typed );
 		}
 
 		if ( array_key_exists( 'permalink', $payload ) && $payload['permalink'] !== null ) {

@@ -9,7 +9,6 @@ type Payload = Record< string, unknown >;
 export const ADVANCED_KEYS = [
 	'show_ui',
 	'show_in_menu',
-	'menu_position',
 	'menu_icon',
 	'show_in_nav_menus',
 	'show_in_admin_bar',
@@ -22,12 +21,17 @@ export const ADVANCED_KEYS = [
 	'rest_base',
 	'rest_namespace',
 	'rest_controller',
+	'rest_route_callback',
 	'rest_autosave_controller',
 	'rest_revisions_controller',
 	'late_route_registration',
 	'meta_box_provider',
 	'capability_type',
+	'support_arguments',
+	'custom_supports',
+	'custom_support_descriptions',
 	'capabilities',
+	'capability_assignments',
 	'map_meta_cap',
 	'delete_with_user',
 	'template',
@@ -102,9 +106,23 @@ export function collectAdvanced(): Payload {
 			case 'int':
 				result = value === '' ? undefined : Number.parseInt( value, 10 );
 				break;
+			case 'rest-provider': {
+				const symbol = customInput( key )?.value.trim() ?? '';
+				result = value === '_custom' ? ( symbol ? `php:${ symbol }` : undefined ) : value || undefined;
+				break;
+			}
 			case 'text':
 				result = value === '' ? undefined : value;
 				break;
+			case 'menu-parent':
+				result = value === '' ? undefined : value === 'false' ? false : value;
+				break;
+			case 'capability-type': {
+				const custom = field<HTMLInputElement>( '#wpessential-cpt-capability-custom' )?.value.trim() ?? '';
+				const plural = field<HTMLInputElement>( '#wpessential-cpt-capability-plural' )?.value.trim() ?? '';
+				result = value === '' ? undefined : value === 'custom' ? ( custom ? ( plural ? [custom, plural] : custom ) : undefined ) : value;
+				break;
+			}
 			case 'list': {
 				const items = value
 					.split( ',' )
@@ -152,16 +170,36 @@ export function collectAdvanced(): Payload {
 			out[ key ] = result;
 		}
 	}
+	const iconMedia = field<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
+	const iconSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"]:checked' );
+	const icon = field<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
+	if ( iconSource?.value === 'media' && iconMedia?.value.trim() ) out.menu_icon = iconMedia.value.trim();
+	else if ( iconSource?.value === 'media' ) { /* No selected media means WordPress default. */ }
+	else if ( icon?.value === 'none' ) out.menu_icon = 'none';
+	else if ( icon?.value.trim() ) out.menu_icon = icon.value.trim();
 
 	const caps: Record< string, string > = {};
 	for ( const el of all< HTMLInputElement >( '[data-wpessential-cpt-cap]' ) ) {
-		if ( el.value.trim() !== '' ) {
+		if ( ! el.disabled && el.value.trim() !== '' ) {
 			caps[ el.dataset.wpessentialCptCap ?? '' ] = el.value.trim();
 		}
 	}
 	if ( Object.keys( caps ).length ) {
 		out.capabilities = caps;
 	}
+	const assignments: Record<string, { roles: string[]; users: number[] }> = {};
+	for ( const row of all<HTMLElement>( '[data-wpe-cpt-assignment-list] > div' ) ) {
+		const principal = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-subject]' )?.value;
+		const capabilities = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-capabilities]' );
+		if ( ! principal || ! capabilities ) continue;
+		for ( const option of capabilities.selectedOptions ) {
+			const mapped = assignments[ option.value ] ?? { roles: [], users: [] };
+			assignments[ option.value ] = mapped;
+			if ( row.closest( '[data-wpe-cpt-assignments="roles"]' ) ) mapped.roles.push( principal );
+			else mapped.users.push( Number( principal ) );
+		}
+	}
+	if ( Object.keys( assignments ).length ) out.capability_assignments = assignments;
 
 	const labels: Record< string, string > = {};
 	for ( const el of all< HTMLInputElement >(
@@ -234,6 +272,14 @@ export function fillAdvanced( payload: Payload ): void {
 						: ''
 				);
 				break;
+			case 'rest-provider': {
+				const stored = typeof value === 'string' ? value : '';
+				const bySymbol = stored.startsWith( 'php:' );
+				const custom = customInput( key );
+				setValue( el, bySymbol ? '_custom' : stored );
+				if ( custom ) custom.value = bySymbol ? stored.slice( 4 ) : '';
+				break;
+			}
 			case 'int':
 			case 'text':
 				setValue(
@@ -256,6 +302,19 @@ export function fillAdvanced( payload: Payload ): void {
 						custom.value = '';
 					}
 				}
+				break;
+			}
+			case 'menu-parent':
+				setValue( el, typeof value === 'string' ? value : value === false ? 'false' : '' );
+				break;
+			case 'capability-type': {
+				const pair = Array.isArray( value ) ? value : [ value ];
+				const base = typeof pair[0] === 'string' ? pair[0] : '';
+				setValue( el, ['post','page','attachment'].includes(base) ? base : base ? 'custom' : 'post' );
+				const custom = field<HTMLInputElement>( '#wpessential-cpt-capability-custom' );
+				if ( custom ) custom.value = base && !['post','page','attachment'].includes(base) ? base : '';
+				const plural = field<HTMLInputElement>( '#wpessential-cpt-capability-plural' );
+				if ( plural ) plural.value = typeof pair[1] === 'string' ? pair[1] : '';
 				break;
 			}
 			case 'pair': {
@@ -303,6 +362,16 @@ export function fillAdvanced( payload: Payload ): void {
 			}
 		}
 	}
+	const iconMedia = field<HTMLInputElement>( '[data-wpessential-menu-icon-media]' );
+	const iconValue = payload.menu_icon;
+	if ( iconMedia ) iconMedia.value = typeof iconValue === 'string' && !iconValue.startsWith( 'dashicons-' ) && iconValue !== 'none' ? iconValue : '';
+	const icon = field<HTMLInputElement>( '[data-wpessential-cpt-opt="menu_icon"]' );
+	if ( icon ) setValue( icon, typeof iconValue === 'string' && ( iconValue.startsWith( 'dashicons-' ) || iconValue === 'none' ) ? iconValue : '' );
+	const mediaSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="media"]' );
+	if ( mediaSource ) mediaSource.checked = typeof iconValue === 'string' && iconValue !== '' && !iconValue.startsWith( 'dashicons-' ) && iconValue !== 'none';
+	const dashiconSource = field<HTMLInputElement>( '[name="wpessential-cpt-menu-icon-source"][value="dashicon"]' );
+	if ( dashiconSource ) dashiconSource.checked = !mediaSource?.checked;
+	for ( const button of all<HTMLButtonElement>( '[data-wpessential-dashicon]' ) ) button.setAttribute( 'aria-pressed', String( button.dataset.wpessentialDashicon === ( icon?.value ?? '' ) ) );
 	const caps =
 		payload.capabilities && typeof payload.capabilities === 'object'
 			? ( payload.capabilities as Payload )
@@ -311,6 +380,8 @@ export function fillAdvanced( payload: Payload ): void {
 		const cap = caps[ el.dataset.wpessentialCptCap ?? '' ];
 		el.value = typeof cap === 'string' ? cap : '';
 	}
+	fillCapabilityAssignments( payload.capability_assignments );
+
 	const labels =
 		payload.labels && typeof payload.labels === 'object'
 			? ( payload.labels as Payload )
@@ -358,16 +429,89 @@ export const CPT_DEPENDENCIES: Dependency[] = [
 	{ field: 'wpessential-cpt-rewrite-pages', on: 'wpessential-cpt-opt-rewrite', when: is( 'custom' ), need: 'is set to Custom' },
 	{ field: 'wpessential-cpt-permalink-pattern', on: 'wpessential-cpt-opt-permalink', when: is( 'custom' ), need: 'is set to “Custom pattern”' },
 	{ field: 'wpessential-cpt-opt-permalink', on: 'wpessential-cpt-opt-rewrite', when: isNot( 'false' ), need: 'is not Off' },
-	{ field: 'wpessential-cpt-opt-show_in_menu-custom', on: 'wpessential-cpt-opt-show_in_menu', when: is( 'custom' ), need: 'is set to “Under another menu”' },
 	{ field: 'wpessential-cpt-opt-query_var-custom', on: 'wpessential-cpt-opt-query_var', when: is( 'custom' ), need: 'is set to “Custom query variable”' },
-	{ field: 'wpessential-cpt-opt-menu_position', on: 'wpessential-cpt-opt-show_in_menu', when: isNot( 'false' ), need: 'is not No' },
 	{ field: 'wpessential-cpt-opt-menu_icon', on: 'wpessential-cpt-opt-show_in_menu', when: isNot( 'false' ), need: 'is not No' },
 	{ field: 'wpessential-cpt-opt-show_in_menu', on: 'wpessential-cpt-opt-show_ui', when: isNot( 'false' ), need: 'is not No' },
 	{ field: 'wpessential-cpt-opt-rest_base', on: 'wpessential-cpt-rest', when: isOn, need: 'is on' },
 	{ field: 'wpessential-cpt-opt-rest_namespace', on: 'wpessential-cpt-rest', when: isOn, need: 'is on' },
+	{ field: 'wpessential-cpt-opt-rest_route_callback', on: 'wpessential-cpt-rest', when: isOn, need: 'is on', soft: true },
 	{ field: 'wpessential-cpt-opt-rest_controller', on: 'wpessential-cpt-rest', when: isOn, need: 'is on', soft: true },
 	{ field: 'wpessential-cpt-opt-rest_autosave_controller', on: 'wpessential-cpt-rest', when: isOn, need: 'is on', soft: true },
 	{ field: 'wpessential-cpt-opt-rest_revisions_controller', on: 'wpessential-cpt-rest', when: isOn, need: 'is on', soft: true },
 	{ field: 'wpessential-cpt-opt-late_route_registration', on: 'wpessential-cpt-rest', when: isOn, need: 'is on', soft: true },
 	{ field: 'wpessential-cpt-capability-plural', on: 'wpessential-cpt-opt-capability_type', when: filled, need: 'is filled in' },
 ];
+
+function appendAssignment( group: HTMLElement, principal = '', selected: string[] = [], focus = false ): void {
+	const template = group.querySelector<HTMLTemplateElement>( 'template' );
+	const list = group.querySelector( '[data-wpe-cpt-assignment-list]' );
+	const source = template?.content.firstElementChild;
+	if ( ! source || ! list ) return;
+	const row = source.cloneNode( true ) as HTMLElement;
+	const subject = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-subject]' );
+	const capabilities = row.querySelector<HTMLSelectElement>( '[data-wpe-cpt-assignment-capabilities]' );
+	if ( ! subject || ! capabilities ) return;
+	setSelect( subject, principal );
+	for ( const option of capabilities.options ) option.selected = selected.includes( option.value );
+	const sync = (): void => {
+		const started = subject.value !== '' || capabilities.selectedOptions.length > 0;
+		subject.required = started;
+		capabilities.required = started;
+	};
+	row.addEventListener( 'change', sync );
+	sync();
+	row.querySelector( '[data-wpe-cpt-assignment-remove]' )?.addEventListener( 'click', () => {
+		row.remove();
+		group.querySelector<HTMLButtonElement>( '[data-wpe-cpt-assignment-add]' )?.focus();
+	} );
+	list.append( row );
+	if ( focus ) subject.focus();
+}
+
+function fillCapabilityAssignments( stored: unknown ): void {
+	const assignments = stored && typeof stored === 'object' ? stored as Record<string, { roles?: string[]; users?: number[] }> : {};
+	for ( const group of all<HTMLElement>( '[data-wpe-cpt-assignments]' ) ) {
+		group.querySelector( '[data-wpe-cpt-assignment-list]' )?.replaceChildren();
+		const bySubject = new Map<string, string[]>();
+		for ( const [ capability, rule ] of Object.entries( assignments ) ) {
+			for ( const subject of ( group.dataset.wpeCptAssignments === 'roles' ? rule.roles : rule.users ) ?? [] ) {
+				const principal = String( subject );
+				const capabilities = bySubject.get( principal ) ?? [];
+				capabilities.push( capability );
+				bySubject.set( principal, capabilities );
+			}
+		}
+		for ( const [ principal, capabilities ] of bySubject ) appendAssignment( group, principal, capabilities );
+		if ( bySubject.size === 0 ) appendAssignment( group );
+	}
+}
+
+export function bindCptCapabilityFields( form: HTMLFormElement ): void {
+	for ( const input of form.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ) {
+		input.addEventListener( 'input', () => {
+			const normalized = input.value.toLowerCase().replace( /\s+/g, '_' );
+			if ( normalized !== input.value ) {
+				const caret = input.value.slice( 0, input.selectionEnd ?? input.value.length ).toLowerCase().replace( /\s+/g, '_' ).length;
+				input.value = normalized;
+				input.setSelectionRange( caret, caret );
+			}
+		} );
+	}
+	for ( const group of form.querySelectorAll<HTMLElement>( '[data-wpe-cpt-assignments]' ) ) {
+		group.querySelector( '[data-wpe-cpt-assignment-add]' )?.addEventListener( 'click', () => appendAssignment( group, '', [], true ) );
+		appendAssignment( group );
+	}
+	for ( const select of form.querySelectorAll<HTMLSelectElement>( '[data-kind="rest-provider"]' ) ) {
+		const input = customInput( select.dataset.wpessentialCptOpt ?? '' );
+		const wrapper = input?.closest<HTMLElement>( '.wpe-ui-field' );
+		if ( ! input || ! wrapper ) continue;
+		const sync = (): void => {
+			wrapper.hidden = select.value !== '_custom';
+			input.disabled = wrapper.hidden;
+			input.required = ! wrapper.hidden && Boolean( form.querySelector<HTMLInputElement>( '#wpessential-cpt-rest' )?.checked );
+		};
+		select.addEventListener( 'change', sync );
+		form.addEventListener( 'change', sync );
+		sync();
+	}
+}

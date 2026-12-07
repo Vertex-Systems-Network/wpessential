@@ -232,7 +232,16 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 	);
 	const minimumTier = tierSection?.dataset.wpessentialTaxonomyTierMin;
 	if ( isTier( minimumTier ) ) {
-		setTaxonomyTier( minimumTier );
+		const tierControl = document.querySelector< HTMLInputElement >(
+			`[data-wpessential-taxonomy-tier="${ minimumTier }"]`
+		);
+		if ( tierControl && ! tierControl.checked ) {
+			// Use the normal control path so any listeners that depend on the
+			// native click/change events stay in sync with search-driven reveals.
+			tierControl.click();
+		} else {
+			setTaxonomyTier( minimumTier );
+		}
 	}
 
 	const details = entry.control.closest( 'details' );
@@ -242,6 +251,11 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 	entry.control.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
 	entry.control.focus();
 	entry.control.scrollIntoView( { block: 'center' } );
+	if ( isTier( minimumTier ) ) {
+		// Focusing a control can trigger other editor listeners. Make the
+		// requested tier the final synchronous state after all reveal work.
+		setTaxonomyTier( minimumTier );
+	}
 }
 
 function renderSettingSearchResults( entries: TaxonomySettingEntry[] ): void {
@@ -436,10 +450,9 @@ function ensureRuntimeDefaults(): void {
 	if ( document.getElementById( RUNTIME_DEFAULTS_ID ) ) {
 		return;
 	}
-	const expert = document.getElementById(
-		'wpessential-taxonomy-tier-expert'
-	);
-	if ( ! ( expert instanceof HTMLElement ) ) {
+	const expert = document.getElementById( 'wpessential-taxonomy-tier-expert' );
+	const advanced = document.getElementById( 'wpessential-taxonomy-tier-advanced' );
+	if ( ! ( expert instanceof HTMLElement ) || ! ( advanced instanceof HTMLElement ) ) {
 		return;
 	}
 
@@ -536,7 +549,7 @@ function ensureRuntimeDefaults(): void {
 		]
 	);
 
-	expert.append( section );
+	advanced.append( section );
 }
 
 function defaultTermFromInputs(): RecordValue | undefined {
@@ -634,7 +647,7 @@ function updateRuntimeProviderState( slot: string ): void {
 	}
 }
 
-function runtimeProvidersFromInputs(): RecordValue | undefined {
+export function runtimeProvidersFromInputs(): RecordValue | undefined {
 	const providers: RecordValue = {};
 	for ( const slot of RUNTIME_PROVIDER_SLOTS ) {
 		const value = providerSelect( slot )?.value.trim() ?? '';

@@ -77,7 +77,7 @@ export const test = base.extend({
         error = String(thrown?.message ?? thrown).replace(/\u001b\[[0-9;]*m/g, '').replace(/\s+/g, ' ').slice(0, 1500);
       }
       const shot = `${slug(module)}--${slug(option)}.png`;
-      await page.screenshot({ path: path.join(OUT, shot), fullPage: true }).catch(() => {});
+      await page.screenshot({ path: path.join(OUT, shot), fullPage: true, timeout: 5000 }).catch(() => {});
       row({ module, option, status: error === '' ? 'PASS' : 'FAIL', error, screenshot: shot });
       expect.soft(error, `${module} › ${option}`).toBe('');
     });

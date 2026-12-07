@@ -111,6 +111,39 @@ final class TaxonomyDefinitionProjectorTest extends TestCase
         self::assertIsString(json_encode($registration->payload, JSON_THROW_ON_ERROR));
     }
 
+    public function testProjectsTypedPluginTaxonomyArgumentsAndRejectsCollisions(): void
+    {
+        $registry = new TaxonomyRuntimeProviderRegistry();
+        $registry->registerArgumentSchema('vendor.taxonomy-options', 'Taxonomy options', [
+            'sort_order' => ['label' => 'Sort order', 'type' => 'enum', 'options' => ['asc', 'desc'], 'required' => true],
+            'max_terms' => ['label' => 'Maximum terms', 'type' => 'integer', 'min' => 0, 'max' => 100],
+        ]);
+        $projector = new TaxonomyDefinitionProjector($registry);
+        $base = [
+            'taxonomy_key' => 'genre',
+            'object_types' => ['post'],
+            'name' => 'Genres',
+            'singular_name' => 'Genre',
+            'custom_arguments' => ['schema_id' => 'vendor.taxonomy-options', 'values' => ['sort_order' => 'desc', 'max_terms' => 25]],
+        ];
+
+        $projected = $projector->project($this->definition(DefinitionStatus::Published, $base));
+        self::assertSame(['sort_order' => 'desc', 'max_terms' => 25], $projected->payload['args']['args']);
+
+        foreach ([
+            ['args' => ['sort_order' => 'asc']],
+            ['custom_arguments' => ['schema_id' => 'vendor.taxonomy-options', 'values' => ['sort_order' => 'unsafe', 'max_terms' => 25]]],
+        ] as $override) {
+            try {
+                $payload = array_replace_recursive($base, $override);
+                $projector->project($this->definition(DefinitionStatus::Published, $payload));
+                self::fail('Accepted an overriding or invalid typed taxonomy argument.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
+    }
+
     public function testRejectsUnknownRuntimeProviderId(): void
     {
         $this->expectException(InvalidArgumentException::class);

@@ -109,16 +109,16 @@ test('packaged Custom Post Types Builder renders canonical management controls',
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Post type key')).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Singular name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
 
   await visitCustomPostTypeList(page);
-  await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
 
@@ -126,8 +126,8 @@ test('packaged CPT preflight blocks invalid candidates without persisting and pa
   await visitCustomPostTypes(page);
 
   await page.getByLabel('Post type key').fill('post');
-  await page.getByLabel('Plural name').fill('Posts');
-  await page.getByLabel('Singular name').fill('Post');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Posts');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Post');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   const validation = page.locator('#wpessential-cpt-validation');
@@ -136,16 +136,16 @@ test('packaged CPT preflight blocks invalid candidates without persisting and pa
   await expect(validation).toContainText('reserved by WordPress');
 
   await page.getByLabel('Post type key').fill('library_book');
-  await page.getByLabel('Plural name').fill('Books');
-  await page.getByLabel('Singular name').fill('Book');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Books');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Book');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   await expect(validation).toBeVisible();
   await expect(validation).toContainText('Validation passed. No blocking issues found.');
 
-  // Validation never saves: the list is still empty.
+  // Validation never saves: the list still has no plugin-owned definitions.
   await visitCustomPostTypeList(page);
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
 });
 
 test('plugin-owned Runtime Observatory has zero axe violations', async ({ page }) => {

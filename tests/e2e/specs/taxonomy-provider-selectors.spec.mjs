@@ -88,8 +88,8 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
   );
 
   await page.getByLabel('Taxonomy key').fill('provider_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await metaBox.selectOption('wordpress.disabled');
   await expect(
     page.locator('[data-wpessential-taxonomy-provider-state="meta_box"]'),

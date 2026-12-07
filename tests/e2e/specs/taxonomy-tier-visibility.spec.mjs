@@ -32,6 +32,19 @@ async function effectiveArgs(page) {
   return JSON.parse(value ?? '{}');
 }
 
+async function chooseHouseDropdown(page, label, value) {
+  const select = page.getByLabel(label);
+  await select.evaluate(node => {
+    for (let parent = node.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+  });
+  const wrap = select.locator('xpath=..');
+  await wrap.locator('.wpe-dd__button').click();
+  await wrap.locator(`.wpe-dd__option[data-value="${value}"]`).click();
+  await expect(select).toHaveValue(value);
+}
+
 test.beforeAll(async () => {
   playground = await runCLI({
     command: 'server',
@@ -84,6 +97,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await advanced.click();
   await expect(essential).not.toBeChecked();
   await expect(advanced).toBeChecked();
+  await advancedSection.locator('..').locator(':scope > summary').click();
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential and Advanced controls are shown');
@@ -102,11 +116,11 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
     page.locator('[data-wpessential-taxonomy-inheritance-state="publicly_queryable"]'),
   ).toHaveText('Default / inherited');
 
-  await showUi.selectOption('true');
-  await publiclyQueryable.selectOption('false');
-  await showInMenu.selectOption('false');
-  await showInNavMenus.selectOption('true');
-  await showInQuickEdit.selectOption('false');
+  await chooseHouseDropdown(page, 'Show Admin UI', 'true');
+  await chooseHouseDropdown(page, 'Publicly queryable', 'false');
+  await chooseHouseDropdown(page, 'Show in menu', 'false');
+  await chooseHouseDropdown(page, 'Show in navigation menus', 'true');
+  await chooseHouseDropdown(page, 'Show in quick edit', 'false');
 
   await expect(
     page.locator('[data-wpessential-taxonomy-inheritance-state="show_ui"]'),
@@ -118,6 +132,10 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await essential.click();
   await expect(advancedSection).toBeHidden();
   await advanced.click();
+  const advancedDisclosure = advancedSection.locator('..');
+  if ((await advancedDisclosure.getAttribute('open')) === null) {
+    await advancedDisclosure.locator(':scope > summary').click();
+  }
   await expect(publiclyQueryable).toHaveValue('false');
   await expect(showInMenu).toHaveValue('false');
   await expect(showInNavMenus).toHaveValue('true');
@@ -125,8 +143,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expect(showTagcloud).toHaveValue('inherit');
 
   await page.getByLabel('Taxonomy key').fill('tier_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   const explicit = await effectiveArgs(page);
@@ -142,7 +160,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   });
   expect(explicit).not.toHaveProperty('show_tagcloud');
 
-  await publiclyQueryable.selectOption('inherit');
+  await chooseHouseDropdown(page, 'Publicly queryable', 'inherit');
   await page.getByRole('button', { name: 'Validate' }).click();
   const inherited = await effectiveArgs(page);
   expect(inherited).not.toHaveProperty('publicly_queryable');
@@ -150,12 +168,15 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   expect(inherited.show_in_menu).toBe(false);
 
   await expert.click();
+  const expertDisclosure = expertSection.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await expertDisclosure.locator(':scope > summary').click();
+  }
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();
-  await expect(expertSection).toContainText(
-    'Controlled providers, bounded runtime defaults, portability and guarded key migration',
-  );
+  await expect(expertSection).toContainText('Controlled runtime providers');
+  await expect(advancedSection).toContainText('Bounded runtime defaults');
 
   await essential.focus();
   await expect(essential).toBeFocused();
@@ -185,21 +206,31 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await visitTaxonomies(page);
 
   await page.getByLabel('Taxonomy key').fill('dormant_policy_genre');
-  await page.getByLabel('Plural name').fill('Dormant Policy Genres');
-  await page.getByLabel('Singular name').fill('Dormant Policy Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Dormant Policy Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Dormant Policy Genre');
 
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
+  const advancedDisclosure = advancedSection.locator('..');
+  if ((await advancedDisclosure.getAttribute('open')) === null) {
+    await advancedDisclosure.locator(':scope > summary').click();
+  }
   const showUi = page.getByLabel('Show Admin UI');
   const publiclyQueryable = page.getByLabel('Publicly queryable');
   const showInMenu = page.getByLabel('Show in menu');
-  await showUi.selectOption('false');
-  await showInMenu.selectOption('true');
-  await publiclyQueryable.selectOption('false');
+  await chooseHouseDropdown(page, 'Show Admin UI', 'false');
+  await chooseHouseDropdown(page, 'Show in menu', 'true');
+  await chooseHouseDropdown(page, 'Publicly queryable', 'false');
 
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
+  const expertDisclosure = expertSection.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await expertDisclosure.locator(':scope > summary').click();
+  }
   const queryVarMode = page.getByLabel('Query variable mode');
   const queryVarName = page.getByLabel('Custom query variable name');
-  await queryVarMode.selectOption('custom');
+  await chooseHouseDropdown(page, 'Query variable mode', 'custom');
   await queryVarName.fill('dormant_policy_query');
 
   await page.getByRole('button', { name: 'Validate' }).click();
@@ -217,8 +248,8 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await expect(queryVarMode).toHaveValue('custom');
   await expect(queryVarName).toHaveValue('dormant_policy_query');
 
-  await showUi.selectOption('true');
-  await publiclyQueryable.selectOption('true');
+  await chooseHouseDropdown(page, 'Show Admin UI', 'true');
+  await chooseHouseDropdown(page, 'Publicly queryable', 'true');
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(
     page.locator('[data-wpessential-taxonomy-validation-summary]'),
