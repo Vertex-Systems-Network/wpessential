@@ -11,8 +11,8 @@ active_branch: agent/taxonomy-new-edit-1688
 current_milestone: "Taxonomy New/Edit UX / #1688"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
-next_safe_action: "Refresh exact-head PR #1688 workflow matrix, repair any real failures, and merge only after all required checks pass."
-waiting_external: "PR #1688 is open; exact-head hosted CI is pending after repository-state reconciliation."
+next_safe_action: "Publish compact checkpoint correction, refresh exact-head PR #1688 workflow matrix, repair any real failures, and merge only after all required checks pass."
+waiting_external: "PR #1688 is open; exact-head hosted CI is pending after compact-state correction."
 next_planned_slot: taxonomy-new-edit-ux-1688
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
