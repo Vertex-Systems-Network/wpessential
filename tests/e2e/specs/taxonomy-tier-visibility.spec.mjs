@@ -41,7 +41,7 @@ async function chooseHouseDropdown(page, label, value) {
   });
   const wrap = select.locator('xpath=..');
   await wrap.locator('.wpe-dd__button').click();
-  await wrap.locator('.wpe-dd__option').filter({ hasText: new RegExp(`^${value}$`) }).click();
+  await wrap.locator(`.wpe-dd__option[data-value="${value}"]`).click();
   await expect(select).toHaveValue(value);
 }
 
