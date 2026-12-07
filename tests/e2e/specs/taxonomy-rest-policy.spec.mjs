@@ -34,9 +34,10 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary')
+  const summary = page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
     .filter({ has: page.getByText(label, { exact: true }) });
-  const details = summary.locator('..');
+  const details = summary.locator('..').first();
+  await expect(details).toHaveCount(1);
   if ((await details.getAttribute('open')) === null) {
     await summary.click();
   }

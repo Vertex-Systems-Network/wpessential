@@ -43,6 +43,7 @@
 - Add space between the capability map divider and the Role-based capabilities heading.
 - Move CPT Wizard steps into a left sidebar beside the current settings, tighten the introductory card, and hide the active section accordion header while keeping its Labels Reset action in the step footer.
 - Restore the Wizard introduction to full width and let active settings fill the entire right column. Show a connected, read-only timeline with completed checkmarks and navigate through Previous and Next.
+- Correct taxonomy browser flows to open the actual nested tier disclosures and operate custom house dropdowns through their visible controls, preserving realistic interaction coverage.
 - Place the CPT Wizard introduction first, remove separators from step settings, and return to the top on navigation. Use a sticky Previous/Next footer and put Add custom editor support in a full-width card after the checkboxes.
 - Fix CPT capability assignments by using the select's string values in the browser audit; sanitize generated Support and Protection field markup, and format the new capability and REST registration code to pass PHPCS.
 - Pass the generated Support and Protection controls through WordPress `wp_kses()` directly so PHPCS recognizes the escaping boundary; finish the remaining capability map formatting fixes.

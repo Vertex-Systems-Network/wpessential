@@ -89,6 +89,10 @@ test('packaged Taxonomy Expert UX authors, resets and searches bounded runtime d
     .getByRole('button', { name: 'Default term name', exact: true })
     .click();
   await expect(expert).toBeChecked();
+  const expertDisclosure = expertSection.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await expertDisclosure.locator(':scope > summary').click();
+  }
   await expect(expertSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
   await expect(page.getByLabel('Default term name')).toBeFocused();
