@@ -219,7 +219,7 @@ function assertProjectMetadata(string $root): void
 
     foreach ([
         'Plugin Name: WPEssential',
-        'Version: 3.3.2',
+        'Version: 3.3.3',
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
         'License: GPL-3.0-or-later',
@@ -232,7 +232,7 @@ function assertProjectMetadata(string $root): void
     foreach ([
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
-        'Stable tag: 3.3.2',
+        'Stable tag: 3.3.3',
         'License: GPLv3 or later',
     ] as $needle) {
         if (!str_contains($readme, $needle)) {
@@ -295,7 +295,7 @@ function stageFreePackage(string $root, string $stageRoot, array $freeAssets): v
     }
     try {
         $readmeTxt = wpeReadmeMarkdownToTxt($readmeSource);
-        wpeAssertReadmeTxtRules($readmeTxt, '3.3.2');
+        wpeAssertReadmeTxtRules($readmeTxt, '3.3.3');
     } catch (RuntimeException $readmeError) {
         fail('wordpress-org/readme.md: ' . $readmeError->getMessage());
     }
