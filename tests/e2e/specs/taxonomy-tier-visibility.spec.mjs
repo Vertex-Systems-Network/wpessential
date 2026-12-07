@@ -119,6 +119,10 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await essential.click();
   await expect(advancedSection).toBeHidden();
   await advanced.click();
+  const advancedDisclosure = advancedSection.locator('..');
+  if ((await advancedDisclosure.getAttribute('open')) === null) {
+    await advancedDisclosure.locator(':scope > summary').click();
+  }
   await expect(publiclyQueryable).toHaveValue('false');
   await expect(showInMenu).toHaveValue('false');
   await expect(showInNavMenus).toHaveValue('true');
@@ -189,6 +193,11 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Dormant Policy Genre');
 
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
+  const advancedDisclosure = advancedSection.locator('..');
+  if ((await advancedDisclosure.getAttribute('open')) === null) {
+    await advancedDisclosure.locator(':scope > summary').click();
+  }
   const showUi = page.getByLabel('Show Admin UI');
   const publiclyQueryable = page.getByLabel('Publicly queryable');
   const showInMenu = page.getByLabel('Show in menu');
@@ -197,6 +206,11 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   await publiclyQueryable.selectOption('false');
 
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
+  const expertDisclosure = expertSection.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await expertDisclosure.locator(':scope > summary').click();
+  }
   const queryVarMode = page.getByLabel('Query variable mode');
   const queryVarName = page.getByLabel('Custom query variable name');
   await queryVarMode.selectOption('custom');

@@ -34,7 +34,8 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
+  const summary = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary')
+    .filter({ has: page.getByText(label, { exact: true }) });
   const details = summary.locator('..');
   if ((await details.getAttribute('open')) === null) {
     await summary.click();
@@ -134,7 +135,7 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     rest_namespace: 'acme/v1',
   });
 
-  await page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) }).click();
+  await ensureDetailsOpen(page, 'Visibility');
   await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').uncheck();
   await validate(page);
@@ -144,7 +145,7 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     page.locator('[data-wpessential-taxonomy-diagnostic="rest-route"]'),
   ).toHaveText('Disabled');
 
-  await page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) }).click();
+  await ensureDetailsOpen(page, 'Visibility');
   await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').check();
   await validate(page);
@@ -153,8 +154,11 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
+  await advancedSection.locator('..').locator(':scope > summary').click();
   await expect(page.getByLabel('REST base')).toHaveValue('genres');
   await expect(page.getByLabel('REST namespace')).toHaveValue('acme/v1');
+  await ensureDetailsOpen(page, 'Visibility');
   await expect(page.getByLabel('Show in REST API')).toBeChecked();
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();

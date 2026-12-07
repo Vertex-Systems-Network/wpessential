@@ -166,6 +166,7 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   // The list is its own page; Edit reopens the saved taxonomy in the editor.
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Active');
 
+  await page.locator('#wpessential-taxonomy-labels > summary').click();
   await expect(labelEditor).toHaveAttribute('open', '');
   await expect(automatic).not.toBeChecked();
   await expect(labelInput(page, 'menu_name')).toHaveValue('Saved Genres');

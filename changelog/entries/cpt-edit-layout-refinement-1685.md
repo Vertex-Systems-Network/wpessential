@@ -60,3 +60,4 @@
 - Preserve the Labels reset action in the Wizard footer after moving it out of the disclosure summary, and align the browser assertions with that accessible placement.
 - Update Taxonomy browser audits to open the relevant collapsed section before interacting, use exact disclosure headings, and allow the full packaged suite 45 minutes after the prior 30-minute runner timeout cancelled near completion.
 - Route setting-search tier changes through the normal tier radio click path so change and click listeners stay synchronized when a result reveals an Expert setting.
+- Preserve Taxonomy fieldset legends as screen-reader text when wrapping controls in disclosure sections, so “Linked post types” retains its accessible group name.

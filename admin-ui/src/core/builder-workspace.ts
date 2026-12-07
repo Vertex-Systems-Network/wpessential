@@ -324,7 +324,13 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const oldHeading = headingOf( panel );
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
 			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
-			oldHeading?.remove();
+			if ( oldHeading instanceof HTMLLegendElement ) {
+				// Retain the fieldset's accessible group name after its visible
+				// legend is represented by the surrounding disclosure summary.
+				oldHeading.classList.add( 'screen-reader-text' );
+			} else {
+				oldHeading?.remove();
+			}
 			oldDescription?.remove();
 			accordion.prepend( summary );
 			if ( resetButton ) accordion.insertBefore( resetButton, panel );

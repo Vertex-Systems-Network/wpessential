@@ -346,9 +346,9 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
-  const expert = sections.locator('> details').filter({ hasText: 'Advanced options' });
+  const expert = form.locator('#wpessential-taxonomy-tier-expert');
   await expect(expert).toBeVisible();
-  await expert.locator('> summary').click();
+  await expert.locator('..').locator(':scope > summary').click();
   await expect(page.getByLabel('REST controller provider')).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
   await expect(expert).toBeHidden();

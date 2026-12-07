@@ -249,6 +249,11 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 		details.open = true;
 	}
 	entry.control.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
+	if ( isTier( minimumTier ) ) {
+		// Workspace reveal handlers may change the selected panel while moving
+		// focus. Re-assert the requested tier after those handlers finish.
+		setTaxonomyTier( minimumTier );
+	}
 	entry.control.focus();
 	entry.control.scrollIntoView( { block: 'center' } );
 }
