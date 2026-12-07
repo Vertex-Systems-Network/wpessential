@@ -46,6 +46,7 @@
 - Correct taxonomy browser flows to open the actual nested tier disclosures and operate custom house dropdowns through their visible controls, preserving realistic interaction coverage.
 - Open containing disclosures before taxonomy dropdown interactions and assert search navigation after its focus and visibility effects settle.
 - Reapply the taxonomy tier after setting search finishes its reveal and focus handlers; target custom dropdown choices by their submitted values in browser coverage.
+- Reapply the selected taxonomy tier after the searched field receives focus and open the Expert disclosure before asserting its contained controls.
 - Place the CPT Wizard introduction first, remove separators from step settings, and return to the top on navigation. Use a sticky Previous/Next footer and put Add custom editor support in a full-width card after the checkboxes.
 - Fix CPT capability assignments by using the select's string values in the browser audit; sanitize generated Support and Protection field markup, and format the new capability and REST registration code to pass PHPCS.
 - Pass the generated Support and Protection controls through WordPress `wp_kses()` directly so PHPCS recognizes the escaping boundary; finish the remaining capability map formatting fixes.

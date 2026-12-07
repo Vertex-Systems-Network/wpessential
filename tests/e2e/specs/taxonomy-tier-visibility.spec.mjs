@@ -168,6 +168,10 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   expect(inherited.show_in_menu).toBe(false);
 
   await expert.click();
+  const expertDisclosure = expertSection.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await expertDisclosure.locator(':scope > summary').click();
+  }
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();

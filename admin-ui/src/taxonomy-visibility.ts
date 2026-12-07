@@ -249,14 +249,13 @@ function revealSetting( entry: TaxonomySettingEntry ): void {
 		details.open = true;
 	}
 	entry.control.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
-	if ( isTier( minimumTier ) ) {
-		// Workspace reveal handlers may update visibility while focusing the
-		// requested control. Re-apply the requested tier after those handlers
-		// and focus events have completed.
-		window.requestAnimationFrame( () => setTaxonomyTier( minimumTier ) );
-	}
 	entry.control.focus();
 	entry.control.scrollIntoView( { block: 'center' } );
+	if ( isTier( minimumTier ) ) {
+		// Focusing a control can trigger other editor listeners. Make the
+		// requested tier the final synchronous state after all reveal work.
+		setTaxonomyTier( minimumTier );
+	}
 }
 
 function renderSettingSearchResults( entries: TaxonomySettingEntry[] ): void {
