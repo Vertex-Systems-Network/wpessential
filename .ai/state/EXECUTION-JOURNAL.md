@@ -188,3 +188,9 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - After publication, test review confirmed the Advanced and Expert disclosures wrap their nested policy sections; aligned the updated browser assertions to open those outer sections.
 - Prior browser accessibility findings also showed that workspace accordion titles lacked heading levels after their original headings were removed. Added level-three heading roles to the visible summaries and a browser assertion for that structure.
 - Published the heading semantics correction on PR #1688 and reconciled the resume state; the exact-head hosted matrix is running.
+
+# 2026-12-08 — PR #1688 shared CPT/Taxonomy editor frame
+
+- User clarified Taxonomy New/Edit must use the existing CPT screen as a shared component. Added `BuilderEditorScreen` and routed both controllers through the same renderer for panel/form, title, visibility navigation, Basics title/grid, and closing frame; option fields, validation, and serialization remain specific to each module.
+- Reused CPT's behavior row/toggle/description transformation for Taxonomy Visibility and generalized shared field styling to both forms. Added E2E assertions for the shared frame and behavior rows.
+- `npm run build` passes. Local Playwright reached WordPress Playground but browser launch is blocked because the Chromium executable is absent; PHP/Composer are unavailable. Publish the current head and inspect exact-head hosted CI; PR stays draft.

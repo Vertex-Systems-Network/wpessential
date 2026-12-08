@@ -124,6 +124,10 @@ test('packaged Taxonomy Builder renders searchable multi-select object type link
 
   await expect(page.getByRole('heading', { name: 'Taxonomies', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpe-ui-panel__head')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-options--behavior')).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-behavior-row')).toHaveCount(4);
   await expect(page.getByLabel('Taxonomy key')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();

@@ -17,3 +17,6 @@
 - Follow-up: compacted the resume checkpoint after Architecture Guards flagged it above the 16 KiB state limit; recorded the exact-head CI outcomes and next action.
 
 - Opened draft PR #1688 at initial implementation head `a491eba86326dec26b0cdfa322d70bd28479e32a`; exact-head hosted CI must pass on the final branch head after state reconciliation.
+- Replaced the duplicated CPT and Taxonomy editor shells with `BuilderEditorScreen`, a single PHP renderer used by both New/Edit screens for the panel, title, visibility-level navigation, Basics heading/grid, and form frame. Taxonomy-specific controls and schemas remain in the Taxonomy controller.
+- Taxonomy Visibility checkboxes now use the same shared description-and-right-toggle row transformation and layout as CPT. Shared Basics field styling is applied to both forms. Added browser assertions for the common frame and shared behavior rows.
+- Admin build passes. Local browser E2E starts WordPress Playground but cannot launch because the environment has no Playwright Chromium executable; exact-head hosted CI remains required. PHP/Composer are unavailable locally.

@@ -173,12 +173,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 				item.className = 'wpe-ui-builder-support-option';
 				wrapper.before( item );
 				item.append( wrapper, note );
-			} else if ( wrapper.matches( 'label' ) && prefix === 'taxonomy' && wrapper.closest( '.wpessential-cpt-options--taxonomy-visibility' ) ) {
-				const item = document.createElement( 'div' );
-				item.className = 'wpessential-taxonomy-behavior-option';
-				wrapper.before( item );
-				item.append( wrapper, note );
-			} else if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {
+			} else if ( wrapper.matches( 'label' ) && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {
 				const row = document.createElement( 'div' );
 				row.className = 'wpessential-cpt-behavior-row';
 				const copy = document.createElement( 'div' );

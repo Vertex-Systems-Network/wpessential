@@ -18,8 +18,8 @@ use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
+use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Icon;
-use WPEssential\Platform\Admin\Ui\Levels;
 use WPEssential\Platform\Admin\Ui\Shell;
 use WPEssential\Platform\Auth\ExecutionChannel;
 use WPEssential\Platform\Auth\ExecutionContext;
@@ -246,24 +246,15 @@ final class TaxonomyAdminController {
 	/** @param list<array{key:string,label:string,source:string,status:string,runtime_registered:bool}> $objectTypes */
 	private function renderEditor( array $objectTypes ): void {
 		$isNew = isset( $_GET['wpe-new-taxonomy'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-new-taxonomy'] ) ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the initial editor status; no write is performed.
-		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-taxonomy-editor-title">';
-		echo '<form id="wpessential-taxonomy-form">';
-		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'tag', 20 ) . '</span><h2 id="wpessential-taxonomy-editor-title">' . esc_html__( 'Add taxonomy', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<input type="hidden" id="wpessential-taxonomy-id" value="">';
-		echo '<input type="hidden" id="wpessential-taxonomy-revision" value="">';
-
-		$this->renderTierNavigation();
-
-		echo '<h3 class="wpe-ui-builder__section">' . esc_html__( 'Basics', 'wpessential' ) . '</h3>';
-		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
+		echo BuilderEditorScreen::start( 'taxonomy', __( 'Add taxonomy', 'wpessential' ), 'tag', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared screen component escapes its output.
 		$this->renderTextField( 'wpessential-taxonomy-name', __( 'Plural name', 'wpessential' ), 'name', 'Genres', true );
 		$this->renderTextField( 'wpessential-taxonomy-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Genre', true );
 		$this->renderTextField( 'wpessential-taxonomy-key', __( 'Taxonomy key', 'wpessential' ), 'taxonomy_key', 'book_genre', true, __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) );
 		$this->renderObjectTypeSelector( $objectTypes );
 		$this->renderTextareaField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description' );
-		echo '</div>';
+		echo BuilderEditorScreen::endBasics();
 
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--taxonomy-visibility wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Essential behavior', 'wpessential' ) . '</legend>';
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Visibility', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-public', __( 'Public', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-taxonomy-rest', __( 'Show in REST API', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-taxonomy-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
@@ -333,11 +324,8 @@ final class TaxonomyAdminController {
 			]
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '</div></form></section>';
-	}
-
-	private function renderTierNavigation(): void {
-		echo Levels::render( 'taxonomy', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '</div>';
+		echo BuilderEditorScreen::finish();
 	}
 
 	private function renderAdvancedVisibility(): void {

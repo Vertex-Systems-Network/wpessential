@@ -12,3 +12,4 @@
 ## Recently completed dependency
 
 PR #1685 exact head `9b26932aaced4e998a632dcbf43a47592c3b39b2` passed all 11 hosted workflows and merged as `4b776a11dbbe9b68e4ec4c486942c3f0de958a36`; RB-0155 is recorded as passed.
+- User clarified Taxonomy New/Edit must use the actual shared CPT screen, not more Taxonomy-specific styling. Added `BuilderEditorScreen` and routed both controllers through the same frame API; Taxonomy Visibility uses the shared CPT behavior row transformation/layout, while Taxonomy controls and save schema remain module-specific. Admin build and diff check pass. Local browser runner reaches WordPress Playground but this environment lacks the Playwright Chromium binary. New source needs publishing and exact-head CI review; PR remains draft.

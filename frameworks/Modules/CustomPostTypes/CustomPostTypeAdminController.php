@@ -17,8 +17,8 @@ use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
+use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Icon;
-use WPEssential\Platform\Admin\Ui\Levels;
 use WPEssential\Platform\Admin\Ui\Shell;
 use WPEssential\Platform\Admin\Ui\StatusPill;
 use WPEssential\Platform\Auth\ExecutionChannel;
@@ -262,19 +262,12 @@ final class CustomPostTypeAdminController {
 	}
 
 	private function renderEditor(): void {
-		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-cpt-editor-title">';
-		echo '<form id="wpessential-cpt-form">';
-		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'file', 20 ) . '</span><h2 id="wpessential-cpt-editor-title">' . esc_html__( 'Add custom post type', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<input type="hidden" id="wpessential-cpt-id" value="">';
-		echo '<input type="hidden" id="wpessential-cpt-revision" value="">';
-		echo Levels::render( 'cpt', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<h3 class="wpe-ui-builder__section">' . esc_html__( 'Basics', 'wpessential' ) . '</h3>';
-		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
+		echo BuilderEditorScreen::start( 'cpt', __( 'Add custom post type', 'wpessential' ), 'file', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared screen component escapes its output.
 		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) );
 		$this->renderTextareaField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
-		echo '</div>';
+		echo BuilderEditorScreen::endBasics();
 
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
@@ -392,8 +385,7 @@ final class CustomPostTypeAdminController {
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '</div>';
-		echo '</form>';
-		echo '</section>';
+		echo BuilderEditorScreen::finish();
 	}
 
 	/** @return list<string> */
