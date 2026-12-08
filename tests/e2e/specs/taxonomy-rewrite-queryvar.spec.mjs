@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -97,14 +98,8 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Rewrite mode');
-  await expect(
-    page.getByRole('button', { name: 'Rewrite mode', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Rewrite mode', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
-  await expect(page.getByLabel('Rewrite mode')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Rewrite & query variable policy' });
+  await expect(page.getByLabel('Rewrite mode')).toBeVisible();
 
   await authorRoutingPolicy(page, {
     key: 'routing_genre',

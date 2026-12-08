@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -81,19 +82,8 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
 
   await expect(expertSection).toBeHidden();
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Default term name');
-  await expect(
-    page.getByRole('button', { name: 'Default term name', exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Default term name', exact: true })
-    .click();
-  await expect(page.getByLabel('Default term name')).toBeFocused();
-  const advancedDisclosure = advancedSection.locator('..');
-  if ((await advancedDisclosure.getAttribute('open')) === null) {
-    await advancedDisclosure.locator(':scope > summary').click();
-  }
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Bounded runtime defaults' });
+  await expect(page.getByLabel('Default term name')).toBeVisible();
   await expect(advancedSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
   await expect(advanced).toBeChecked();

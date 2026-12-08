@@ -179,3 +179,9 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - Implemented the latest screenshot requests: CPT Taxonomies now use plain native checkboxes in three columns with generated per-option help suppressed; new post type keys remain editable and auto-generate hyphenated WordPress-style slugs with numeric uniqueness suffixes against registered types and saved definitions.
 - Completed CPT label coverage with `name` and `singular_name` (37 core keys total), Labels-tab Reset, per-field Reset/Generate actions, and no visible Generated status row. Existing custom post type key immutability after save remains enforced by the existing UI/server contract.
 - `npm run typecheck`, `npm run lint:js`, `npm run lint:css`, `npm run build`, and `git diff --check` pass. PHP and browser E2E executables/dependencies are unavailable locally. Incremental changelog, README live progress and state checkpoint updated; publish then inspect exact-head workflows.
+# 2026-12-08 — PR #1688 Taxonomy editor screenshot correction
+
+- Restored the Add taxonomy header row with the Wizard control aligned at its right edge. The taxonomy workspace now consumes the same editor header pattern as CPT.
+- Fixed Linked post types width and server-rendered default `post` selection; aligned taxonomy behavior fields across the workspace; converted Protection to a select alongside Status.
+- Updated relevant Playwright assertions and replaced stale Find setting interactions with visibility-level and disclosure navigation.
+- TypeScript, JS/CSS lint, admin build, E2E syntax and diff checks passed. PHP and Composer are unavailable locally. Hosted exact-head CI remains the release gate.

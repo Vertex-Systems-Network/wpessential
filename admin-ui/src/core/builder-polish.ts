@@ -136,7 +136,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
-			if ( ( prefix === 'cpt' && control.closest( '.wpe-ui-wizard-switch' ) ) || control.dataset.wpeDescriptionBound || ( prefix === 'taxonomy' && control.id === 'wpessential-taxonomy-locked' ) || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
+			if ( ( prefix === 'cpt' && control.closest( '.wpe-ui-wizard-switch' ) ) || control.dataset.wpeDescriptionBound || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
 			if ( control.closest( '.wpessential-cpt-custom-support__list' ) ) {
 				control.dataset.wpeDescriptionBound = '1';
 				continue;
@@ -171,6 +171,11 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 			if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--supports' ) ) {
 				const item = document.createElement( 'div' );
 				item.className = 'wpe-ui-builder-support-option';
+				wrapper.before( item );
+				item.append( wrapper, note );
+			} else if ( wrapper.matches( 'label' ) && prefix === 'taxonomy' && wrapper.closest( '.wpessential-cpt-options--taxonomy-visibility' ) ) {
+				const item = document.createElement( 'div' );
+				item.className = 'wpessential-taxonomy-behavior-option';
 				wrapper.before( item );
 				item.append( wrapper, note );
 			} else if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {

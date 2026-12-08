@@ -7,6 +7,7 @@ import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
 import { clickRowAction } from './support/row-actions.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -296,9 +297,13 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(publishing.getByLabel('Status')).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Save taxonomy', exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
-  await expect(publishing.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  const protection = publishing.getByLabel('Protection');
+  await expect(protection).toBeVisible();
+  await expect(protection).toHaveValue('');
+  await expect(publishing).toContainText('Locked entries cannot be deleted or moved to the Trash');
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await expect(preferences.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  const wizardToggle = form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' });
+  await expect(wizardToggle).toBeVisible();
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
@@ -309,13 +314,14 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
-  await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  await protection.selectOption('locked');
+  await expect(protection).toHaveValue('locked');
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  await expect(sidebar.getByLabel('Protection')).toBeVisible();
   await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
   const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await expect(behavior).toHaveCSS('width', '100%');
   await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
   await expect(behavior).not.toHaveAttribute('open', '');
   await behavior.locator('> summary').click();
@@ -329,6 +335,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
     await expertDisclosure.locator(':scope > summary').click();
   }
   await expect(expert).toBeVisible();
+  await openTaxonomySection(page, { section: 'Controlled runtime providers' });
   await expect(page.getByLabel('REST controller provider')).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
   await expect(expert).toBeHidden();
@@ -343,7 +350,10 @@ test('Taxonomy Wizard matches CPT navigation and places its mode switch in the e
   const header = form.locator('.wpe-ui-panel__head');
   const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
   await expect(toggle).toBeVisible();
-  await expect(header.locator('.wpe-ui-cpt-wizard-control')).toHaveCSS('margin-inline-start', 'auto');
+  await expect(header.locator('.wpe-ui-cpt-wizard-control')).toHaveCSS('justify-self', 'end');
+  const headingBox = await header.getByRole('heading', { name: 'Add taxonomy' }).boundingBox();
+  const toggleBox = await header.locator('.wpe-ui-cpt-wizard-control').boundingBox();
+  expect(toggleBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
 
   await toggle.check();
   const layout = form.locator('.wpe-ui-cpt-wizard-layout');

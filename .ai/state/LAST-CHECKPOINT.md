@@ -1,12 +1,13 @@
-# 2026-12-07 — PR #1688 Taxonomy New/Edit UX
+# 2026-12-08 — PR #1688 Taxonomy New/Edit UX follow-up
 
 - Repository: `Vertex-Systems-Network/wpessential`. Main anchor: `a25fee7d4ca46993cfe339ef7ee448e6172d5960`.
-- Active issue/PR: #1688, branch `agent/taxonomy-new-edit-1688`. Current source head before compact-state correction: `2e703e4a9ff4db0e9c3606a82e89cfa586171446`.
-- Scope: remove Taxonomy Find; share CPT visibility-level persistence; place searchable Linked post types multiselect after taxonomy key; align Taxonomy Wizard with CPT; use textareas for CPT and Taxonomy descriptions and retain save/import round-tripping.
-- PHP quality, platform compatibility, Taxonomy Runtime, CPT Runtime, package, changelog, and governance passed on `2e703e4`. Browser E2E, WordPress E2E and CI Complete were still running at the last refresh. Architecture Guards failed only because this file exceeded the 16,384-byte compact-state limit; reduce redundant history here and rerun exact-head CI.
-- The earlier PHPCS/runtime source check found four errors at the new external post-type field render. Commit `2e703e4` uses the toolkit escaping pattern and a multiline options array; PHP Quality passed on that commit. PHP and Composer are unavailable locally. Local Browser E2E cannot launch because the Playwright Chromium CDN returns HTTP 403.
-- Local checks previously passed engine validation, TypeScript, JS/CSS/package lint, admin build, JSON validation, changed E2E spec syntax, and `git diff --check`.
-- Next action: publish the compact-state correction with its changelog entry, inspect all workflows on the resulting exact head, fix any feature-related failures, and merge only after all required checks pass. PR remains draft.
+# 2026-12-08 — PR #1688 Taxonomy New/Edit UX follow-up
+
+- Repository: `Vertex-Systems-Network/wpessential`; branch `agent/taxonomy-new-edit-1688`; active draft PR #1688. Base main `a25fee7d4ca46993cfe339ef7ee448e6172d5960`; local starting head `1dca6b887b9f8bd3cbb1715130f39ad9568f451e`.
+- Changes: Add taxonomy heading and Wizard switch share the top row; linked post types select fills its field and defaults to `post`; taxonomy option sections use CPT workspace width; Protection is an Unlocked/Locked select beside Status. Browser specs now open level-controlled sections instead of removed Find setting search.
+- Shared UI approach: retain one CPT/Taxonomy workspace shell and common field/presentation components; keep each editor's option schema, validation and serialization surface-specific.
+- Local checks: TypeScript, JS/CSS lint, admin build, changed E2E spec syntax and diff check pass. PHP/Composer are unavailable; local browser E2E cannot launch because the Playwright Chromium download returned HTTP 403.
+- Next: commit/publish this follow-up through the GitHub connector, inspect fresh exact-head checks, and repair any failures before merge. PR remains draft.
 
 ## Recently completed dependency
 

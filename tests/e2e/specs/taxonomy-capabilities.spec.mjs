@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -92,13 +93,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native capability maps', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Manage terms capability');
-  await expect(
-    page.getByRole('button', { name: 'Manage terms capability', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Manage terms capability', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Taxonomy capability map' });
   await expect(page.getByLabel('Manage terms capability')).toBeFocused();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');

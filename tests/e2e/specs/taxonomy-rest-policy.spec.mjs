@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -94,14 +95,8 @@ test.afterAll(async () => {
 test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('REST namespace');
-  await expect(
-    page.getByRole('button', { name: 'REST namespace', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'REST namespace', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Advanced', exact: true })).toBeChecked();
-  await expect(page.getByLabel('REST namespace')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Advanced', section: 'REST API policy' });
+  await expect(page.getByLabel('REST namespace')).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('rest_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('REST Genres');

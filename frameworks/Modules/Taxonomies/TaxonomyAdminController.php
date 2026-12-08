@@ -263,7 +263,7 @@ final class TaxonomyAdminController {
 		$this->renderTextareaField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description' );
 		echo '</div>';
 
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Essential behavior', 'wpessential' ) . '</legend>';
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--taxonomy-visibility wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Essential behavior', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-public', __( 'Public', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-taxonomy-rest', __( 'Show in REST API', 'wpessential' ), true );
 		$this->renderCheckbox( 'wpessential-taxonomy-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
@@ -275,8 +275,19 @@ final class TaxonomyAdminController {
 		);
 		echo '</fieldset>';
 
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo Check::render( __( 'Lock this entry', 'wpessential' ), [ 'id' => 'wpessential-taxonomy-locked' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="screen-reader-text">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
+		$protection = Field::select(
+			'wpessential-taxonomy-locked',
+			__( 'Protection', 'wpessential' ),
+			[
+				''       => __( 'Unlocked', 'wpessential' ),
+				'locked' => __( 'Locked', 'wpessential' ),
+			],
+			'',
+			[],
+			__( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' )
+		);
+		echo $protection; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its labels, options, and attributes.
 		echo '</fieldset>';
 
 		$this->renderLabelEditor();
@@ -332,7 +343,7 @@ final class TaxonomyAdminController {
 	private function renderAdvancedVisibility(): void {
 		echo '<section id="wpessential-taxonomy-tier-advanced" data-wpessential-taxonomy-tier-min="advanced" aria-labelledby="wpessential-taxonomy-advanced-title" hidden>';
 		echo '<h3 id="wpessential-taxonomy-advanced-title">' . esc_html__( 'Advanced visibility & admin policy', 'wpessential' ) . '</h3>';
-		echo '<fieldset class="wpessential-cpt-options"><legend class="screen-reader-text">' . esc_html__( 'Advanced visibility controls', 'wpessential' ) . '</legend>';
+		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--taxonomy-visibility"><legend class="screen-reader-text">' . esc_html__( 'Advanced visibility controls', 'wpessential' ) . '</legend>';
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-publicly-queryable', __( 'Publicly queryable', 'wpessential' ), 'publicly_queryable' );
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-menu', __( 'Show in menu', 'wpessential' ), 'show_in_menu' );
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-nav-menus', __( 'Show in navigation menus', 'wpessential' ), 'show_in_nav_menus' );
@@ -482,7 +493,7 @@ final class TaxonomyAdminController {
 		}
 		$select = '<select id="wpessential-taxonomy-object-types" multiple data-wpe-multiselect data-wpe-search data-wpessential-taxonomy-object-types>';
 		foreach ( $options as $key => $label ) {
-			$select .= '<option value="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</option>';
+			$select .= '<option value="' . esc_attr( $key ) . '"' . selected( $key, 'post', false ) . '>' . esc_html( $label ) . '</option>';
 		}
 		$select .= '</select>';
 		echo Field::wrap( 'wpessential-taxonomy-object-types', __( 'Linked post types', 'wpessential' ), $select, __( 'Search and select one or more post types for this taxonomy.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper receives escaped control markup.

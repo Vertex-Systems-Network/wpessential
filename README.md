@@ -3,6 +3,8 @@ Total output lines: 798
 
 # WPEssential
 
+**2026-12-08 — PR #1688 Taxonomy editor follow-up.** Restored the Add taxonomy title and Wizard toggle to the same top row, fixed the searchable linked-post-type field and default `post` selection, expanded taxonomy option groups to the CPT workspace width, and moved Protection beside Status as an Unlocked/Locked select. Local typecheck, JS/CSS lint, admin build and browser-spec syntax checks pass; PHP and local browser runtimes are unavailable. Fresh exact-head hosted CI is required before merge.
+
 **2026-12-05 — PR #1685 CPT editor and permissions follow-up.** Align editor settings and media preview, group permalink and REST controls, and add installed REST controller and route callback providers. Per-capability roles and individual users are scoped to each CPT. Local browser, PHP projector and WordPress runtime checks pass. Hosted CI is required for integration.
 
 **2026-12-05 — PR #1685 CPT naming, Labels and Supports follow-up.** Added advisory character counts, aligned CPT option descriptions, and moved the danger-styled Labels reset before the option count. Custom support options accept a saved description, with Notes aligned to the Supports grid. Local build, typecheck and lint pass. Fresh hosted checks are required before merge.

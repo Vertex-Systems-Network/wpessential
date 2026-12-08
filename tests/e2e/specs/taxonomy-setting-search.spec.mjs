@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -71,11 +72,13 @@ test('Taxonomy editor omits setting search and uses the shared visibility levels
   await advanced.click();
   await expect(advancedSection).toBeVisible();
   await expect(advanced).toBeChecked();
+  await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
   await expect(page.getByLabel('Publicly queryable')).toBeVisible();
 
   await expert.click();
   await expect(expert).toBeChecked();
   await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
+  await openTaxonomySection(page, { section: 'Expert controls' });
 
   await essential.click();
   await expect(advancedSection).toBeHidden();

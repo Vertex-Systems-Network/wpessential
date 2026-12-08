@@ -170,14 +170,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( control ) actions.append( control );
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
-	if ( prefix === 'cpt' ) {
-		const settings = document.createElement( 'div' );
-		settings.className = 'wpe-ui-cpt-publishing-settings';
-		const protection = lock.querySelector( '.wpe-ui-field' );
-		if ( protection ) settings.append( status, protection );
-		lock.remove();
-		publishing.append( settings, actions );
-	} else publishing.append( status, actions, lock );
+	const settings = document.createElement( 'div' );
+	settings.className = 'wpe-ui-cpt-publishing-settings';
+	const protection = lock.querySelector( '.wpe-ui-field' );
+	if ( protection ) settings.append( status, protection );
+	lock.remove();
+	publishing.append( settings, actions );
 	preferences.append( levels );
 	if ( levelHint ) preferences.append( levelHint );
 	activity.append( revision, dates );
@@ -197,7 +195,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( child === basicsGrid ) break;
 		child = next;
 	}
-	const editorHead = prefix === 'cpt' ? form.querySelector( ':scope > .wpe-ui-panel__head' ) : null;
+	const editorHead = form.querySelector( ':scope > .wpe-ui-panel__head' );
 	content.append( basics );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';

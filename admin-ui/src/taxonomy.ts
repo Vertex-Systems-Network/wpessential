@@ -1125,7 +1125,8 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 		'wpessential-taxonomy-admin-column',
 		definition.payload.show_admin_column
 	);
-	setBoolInput( 'wpessential-taxonomy-locked', definition.payload.locked );
+	const protection = selectInput( 'wpessential-taxonomy-locked' );
+	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
 	setTaxonomyLabels( definition.payload );
 	setTaxonomyVisibility( definition.payload );
 	setTaxonomyArguments(definition.payload.custom_arguments, activeTaxonomySchemas);
@@ -1179,7 +1180,7 @@ function collectEditor( definitions: TaxonomyDefinition[] ): EditorRequest {
 			hierarchical: boolInput( 'wpessential-taxonomy-hierarchical' ),
 			show_admin_column: boolInput( 'wpessential-taxonomy-admin-column' ),
 			// Entry lock; undefined drops the key when the lock is off.
-			locked: boolInput( 'wpessential-taxonomy-locked' ) ? true : undefined,
+			locked: selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked' ? true : undefined,
 		},
 	};
 }

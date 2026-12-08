@@ -1759,6 +1759,16 @@ tbody .wpe-ui-table__check {
 	text-overflow: ellipsis;
 }
 
+// Enhanced selects replace the native control with .wpe-dd; keep the visible
+// control in the same full-width field grid cell as ordinary inputs.
+.wpe-ui.wrap .wpessential-cpt-grid > .wpe-ui-field > .wpe-dd,
+.wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field > .wpe-dd {
+	grid-column: 2;
+	grid-row: 2;
+	width: 100%;
+	min-width: 0;
+}
+
 // Wizard mode: one section per step with an explanation and an illustration.
 .wpe-ui-wizard-switch {
 	margin-bottom: var(--wpe-space-3);
@@ -2438,7 +2448,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	}
 }
 
-.wpe-ui.wrap #wpessential-cpt-form {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) {
 	.wpe-ui-cpt-wizard-control {
 		display: flex;
 		align-items: center;
@@ -2451,6 +2461,8 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: var(--wpe-space-3);
 	}
+	.wpe-ui-cpt-publishing-settings > .wpe-ui-field { min-width: 0; }
+	.wpe-ui-cpt-publishing-settings > .wpe-ui-field > :is(select, .wpe-dd) { width: 100%; min-width: 0; }
 	.wpe-ui-builder-workspace__summary { padding-inline: var(--wpe-space-4); }
 	.wpe-ui-builder-workspace__accordion > :is(fieldset, section) {
 		padding-inline: calc(var(--wpe-space-4) + 28px);
@@ -2458,7 +2470,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	.wpessential-cpt-grid > .wpe-ui-field:has(#wpessential-cpt-description) { border-bottom: 1px solid var(--wpe-line); }
 }
 
-.wpe-ui.wrap #wpessential-cpt-form {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) {
 	.wpe-ui-cpt-main-column { min-width: 0; }
 	.wpe-cpt-assignment-group {
 		min-width: 0;
@@ -2499,6 +2511,30 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	gap: var(--wpe-space-2);
 	margin-inline-start: auto;
 	.wpe-ui-wizard-switch { margin: 0; }
+}
+
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) .wpe-ui-panel__head {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	width: 100%;
+	min-width: 0;
+	h2 { min-width: 0; }
+	.wpe-ui-cpt-wizard-control { justify-self: end; margin-inline-start: 0; }
+}
+
+.wpe-ui.wrap #wpessential-taxonomy-form .wpessential-cpt-options--taxonomy-visibility {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	align-items: start;
+	gap: var(--wpe-space-4) var(--wpe-space-6);
+	width: 100%;
+	> legend { grid-column: 1 / -1; width: auto; }
+	> .wpessential-taxonomy-behavior-option,
+	> .wpe-ui-field { min-width: 0; width: 100%; }
+	> .wpessential-taxonomy-behavior-option { display: grid; align-content: start; gap: var(--wpe-space-1); }
+	> .wpessential-taxonomy-behavior-option > .wpe-ui-check { width: 100%; box-sizing: border-box; }
+	> .wpessential-taxonomy-behavior-option > .wpe-ui-builder-option-description { margin: 0; }
 }
 
 .wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form).is-wizard {

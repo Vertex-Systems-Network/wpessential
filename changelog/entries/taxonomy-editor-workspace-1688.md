@@ -1,5 +1,9 @@
 # 2026-12-07 — Issue #1688 Taxonomy New/Edit UX
 
+- Follow-up: keep the Add taxonomy heading and Wizard switch in one top header row, with the switch aligned right; render Linked post types at full field width and retain the default `post` association.
+- Match the CPT workspace width for taxonomy option groups and place Protection beside Status as an Unlocked/Locked select with its description beneath. Keep taxonomy and CPT registration/save schemas separate while sharing their workspace shell and field presentation.
+- Updated browser assertions to use visibility levels and open the relevant option sections instead of relying on the removed Find setting control. Local TypeScript, JS/CSS lint, admin build, E2E spec syntax, and diff checks pass; PHP/Composer and local browser runtime are unavailable. Fresh exact-head hosted CI remains required.
+
 - Remove the Taxonomy Find setting control and use the same persisted Essential/Advanced/Expert visibility behavior as the CPT editor.
 - Move Linked post types immediately after the taxonomy key and use the shared searchable multi-select; retain external-key entry and save/import round-tripping.
 - Place Wizard mode in the Add taxonomy header and reuse CPT's non-clickable timeline, completed-step checks, left navigation and right settings stage.
