@@ -292,6 +292,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		const titleText = document.createElement( 'span' );
 		titleText.className = 'wpe-ui-builder-workspace__summary-title';
 		titleText.textContent = visibleTitle;
+		titleText.setAttribute( 'role', 'heading' );
+		titleText.setAttribute( 'aria-level', '3' );
 		const chevron = document.createElement( 'span' );
 		chevron.className = 'wpe-ui-builder-workspace__chevron';
 		chevron.setAttribute( 'aria-hidden', 'true' );
@@ -309,6 +311,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
 				const label = existingSummary.querySelector( 'strong' ) ?? existingSummary;
 				label.textContent = visibleTitle;
+				if ( label !== existingSummary ) {
+					label.setAttribute( 'role', 'heading' );
+					label.setAttribute( 'aria-level', '3' );
+				}
 				existingSummary.className = 'wpe-ui-builder-workspace__summary';
 				existingSummary.append( badge, chevron );
 				existingSummary.prepend( chevron );

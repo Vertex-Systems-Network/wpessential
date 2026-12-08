@@ -322,6 +322,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
   const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
   await expect(behavior).toHaveCSS('width', '100%');
+  await expect(behavior.getByRole('heading', { name: 'Visibility', level: 3 })).toBeVisible();
   await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
   await expect(behavior).not.toHaveAttribute('open', '');
   await behavior.locator('> summary').click();
