@@ -506,7 +506,7 @@ final class TaxonomyAdminController {
 			$generationMode = TaxonomyLabelPolicy::generationMode( $key );
 			/* translators: %s: label name. */
 			$resetLabel = sprintf( __( 'Reset %s', 'wpessential' ), $label );
-			$input = '<input' . Attributes::render(
+			$input   = '<input' . Attributes::render(
 				[
 					'id'                                           => $id,
 					'class'                                        => 'wpe-ui-input',
@@ -517,7 +517,7 @@ final class TaxonomyAdminController {
 					'aria-describedby'                           => $stateId,
 				]
 			) . '>';
-			$reset = Button::button(
+			$reset   = Button::button(
 				__( 'Reset', 'wpessential' ),
 				'danger',
 				[
@@ -531,13 +531,14 @@ final class TaxonomyAdminController {
 			$control = '<div class="wpessential-taxonomy-label-control">' . $input . $reset . '</div>';
 			$control .= '<span id="' . esc_attr( $stateId ) . '" class="description"';
 			$control .= ' data-wpessential-taxonomy-label-state="' . esc_attr( $key ) . '"></span>';
-			echo Field::wrap(
+			$fieldMarkup = Field::wrap(
 				$id,
 				$label . ' (' . $key . ')',
 				$control,
 				'',
 				[ 'data-wpessential-taxonomy-label-row' => $key ]
-			); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper, escaped attributes and button component compose the control.
+			);
+			echo $fieldMarkup; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper, escaped attributes and button component compose the control.
 		}
 		echo '</div>';
 		$resetAll = Button::button(

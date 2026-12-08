@@ -11,8 +11,8 @@ active_branch: agent/taxonomy-new-edit-1688
 current_milestone: "Taxonomy New/Edit UX / #1688"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
-next_safe_action: "Publish the final shared configuration-driven section/field renderer correction, then verify its exact-head workflow matrix; merge only after all required checks pass."
-waiting_external: "PR #1688 remains open/draft. The prior head's checks are superseded by the latest common field-wrapper changes; fresh exact-head CI is required before merge."
+next_safe_action: "Publish the PHPCS safe-output annotation fix for shared Taxonomy label fields, then inspect the new exact-head PHP/runtime/browser matrix; merge only after all required checks pass."
+waiting_external: "PR #1688 remains open/draft. On head a2c1eff3d2fea6c43a1bbb587d8e6b974d60d84f, PHP Quality failed on five PHPCS OutputNotEscaped findings in the multiline shared field wrapper; CPT and Taxonomy runtime jobs stopped at the same source-validation gate. Changelog, Governance and Compatibility passed. Annotation fix is staged for a fresh exact-head matrix."
 next_planned_slot: taxonomy-new-edit-ux-1688
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
