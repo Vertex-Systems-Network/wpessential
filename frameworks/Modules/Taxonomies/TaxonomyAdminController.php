@@ -15,6 +15,7 @@ use WPEssential\Platform\Abilities\AbilityRegistry;
 use WPEssential\Platform\Admin\AdminAssetManifest;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
+use WPEssential\Platform\Admin\Ui\Attributes;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
@@ -451,9 +452,15 @@ final class TaxonomyAdminController {
 			$id      = 'wpessential-taxonomy-provider-' . str_replace( '_', '-', $slot );
 			$stateId = $id . '-state';
 			$entries = is_array( $catalog[ $slot ] ?? null ) ? $catalog[ $slot ] : [];
-			echo '<p><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
-			echo '<select id="' . esc_attr( $id ) . '" data-wpessential-taxonomy-runtime-provider="' . esc_attr( $slot ) . '" aria-describedby="' . esc_attr( $stateId ) . '">';
-			echo '<option value="">' . esc_html__( 'WordPress default', 'wpessential' ) . '</option>';
+			$select  = '<select' . Attributes::render(
+				[
+					'id'                                          => $id,
+					'class'                                       => 'regular-text',
+					'data-wpessential-taxonomy-runtime-provider' => $slot,
+					'aria-describedby'                           => $stateId,
+				]
+			) . '>';
+			$select .= '<option value="">' . esc_html__( 'WordPress default', 'wpessential' ) . '</option>';
 			foreach ( $entries as $entry ) {
 				$providerId = is_string( $entry['id'] ?? null ) ? $entry['id'] : '';
 				if ( $providerId === '' ) {
@@ -461,12 +468,14 @@ final class TaxonomyAdminController {
 				}
 				$available = ( $entry['available'] ?? false ) === true;
 				$health    = $available ? __( 'available', 'wpessential' ) : __( 'unavailable', 'wpessential' );
-				echo '<option value="' . esc_attr( $providerId ) . '" data-wpessential-taxonomy-provider-available="' . ( $available ? 'true' : 'false' ) . '"' . ( $available ? '' : ' disabled' ) . '>';
-				echo esc_html( $providerId . ' — ' . $health );
-				echo '</option>';
+				$select .= '<option value="' . esc_attr( $providerId ) . '" data-wpessential-taxonomy-provider-available="'
+					. ( $available ? 'true' : 'false' ) . '"' . ( $available ? '' : ' disabled' ) . '>';
+				$select .= esc_html( $providerId . ' — ' . $health ) . '</option>';
 			}
-			echo '</select><br>';
-			echo '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-provider-state="' . esc_attr( $slot ) . '" role="status" aria-live="polite">' . esc_html__( 'WordPress default', 'wpessential' ) . '</span></p>';
+			$select .= '</select><span id="' . esc_attr( $stateId ) . '" class="description"';
+			$select .= ' data-wpessential-taxonomy-provider-state="' . esc_attr( $slot ) . '" role="status" aria-live="polite">';
+			$select .= esc_html__( 'WordPress default', 'wpessential' ) . '</span>';
+			echo Field::wrap( $id, $label, $select ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper receives escaped control markup.
 		}
 		echo '</section>';
 	}
@@ -497,15 +506,47 @@ final class TaxonomyAdminController {
 			$generationMode = TaxonomyLabelPolicy::generationMode( $key );
 			/* translators: %s: label name. */
 			$resetLabel = sprintf( __( 'Reset %s', 'wpessential' ), $label );
-			echo '<p data-wpessential-taxonomy-label-row="' . esc_attr( $key ) . '">';
-			echo '<label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $label ) . '</strong> <code>' . esc_html( $key ) . '</code></label><br>';
-			echo '<input class="regular-text" type="text" id="' . esc_attr( $id ) . '" data-wpessential-taxonomy-label-field="' . esc_attr( $key ) . '" data-wpessential-taxonomy-label-generation="' . esc_attr( $generationMode ) . '" aria-describedby="' . esc_attr( $stateId ) . '"> ';
-			echo '<button type="button" class="button-link" data-wpessential-taxonomy-label-reset="' . esc_attr( $key ) . '" aria-controls="' . esc_attr( $id ) . '" aria-label="' . esc_attr( $resetLabel ) . '">' . esc_html__( 'Reset', 'wpessential' ) . '</button><br>';
-			echo '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-label-state="' . esc_attr( $key ) . '"></span>';
-			echo '</p>';
+			$input = '<input' . Attributes::render(
+				[
+					'id'                                           => $id,
+					'class'                                        => 'wpe-ui-input',
+					'type'                                         => 'text',
+					'data-wpe-counter-target'                     => '30',
+					'data-wpessential-taxonomy-label-field'       => $key,
+					'data-wpessential-taxonomy-label-generation' => $generationMode,
+					'aria-describedby'                           => $stateId,
+				]
+			) . '>';
+			$reset = Button::button(
+				__( 'Reset', 'wpessential' ),
+				'danger',
+				[
+					'class'                                   => 'wpessential-taxonomy-label-reset',
+					'data-wpessential-taxonomy-label-reset' => $key,
+					'aria-controls'                         => $id,
+					'aria-label'                            => $resetLabel,
+				],
+				true
+			);
+			$control = '<div class="wpessential-taxonomy-label-control">' . $input . $reset . '</div>';
+			$control .= '<span id="' . esc_attr( $stateId ) . '" class="description"';
+			$control .= ' data-wpessential-taxonomy-label-state="' . esc_attr( $key ) . '"></span>';
+			echo Field::wrap(
+				$id,
+				$label . ' (' . $key . ')',
+				$control,
+				'',
+				[ 'data-wpessential-taxonomy-label-row' => $key ]
+			); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper, escaped attributes and button component compose the control.
 		}
 		echo '</div>';
-		echo '<p><button type="button" class="button" id="wpessential-taxonomy-label-reset-all">' . esc_html__( 'Reset all label overrides', 'wpessential' ) . '</button></p>';
+		$resetAll = Button::button(
+			__( 'Reset all label overrides', 'wpessential' ),
+			'danger',
+			[ 'id' => 'wpessential-taxonomy-label-reset-all' ],
+			true
+		);
+		echo '<p>' . $resetAll . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
 	}
 
 	/** @return array<string,string> */

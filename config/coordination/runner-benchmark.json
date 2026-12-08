@@ -4665,7 +4665,7 @@
       "source": "Issue #1688 / owner Taxonomy New/Edit UX request",
       "category": "TAXONOMY_EDITOR_WORKSPACE_UX",
       "runner": "GitHub Actions",
-      "command_or_workflow": "Exact-head PHP Quality, Taxonomy Runtime, WordPress E2E Taxonomy editor linked post-type multi-select and save/import round-trip, paired CPT/Taxonomy Description controls, shared configuration-driven New/Edit section renderer, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "command_or_workflow": "Exact-head PHP Quality, Taxonomy Runtime, WordPress E2E Taxonomy editor linked post-type multi-select and save/import round-trip, paired CPT/Taxonomy Description controls, shared configuration-driven New/Edit section/field renderer, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
       "environment": "Disposable WordPress and PHP CI; packaged WPEssential plugin with registered runtime post types",
       "dependencies": [
         "Issue #1688 source changes and local paired editor checks"
@@ -4681,7 +4681,7 @@
         "Exact-head merge gate for issue #1688; confirms taxonomy field rendering, searchable multi-select association persistence, shared tier visibility, Wizard behavior and CPT/Taxonomy textarea controls. No storage migration or live data change.",
         "Draft PR #1688 opened at exact head a491eba86326dec26b0cdfa322d70bd28479e32a; new required workflows are the merge gate.",
         "Initial implementation head a491eba86326dec26b0cdfa322d70bd28479e32a was followed by required PR/state reconciliation; run the merge matrix only on the final branch head.",
-        "Shared editor option-section implementation is now expanded so both modules use the common fieldset/legend/tier wrapper; fresh full workflow matrix required on the updated PR head."
+        "Shared editor option-section implementation is expanded so both modules use the common fieldset/legend/tier wrapper and common field wrappers; Taxonomy Labels include matched counters and danger buttons. Fresh full workflow matrix required on the updated PR head."
       ]
     }
   ],

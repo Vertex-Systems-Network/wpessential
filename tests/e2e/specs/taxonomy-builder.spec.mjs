@@ -335,6 +335,11 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await behavior.locator('> summary').click();
   await expect(page.getByLabel('Linked post types')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await openTaxonomySection(page, { section: 'Labels' });
+  const labelField = form.locator('[data-wpessential-taxonomy-label-row="name"]');
+  await expect(labelField).toHaveClass(/wpe-ui-field/);
+  await expect(labelField.locator('input')).toHaveClass(/wpe-ui-input/);
+  await expect(labelField.getByRole('button', { name: 'Reset Plural name' })).toHaveClass(/wpe-ui-button--danger/);
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   const expert = form.locator('#wpessential-taxonomy-tier-expert');
