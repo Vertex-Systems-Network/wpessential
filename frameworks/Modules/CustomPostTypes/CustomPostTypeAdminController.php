@@ -267,7 +267,7 @@ final class CustomPostTypeAdminController {
 		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
 		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) );
 		$this->renderTextareaField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
-		echo BuilderEditorScreen::endBasics();
+		echo BuilderEditorScreen::endBasics(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
 
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
@@ -385,7 +385,7 @@ final class CustomPostTypeAdminController {
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '</div>';
-		echo BuilderEditorScreen::finish();
+		echo BuilderEditorScreen::finish(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
 	}
 
 	/** @return list<string> */

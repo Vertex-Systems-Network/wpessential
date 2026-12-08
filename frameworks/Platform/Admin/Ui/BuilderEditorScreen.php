@@ -25,9 +25,11 @@ final class BuilderEditorScreen {
 		}
 
 		$editorTitleId = 'wpessential-' . $surface . '-editor-title';
-		$html          = '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="' . esc_attr( $editorTitleId ) . '">';
+		$html          = '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="'
+			. esc_attr( $editorTitleId ) . '">';
 		$html         .= '<form id="wpessential-' . esc_attr( $surface ) . '-form">';
-		$html         .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( $icon, 20 ) . '</span><h2 id="' . esc_attr( $editorTitleId ) . '">' . esc_html( $title ) . '</h2></div>';
+		$html         .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( $icon, 20 )
+			. '</span><h2 id="' . esc_attr( $editorTitleId ) . '">' . esc_html( $title ) . '</h2></div>';
 		$html         .= '<input type="hidden" id="wpessential-' . esc_attr( $surface ) . '-id" value="">';
 		$html         .= '<input type="hidden" id="wpessential-' . esc_attr( $surface ) . '-revision" value="">';
 		$html         .= Levels::render( $surface, $levelStatus );

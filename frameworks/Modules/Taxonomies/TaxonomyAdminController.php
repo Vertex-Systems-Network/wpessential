@@ -252,7 +252,7 @@ final class TaxonomyAdminController {
 		$this->renderTextField( 'wpessential-taxonomy-key', __( 'Taxonomy key', 'wpessential' ), 'taxonomy_key', 'book_genre', true, __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) );
 		$this->renderObjectTypeSelector( $objectTypes );
 		$this->renderTextareaField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description' );
-		echo BuilderEditorScreen::endBasics();
+		echo BuilderEditorScreen::endBasics(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
 
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Visibility', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-public', __( 'Public', 'wpessential' ), true );
@@ -325,7 +325,7 @@ final class TaxonomyAdminController {
 		);
 		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '</div>';
-		echo BuilderEditorScreen::finish();
+		echo BuilderEditorScreen::finish(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
 	}
 
 	private function renderAdvancedVisibility(): void {
