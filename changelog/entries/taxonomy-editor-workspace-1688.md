@@ -4,6 +4,7 @@
 - Match the CPT workspace width for taxonomy option groups and place Protection beside Status as an Unlocked/Locked select with its description beneath. Keep taxonomy and CPT registration/save schemas separate while sharing their workspace shell and field presentation.
 - Updated browser assertions to use visibility levels and open the relevant option sections instead of relying on the removed Find setting control. Local TypeScript, JS/CSS lint, admin build, E2E spec syntax, and diff checks pass; PHP/Composer and local browser runtime are unavailable. Fresh exact-head hosted CI remains required.
 - Follow-up: route those browser checks through the editor's actual Advanced/Expert disclosure summaries, which contain their nested policies, and place Status/Protection in the same two-column layout as CPT.
+- Published in commits `1e3eb3ef2928b8a925c13df1ba3b2dc4874404cb` and `e423cd2d0fb6d62b46e8939624b8ad6d2a8cf202`; exact-head CI is in progress. PR #1688 remains draft.
 
 - Remove the Taxonomy Find setting control and use the same persisted Essential/Advanced/Expert visibility behavior as the CPT editor.
 - Move Linked post types immediately after the taxonomy key and use the shared searchable multi-select; retain external-key entry and save/import round-tripping.
