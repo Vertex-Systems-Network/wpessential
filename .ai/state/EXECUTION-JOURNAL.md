@@ -187,3 +187,4 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - TypeScript, JS/CSS lint, admin build, E2E syntax and diff checks passed. PHP and Composer are unavailable locally. Hosted exact-head CI remains the release gate.
 - After publication, test review confirmed the Advanced and Expert disclosures wrap their nested policy sections; aligned the updated browser assertions to open those outer sections.
 - Prior browser accessibility findings also showed that workspace accordion titles lacked heading levels after their original headings were removed. Added level-three heading roles to the visible summaries and a browser assertion for that structure.
+- Published the heading semantics correction on PR #1688 and reconciled the resume state; the exact-head hosted matrix is running.

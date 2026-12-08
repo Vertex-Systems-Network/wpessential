@@ -6,6 +6,7 @@
 - Follow-up: route those browser checks through the editor's actual Advanced/Expert disclosure summaries, which contain their nested policies, and place Status/Protection in the same two-column layout as CPT.
 - Published in commits `1e3eb3ef2928b8a925c13df1ba3b2dc4874404cb` and `e423cd2d0fb6d62b46e8939624b8ad6d2a8cf202`; exact-head CI is in progress. PR #1688 remains draft.
 - Follow-up: preserve level-three semantics on workspace accordion titles, including the restored heading structure expected by nested Advanced/Expert controls; added an accessibility assertion.
+- Semantic heading correction published as `103d7822bd2f786dad45253fdd7303b6cf3c7c0a`; exact-head hosted checks are running. PR #1688 remains draft.
 
 - Remove the Taxonomy Find setting control and use the same persisted Essential/Advanced/Expert visibility behavior as the CPT editor.
 - Move Linked post types immediately after the taxonomy key and use the shared searchable multi-select; retain external-key entry and save/import round-tripping.
