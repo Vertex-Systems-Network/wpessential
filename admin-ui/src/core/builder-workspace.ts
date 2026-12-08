@@ -20,14 +20,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
 	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
 	const basicsGrid = form.querySelector< HTMLElement >( ':scope > .wpe-ui-field-grid' );
-	const taxonomyTabs = prefix === 'taxonomy' ? [
-		form.querySelector<HTMLElement>( 'fieldset.wpe-ui-checks' ),
-		form.querySelector<HTMLElement>( '#wpessential-taxonomy-labels' ),
-	].filter( ( node ): node is HTMLElement => node instanceof HTMLElement ) : [];
 	const status = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-status' )?.closest( '.wpe-ui-field' );
 	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
-	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions || ( prefix === 'taxonomy' && taxonomyTabs.length === 0 ) ) return;
+	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
 
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
@@ -230,7 +226,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
 				const resetSection = document.createElement( 'button' );
 				resetSection.type = 'button';
-				resetSection.className = `wpe-ui-button wpe-ui-button--${ prefix === 'cpt' ? 'danger' : 'secondary' } wpessential-cpt-section-reset`;
+				resetSection.className = 'wpe-ui-button wpe-ui-button--danger wpessential-cpt-section-reset';
 				resetSection.textContent = 'Reset';
 				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
 				resetSection.addEventListener( 'click', ( event ) => {
@@ -345,21 +341,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	// Keep those ancestors and their IDs so tier, search and provider code still work.
 	for ( const node of Array.from( form.children ) ) {
 		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
-		if ( prefix === 'taxonomy' && taxonomyTabs.includes( node ) ) {
-			optionPanels.append( node );
-			const title = node.id === 'wpessential-taxonomy-labels' ? 'Customize labels' : 'Essential behavior';
-			addEntry( node, title );
-			continue;
-		}
-		if ( prefix === 'taxonomy' && node.matches( '#wpessential-taxonomy-tier-advanced, #wpessential-taxonomy-tier-expert' ) ) {
-			optionPanels.append( node );
-			node.dataset.wpeBuilderTierContainer = '';
-			const title = node.id.endsWith( 'advanced' ) ? 'Advanced visibility & admin policy' : 'Expert controls';
-			const headingNode = node.querySelector<HTMLElement>( ':scope > h3' );
-			if ( headingNode ) headingNode.classList.add( 'wpe-ui-builder__section' );
-			addEntry( node, title );
-			continue;
-		}
 		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
 			optionPanels.append( node );
 			addEntry( node, groupTitle( node ) );

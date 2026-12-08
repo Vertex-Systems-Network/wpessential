@@ -49,12 +49,18 @@ async function expectFullBuilderWidth(root, panelClass) {
 async function chooseObjectTypes(page, values) {
   const select = page.getByLabel('Linked post types');
   const dropdown = select.locator('xpath=..');
-  await dropdown.locator('.wpe-dd__button').click();
-  for (const value of values) {
+  const selectedValues = await select.evaluate(node => Array.from(node.selectedOptions, option => option.value));
+  const changes = [
+    ...selectedValues.filter(value => !values.includes(value)),
+    ...values.filter(value => !selectedValues.includes(value)),
+  ];
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
+  for (const value of changes) {
     const search = dropdown.locator('.wpe-dd__search');
     if (await search.count()) await search.fill(value);
     await dropdown.locator(`.wpe-dd__option[data-value="${value}"]`).click();
   }
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
   await expect.poll(() => select.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual([...values].sort());
 }
 
@@ -126,6 +132,7 @@ test('packaged Taxonomy Builder renders searchable multi-select object type link
   await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-form .wpe-ui-panel__head')).toHaveCount(1);
   await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await openTaxonomySection(page, { section: 'Visibility' });
   await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-options--behavior')).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-behavior-row')).toHaveCount(4);
   await expect(page.getByLabel('Taxonomy key')).toBeVisible();
@@ -381,7 +388,7 @@ test('Taxonomy Wizard matches CPT navigation and places its mode switch in the e
   await expect(layout.locator('> .wpe-ui-wizard__nav')).toBeVisible();
   expect((await navigation.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
   await layout.locator('> .wpe-ui-wizard__nav').getByRole('button', { name: 'Next' }).click();
-  await expect(wizard.locator('.wpe-ui-wizard__steps [data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
+  await expect(navigation.locator('.wpe-ui-wizard__steps [data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
   await expect(wizard.locator('.wpe-ui-wizard__title')).not.toHaveText('Basics');
   await toggle.uncheck();
   await expect(layout).toHaveCount(0);

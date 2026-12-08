@@ -2016,39 +2016,9 @@ tbody .wpe-ui-table__check {
 	}
 	.wpe-ui-builder-workspace__tab-track > .wpe-ui-tab[hidden] { display: none; }
 
-	[data-wpe-builder-nav="taxonomy"] {
-		padding: var(--wpe-space-4);
-		border: 1px solid var(--wpe-line);
-		border-radius: var(--wpe-radius-lg);
-		.wpe-ui-builder__section { display: block; }
-		.wpe-ui-builder-workspace__tabs {
-			display: block;
-			padding: var(--wpe-space-1);
-			border-radius: var(--wpe-radius);
-			background: var(--wpe-surface-2);
-			box-shadow: none;
-		}
-		.wpe-ui-builder-workspace__tab-arrow { display: none; }
-		.wpe-ui-builder-workspace__tab-track {
-			display: grid;
-			gap: var(--wpe-space-1);
-			padding: 0;
-			overflow: visible;
-		}
-		.wpe-ui-builder-workspace__tab-track > .wpe-ui-tab {
-			width: 100%;
-			justify-content: space-between;
-			border: 0;
-			border-radius: var(--wpe-radius-sm);
-			background: transparent;
-			text-align: start;
-		}
-		.wpe-ui-builder-workspace__tab-track > .wpe-ui-tab[aria-pressed="true"] { background: var(--wpe-card); }
-	}
-
 	.wpe-ui-builder-workspace__options {
 		display: grid;
-		grid-template-columns: minmax(180px, 210px) minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1fr);
 		gap: var(--wpe-space-4);
 		align-items: start;
 		@media (max-width: 782px) {

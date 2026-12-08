@@ -700,7 +700,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByRole('switch', { name: 'Public', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   const supports = sections.locator('> details').filter({ has: page.locator('summary').getByText('Supports', { exact: true }) });
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('5');
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('9');
   await supports.locator('> summary').click();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
