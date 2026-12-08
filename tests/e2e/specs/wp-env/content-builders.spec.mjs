@@ -15,7 +15,7 @@ for (const builder of [
   {
     module: 'taxonomies', list: 'wpessential-taxonomies', editor: 'wpessential-taxonomy', prefix: 'wpessential-taxonomy', row: 'data-wpessential-taxonomy-row',
     add: 'Add New', save: 'Save taxonomy', cli: 'taxonomy', key: `e2e_genre_${RUN}`, plural: 'E2E Genres', singular: 'E2E Genre',
-    overrides: { 'wpessential-taxonomy-locked': false, 'wpessential-taxonomy-rest-namespace': 'e2e/v1', 'wpessential-taxonomy-object-types-extra': '', 'wpessential-taxonomy-cptui-source': null },
+    overrides: { 'wpessential-taxonomy-locked': '', 'wpessential-taxonomy-rest-namespace': 'e2e/v1', 'wpessential-taxonomy-object-types-extra': '', 'wpessential-taxonomy-cptui-source': null },
   },
 ]) {
   test(`${builder.module}: create, reload, edit, front end, delete`, async ({ page, audit, anon }) => {
