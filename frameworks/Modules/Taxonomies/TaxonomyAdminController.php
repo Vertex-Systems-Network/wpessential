@@ -252,48 +252,155 @@ final class TaxonomyAdminController {
 			'icon'        => 'tag',
 			'levelStatus' => __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ),
 			'basics'      => [
-				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-name', 'label' => __( 'Plural name', 'wpessential' ), 'key' => 'name', 'placeholder' => 'Genres', 'required' => true ],
-				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-singular', 'label' => __( 'Singular name', 'wpessential' ), 'key' => 'singular_name', 'placeholder' => 'Genre', 'required' => true ],
-				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-key', 'label' => __( 'Taxonomy key', 'wpessential' ), 'key' => 'taxonomy_key', 'placeholder' => 'book_genre', 'required' => true, 'help' => __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) ],
-				[ 'render' => function () use ( $objectTypes ): void { $this->renderObjectTypeSelector( $objectTypes ); } ],
-				[ 'type' => 'textarea', 'id' => 'wpessential-taxonomy-description', 'label' => __( 'Description', 'wpessential' ), 'key' => 'description' ],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-taxonomy-name',
+					'label'       => __( 'Plural name', 'wpessential' ),
+					'key'         => 'name',
+					'placeholder' => 'Genres',
+					'required'    => true,
+				],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-taxonomy-singular',
+					'label'       => __( 'Singular name', 'wpessential' ),
+					'key'         => 'singular_name',
+					'placeholder' => 'Genre',
+					'required'    => true,
+				],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-taxonomy-key',
+					'label'       => __( 'Taxonomy key', 'wpessential' ),
+					'key'         => 'taxonomy_key',
+					'placeholder' => 'book_genre',
+					'required'    => true,
+					'help'        => __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ),
+				],
+				[
+					'render' => function () use ( $objectTypes ): void {
+						$this->renderObjectTypeSelector( $objectTypes );
+					},
+				],
+				[
+					'type'  => 'textarea',
+					'id'    => 'wpessential-taxonomy-description',
+					'label' => __( 'Description', 'wpessential' ),
+					'key'   => 'description',
+				],
 			],
 			'options'     => [
 				[
 					'title'  => __( 'Visibility', 'wpessential' ),
 					'class'  => 'wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks',
 					'fields' => [
-						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-public', 'label' => __( 'Public', 'wpessential' ), 'checked' => true ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-rest', 'label' => __( 'Show in REST API', 'wpessential' ), 'checked' => true ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-hierarchical', 'label' => __( 'Hierarchical', 'wpessential' ) ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-admin-column', 'label' => __( 'Show admin column', 'wpessential' ) ],
-						[ 'render' => function (): void { $this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-ui', __( 'Show Admin UI', 'wpessential' ), 'show_ui' ); } ],
+						[
+							'type'    => 'checkbox',
+							'id'      => 'wpessential-taxonomy-public',
+							'label'   => __( 'Public', 'wpessential' ),
+							'checked' => true,
+						],
+						[
+							'type'    => 'checkbox',
+							'id'      => 'wpessential-taxonomy-rest',
+							'label'   => __( 'Show in REST API', 'wpessential' ),
+							'checked' => true,
+						],
+						[
+							'type'  => 'checkbox',
+							'id'    => 'wpessential-taxonomy-hierarchical',
+							'label' => __( 'Hierarchical', 'wpessential' ),
+						],
+						[
+							'type'  => 'checkbox',
+							'id'    => 'wpessential-taxonomy-admin-column',
+							'label' => __( 'Show admin column', 'wpessential' ),
+						],
+						[
+							'render' => function (): void {
+								$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-ui', __( 'Show Admin UI', 'wpessential' ), 'show_ui' );
+							},
+						],
 					],
 				],
 				[
 					'title'  => __( 'Protection', 'wpessential' ),
 					'class'  => 'wpessential-cpt-options wpe-ui-checks',
 					'fields' => [
-						[ 'type' => 'select', 'id' => 'wpessential-taxonomy-locked', 'label' => __( 'Protection', 'wpessential' ), 'choices' => [ '' => __( 'Unlocked', 'wpessential' ), 'locked' => __( 'Locked', 'wpessential' ) ], 'help' => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ],
+						[
+							'type'    => 'select',
+							'id'      => 'wpessential-taxonomy-locked',
+							'label'   => __( 'Protection', 'wpessential' ),
+							'choices' => [
+								''       => __( 'Unlocked', 'wpessential' ),
+								'locked' => __( 'Locked', 'wpessential' ),
+							],
+							'help'    => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ),
+						],
 					],
 				],
-				[ 'render' => function (): void { $this->renderLabelEditor(); } ],
-				[ 'render' => function (): void { $this->renderAdvancedVisibility(); } ],
-				[ 'render' => function (): void { $this->renderExpertBoundary(); } ],
-				[ 'render' => function (): void { echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>'; } ],
+				[
+					'render' => function (): void {
+						$this->renderLabelEditor();
+					},
+				],
+				[
+					'render' => function (): void {
+						$this->renderAdvancedVisibility();
+					},
+				],
+				[
+					'render' => function (): void {
+						$this->renderExpertBoundary();
+					},
+				],
+				[
+					'render' => function (): void {
+						echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed wrapper with escaped label.
+					},
+				],
 			],
 			'publishing' => [
-				[ 'type' => 'select', 'id' => 'wpessential-taxonomy-status', 'label' => __( 'Status', 'wpessential' ), 'choices' => [ 'draft' => __( 'Draft', 'wpessential' ), 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), 'archived' => __( 'Archived', 'wpessential' ) ], 'selected' => $isNew ? 'draft' : 'published' ],
+				[
+					'type'     => 'select',
+					'id'       => 'wpessential-taxonomy-status',
+					'label'    => __( 'Status', 'wpessential' ),
+					'choices'  => [
+						'draft'     => __( 'Draft', 'wpessential' ),
+						'published' => __( 'Active', 'wpessential' ),
+						'disabled'  => __( 'Inactive', 'wpessential' ),
+						'archived'  => __( 'Archived', 'wpessential' ),
+					],
+					'selected' => $isNew ? 'draft' : 'published',
+				],
 			],
-			'validation' => function (): void {
+			'validation'  => function (): void {
 				echo '<div id="wpessential-taxonomy-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-taxonomy-validation-title" hidden>';
 				echo '<h3 id="wpessential-taxonomy-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
 				echo '<p data-wpessential-taxonomy-validation-summary></p><ul data-wpessential-taxonomy-validation-issues></ul></div>';
 			},
 			'actions'     => [
-				[ 'label' => __( 'Cancel edit', 'wpessential' ), 'style' => 'ghost', 'attributes' => [ 'id' => 'wpessential-taxonomy-cancel', 'hidden' => true ] ],
-				[ 'label' => __( 'Validate', 'wpessential' ), 'style' => 'secondary', 'attributes' => [ 'id' => 'wpessential-taxonomy-validate' ] ],
-				[ 'label' => __( 'Save taxonomy', 'wpessential' ), 'style' => 'primary', 'attributes' => [ 'type' => 'submit', 'id' => 'wpessential-taxonomy-save' ] ],
+				[
+					'label'      => __( 'Cancel edit', 'wpessential' ),
+					'style'      => 'ghost',
+					'attributes' => [
+						'id'     => 'wpessential-taxonomy-cancel',
+						'hidden' => true,
+					],
+				],
+				[
+					'label'      => __( 'Validate', 'wpessential' ),
+					'style'      => 'secondary',
+					'attributes' => [ 'id' => 'wpessential-taxonomy-validate' ],
+				],
+				[
+					'label'      => __( 'Save taxonomy', 'wpessential' ),
+					'style'      => 'primary',
+					'attributes' => [
+						'type' => 'submit',
+						'id'   => 'wpessential-taxonomy-save',
+					],
+				],
 			],
 		];
 

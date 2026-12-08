@@ -268,45 +268,140 @@ final class CustomPostTypeAdminController {
 			'icon'        => 'file',
 			'levelStatus' => __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ),
 			'basics'      => [
-				[ 'type' => 'text', 'id' => 'wpessential-cpt-name', 'label' => __( 'Plural name', 'wpessential' ), 'key' => 'name', 'placeholder' => 'Books', 'required' => true, 'help' => __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ), 'attributes' => [ 'data-wpe-counter-target' => '20' ] ],
-				[ 'type' => 'text', 'id' => 'wpessential-cpt-singular', 'label' => __( 'Singular name', 'wpessential' ), 'key' => 'singular_name', 'placeholder' => 'Book', 'required' => true, 'help' => __( 'The singular name used when referring to one item of this post type.', 'wpessential' ), 'attributes' => [ 'data-wpe-counter-target' => '20' ] ],
-				[ 'type' => 'text', 'id' => 'wpessential-cpt-key', 'label' => __( 'Post type key', 'wpessential' ), 'key' => 'post_type_key', 'placeholder' => 'book', 'required' => true, 'help' => __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) ],
-				[ 'type' => 'textarea', 'id' => 'wpessential-cpt-description', 'label' => __( 'Description', 'wpessential' ), 'key' => 'description', 'help' => __( 'Optional summary describing what this post type is used for.', 'wpessential' ) ],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-cpt-name',
+					'label'       => __( 'Plural name', 'wpessential' ),
+					'key'         => 'name',
+					'placeholder' => 'Books',
+					'required'    => true,
+					'help'        => __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ),
+					'attributes'  => [ 'data-wpe-counter-target' => '20' ],
+				],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-cpt-singular',
+					'label'       => __( 'Singular name', 'wpessential' ),
+					'key'         => 'singular_name',
+					'placeholder' => 'Book',
+					'required'    => true,
+					'help'        => __( 'The singular name used when referring to one item of this post type.', 'wpessential' ),
+					'attributes'  => [ 'data-wpe-counter-target' => '20' ],
+				],
+				[
+					'type'        => 'text',
+					'id'          => 'wpessential-cpt-key',
+					'label'       => __( 'Post type key', 'wpessential' ),
+					'key'         => 'post_type_key',
+					'placeholder' => 'book',
+					'required'    => true,
+					'help'        => __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ),
+				],
+				[
+					'type'  => 'textarea',
+					'id'    => 'wpessential-cpt-description',
+					'label' => __( 'Description', 'wpessential' ),
+					'key'   => 'description',
+					'help'  => __( 'Optional summary describing what this post type is used for.', 'wpessential' ),
+				],
 			],
 			'options'     => [
 				[
 					'title'  => __( 'Behavior', 'wpessential' ),
 					'class'  => 'wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks',
 					'fields' => [
-						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-public', 'label' => __( 'Public', 'wpessential' ), 'checked' => true ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-rest', 'label' => __( 'Show in REST API', 'wpessential' ), 'checked' => true ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-hierarchical', 'label' => __( 'Hierarchical', 'wpessential' ) ],
-						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-archive', 'label' => __( 'Has archive', 'wpessential' ) ],
+						[
+							'type'    => 'checkbox',
+							'id'      => 'wpessential-cpt-public',
+							'label'   => __( 'Public', 'wpessential' ),
+							'checked' => true,
+						],
+						[
+							'type'    => 'checkbox',
+							'id'      => 'wpessential-cpt-rest',
+							'label'   => __( 'Show in REST API', 'wpessential' ),
+							'checked' => true,
+						],
+						[
+							'type'  => 'checkbox',
+							'id'    => 'wpessential-cpt-hierarchical',
+							'label' => __( 'Hierarchical', 'wpessential' ),
+						],
+						[
+							'type'  => 'checkbox',
+							'id'    => 'wpessential-cpt-archive',
+							'label' => __( 'Has archive', 'wpessential' ),
+						],
 					],
 				],
-				[ 'render' => function (): void { $this->renderEditorSupports(); } ],
+				[
+					'render' => function (): void {
+						$this->renderEditorSupports();
+					},
+				],
 				[
 					'title'  => __( 'Protection', 'wpessential' ),
 					'class'  => 'wpessential-cpt-options wpe-ui-checks',
 					'fields' => [
-						[ 'type' => 'select', 'id' => 'wpessential-cpt-locked', 'label' => __( 'Protection', 'wpessential' ), 'choices' => [ '' => __( 'Unlocked', 'wpessential' ), 'locked' => __( 'Locked', 'wpessential' ) ], 'help' => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ],
+						[
+							'type'    => 'select',
+							'id'      => 'wpessential-cpt-locked',
+							'label'   => __( 'Protection', 'wpessential' ),
+							'choices' => [
+								''       => __( 'Unlocked', 'wpessential' ),
+								'locked' => __( 'Locked', 'wpessential' ),
+							],
+							'help'    => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ),
+						],
 					],
 				],
-				[ 'render' => function (): void { echo $this->renderAdvanced(); } ],
+				[
+					'render' => function (): void {
+						echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit fields escape their output.
+					},
+				],
 			],
 			'publishing' => [
-				[ 'type' => 'select', 'id' => 'wpessential-cpt-status', 'label' => __( 'Status', 'wpessential' ), 'choices' => [ 'draft' => __( 'Draft', 'wpessential' ), 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), 'archived' => __( 'Archived', 'wpessential' ) ] ],
+				[
+					'type'    => 'select',
+					'id'      => 'wpessential-cpt-status',
+					'label'   => __( 'Status', 'wpessential' ),
+					'choices' => [
+						'draft'     => __( 'Draft', 'wpessential' ),
+						'published' => __( 'Active', 'wpessential' ),
+						'disabled'  => __( 'Inactive', 'wpessential' ),
+						'archived'  => __( 'Archived', 'wpessential' ),
+					],
+				],
 			],
-			'validation' => function (): void {
+			'validation'  => function (): void {
 				echo '<div id="wpessential-cpt-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-cpt-validation-title" hidden>';
 				echo '<h3 id="wpessential-cpt-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
 				echo '<p data-wpessential-cpt-validation-summary></p><ul data-wpessential-cpt-validation-issues></ul>';
 				echo '<details data-wpessential-cpt-effective-args-wrap hidden><summary>' . esc_html__( 'Effective register_post_type() arguments', 'wpessential' ) . '</summary><pre data-wpessential-cpt-effective-args></pre></details></div>';
 			},
 			'actions'     => [
-				[ 'label' => __( 'Cancel edit', 'wpessential' ), 'style' => 'ghost', 'attributes' => [ 'id' => 'wpessential-cpt-cancel', 'hidden' => true ] ],
-				[ 'label' => __( 'Validate', 'wpessential' ), 'style' => 'secondary', 'attributes' => [ 'id' => 'wpessential-cpt-validate' ] ],
-				[ 'label' => __( 'Save custom post type', 'wpessential' ), 'style' => 'primary', 'attributes' => [ 'type' => 'submit', 'id' => 'wpessential-cpt-save' ] ],
+				[
+					'label'      => __( 'Cancel edit', 'wpessential' ),
+					'style'      => 'ghost',
+					'attributes' => [
+						'id'     => 'wpessential-cpt-cancel',
+						'hidden' => true,
+					],
+				],
+				[
+					'label'      => __( 'Validate', 'wpessential' ),
+					'style'      => 'secondary',
+					'attributes' => [ 'id' => 'wpessential-cpt-validate' ],
+				],
+				[
+					'label'      => __( 'Save custom post type', 'wpessential' ),
+					'style'      => 'primary',
+					'attributes' => [
+						'type' => 'submit',
+						'id'   => 'wpessential-cpt-save',
+					],
+				],
 			],
 		];
 
