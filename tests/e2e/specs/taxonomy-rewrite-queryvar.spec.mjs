@@ -98,7 +98,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  await openTaxonomySection(page, { level: 'Expert', section: 'Rewrite & query variable policy' });
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
   await expect(page.getByLabel('Rewrite mode')).toBeVisible();
 
   await authorRoutingPolicy(page, {

@@ -82,7 +82,7 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
 
   await expect(expertSection).toBeHidden();
 
-  await openTaxonomySection(page, { level: 'Advanced', section: 'Bounded runtime defaults' });
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
   await expect(page.getByLabel('Default term name')).toBeVisible();
   await expect(advancedSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();

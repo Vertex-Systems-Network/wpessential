@@ -7,7 +7,7 @@
 - Changes: Add taxonomy heading and Wizard switch share the top row; linked post types select fills its field and defaults to `post`; taxonomy option sections use CPT workspace width; Protection is an Unlocked/Locked select beside Status. Browser specs now open level-controlled sections instead of removed Find setting search.
 - Shared UI approach: retain one CPT/Taxonomy workspace shell and common field/presentation components; keep each editor's option schema, validation and serialization surface-specific.
 - Local checks: TypeScript, JS/CSS lint, admin build, changed E2E spec syntax and diff check pass. PHP/Composer are unavailable; local browser E2E cannot launch because the Playwright Chromium download returned HTTP 403.
-- Next: commit/publish this follow-up through the GitHub connector, inspect fresh exact-head checks, and repair any failures before merge. PR remains draft.
+- The first pushed UI commit is `1e3eb3ef2928b8a925c13df1ba3b2dc4874404cb`. Adjusted test disclosure selectors after reviewing the workspace's actual nested section structure; publish that test correction and inspect the resulting exact-head checks. PR remains draft.
 
 ## Recently completed dependency
 

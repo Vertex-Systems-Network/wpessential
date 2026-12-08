@@ -95,7 +95,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  await openTaxonomySection(page, { level: 'Advanced', section: 'REST API policy' });
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
   await expect(page.getByLabel('REST namespace')).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('rest_genre');

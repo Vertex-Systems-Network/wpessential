@@ -3,6 +3,7 @@
 - Follow-up: keep the Add taxonomy heading and Wizard switch in one top header row, with the switch aligned right; render Linked post types at full field width and retain the default `post` association.
 - Match the CPT workspace width for taxonomy option groups and place Protection beside Status as an Unlocked/Locked select with its description beneath. Keep taxonomy and CPT registration/save schemas separate while sharing their workspace shell and field presentation.
 - Updated browser assertions to use visibility levels and open the relevant option sections instead of relying on the removed Find setting control. Local TypeScript, JS/CSS lint, admin build, E2E spec syntax, and diff checks pass; PHP/Composer and local browser runtime are unavailable. Fresh exact-head hosted CI remains required.
+- Follow-up: route those browser checks through the editor's actual Advanced/Expert disclosure summaries, which contain their nested policies, and place Status/Protection in the same two-column layout as CPT.
 
 - Remove the Taxonomy Find setting control and use the same persisted Essential/Advanced/Expert visibility behavior as the CPT editor.
 - Move Linked post types immediately after the taxonomy key and use the shared searchable multi-select; retain external-key entry and save/import round-tripping.

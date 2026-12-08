@@ -185,3 +185,4 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - Fixed Linked post types width and server-rendered default `post` selection; aligned taxonomy behavior fields across the workspace; converted Protection to a select alongside Status.
 - Updated relevant Playwright assertions and replaced stale Find setting interactions with visibility-level and disclosure navigation.
 - TypeScript, JS/CSS lint, admin build, E2E syntax and diff checks passed. PHP and Composer are unavailable locally. Hosted exact-head CI remains the release gate.
+- After publication, test review confirmed the Advanced and Expert disclosures wrap their nested policy sections; aligned the updated browser assertions to open those outer sections.

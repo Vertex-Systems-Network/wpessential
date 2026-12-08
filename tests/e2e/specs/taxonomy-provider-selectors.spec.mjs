@@ -68,7 +68,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs and preserves reset semantics', async ({ page }) => {
   await visitTaxonomies(page);
 
-  await openTaxonomySection(page, { level: 'Expert', section: 'Controlled runtime providers' });
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
 
   const metaBox = page.getByLabel('Meta-box provider');
   await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
@@ -107,7 +107,7 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
   await page.getByRole('button', { name: 'Save taxonomy' }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
-  await openTaxonomySection(page, { level: 'Expert', section: 'Controlled runtime providers' });
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
   await expect(page.getByLabel('Meta-box provider')).toHaveValue('wordpress.disabled');
 
   const accessibility = await new AxeBuilder({ page })

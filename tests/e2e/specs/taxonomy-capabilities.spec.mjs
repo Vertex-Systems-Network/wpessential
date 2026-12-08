@@ -93,8 +93,8 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native capability maps', async ({ page }) => {
   await visitTaxonomies(page);
 
-  await openTaxonomySection(page, { level: 'Expert', section: 'Taxonomy capability map' });
-  await expect(page.getByLabel('Manage terms capability')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
+  await expect(page.getByLabel('Manage terms capability')).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Genres');
