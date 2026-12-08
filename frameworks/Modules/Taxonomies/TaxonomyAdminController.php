@@ -246,86 +246,58 @@ final class TaxonomyAdminController {
 	/** @param list<array{key:string,label:string,source:string,status:string,runtime_registered:bool}> $objectTypes */
 	private function renderEditor( array $objectTypes ): void {
 		$isNew = isset( $_GET['wpe-new-taxonomy'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-new-taxonomy'] ) ) === '1'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only selects the initial editor status; no write is performed.
-		echo BuilderEditorScreen::start( 'taxonomy', __( 'Add taxonomy', 'wpessential' ), 'tag', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared screen component escapes its output.
-		$this->renderTextField( 'wpessential-taxonomy-name', __( 'Plural name', 'wpessential' ), 'name', 'Genres', true );
-		$this->renderTextField( 'wpessential-taxonomy-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Genre', true );
-		$this->renderTextField( 'wpessential-taxonomy-key', __( 'Taxonomy key', 'wpessential' ), 'taxonomy_key', 'book_genre', true, __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) );
-		$this->renderObjectTypeSelector( $objectTypes );
-		$this->renderTextareaField( 'wpessential-taxonomy-description', __( 'Description', 'wpessential' ), 'description' );
-		echo BuilderEditorScreen::endBasics(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
-
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Visibility', 'wpessential' ) . '</legend>';
-		$this->renderCheckbox( 'wpessential-taxonomy-public', __( 'Public', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-taxonomy-rest', __( 'Show in REST API', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-taxonomy-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
-		$this->renderCheckbox( 'wpessential-taxonomy-admin-column', __( 'Show admin column', 'wpessential' ), false );
-		$this->renderOptionalBooleanSelect(
-			'wpessential-taxonomy-show-ui',
-			__( 'Show Admin UI', 'wpessential' ),
-			'show_ui',
-		);
-		echo '</fieldset>';
-
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="screen-reader-text">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		$protection = Field::select(
-			'wpessential-taxonomy-locked',
-			__( 'Protection', 'wpessential' ),
-			[
-				''       => __( 'Unlocked', 'wpessential' ),
-				'locked' => __( 'Locked', 'wpessential' ),
+		$config = [
+			'surface'     => 'taxonomy',
+			'title'       => __( 'Add taxonomy', 'wpessential' ),
+			'icon'        => 'tag',
+			'levelStatus' => __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ),
+			'basics'      => [
+				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-name', 'label' => __( 'Plural name', 'wpessential' ), 'key' => 'name', 'placeholder' => 'Genres', 'required' => true ],
+				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-singular', 'label' => __( 'Singular name', 'wpessential' ), 'key' => 'singular_name', 'placeholder' => 'Genre', 'required' => true ],
+				[ 'type' => 'text', 'id' => 'wpessential-taxonomy-key', 'label' => __( 'Taxonomy key', 'wpessential' ), 'key' => 'taxonomy_key', 'placeholder' => 'book_genre', 'required' => true, 'help' => __( 'Filled in from the singular name. Lowercase, up to 32 characters; it cannot change after saving.', 'wpessential' ) ],
+				[ 'render' => function () use ( $objectTypes ): void { $this->renderObjectTypeSelector( $objectTypes ); } ],
+				[ 'type' => 'textarea', 'id' => 'wpessential-taxonomy-description', 'label' => __( 'Description', 'wpessential' ), 'key' => 'description' ],
 			],
-			'',
-			[],
-			__( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' )
-		);
-		echo $protection; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field component escapes its labels, options, and attributes.
-		echo '</fieldset>';
+			'options'     => [
+				[
+					'title'  => __( 'Visibility', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks',
+					'fields' => [
+						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-public', 'label' => __( 'Public', 'wpessential' ), 'checked' => true ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-rest', 'label' => __( 'Show in REST API', 'wpessential' ), 'checked' => true ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-hierarchical', 'label' => __( 'Hierarchical', 'wpessential' ) ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-taxonomy-admin-column', 'label' => __( 'Show admin column', 'wpessential' ) ],
+						[ 'render' => function (): void { $this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-ui', __( 'Show Admin UI', 'wpessential' ), 'show_ui' ); } ],
+					],
+				],
+				[
+					'title'  => __( 'Protection', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpe-ui-checks',
+					'fields' => [
+						[ 'type' => 'select', 'id' => 'wpessential-taxonomy-locked', 'label' => __( 'Protection', 'wpessential' ), 'choices' => [ '' => __( 'Unlocked', 'wpessential' ), 'locked' => __( 'Locked', 'wpessential' ) ], 'help' => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ],
+					],
+				],
+				[ 'render' => function (): void { $this->renderLabelEditor(); } ],
+				[ 'render' => function (): void { $this->renderAdvancedVisibility(); } ],
+				[ 'render' => function (): void { $this->renderExpertBoundary(); } ],
+				[ 'render' => function (): void { echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>'; } ],
+			],
+			'publishing' => [
+				[ 'type' => 'select', 'id' => 'wpessential-taxonomy-status', 'label' => __( 'Status', 'wpessential' ), 'choices' => [ 'draft' => __( 'Draft', 'wpessential' ), 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), 'archived' => __( 'Archived', 'wpessential' ) ], 'selected' => $isNew ? 'draft' : 'published' ],
+			],
+			'validation' => function (): void {
+				echo '<div id="wpessential-taxonomy-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-taxonomy-validation-title" hidden>';
+				echo '<h3 id="wpessential-taxonomy-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
+				echo '<p data-wpessential-taxonomy-validation-summary></p><ul data-wpessential-taxonomy-validation-issues></ul></div>';
+			},
+			'actions'     => [
+				[ 'label' => __( 'Cancel edit', 'wpessential' ), 'style' => 'ghost', 'attributes' => [ 'id' => 'wpessential-taxonomy-cancel', 'hidden' => true ] ],
+				[ 'label' => __( 'Validate', 'wpessential' ), 'style' => 'secondary', 'attributes' => [ 'id' => 'wpessential-taxonomy-validate' ] ],
+				[ 'label' => __( 'Save taxonomy', 'wpessential' ), 'style' => 'primary', 'attributes' => [ 'type' => 'submit', 'id' => 'wpessential-taxonomy-save' ] ],
+			],
+		];
 
-		$this->renderLabelEditor();
-		$this->renderAdvancedVisibility();
-		$this->renderExpertBoundary();
-		echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>';
-
-		echo '<p class="wpe-ui-field"><label for="wpessential-taxonomy-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
-		echo '<select id="wpessential-taxonomy-status">';
-		foreach ( [
-			'draft'     => __( 'Draft', 'wpessential' ),
-			'published' => __( 'Active', 'wpessential' ),
-			'disabled'  => __( 'Inactive', 'wpessential' ),
-			'archived'  => __( 'Archived', 'wpessential' ),
-		] as $value => $label ) {
-				echo '<option value="' . esc_attr( $value ) . '"' . selected( $isNew ? $value === 'draft' : $value === 'published', true, false ) . '>' . esc_html( $label ) . '</option>';
-		}
-		echo '</select></p>';
-
-		echo '<div id="wpessential-taxonomy-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-taxonomy-validation-title" hidden>';
-		echo '<h3 id="wpessential-taxonomy-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
-		echo '<p data-wpessential-taxonomy-validation-summary></p>';
-		echo '<ul data-wpessential-taxonomy-validation-issues></ul>';
-		echo '</div>';
-
-		echo '<div class="wpe-ui-builder__actions">';
-		$html = Button::button(
-			__( 'Cancel edit', 'wpessential' ),
-			'ghost',
-			[
-				'id'     => 'wpessential-taxonomy-cancel',
-				'hidden' => true,
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Validate', 'wpessential' ), 'secondary', [ 'id' => 'wpessential-taxonomy-validate' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		$html = Button::button(
-			__( 'Save taxonomy', 'wpessential' ),
-			'primary',
-			[
-				'type' => 'submit',
-				'id'   => 'wpessential-taxonomy-save',
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '</div>';
-		echo BuilderEditorScreen::finish(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
+		echo BuilderEditorScreen::render( $config ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared renderer escapes data and toolkit output.
 	}
 
 	private function renderAdvancedVisibility(): void {
@@ -595,33 +567,6 @@ final class TaxonomyAdminController {
 		echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
 		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . CustomPostTypeAdminController::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
 		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
-	}
-
-	private function renderTextField(
-		string $id,
-		string $label,
-		string $field,
-		string $placeholder,
-		bool $required,
-		string $help = '',
-	): void {
-		$html = Field::input(
-			$id,
-			$label,
-			[
-				'class'                           => 'regular-text',
-				'data-wpessential-taxonomy-field' => $field,
-				'placeholder'                     => $placeholder,
-				'required'                        => $required,
-			],
-			$help
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-	}
-
-	private function renderTextareaField( string $id, string $label, string $field ): void {
-		$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-taxonomy-field="' . esc_attr( $field ) . '"></textarea>';
-		echo Field::wrap( $id, $label, $control ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped control and Field wrapper.
 	}
 
 	private function renderCheckbox( string $id, string $label, bool $checkedByDefault ): void {

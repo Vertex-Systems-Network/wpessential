@@ -9,21 +9,160 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Shared New/Edit screen frame used by the CPT and Taxonomy editors.
- * Surface-specific controls are rendered into the common Basics/options/action slots.
+ * Shared, configuration-driven New/Edit screen for post types and taxonomies.
+ * Surface-specific fields and option groups are supplied as data or render callbacks.
  */
 final class BuilderEditorScreen {
 
 	/**
-	 * Open the shared editor frame and its Basics field grid.
+	 * Render an editor from a shared layout configuration.
 	 *
-	 * @param 'cpt'|'taxonomy' $surface
+	 * @param array{
+	 *     surface:'cpt'|'taxonomy',
+	 *     title:string,
+	 *     icon:string,
+	 *     levelStatus:string,
+	 *     basics:list<array<string,mixed>>,
+	 *     options:list<array<string,mixed>>,
+	 *     publishing:list<array<string,mixed>>,
+	 *     validation:callable,
+	 *     actions:list<array<string,mixed>>
+	 * } $config Screen configuration; custom callbacks preserve module-specific control behavior.
 	 */
-	public static function start( string $surface, string $title, string $icon, string $levelStatus ): string {
-		if ( ! in_array( $surface, [ 'cpt', 'taxonomy' ], true ) ) {
-			return '';
+	public static function render( array $config ): string {
+		$surface = $config['surface'];
+		$html    = self::start( $surface, $config['title'], $config['icon'], $config['levelStatus'] );
+		$html   .= self::renderFields( $config['basics'], $surface );
+		$html   .= self::endBasics();
+
+		foreach ( $config['options'] as $option ) {
+			if ( is_callable( $option['render'] ?? null ) ) {
+				$html .= self::capture( $option['render'] );
+				continue;
+			}
+
+			$html .= self::renderFieldset( $option, $surface );
 		}
 
+		$html .= self::renderFields( $config['publishing'], $surface );
+		$html .= self::capture( $config['validation'] );
+		$html .= self::renderActions( $config['actions'] );
+
+		return $html . self::finish();
+	}
+
+	/** @param list<array<string,mixed>> $fields @param 'cpt'|'taxonomy' $surface */
+	private static function renderFields( array $fields, string $surface ): string {
+		$html = '';
+		foreach ( $fields as $field ) {
+			if ( is_callable( $field['render'] ?? null ) ) {
+				$html .= self::capture( $field['render'] );
+				continue;
+			}
+
+			$type  = is_string( $field['type'] ?? null ) ? $field['type'] : '';
+			$id    = is_string( $field['id'] ?? null ) ? $field['id'] : '';
+			$label = is_string( $field['label'] ?? null ) ? $field['label'] : '';
+			$key   = is_string( $field['key'] ?? null ) ? $field['key'] : '';
+			$help  = is_string( $field['help'] ?? null ) ? $field['help'] : '';
+
+			if ( $id === '' || $label === '' ) {
+				continue;
+			}
+
+			if ( $type === 'text' ) {
+				$attributes = [
+					'class' => 'regular-text',
+					'data-wpessential-' . $surface . '-field' => $key,
+					'placeholder' => is_string( $field['placeholder'] ?? null ) ? $field['placeholder'] : '',
+					'required'    => ( $field['required'] ?? false ) === true,
+				];
+				$attributes = array_merge( $attributes, self::htmlAttributes( $field['attributes'] ?? null ) );
+				$html .= Field::input( $id, $label, $attributes, $help );
+			} elseif ( $type === 'textarea' ) {
+				$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-'
+					. esc_attr( $surface ) . '-field="' . esc_attr( $key ) . '"></textarea>';
+				$html   .= Field::wrap( $id, $label, $control, $help );
+			} elseif ( $type === 'select' && is_array( $field['choices'] ?? null ) ) {
+				$choices    = self::stringChoices( $field['choices'] );
+				$selected   = is_string( $field['selected'] ?? null ) ? $field['selected'] : '';
+				$attributes = self::htmlAttributes( $field['attributes'] ?? null );
+				$html .= Field::select( $id, $label, $choices, $selected, $attributes, $help );
+			} elseif ( $type === 'checkbox' ) {
+				$attributes = [ 'id' => $id ];
+				$attributes = array_merge( $attributes, self::htmlAttributes( $field['attributes'] ?? null ) );
+				$html .= Check::render(
+					$label,
+					$attributes,
+					( $field['checked'] ?? false ) === true,
+					( $field['switch'] ?? true ) === true
+				);
+			}
+		}
+
+		return $html;
+	}
+
+	/** @return array<string,string> */
+	private static function stringChoices( mixed $choices ): array {
+		if ( ! is_array( $choices ) ) {
+			return [];
+		}
+
+		$result = [];
+		foreach ( $choices as $value => $label ) {
+			if ( ( is_string( $value ) || is_int( $value ) ) && is_string( $label ) ) {
+				$result[ (string) $value ] = $label;
+			}
+		}
+
+		return $result;
+	}
+
+	/** @return array<string,string|int|bool|null> */
+	private static function htmlAttributes( mixed $attributes ): array {
+		if ( ! is_array( $attributes ) ) {
+			return [];
+		}
+
+		$result = [];
+		foreach ( $attributes as $name => $value ) {
+			if ( is_string( $name ) && ( is_string( $value ) || is_int( $value ) || is_bool( $value ) || $value === null ) ) {
+				$result[ $name ] = $value;
+			}
+		}
+
+		return $result;
+	}
+
+	/** @param array<string,mixed> $option @param 'cpt'|'taxonomy' $surface */
+	private static function renderFieldset( array $option, string $surface ): string {
+		$title = is_string( $option['title'] ?? null ) ? $option['title'] : '';
+		$class = is_string( $option['class'] ?? null ) ? $option['class'] : 'wpessential-cpt-options';
+		$html  = '<fieldset class="' . esc_attr( $class ) . '">';
+		$html .= '<legend class="wpe-ui-builder__section">' . esc_html( $title ) . '</legend>';
+		$html .= self::renderFields( is_array( $option['fields'] ?? null ) ? $option['fields'] : [], $surface );
+
+		return $html . '</fieldset>';
+	}
+
+	/** @param list<array<string,mixed>> $actions */
+	private static function renderActions( array $actions ): string {
+		$html = '<div class="wpe-ui-builder__actions">';
+		foreach ( $actions as $action ) {
+			$label = is_string( $action['label'] ?? null ) ? $action['label'] : '';
+			$style = is_string( $action['style'] ?? null ) ? $action['style'] : 'secondary';
+			$attrs = self::htmlAttributes( $action['attributes'] ?? null );
+			if ( $label !== '' ) {
+				$html .= Button::button( $label, $style, $attrs );
+			}
+		}
+
+		return $html . '</div>';
+	}
+
+	/** @param 'cpt'|'taxonomy' $surface */
+	private static function start( string $surface, string $title, string $icon, string $levelStatus ): string {
 		$editorTitleId = 'wpessential-' . $surface . '-editor-title';
 		$html          = '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="'
 			. esc_attr( $editorTitleId ) . '">';
@@ -39,13 +178,19 @@ final class BuilderEditorScreen {
 		return $html;
 	}
 
-	/** Close the common Basics field grid. */
-	public static function endBasics(): string {
+	private static function endBasics(): string {
 		return '</div>';
 	}
 
-	/** Close the common editor form and panel. */
-	public static function finish(): string {
+	private static function finish(): string {
 		return '</form></section>';
+	}
+
+	private static function capture( callable $render ): string {
+		ob_start();
+		$result = $render();
+		$output = ob_get_clean();
+
+		return ( is_string( $output ) ? $output : '' ) . ( is_string( $result ) ? $result : '' );
 	}
 }

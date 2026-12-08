@@ -196,3 +196,8 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - `npm run build` passes. Local Playwright reached WordPress Playground but browser launch is blocked because the Chromium executable is absent; PHP/Composer are unavailable. Publish the current head and inspect exact-head hosted CI; PR stays draft.
 
 - First hosted PHPCS run on shared-frame commit `3d5b9acbe92794301509786e692008a8d7403c5b` failed because it flagged two `BuilderEditorScreen` fixed-markup returns in the CPT controller as unescaped output. Added narrow PHPCS annotations and wrapped long shared-renderer expressions. Push the correction and require a fresh exact-head workflow run.
+
+# 2026-12-08 — PR #1688 configuration-driven shared builder
+
+- User clarified that a common shell is insufficient: both New/Edit screens must consume the same configurable CPT editor renderer, with module-specific field/options data. Reworked `BuilderEditorScreen` into `render(config)` that owns the frame, Basics grid, typed text/textarea/select/checkbox renderer, option fieldsets, publishing select, action buttons, and validation placement. CPT and Taxonomy now pass arrays for Basics fields, behavior/protection options, publishing choices and buttons; bespoke controls are supplied as render callbacks and retain their existing IDs/save contracts.
+- Removed duplicated CPT and Taxonomy text/textarea helpers and added parity assertions for the shared frame in both browser specs. Admin build, E2E spec syntax and diff check pass; PHP/browser full execution relies on hosted CI.

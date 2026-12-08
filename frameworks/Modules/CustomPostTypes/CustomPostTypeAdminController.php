@@ -262,20 +262,58 @@ final class CustomPostTypeAdminController {
 	}
 
 	private function renderEditor(): void {
-		echo BuilderEditorScreen::start( 'cpt', __( 'Add custom post type', 'wpessential' ), 'file', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared screen component escapes its output.
-		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true, __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true, __( 'The singular name used when referring to one item of this post type.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) );
-		$this->renderTextareaField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', __( 'Optional summary describing what this post type is used for.', 'wpessential' ) );
-		echo BuilderEditorScreen::endBasics(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
+		$config = [
+			'surface'     => 'cpt',
+			'title'       => __( 'Add custom post type', 'wpessential' ),
+			'icon'        => 'file',
+			'levelStatus' => __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ),
+			'basics'      => [
+				[ 'type' => 'text', 'id' => 'wpessential-cpt-name', 'label' => __( 'Plural name', 'wpessential' ), 'key' => 'name', 'placeholder' => 'Books', 'required' => true, 'help' => __( 'The plural name shown for this post type in the WordPress admin.', 'wpessential' ), 'attributes' => [ 'data-wpe-counter-target' => '20' ] ],
+				[ 'type' => 'text', 'id' => 'wpessential-cpt-singular', 'label' => __( 'Singular name', 'wpessential' ), 'key' => 'singular_name', 'placeholder' => 'Book', 'required' => true, 'help' => __( 'The singular name used when referring to one item of this post type.', 'wpessential' ), 'attributes' => [ 'data-wpe-counter-target' => '20' ] ],
+				[ 'type' => 'text', 'id' => 'wpessential-cpt-key', 'label' => __( 'Post type key', 'wpessential' ), 'key' => 'post_type_key', 'placeholder' => 'book', 'required' => true, 'help' => __( 'Generated from the singular name. You can edit the key; changing a saved key requires a content migration.', 'wpessential' ) ],
+				[ 'type' => 'textarea', 'id' => 'wpessential-cpt-description', 'label' => __( 'Description', 'wpessential' ), 'key' => 'description', 'help' => __( 'Optional summary describing what this post type is used for.', 'wpessential' ) ],
+			],
+			'options'     => [
+				[
+					'title'  => __( 'Behavior', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks',
+					'fields' => [
+						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-public', 'label' => __( 'Public', 'wpessential' ), 'checked' => true ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-rest', 'label' => __( 'Show in REST API', 'wpessential' ), 'checked' => true ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-hierarchical', 'label' => __( 'Hierarchical', 'wpessential' ) ],
+						[ 'type' => 'checkbox', 'id' => 'wpessential-cpt-archive', 'label' => __( 'Has archive', 'wpessential' ) ],
+					],
+				],
+				[ 'render' => function (): void { $this->renderEditorSupports(); } ],
+				[
+					'title'  => __( 'Protection', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpe-ui-checks',
+					'fields' => [
+						[ 'type' => 'select', 'id' => 'wpessential-cpt-locked', 'label' => __( 'Protection', 'wpessential' ), 'choices' => [ '' => __( 'Unlocked', 'wpessential' ), 'locked' => __( 'Locked', 'wpessential' ) ], 'help' => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ) ],
+					],
+				],
+				[ 'render' => function (): void { echo $this->renderAdvanced(); } ],
+			],
+			'publishing' => [
+				[ 'type' => 'select', 'id' => 'wpessential-cpt-status', 'label' => __( 'Status', 'wpessential' ), 'choices' => [ 'draft' => __( 'Draft', 'wpessential' ), 'published' => __( 'Active', 'wpessential' ), 'disabled' => __( 'Inactive', 'wpessential' ), 'archived' => __( 'Archived', 'wpessential' ) ] ],
+			],
+			'validation' => function (): void {
+				echo '<div id="wpessential-cpt-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-cpt-validation-title" hidden>';
+				echo '<h3 id="wpessential-cpt-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
+				echo '<p data-wpessential-cpt-validation-summary></p><ul data-wpessential-cpt-validation-issues></ul>';
+				echo '<details data-wpessential-cpt-effective-args-wrap hidden><summary>' . esc_html__( 'Effective register_post_type() arguments', 'wpessential' ) . '</summary><pre data-wpessential-cpt-effective-args></pre></details></div>';
+			},
+			'actions'     => [
+				[ 'label' => __( 'Cancel edit', 'wpessential' ), 'style' => 'ghost', 'attributes' => [ 'id' => 'wpessential-cpt-cancel', 'hidden' => true ] ],
+				[ 'label' => __( 'Validate', 'wpessential' ), 'style' => 'secondary', 'attributes' => [ 'id' => 'wpessential-cpt-validate' ] ],
+				[ 'label' => __( 'Save custom post type', 'wpessential' ), 'style' => 'primary', 'attributes' => [ 'type' => 'submit', 'id' => 'wpessential-cpt-save' ] ],
+			],
+		];
 
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--behavior wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
-		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
-		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false );
-		echo '</fieldset>';
+		echo BuilderEditorScreen::render( $config ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared renderer escapes data and toolkit output.
+	}
 
+	private function renderEditorSupports(): void {
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpessential-cpt-options--supports wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
 		foreach ( [
 			'title'           => __( 'Title', 'wpessential' ),
@@ -325,67 +363,6 @@ final class CustomPostTypeAdminController {
 		);
 		echo $addSupportButton . '</div></div></fieldset>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
-
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo wp_kses(
-			Field::select(
-				'wpessential-cpt-locked',
-				__( 'Protection', 'wpessential' ),
-				[
-					''       => __( 'Unlocked', 'wpessential' ),
-					'locked' => __( 'Locked', 'wpessential' ),
-				],
-				'',
-				[],
-				__( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' )
-			),
-			self::fieldMarkupAllowedHtml()
-		);
-		echo '</fieldset>';
-
-		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-
-		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Status', 'wpessential' ) . '</label>';
-		echo '<select id="wpessential-cpt-status">';
-		foreach ( [
-			'draft'     => __( 'Draft', 'wpessential' ),
-			'published' => __( 'Active', 'wpessential' ),
-			'disabled'  => __( 'Inactive', 'wpessential' ),
-			'archived'  => __( 'Archived', 'wpessential' ),
-		] as $value => $label ) {
-			echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
-		}
-		echo '</select></p>';
-
-		echo '<div id="wpessential-cpt-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-cpt-validation-title" hidden>';
-		echo '<h3 id="wpessential-cpt-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
-		echo '<p data-wpessential-cpt-validation-summary></p>';
-		echo '<ul data-wpessential-cpt-validation-issues></ul>';
-		echo '<details data-wpessential-cpt-effective-args-wrap hidden><summary>' . esc_html__( 'Effective register_post_type() arguments', 'wpessential' ) . '</summary><pre data-wpessential-cpt-effective-args></pre></details>';
-		echo '</div>';
-
-		echo '<div class="wpe-ui-builder__actions">';
-		$html = Button::button(
-			__( 'Cancel edit', 'wpessential' ),
-			'ghost',
-			[
-				'id'     => 'wpessential-cpt-cancel',
-				'hidden' => true,
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Validate', 'wpessential' ), 'secondary', [ 'id' => 'wpessential-cpt-validate' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		$html = Button::button(
-			__( 'Save custom post type', 'wpessential' ),
-			'primary',
-			[
-				'type' => 'submit',
-				'id'   => 'wpessential-cpt-save',
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '</div>';
-		echo BuilderEditorScreen::finish(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- shared component emits fixed markup.
 	}
 
 	/** @return list<string> */
@@ -1038,38 +1015,6 @@ final class CustomPostTypeAdminController {
 		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . self::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
 		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		echo '</tr>';
-	}
-
-	private function renderTextField(
-		string $id,
-		string $label,
-		string $field,
-		string $placeholder,
-		bool $required,
-		string $help = '',
-	): void {
-		$html = Field::input(
-			$id,
-			$label,
-			[
-				'class'                      => 'regular-text',
-				'data-wpessential-cpt-field' => $field,
-				'data-wpe-counter-target'    => in_array( $field, [ 'name', 'singular_name' ], true ) ? '20' : null,
-				'placeholder'                => $placeholder,
-				'required'                   => $required,
-			],
-			$help
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-	}
-
-	private function renderTextareaField( string $id, string $label, string $field, string $help = '' ): void {
-		$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-cpt-field="' . esc_attr( $field ) . '"></textarea>';
-		echo Field::wrap( $id, $label, $control, $help ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped control and Field wrapper.
-	}
-
-	private function renderCheckbox( string $id, string $label, bool $checkedByDefault, bool $switch = true ): void {
-		echo Check::render( $label, [ 'id' => $id ], $checkedByDefault, $switch ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 	}
 
 	/** @return array<string,string> */

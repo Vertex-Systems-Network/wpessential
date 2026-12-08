@@ -98,6 +98,9 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
 
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-form .wpe-ui-panel__head')).toHaveCount(1);
+  await expect(page.locator('#wpessential-cpt-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await expect(page.locator('#wpessential-cpt-form .wpessential-cpt-behavior-row')).toHaveCount(4);
   await expect(page.getByLabel('Post type key')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
