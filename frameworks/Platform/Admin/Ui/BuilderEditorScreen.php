@@ -111,8 +111,8 @@ final class BuilderEditorScreen {
 
 		$result = [];
 		foreach ( $choices as $value => $label ) {
-			if ( ( is_string( $value ) || is_int( $value ) ) && is_string( $label ) ) {
-				$result[ (string) $value ] = $label;
+			if ( is_string( $value ) && is_string( $label ) ) {
+				$result[ $value ] = $label;
 			}
 		}
 
