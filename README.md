@@ -3,7 +3,7 @@ Total output lines: 798
 
 # WPEssential
 
-**2026-12-08 — PR #1688 Taxonomy editor follow-up.** Restored the Add taxonomy title and Wizard toggle to the same top row, fixed the searchable linked-post-type field and default `post` selection, expanded taxonomy option groups to the CPT workspace width, and moved Protection beside Status as an Unlocked/Locked select. Workspace accordion titles retain heading semantics for nested options. Local typecheck, JS/CSS lint, admin build and browser-spec syntax checks pass; PHP and local browser runtimes are unavailable. Fresh exact-head hosted CI is required before merge.
+**2026-12-08 — PR #1688 shared CPT/Taxonomy editor.** `BuilderEditorScreen` now owns the common New/Edit frame and titled option-section fieldset/tier shell. Both modules provide Basics, option groups, publishing fields and actions as configuration arrays; module-specific controls plug into the shared section shell while save/validation logic remains with each module. Taxonomy Labels, Advanced and Expert sections now use this shared shell, and inherited boolean selects use the common field wrapper. Local admin build, E2E spec syntax and diff checks pass; PHP is unavailable locally. The new exact-head hosted matrix is required before merge.
 
 **2026-12-05 — PR #1685 CPT editor and permissions follow-up.** Align editor settings and media preview, group permalink and REST controls, and add installed REST controller and route callback providers. Per-capability roles and individual users are scoped to each CPT. Local browser, PHP projector and WordPress runtime checks pass. Hosted CI is required for integration.
 

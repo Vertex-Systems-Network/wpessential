@@ -340,21 +340,35 @@ final class TaxonomyAdminController {
 					],
 				],
 				[
+					'id'     => 'wpessential-taxonomy-labels',
+					'title'  => __( 'Customize labels', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--labels',
 					'render' => function (): void {
 						$this->renderLabelEditor();
 					},
 				],
 				[
+					'id'     => 'wpessential-taxonomy-tier-advanced',
+					'title'  => __( 'Advanced visibility & admin policy', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options',
+					'tier'   => 'advanced',
 					'render' => function (): void {
 						$this->renderAdvancedVisibility();
 					},
 				],
 				[
+					'id'     => 'wpessential-taxonomy-tier-expert',
+					'title'  => __( 'Expert controls', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--expert',
+					'tier'   => 'expert',
 					'render' => function (): void {
 						$this->renderExpertBoundary();
 					},
 				],
 				[
+					'title'  => __( 'Argument schemas', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--schemas',
+					'tier'   => 'expert',
 					'render' => function (): void {
 						echo '<section id="wpessential-taxonomy-argument-schemas" data-wpessential-taxonomy-tier-min="expert" hidden aria-label="' . esc_attr__( 'Plugin registered taxonomy arguments', 'wpessential' ) . '"></section>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Fixed wrapper with escaped label.
 					},
@@ -408,8 +422,6 @@ final class TaxonomyAdminController {
 	}
 
 	private function renderAdvancedVisibility(): void {
-		echo '<section id="wpessential-taxonomy-tier-advanced" data-wpessential-taxonomy-tier-min="advanced" aria-labelledby="wpessential-taxonomy-advanced-title" hidden>';
-		echo '<h3 id="wpessential-taxonomy-advanced-title">' . esc_html__( 'Advanced visibility & admin policy', 'wpessential' ) . '</h3>';
 		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--taxonomy-visibility"><legend class="screen-reader-text">' . esc_html__( 'Advanced visibility controls', 'wpessential' ) . '</legend>';
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-publicly-queryable', __( 'Publicly queryable', 'wpessential' ), 'publicly_queryable' );
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-menu', __( 'Show in menu', 'wpessential' ), 'show_in_menu' );
@@ -417,14 +429,10 @@ final class TaxonomyAdminController {
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-tagcloud', __( 'Show tag cloud', 'wpessential' ), 'show_tagcloud' );
 		$this->renderOptionalBooleanSelect( 'wpessential-taxonomy-show-in-quick-edit', __( 'Show in quick edit', 'wpessential' ), 'show_in_quick_edit' );
 		echo '</fieldset>';
-		echo '</section>';
 	}
 
 	private function renderExpertBoundary(): void {
-		echo '<section id="wpessential-taxonomy-tier-expert" data-wpessential-taxonomy-tier-min="expert" aria-labelledby="wpessential-taxonomy-expert-title" hidden>';
-		echo '<h3 id="wpessential-taxonomy-expert-title">' . esc_html__( 'Expert controls', 'wpessential' ) . '</h3>';
 		$this->renderRuntimeProviderSelectors();
-		echo '</section>';
 	}
 
 	private function renderRuntimeProviderSelectors(): void {
@@ -469,18 +477,15 @@ final class TaxonomyAdminController {
 		string $field,
 	): void {
 		$stateId = $id . '-state';
-		echo '<p><label for="' . esc_attr( $id ) . '"><strong>' . esc_html( $label ) . '</strong></label><br>';
-		echo '<select id="' . esc_attr( $id ) . '" data-wpessential-taxonomy-optional-bool="' . esc_attr( $field ) . '" aria-describedby="' . esc_attr( $stateId ) . '">';
-		echo '<option value="inherit">' . esc_html__( 'Default / inherit', 'wpessential' ) . '</option>';
-		echo '<option value="true">' . esc_html__( 'Enabled', 'wpessential' ) . '</option>';
-		echo '<option value="false">' . esc_html__( 'Disabled', 'wpessential' ) . '</option>';
-		echo '</select> ';
-		echo '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-inheritance-state="' . esc_attr( $field ) . '">' . esc_html__( 'Default / inherited', 'wpessential' ) . '</span></p>';
+		$control = '<select id="' . esc_attr( $id ) . '" data-wpessential-taxonomy-optional-bool="' . esc_attr( $field ) . '" aria-describedby="' . esc_attr( $stateId ) . '">';
+		$control .= '<option value="inherit">' . esc_html__( 'Default / inherit', 'wpessential' ) . '</option>';
+		$control .= '<option value="true">' . esc_html__( 'Enabled', 'wpessential' ) . '</option>';
+		$control .= '<option value="false">' . esc_html__( 'Disabled', 'wpessential' ) . '</option></select>';
+		$control .= '<span id="' . esc_attr( $stateId ) . '" class="description" data-wpessential-taxonomy-inheritance-state="' . esc_attr( $field ) . '">' . esc_html__( 'Default / inherited', 'wpessential' ) . '</span>';
+		echo Field::wrap( $id, $label, $control ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Field wrapper receives escaped control markup.
 	}
 
 	private function renderLabelEditor(): void {
-		echo '<details id="wpessential-taxonomy-labels">';
-		echo '<summary><strong>' . esc_html__( 'Customize labels', 'wpessential' ) . '</strong></summary>';
 		echo '<fieldset class="wpessential-cpt-options"><legend class="screen-reader-text">' . esc_html__( 'Adaptive label generation', 'wpessential' ) . '</legend>';
 		$this->renderCheckbox( 'wpessential-taxonomy-automatic-labels', __( 'Generate adaptive labels automatically', 'wpessential' ), true );
 		echo ' <span class="description" data-wpessential-taxonomy-label-generation-state aria-live="polite"></span>';
@@ -501,7 +506,6 @@ final class TaxonomyAdminController {
 		}
 		echo '</div>';
 		echo '<p><button type="button" class="button" id="wpessential-taxonomy-label-reset-all">' . esc_html__( 'Reset all label overrides', 'wpessential' ) . '</button></p>';
-		echo '</details>';
 	}
 
 	/** @return array<string,string> */

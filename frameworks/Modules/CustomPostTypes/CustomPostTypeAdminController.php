@@ -335,6 +335,8 @@ final class CustomPostTypeAdminController {
 					],
 				],
 				[
+					'title'  => __( 'Editor supports', 'wpessential' ),
+					'class'  => 'wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpessential-cpt-options--supports wpe-ui-checks',
 					'render' => function (): void {
 						$this->renderEditorSupports();
 					},
@@ -409,7 +411,6 @@ final class CustomPostTypeAdminController {
 	}
 
 	private function renderEditorSupports(): void {
-		echo '<fieldset class="wpessential-cpt-options wpessential-cpt-options--checkbox-grid wpessential-cpt-options--supports wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
 		foreach ( [
 			'title'           => __( 'Title', 'wpessential' ),
 			'editor'          => __( 'Editor', 'wpessential' ),
@@ -456,7 +457,7 @@ final class CustomPostTypeAdminController {
 				'id'   => 'wpessential-cpt-custom-support-add',
 			]
 		);
-		echo $addSupportButton . '</div></div></fieldset>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
+		echo $addSupportButton . '</div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Button component escapes its output.
 		echo '<div id="wpessential-cpt-support-argument-schemas" class="wpessential-cpt-support-argument-schemas" hidden></div>';
 	}
 

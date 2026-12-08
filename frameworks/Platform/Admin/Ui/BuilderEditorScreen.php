@@ -36,7 +36,7 @@ final class BuilderEditorScreen {
 		$html   .= self::endBasics();
 
 		foreach ( $config['options'] as $option ) {
-			if ( is_callable( $option['render'] ?? null ) ) {
+			if ( ! isset( $option['title'] ) && is_callable( $option['render'] ?? null ) ) {
 				$html .= self::capture( $option['render'] );
 				continue;
 			}
@@ -111,8 +111,8 @@ final class BuilderEditorScreen {
 
 		$result = [];
 		foreach ( $choices as $value => $label ) {
-			if ( is_string( $value ) && is_string( $label ) ) {
-				$result[ $value ] = $label;
+			if ( is_string( $label ) ) {
+				$result[ (string) $value ] = $label;
 			}
 		}
 
@@ -137,11 +137,25 @@ final class BuilderEditorScreen {
 
 	/** @param array<string,mixed> $option @param 'cpt'|'taxonomy' $surface */
 	private static function renderFieldset( array $option, string $surface ): string {
+		$id    = is_string( $option['id'] ?? null ) ? $option['id'] : '';
 		$title = is_string( $option['title'] ?? null ) ? $option['title'] : '';
 		$class = is_string( $option['class'] ?? null ) ? $option['class'] : 'wpessential-cpt-options';
-		$html  = '<fieldset class="' . esc_attr( $class ) . '">';
+		$tierValue = is_string( $option['tier'] ?? null ) ? $option['tier'] : '';
+		$tier      = in_array( $tierValue, [ 'advanced', 'expert' ], true ) ? $tierValue : '';
+		$html      = '<fieldset';
+		if ( $id !== '' ) {
+			$html .= ' id="' . esc_attr( $id ) . '"';
+		}
+		$html .= ' class="' . esc_attr( $class ) . '"';
+		if ( $tier !== '' ) {
+			$html .= ' data-wpessential-' . esc_attr( $surface ) . '-tier-min="' . esc_attr( $tier ) . '" hidden';
+		}
+		$html .= '>';
 		$html .= '<legend class="wpe-ui-builder__section">' . esc_html( $title ) . '</legend>';
 		$html .= self::renderFields( is_array( $option['fields'] ?? null ) ? $option['fields'] : [], $surface );
+		if ( is_callable( $option['render'] ?? null ) ) {
+			$html .= self::capture( $option['render'] );
+		}
 
 		return $html . '</fieldset>';
 	}
