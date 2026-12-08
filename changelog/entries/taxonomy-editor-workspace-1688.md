@@ -29,3 +29,5 @@
 - Hosted PHPCS then flagged the multiline Field wrapper echo as unescaped output. Store the already escaped field markup before output and apply the repository's narrow safe-markup annotation; the runtime jobs had stopped at the same source-validation gate. Recheck the updated exact head.
 
 - Remove the Taxonomy-only navigation styles and section wrapping branch so configured fieldsets use the same workspace presentation path as CPT. Fix the shared normal-mode options grid to one full-width column. Align browser fixtures with collapsed sections, existing post-type selections and the relocated Wizard timeline; use a string for the Protection select in the WordPress audit. TypeScript and admin build pass; browser verification remains pending.
+
+- Verify full-width sections by comparing their actual rendered width with their parent, because computed CSS width is returned in pixels. Browser verification remains pending.
