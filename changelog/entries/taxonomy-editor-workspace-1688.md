@@ -42,3 +42,4 @@
 - Follow-up: apply WordPress PHP formatting to the existing-registration config and remove the remaining standalone taxonomy asset verification loop. Update browser expectations for Activate/Save labels and first-create list navigation, with explicit Active-default checks on both new editors. PHP8.2 syntax and native render smoke pass; local PHPCS reports no errors on the new renderer (syntax sniff separately checked through PHP token parsing).
 
 - Correct the package builder itself to require the unified main entry instead of taxonomy artifacts, allow PHP numeric select-option keys in the shared schema contract, and remove whitespace from the create-redirect browser assertion. These were caught by the next hosted package/PHPStan/diff gates.
+- Update architecture artifact validation to check only the emitted unified `main` and `ui` bundles after taxonomy was folded into `main`.
