@@ -4,6 +4,7 @@
 
 - Branch `agent/taxonomy-new-edit-1688` builds both New/Edit screens through `BuilderEditorScreen`, with separate data configurations (`CustomPostTypeEditorConfig` and `TaxonomyEditorConfig`) and shared compound widgets. Taxonomy JS no longer creates duplicate policy UI. Separate CPT/Taxonomy save and registration logic is intentional.
 - Local TypeScript, JS/CSS lint and admin build pass. PHP/browser exact-head gates for this revised commit are still pending; PR remains draft until the required workflow matrix passes. Next: publish revision, inspect exact-head CI, repair any failures and reconcile runner evidence.
+- Published shared-editor tree as PR #1688 head `bb95d7badf212c94fe52bf91c22f02777cddeb68`. PHP Quality, CPT Runtime, Taxonomy Runtime, Architecture, Governance, Changelog and Platform Compatibility passed; Plugin Check failed solely on the pre-existing 7.1 `Tested up to` marker after WordPress 7.2 released. The next follow-up adds explicit 7.2 matrix evidence and updates the marker; do not claim tested 7.2 unless that new matrix passes. Browser and audit runs are still in progress on the previous head.
 
 # 2026-11-29 — WP15 UI refinement plan aligned; implementation started
 

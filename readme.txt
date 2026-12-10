@@ -2,7 +2,7 @@
 Contributors: wpessential
 Tags: custom post types, custom taxonomy, cpt, post types, taxonomy
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.2
 Stable tag: 3.3.3
 License: GPLv3 or later
