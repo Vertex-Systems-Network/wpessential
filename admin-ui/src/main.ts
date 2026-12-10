@@ -1,3 +1,4 @@
+import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
 import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
@@ -856,6 +857,7 @@ function saveRequest( editor: CptEditorRequest ): CptPayload {
 }
 
 function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
+	if ( bindExistingEditor( root, 'cpt' ) ) return;
 	bindLevels( 'cpt' );
 	renderSupportArgumentSchemas( bootstrap.supportArgumentSchemas ?? [] );
 	const keyInput = textInput( 'wpessential-cpt-key' );
@@ -1085,6 +1087,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				return;
 			}
 			await refresh();
+			if ( action === 'trash' && bootstrap.view === 'editor' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
 			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ DONE[ action ] }.` );
 		} );
 	};
@@ -1093,7 +1096,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	if ( editorForm ) {
 		const trash = document.createElement( 'button' );
 		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.textContent = 'Move to Trash';
-		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value; };
+		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value; trash.disabled = selectInput( 'wpessential-cpt-locked' )?.value === 'locked'; };
 		editorForm.addEventListener( 'change', syncTrash );
 		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-cpt-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );

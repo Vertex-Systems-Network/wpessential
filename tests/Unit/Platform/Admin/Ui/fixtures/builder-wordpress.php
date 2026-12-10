@@ -21,3 +21,12 @@ if (!function_exists('current_user_can')) {
 if (!function_exists('selected')) {
     function selected($value, $expected, $echo = false): string { return (string) $value === (string) $expected ? ' selected' : ''; }
 }
+if (!function_exists('esc_url')) {
+    function esc_url($value): string { return esc_attr($value); }
+}
+if (!function_exists('admin_url')) {
+    function admin_url($path = ''): string { return 'https://example.test/wp-admin/' . $path; }
+}
+if (!function_exists('wp_nonce_field')) {
+    function wp_nonce_field($action, $name = '_wpnonce', $referer = true, $echo = true): string { return '<input type="hidden" name="' . esc_attr($name) . '" value="fixture-nonce">'; }
+}

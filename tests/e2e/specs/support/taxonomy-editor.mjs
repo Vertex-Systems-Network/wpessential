@@ -3,6 +3,7 @@ import { expect } from '@playwright/test';
 export async function openTaxonomySection(page, { level, section }) {
   if (level) await page.getByRole('radio', { name: level, exact: true }).click();
 
+  section = ({ 'Expert controls': 'REST API & editor', 'Advanced visibility & admin policy': 'Appearance', 'Customize labels': 'Labels' })[section] || section;
   const summary = page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
     .filter({ has: page.getByText(section, { exact: true }) });
   const details = summary.locator('..').first();

@@ -94,4 +94,21 @@ final class BuilderEditorScreenTest extends TestCase
         self::assertStringContainsString('&lt;script&gt;description&lt;/script&gt;', $html);
         self::assertStringContainsString('&quot;&gt;&lt;script&gt;attribute', $html);
     }
+    public function testExistingRegistrationsUseSharedFieldsAndNativeOverrideSubmission(): void
+    {
+        $registration = (object) ['name' => 'post', 'label' => 'Posts', 'labels' => (object) ['name' => 'Posts', 'singular_name' => 'Post', 'menu_name' => 'Posts'], 'rewrite' => false];
+        foreach (['cpt', 'taxonomy'] as $surface) {
+            $html = \WPEssential\Platform\Admin\Ui\ExistingRegistrationEditor::render($surface, $registration, ['menu_icon' => 'dashicons-admin-post', 'public' => false], ['public'], 'fixture-action');
+            $document = new DOMDocument();
+            @$document->loadHTML($html);
+            $xpath = new DOMXPath($document);
+            self::assertSame(1, $xpath->query('//form[@data-wpe-existing-editor and @method="post"]')->length);
+            self::assertSame(1, $xpath->query('//input[@name="_wpnonce"]')->length);
+            self::assertSame(1, $xpath->query('//input[@name="override[menu_icon]" and @value="dashicons-admin-post"]')->length);
+            self::assertSame(1, $xpath->query('//input[@id="wpessential-' . $surface . '-key" and @readonly and @value="post"]')->length);
+            self::assertSame(1, $xpath->query('//select[@name="override[flags][public]"]/option[@value="0" and @selected]')->length);
+            self::assertSame(2, $xpath->query('//fieldset[@data-wpe-editor-section]')->length);
+        }
+    }
+
 }

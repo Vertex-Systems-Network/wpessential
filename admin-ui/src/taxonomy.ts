@@ -1,3 +1,4 @@
+import { bindExistingEditor } from './core/existing-editor';
 import { bindAutofill, TAXONOMY_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -1225,6 +1226,7 @@ function boot(): void {
 		return;
 	}
 
+	if ( bindExistingEditor( root, 'taxonomy' ) ) return;
 	let raw: unknown;
 	try {
 		raw = JSON.parse( script.textContent ?? '{}' );
@@ -1431,7 +1433,7 @@ function boot(): void {
 	if ( editorForm ) {
 		const trash = document.createElement( 'button' );
 		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.textContent = 'Move to Trash';
-		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value; };
+		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value; trash.disabled = selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked'; };
 		editorForm.addEventListener( 'change', syncTrash );
 		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-taxonomy-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );

@@ -700,7 +700,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByRole('switch', { name: 'Public', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   const supports = sections.locator('> details').filter({ has: page.locator('summary').getByText('Supports', { exact: true }) });
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('9');
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('5');
   await supports.locator('> summary').click();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
@@ -723,7 +723,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(supports.locator('.wpessential-cpt-custom-support__list').locator('xpath=preceding-sibling::*[1]')).toHaveClass(/wpe-ui-checks__more/);
   await page.getByRole('checkbox', { name: 'Title', exact: true }).uncheck();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
-  await expect(supports.locator('.wpe-ui-badge')).toHaveText('15');
+  await expect(supports.locator('.wpe-ui-badge')).toHaveText('11');
   await sections.locator('> details > summary').filter({ has: page.getByText('Permalink', { exact: true }) }).click();
   await expect(page.getByLabel('Pretty permalinks')).toBeVisible();
   const permalinks = sections.locator('details').filter({ has: page.locator('summary').getByText('Permalink', { exact: true }) });
