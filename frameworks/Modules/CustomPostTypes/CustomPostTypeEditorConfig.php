@@ -611,8 +611,9 @@ final class CustomPostTypeEditorConfig {
 
 		$caps              = [ $tri( 'map_meta_cap', __( 'Map meta capabilities', 'wpessential' ), __( 'Lets WordPress check per-post permissions (editing others\' posts and so on).', 'wpessential' ) ) ];
 		$capabilityOptions = [];
-		foreach ( PostTypeCapabilityAssignments::KEYS as $cap ) {
+		foreach ( [ ...PostTypeCapabilityAssignments::KEYS, 'read' ] as $cap ) {
 			$label = match ( $cap ) {
+				'read' => __( 'Read', 'wpessential' ),
 				'edit_post' => __( 'Edit a post', 'wpessential' ),
 				'read_post' => __( 'Read a post', 'wpessential' ),
 				'delete_post' => __( 'Delete a post', 'wpessential' ),
@@ -628,14 +629,17 @@ final class CustomPostTypeEditorConfig {
 				'edit_private_posts' => __( 'Edit private posts', 'wpessential' ),
 				'edit_published_posts' => __( 'Edit published posts', 'wpessential' ),
 			};
-			$capabilityOptions[ $cap ] = $label;
+			if ( $cap !== 'read' ) {
+				$capabilityOptions[ $cap ] = $label;
+			}
 			$caps[]                    = BuilderEditorSchema::input(
 				'wpessential-cpt-cap-' . $cap,
-				$label,
+				$label . ' (' . $cap . ')',
 				[
 					'data-wpessential-cpt-cap' => $cap,
 					'maxlength'                => 64,
-				]
+				],
+				self::capabilityDescription( $cap )
 			);
 		}
 		if ( current_user_can( 'list_users' ) ) {
@@ -663,4 +667,25 @@ final class CustomPostTypeEditorConfig {
 
 		return $sections;
 	}
+	private static function capabilityDescription( string $key ): string {
+		$descriptions = [
+			'edit_post' => 'Meta capability for editing one item. WordPress maps this using the item ID; do not assign it directly to a role.',
+			'read_post' => 'Meta capability for reading one item. WordPress checks its status and the current user.',
+			'delete_post' => 'Meta capability for deleting one item. WordPress maps this using its author and status.',
+			'edit_posts' => 'Primitive capability for editing items and accessing their administration screens.',
+			'edit_others_posts' => 'Allows editing items owned by other users. Without author support this behaves like edit_posts.',
+			'delete_posts' => 'Primitive capability for deleting items of this post type.',
+			'publish_posts' => 'Allows publishing items of this post type.',
+			'read_private_posts' => 'Allows reading private items of this post type.',
+			'create_posts' => 'Allows creating new items. By default WordPress uses the resolved edit_posts capability.',
+			'read' => 'Basic read capability used by meta capability mapping. WordPress defaults this to read.',
+			'delete_private_posts' => 'Allows deleting private items when meta capability mapping is enabled.',
+			'delete_published_posts' => 'Allows deleting published items when meta capability mapping is enabled.',
+			'delete_others_posts' => 'Allows deleting other users’ items when meta capability mapping is enabled.',
+			'edit_private_posts' => 'Allows editing private items when meta capability mapping is enabled.',
+			'edit_published_posts' => 'Allows editing published items when meta capability mapping is enabled.',
+		];
+		return ( $descriptions[ $key ] ?? '' ) . ' Leave empty to use the WordPress default.';
+	}
+
 }

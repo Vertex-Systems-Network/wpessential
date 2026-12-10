@@ -487,6 +487,26 @@ function fillCapabilityAssignments( stored: unknown ): void {
 }
 
 export function bindCptCapabilityFields( form: HTMLFormElement ): void {
+	const defaults = (): void => {
+		const type = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="capability_type"]' )?.value || 'post';
+		const singular = type === 'custom' ? form.querySelector<HTMLInputElement>( '#wpessential-cpt-capability-custom' )?.value.trim() || 'post' : type;
+		const plural = type === 'custom' ? form.querySelector<HTMLInputElement>( '#wpessential-cpt-capability-plural' )?.value.trim() || singular + 's' : singular + 's';
+		const map = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="map_meta_cap"]' )?.value ?? '';
+		const hasOverrides = Array.from( form.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ).some( ( input ) => input.value.trim() !== '' );
+		const mapping = map === 'true' || ( map === '' && ! hasOverrides && ( type === 'post' || type === 'page' ) );
+		const additional = new Set( [ 'read', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ] );
+		for ( const input of form.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ) {
+			const key = input.dataset.wpessentialCptCap ?? '';
+			const base = key === 'read' ? 'read' : key === 'create_posts'
+				? form.querySelector<HTMLInputElement>( '[data-wpessential-cpt-cap="edit_posts"]' )?.value.trim() || 'edit_' + plural
+				: key.endsWith( '_posts' ) ? key.slice( 0, -5 ) + plural : key.endsWith( '_post' ) ? key.slice( 0, -4 ) + singular : key;
+			input.placeholder = additional.has( key ) && ! mapping ? 'Requires meta capability mapping' : base;
+		}
+	};
+	form.addEventListener( 'input', defaults );
+	form.addEventListener( 'change', defaults );
+	defaults();
+
 	for ( const input of form.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ) {
 		input.addEventListener( 'input', () => {
 			const normalized = input.value.toLowerCase().replace( /\s+/g, '_' );

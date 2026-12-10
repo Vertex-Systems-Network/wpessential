@@ -32,7 +32,7 @@ export function refreshCptDefaults(): void {
 	setDefaultText( 'query_var', `Yes, "${ key }"` );
 	setDefaultText( 'can_export', 'Yes' );
 	setDefaultText( 'delete_with_user', ( document.querySelector< HTMLInputElement >( '[data-wpessential-cpt-support="author"]' )?.checked ?? false ) ? 'Yes (supports Author)' : 'Only if it supports Author' );
-	setDefaultText( 'map_meta_cap', value( '[data-wpessential-cpt-opt="capability_type"]' ) === '' ? 'Yes' : 'No' );
+	setDefaultText( 'map_meta_cap', [ '', 'post', 'page' ].includes( value( '[data-wpessential-cpt-opt="capability_type"]' ) ) && ! Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ).some( ( input ) => input.value.trim() !== '' ) ? 'Yes' : 'No' );
 	setDefaultText( 'automatic_labels', 'Yes' );
 
 	const placeholders: Record< string, string > = {

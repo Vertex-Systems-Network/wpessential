@@ -159,4 +159,16 @@ final class BuilderEditorScreenTest extends TestCase
         self::assertArrayNotHasKey('choices', $field);
     }
 
+    public function testCapabilitySchemaUsesWordPressKeysAndExplainsMetaCapabilities(): void
+    {
+        $document = new DOMDocument();
+        @$document->loadHTML(BuilderEditorScreen::render($this->configurations()[0]));
+        $xpath = new DOMXPath($document);
+        self::assertSame(15, $xpath->query('//input[@data-wpessential-cpt-cap]')->length);
+        self::assertSame(1, $xpath->query('//input[@data-wpessential-cpt-cap="read"]')->length);
+        self::assertStringContainsString('edit_post', $xpath->query('//label[@for="wpessential-cpt-cap-edit_post"]')->item(0)->textContent);
+        self::assertStringContainsString('Meta capability', $xpath->query('//input[@id="wpessential-cpt-cap-edit_post"]/..')->item(0)->textContent);
+        self::assertStringContainsString('resolved edit_posts', $xpath->query('//input[@id="wpessential-cpt-cap-create_posts"]/..')->item(0)->textContent);
+    }
+
 }
