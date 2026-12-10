@@ -2694,3 +2694,6 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 
 .wpe-ui.wrap .wpe-ui-builder-section-actions { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
 .wpe-ui.wrap .wpe-ui-builder-section-actions .wpe-ui-button[hidden] { display: none; }
+
+// Section actions follow disclosure visibility; wizard actions move to the active footer.
+.wpe-ui.wrap details:not([open]) > .wpe-ui-builder-workspace__summary .wpe-ui-builder-section-actions { display: none; }

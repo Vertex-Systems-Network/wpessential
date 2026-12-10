@@ -71,3 +71,5 @@
 - Move Labels Regenerate and Reset into one header group before the count; remove per-field actions in both editors. Regenerate fills missing/generated CPT labels while preserving explicit overrides; taxonomy keeps its server-generated placeholder semantics. Both actions remain available together in the wizard footer.
 - Fill Permissions and Capability map fieldsets and inner grids to the same width as other sections.
 - Validation: TypeScript, JS/CSS lint, admin build, PHP8.2 syntax parse, test syntax and isolated label regenerate/reset behavior checks pass. Browser regressions updated for header order, custom support span, taxonomy search/selection and permission widths; browser execution remains unverified because Chromium is unavailable and its download returns HTTP403.
+
+- Show Labels header Regenerate/Reset actions only while their disclosure is open; active wizard footer actions retain their existing visibility. CSS lint and admin build pass; live browser verification remains unavailable.
