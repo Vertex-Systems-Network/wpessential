@@ -73,144 +73,62 @@ test.afterAll(async () => {
   await playground?.server?.close();
 });
 
-test('packaged Taxonomy label authoring reports truthful sources and exposes opt-out/reset semantics accessibly', async ({ page }) => {
+test('Taxonomy uses the shared Labels controls, generation and reset without changing saved overrides', async ({ page }) => {
   await visitTaxonomies(page);
-
-  const labelEditor = page.locator('#wpessential-taxonomy-labels');
-  const automatic = page.getByLabel('Generate adaptive labels automatically');
-  const hierarchical = page.getByLabel('Hierarchical');
-  const generationState = page.locator(
-    '[data-wpessential-taxonomy-label-generation-state]',
-  );
-  const labelFields = page.locator('[data-wpessential-taxonomy-label-field]');
-
-  const labelDisclosure = labelEditor.locator('xpath=..');
-  await expect(labelDisclosure).not.toHaveAttribute('open', '');
-  await page.getByText('Labels', { exact: true }).click();
-  await expect(labelDisclosure).toHaveAttribute('open', '');
-  await expect(labelFields).toHaveCount(30);
-  await expect(labelRow(page, 'name')).toContainText('Generated');
-  await expect(labelRow(page, 'singular_name')).toContainText('Generated');
-  await expect(automatic).toBeChecked();
-  await expect(generationState).toContainText('tag-like');
-
-  await expect(labelRow(page, 'menu_name')).toContainText('Generated');
-  await expect(labelRow(page, 'popular_items')).toContainText('Generated');
-  await expect(labelRow(page, 'parent_item')).toContainText('WordPress default');
-  await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
-  await expect(labelRow(page, 'name_field_description')).toContainText('WordPress default');
-  const menuName = labelInput(page, 'menu_name');
-  await expect(menuName).toHaveAttribute(
-    'aria-describedby',
-    /(?:^|\s)wpessential-taxonomy-label-menu-name-state(?:\s|$)/,
-  );
-  expect(await menuName.evaluate((input) =>
-    input.getAttribute('aria-describedby').split(/\s+/).every((id) => document.getElementById(id)),
-  )).toBe(true);
-  await expect(page.getByRole('button', { name: 'Reset Menu name' })).toBeVisible();
-
-  const visibility = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) });
-  await visibility.click();
-  await hierarchical.check();
-  await expect(generationState).toContainText('category-like');
-  await expect(labelRow(page, 'parent_item')).toContainText('Generated');
-  await expect(labelRow(page, 'popular_items')).toContainText('WordPress default');
-  await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
-
+  const form = page.locator('#wpessential-taxonomy-form');
+  await expect(form).toHaveAttribute('data-wpe-labels-bound', '1');
+  const toggle = page.getByRole('switch', { name: 'Wizard mode' });
+  if (await toggle.isChecked()) await toggle.uncheck();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const section = form.locator('details').filter({ has: page.locator('summary').getByText('Labels', { exact: true }) });
+  const summary = section.locator('> summary');
+  const regenerate = section.getByRole('button', { name: 'Regenerate missing labels' });
+  const reset = section.getByRole('button', { name: 'Reset all Labels options to their defaults' });
+  await expect(regenerate).toBeHidden();
+  await summary.click();
+  await expect(regenerate).toBeVisible();
+  await expect(reset).toBeVisible();
+  await expect(section.locator('[data-wpe-label-key]')).toHaveCount(30);
+  await expect(section.locator('[data-wpessential-taxonomy-label-reset]')).toHaveCount(0);
+  const automatic = section.getByRole('combobox', { name: 'Generate missing labels automatically' });
+  await expect(automatic).toHaveValue('');
+  await form.locator('#wpessential-taxonomy-name').fill('Genres');
+  await form.locator('#wpessential-taxonomy-singular').fill('Genre');
   await page.getByLabel('Taxonomy key').fill('authoring_genre');
-  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
-  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
-  await labelInput(page, 'menu_name').fill('Library Genres');
-  await labelInput(page, 'not_found').fill('No library genres found');
-  await expect(labelRow(page, 'menu_name')).toContainText('Explicit override');
-  await expect(labelRow(page, 'not_found')).toContainText('Explicit override');
-
+  const menuName = labelInput(page, 'menu_name');
+  await expect(menuName).toHaveValue('Genres');
+  await expect(page.locator('#wpessential-taxonomy-label-menu-name-label-state')).toHaveText('Generated');
+  await menuName.fill('Library Genres');
+  await labelInput(page, 'not_found').fill('');
+  await regenerate.click();
+  await expect(menuName).toHaveValue('Library Genres');
+  await expect(labelInput(page, 'not_found')).toHaveValue('No Genres found');
+  const visibility = form.locator('details').filter({ has: page.locator('summary').getByText('Visibility', { exact: true }) });
+  await visibility.locator('> summary').click();
+  await page.getByLabel('Hierarchical', { exact: true }).check();
+  await expect(labelInput(page, 'parent_item')).toHaveValue('Parent Genre');
+  await expect(labelInput(page, 'popular_items')).toHaveValue('');
   await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();
-  const overridden = await effectiveArgs(page);
-  expect(overridden.labels).toMatchObject({
-    menu_name: 'Library Genres',
-    not_found: 'No library genres found',
-    parent_item: 'Parent Genre',
-    parent_item_colon: 'Parent Genre:',
-  });
-  expect(overridden.labels).not.toHaveProperty('popular_items');
-  expect(overridden.labels).not.toHaveProperty('template_name');
-
-  await page.getByRole('button', { name: 'Reset Menu name' }).click();
-  await expect(labelInput(page, 'menu_name')).toHaveValue('');
-  await expect(labelRow(page, 'menu_name')).toContainText('Generated');
-  await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeHidden();
-
-  await automatic.uncheck();
-  await expect(generationState).toContainText('WordPress defaults');
-  await expect(labelRow(page, 'menu_name')).toContainText('WordPress default');
-  await expect(labelRow(page, 'parent_item')).toContainText('WordPress default');
-  await labelInput(page, 'menu_name').fill('Saved Genres');
-  await expect(labelRow(page, 'menu_name')).toContainText('Explicit override');
-
-  await page.getByRole('button', { name: 'Validate' }).click();
-  const defaultsOnly = await effectiveArgs(page);
-  expect(defaultsOnly.labels).toMatchObject({
-    name: 'Genres',
-    singular_name: 'Genre',
-    menu_name: 'Saved Genres',
-    not_found: 'No library genres found',
-  });
-  expect(defaultsOnly.labels).not.toHaveProperty('parent_item');
-  expect(defaultsOnly.labels).not.toHaveProperty('popular_items');
-
-  const saved = captureTaxonomySave(page);
+  const compiled = await effectiveArgs(page);
+  expect(compiled.labels).toMatchObject({ menu_name: 'Library Genres', parent_item: 'Parent Genre' });
+  expect(compiled.labels).not.toHaveProperty('popular_items');
+  await automatic.selectOption('false');
+  await expect(regenerate).toBeHidden();
+  await expect(menuName).toHaveValue('Library Genres');
+  await menuName.fill('Saved Genres');
+  const saved = captureTaxonomySave(page, 'authoring_genre');
   await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
-  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
-
-  // The list is its own page; Edit reopens the saved taxonomy in the editor.
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Active');
-
-  await page.locator('#wpessential-taxonomy-labels > summary').click();
-  await expect(labelEditor).toHaveAttribute('open', '');
-  await expect(automatic).not.toBeChecked();
-  await expect(labelInput(page, 'menu_name')).toHaveValue('Saved Genres');
-  await expect(labelInput(page, 'not_found')).toHaveValue('No library genres found');
-  await expect(labelRow(page, 'menu_name')).toContainText('Explicit override');
-  await expect(labelRow(page, 'template_name')).toContainText('WordPress default');
-
-  await page.getByRole('button', { name: 'Reset Menu name' }).click();
-  await expect(labelInput(page, 'menu_name')).toHaveValue('');
-  await expect(labelRow(page, 'menu_name')).toContainText('WordPress default');
-  await labelInput(page, 'menu_name').fill('Temporary Genres');
-  await page.getByRole('button', { name: 'Reset all label overrides' }).click();
-  await expect(labelInput(page, 'menu_name')).toHaveValue('');
-  await expect(labelInput(page, 'not_found')).toHaveValue('');
-  await expect(labelRow(page, 'menu_name')).toContainText('WordPress default');
-  await expect(labelRow(page, 'not_found')).toContainText('WordPress default');
-  await expect(automatic).not.toBeChecked();
-
-  await page.getByRole('button', { name: 'Validate' }).click();
-  await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();
-  const resetDefaults = await effectiveArgs(page);
-  expect(resetDefaults.labels).toMatchObject({
-    name: 'Genres',
-    singular_name: 'Genre',
-  });
-  expect(resetDefaults.labels).not.toHaveProperty('menu_name');
-  expect(resetDefaults.labels).not.toHaveProperty('not_found');
-  expect(resetDefaults.labels).not.toHaveProperty('parent_item');
-  expect(resetDefaults.labels).not.toHaveProperty('popular_items');
-
-  const accessibility = await new AxeBuilder({ page })
-    .include('#wpessential-taxonomy-root')
-    .analyze();
-  expect(
-    accessibility.violations,
-    `Axe violations with Taxonomy label editor open: ${JSON.stringify(
-      accessibility.violations.map((violation) => ({
-        id: violation.id,
-        impact: violation.impact,
-        targets: violation.nodes.map((node) => node.target),
-      })),
-      null,
-      2,
-    )}`,
-  ).toEqual([]);
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  await summary.click();
+  await expect(automatic).toHaveValue('false');
+  await expect(menuName).toHaveValue('Saved Genres');
+  await reset.click();
+  await expect(automatic).toHaveValue('');
+  await expect(menuName).toHaveValue('Genres');
+  await expect(page.locator('#wpessential-taxonomy-label-menu-name-label-state')).toHaveText('Generated');
+  await summary.click();
+  await expect(reset).toBeHidden();
+  const accessibility = await new AxeBuilder({ page }).include('#wpessential-taxonomy-root').analyze();
+  expect(accessibility.violations).toEqual([]);
 });

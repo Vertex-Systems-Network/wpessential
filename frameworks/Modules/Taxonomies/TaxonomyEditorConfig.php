@@ -200,7 +200,19 @@ final class TaxonomyEditorConfig {
 			}
 		}
 		unset( $option );
-		return $config;
+		$config['labelEditor'] = self::labelEditor();
+		return BuilderEditorSchema::screen( $config );
+	}
+
+	/** @return array<string,mixed> */
+	private static function labelEditor(): array {
+		return [
+			'plural' => 'wpessential-taxonomy-name',
+			'singular' => 'wpessential-taxonomy-singular',
+			'automatic' => 'wpessential-taxonomy-automatic-labels',
+			'hierarchical' => 'wpessential-taxonomy-hierarchical',
+			'templates' => 'taxonomy',
+		];
 	}
 
 	/** @return array<string,mixed> */
@@ -293,60 +305,21 @@ final class TaxonomyEditorConfig {
 
 	/** @return list<array<string,mixed>> */
 	private static function labels(): array {
-		$fields = [
-			[
-				'type'    => 'checkbox',
-				'id'      => 'wpessential-taxonomy-automatic-labels',
-				'label'   => __( 'Generate adaptive labels automatically', 'wpessential' ),
-				'checked' => true,
-			],
-			[
-				'type'       => 'message',
-				'attributes' => [
-					'data-wpessential-taxonomy-label-generation-state' => '',
-					'aria-live' => 'polite',
-				],
-			],
-		];
 		$labels = [];
 		foreach ( self::labelFields() as $key => $label ) {
-			$id       = 'wpessential-taxonomy-label-' . str_replace( '_', '-', $key );
-			$labels[] = BuilderEditorSchema::input(
-				$id,
-				$label . ' (' . $key . ')',
-				[
-					'data-wpe-counter-target' => '30',
+			$labels[] = [
+				'id' => 'wpessential-taxonomy-label-' . str_replace( '_', '-', $key ),
+				'key' => $key,
+				'label' => $label . ' (' . $key . ')',
+				'wrapperAttributes' => [ 'data-wpessential-taxonomy-label-row' => $key ],
+				'generation' => TaxonomyLabelPolicy::generationMode( $key ),
+				'attributes' => [
 					'data-wpessential-taxonomy-label-field' => $key,
 					'data-wpessential-taxonomy-label-generation' => TaxonomyLabelPolicy::generationMode( $key ),
-					'aria-describedby'        => $id . '-state',
-				]
-			) + [
-				'wrapperAttributes' => [ 'data-wpessential-taxonomy-label-row' => $key ],
-				'state'             => [
-					'id' => $id . '-state',
-					'data-wpessential-taxonomy-label-state' => $key,
-				],
-				'reset'             => [
-					'class'         => 'wpessential-taxonomy-label-reset',
-					'data-wpessential-taxonomy-label-reset' => $key,
-					'aria-controls' => $id,
-					/* translators: %s: label name. */
-					'aria-label'    => sprintf( __( 'Reset %s', 'wpessential' ), $label ),
 				],
 			];
 		}
-		$fields[] = [
-			'type'       => 'group',
-			'class'      => 'wpe-ui-field-grid',
-			'attributes' => [ 'data-wpessential-taxonomy-label-fields' => '' ],
-			'fields'     => $labels,
-		];
-		$fields[] = [
-			'type'  => 'button',
-			'id'    => 'wpessential-taxonomy-label-reset-all',
-			'label' => __( 'Reset all label overrides', 'wpessential' ),
-			'style' => 'danger',
-		];
+		$fields = BuilderEditorSchema::labels( self::labelEditor(), $labels );
 		return $fields;
 	}
 

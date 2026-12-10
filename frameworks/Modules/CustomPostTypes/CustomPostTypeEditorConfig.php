@@ -182,11 +182,24 @@ final class CustomPostTypeEditorConfig {
 		foreach ( $config['options'] as &$option ) {
 			$option['attributes']['data-wpe-editor-tab-title'] = $tabTitles[ $option['title'] ] ?? $option['title'];
 			if ( $option['title'] === __( 'REST controllers', 'wpessential' ) ) {
-				$option['attributes']['data-wpe-editor-visible-when'] = 'wpessential-cpt-rest';
+				$option['visibility'] = [ 'field' => 'wpessential-cpt-rest', 'values' => [ true ] ];
 			}
 		}
 		unset( $option );
-		return $config;
+		$config['labelEditor'] = self::labelEditor();
+		return BuilderEditorSchema::screen( $config );
+	}
+
+	/** @return array<string,mixed> */
+	private static function labelEditor(): array {
+		return [
+			'plural' => 'wpessential-cpt-name',
+			'singular' => 'wpessential-cpt-singular',
+			'automatic' => 'wpessential-cpt-opt-automatic_labels',
+			'hierarchical' => 'wpessential-cpt-hierarchical',
+			'templates' => 'cpt',
+			'automaticAttributes' => [ 'data-wpessential-cpt-opt' => 'automatic_labels', 'data-kind' => 'tri' ],
+		];
 	}
 
 	/** @return array<string,string> */
@@ -413,17 +426,19 @@ final class CustomPostTypeEditorConfig {
 			]
 		);
 
-		$labels = [ $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ), __( 'On: fill empty labels from the post type names. Off: let WordPress supply missing labels. Your custom text is retained either way.', 'wpessential' ) ) ];
+		$labelConfig = self::labelEditor();
+		$labelFields = [];
 		foreach ( CustomPostTypeDefinitionProjector::LABEL_KEYS as $key ) {
-			$labels[] = BuilderEditorSchema::input(
-				'wpessential-cpt-label-' . $key,
-				ucfirst( str_replace( '_', ' ', $key ) ),
-				[
-					'data-wpessential-cpt-label' => $key,
-					'data-wpe-counter-target'    => '30',
-				]
-			);
+			$labelFields[] = [
+				'id' => 'wpessential-cpt-label-' . $key,
+				'key' => $key,
+				'label' => ucfirst( str_replace( '_', ' ', $key ) ),
+				'generation' => $key === 'parent_item_colon' ? 'hierarchical' : 'common',
+				'attributes' => [ 'data-wpessential-cpt-label' => $key ],
+			];
 		}
+		$labels = BuilderEditorSchema::labels( $labelConfig, $labelFields );
+
 		$sections[] = $section(
 			'advanced',
 			__( 'Labels', 'wpessential' ),

@@ -23,7 +23,7 @@ final class BuilderEditorWidgets {
 	/** @param array<string,mixed> $field */
 	private static function supports( array $field ): string {
 		ob_start();
-		foreach ( $field['choices']  as $support => $label ) {
+		foreach ( $field['options']  as $support => $label ) {
 			$checked = in_array( $support, [ 'title', 'editor' ], true );
 			if ( $support === 'custom-fields' ) {
 				echo '<span class="wpe-ui-checks__more" data-wpessential-cpt-tier-min="advanced" hidden>';
@@ -79,7 +79,7 @@ final class BuilderEditorWidgets {
 					return '<button type="button" class="wpessential-cpt-dashicon" data-wpessential-dashicon="' . $class . '" aria-label="' . esc_attr( $label ) . '" title="' . esc_attr( $label ) . '">'
 						. '<span class="dashicons ' . $class . '" aria-hidden="true"></span></button>';
 				},
-				$field['choices'],
+				$field['options'],
 			)
 		);
 		$iconPicker       = '<div class="wpessential-cpt-menu-icon-picker">'

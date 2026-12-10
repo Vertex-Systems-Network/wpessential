@@ -346,7 +346,8 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const labelField = form.locator('[data-wpessential-taxonomy-label-row="name"]');
   await expect(labelField).toHaveClass(/wpe-ui-field/);
   await expect(labelField.locator('input')).toHaveClass(/wpe-ui-input/);
-  await expect(labelField.getByRole('button', { name: 'Reset Plural name' })).toHaveClass(/wpe-ui-button--danger/);
+  await expect(labelField.getByRole('button')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Regenerate missing labels' })).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   const expert = form.locator('#wpessential-taxonomy-tier-expert');

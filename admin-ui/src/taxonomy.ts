@@ -1,5 +1,4 @@
 import { bindExistingEditor } from './core/existing-editor';
-import { bindAutofill, TAXONOMY_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { icon } from './core/controls';
@@ -18,7 +17,7 @@ import {
 	type TaxonomyEditorSafety,
 } from './taxonomy-editor-safety';
 import {
-	bindTaxonomyLabelEditor,
+	bindTaxonomyLabelImports,
 	collectTaxonomyLabels,
 	resetTaxonomyLabels,
 	setTaxonomyLabels,
@@ -1497,7 +1496,7 @@ function boot(): void {
 
 	ensureDiagnosticsPanel();
 	traceBoot( 'diagnostics panel ensured' );
-	bindTaxonomyLabelEditor();
+	bindTaxonomyLabelImports();
 	traceBoot( 'label editor bound' );
 	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
 		setTaxonomyTier( 'advanced' );
@@ -1512,31 +1511,7 @@ function boot(): void {
 		bindKeyFromName( keyField, singularField, 32 );
 	}
 	const taxonomyForm = document.getElementById( 'wpessential-taxonomy-form' );
-	const pluralField = document.getElementById( 'wpessential-taxonomy-name' );
-	if ( taxonomyForm instanceof HTMLFormElement && pluralField instanceof HTMLInputElement && singularField instanceof HTMLInputElement ) {
-		bindAutofill( {
-			form: taxonomyForm,
-			plural: pluralField,
-			singular: singularField,
-			templates: TAXONOMY_LABEL_TEMPLATES,
-			// Empty taxonomy labels already mean "generated" (with its own Reset): show the text as
-			// placeholders while automatic labels are on.
-			mode: 'placeholder',
-			// Exactly the labels the server generates (TaxonomyLabelPolicy): common ones, plus the
-			// hierarchical or the flat family.
-			generates: ( input ) => {
-				const automatic = ( document.getElementById( 'wpessential-taxonomy-automatic-labels' ) as HTMLInputElement | null )?.checked ?? true;
-				const hierarchical = ( document.getElementById( 'wpessential-taxonomy-hierarchical' ) as HTMLInputElement | null )?.checked ?? false;
-				const family = input.dataset.wpessentialTaxonomyLabelGeneration ?? 'wordpress';
-				return automatic && ( family === 'common' || ( family === 'hierarchical' && hierarchical ) || ( family === 'flat' && ! hierarchical ) );
-			},
-			labels: () =>
-				Array.from( taxonomyForm.querySelectorAll< HTMLInputElement >( '[data-wpessential-taxonomy-label-field]' ) ).map( ( input ) => ( {
-					input,
-					key: input.dataset.wpessentialTaxonomyLabelField ?? '',
-				} ) ),
-		} );
-	}
+
 	if ( taxonomyForm instanceof HTMLFormElement ) {
 		bindLevels( 'taxonomy' );
 		// Bind native Taxonomy values to controls emitted by the shared editor schema.

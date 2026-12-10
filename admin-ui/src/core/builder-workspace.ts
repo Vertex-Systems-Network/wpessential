@@ -1,3 +1,5 @@
+import { bindSchemaVisibility, schemaVisible } from './builder-schema';
+import { bindBuilderLabels } from './builder-labels';
 import { bindBuilderExport } from './builder-export';
 import { bindBuilderHistory } from './builder-history';
 import { bindBuilderReport, bindBuilderHelp, bindBuilderDescriptions } from './builder-polish';
@@ -25,6 +27,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
 	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
 
+	bindBuilderLabels( form );
+	bindSchemaVisibility( form );
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
 	layout.className = 'wpe-ui-builder-workspace';
@@ -258,16 +262,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 					event.preventDefault();
 					event.stopPropagation();
 					for ( const select of panel.querySelectorAll< HTMLSelectElement >( 'select' ) ) select.value = Array.from( select.options ).find( ( option ) => option.defaultSelected )?.value ?? '';
-					if ( prefix === 'cpt' ) {
-						const automatic = panel.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
-						if ( automatic ) automatic.value = 'true';
-					}
-					for ( const input of panel.querySelectorAll< HTMLInputElement >( 'input' ) ) {
-						if ( input.matches( '[data-wpessential-cpt-label]' ) ) {
-							input.value = '';
-						} else if ( input.type === 'checkbox' || input.type === 'radio' ) input.checked = input.defaultChecked;
-						else input.value = input.defaultValue;
-					}
+					for ( const input of panel.querySelectorAll<HTMLInputElement>( 'input[type="checkbox"], input[type="radio"]' ) ) input.checked = input.defaultChecked;
 					form.dispatchEvent( new Event( 'wpe:labels-reset' ) );
 					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 					panel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
@@ -398,6 +393,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		return LEVEL_RANK[ active ] ?? 0;
 	};
 	const available = ( node: HTMLElement ): boolean => {
+		if ( ! schemaVisible( node, form ) ) return false;
 		const dependency = node.closest<HTMLElement>( '[data-wpe-editor-visible-when]' )?.dataset.wpeEditorVisibleWhen;
 		if ( dependency && ! form.querySelector<HTMLInputElement>( '#' + CSS.escape( dependency ) )?.checked ) return false;
 		for ( let parent: HTMLElement | null = node; parent && parent !== form; parent = parent.parentElement ) {

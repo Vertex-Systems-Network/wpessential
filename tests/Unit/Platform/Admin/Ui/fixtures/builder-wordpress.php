@@ -30,3 +30,7 @@ if (!function_exists('admin_url')) {
 if (!function_exists('wp_nonce_field')) {
     function wp_nonce_field($action, $name = '_wpnonce', $referer = true, $echo = true): string { return '<input type="hidden" name="' . esc_attr($name) . '" value="fixture-nonce">'; }
 }
+
+if (!function_exists('wp_json_encode')) {
+    function wp_json_encode($value): string|false { return json_encode($value); }
+}

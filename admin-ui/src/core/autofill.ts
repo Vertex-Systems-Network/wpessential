@@ -47,6 +47,8 @@ export const CPT_LABEL_TEMPLATES: LabelTemplates = {
 
 /** Same text as the server (TaxonomyLabelPolicy::generated()); names are used as typed. */
 export const TAXONOMY_LABEL_TEMPLATES: LabelTemplates = {
+	name: '{P}',
+	singular_name: '{S}',
 	menu_name: '{P}',
 	search_items: 'Search {P}',
 	all_items: 'All {P}',
@@ -106,16 +108,8 @@ interface AutofillOptions {
 	/** The label inputs, each with its label key. */
 	labels: () => Array< { input: HTMLInputElement; key: string } >;
 	templates: LabelTemplates;
-	/**
-	 * "value" (default) writes generated labels into the fields; "placeholder" shows them as the
-	 * fields' placeholders instead, for editors whose empty label already means "generated"
-	 * (the Taxonomy label editor and its own Reset).
-	 */
-	mode?: 'value' | 'placeholder';
-	/**
-	 * Placeholder mode: whether this label is generated now (automatic labels on, and the label
-	 * belongs to the current flat / hierarchical family). Defaults to every templated label.
-	 */
+	/** Whether schema-configured automatic generation is enabled. */
+	enabled?: () => boolean;
 	generates?: ( input: HTMLInputElement, key: string ) => boolean;
 	/** Keep explicit overrides even when the text matches the generated label. */
 	preserveExplicit?: boolean;
@@ -141,45 +135,6 @@ export function bindAutofill( options: AutofillOptions ): void {
 		return template && ( p || s ) ? render( template, p, s ) : '';
 	};
 
-	if ( options.mode === 'placeholder' ) {
-		const show = (): void => {
-			for ( const { input, key } of options.labels() ) {
-				input.placeholder = ( options.generates?.( input, key ) ?? true ) ? generated( key ) : '';
-			}
-		};
-		let singularTyped = singular.value !== '';
-		singular.addEventListener( 'input', ( event ) => {
-			if ( event.isTrusted ) {
-				singularTyped = singular.value !== '';
-			}
-			show();
-		} );
-		plural.addEventListener( 'input', () => {
-			if ( ! singularTyped && ! singular.readOnly ) {
-				singular.value = singularOf( plural.value );
-				singular.dispatchEvent( new Event( 'input' ) );
-				return;
-			}
-			show();
-		} );
-		form.addEventListener( 'change', ( event ) => {
-			// A loaded definition keeps its own singular name.
-			if ( event.target === form ) {
-				singularTyped = singular.value !== '' && singular.value !== singularOf( plural.value );
-			}
-			show();
-		} );
-		form.addEventListener( 'wpe:labels-regenerate', show );
-		form.addEventListener( 'wpe:labels-reset', () => {
-			for ( const { input } of options.labels() ) {
-				input.value = '';
-				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
-			}
-			show();
-		} );
-		show();
-		return;
-	}
 
 	const stateNodes = new Map< HTMLInputElement, HTMLElement >();
 	const updateState = ( input: HTMLInputElement, key: string ): void => {
@@ -190,8 +145,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 		input.dataset.wpeAuto = auto ? '1' : '0';
 	};
 	const syncActions = (): void => {
-		const automatic = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
-		const show = automatic?.value !== 'false';
+		const show = options.enabled?.() ?? true;
 		for ( const generate of form.querySelectorAll<HTMLButtonElement>( '.wpessential-cpt-section-regenerate' ) ) generate.hidden = ! show;
 	};
 	const refresh = (): void => {

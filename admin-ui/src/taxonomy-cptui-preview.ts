@@ -333,9 +333,9 @@ function applyPayload( payload: RecordValue ): void {
 		setOptionalBoolean( id, payload[ key ] );
 	}
 
-	const automatic = textInput( 'wpessential-taxonomy-automatic-labels' );
-	if ( automatic && typeof payload.automatic_labels === 'boolean' ) {
-		automatic.checked = payload.automatic_labels;
+	const automatic = document.getElementById( 'wpessential-taxonomy-automatic-labels' );
+	if ( automatic instanceof HTMLSelectElement && typeof payload.automatic_labels === 'boolean' ) {
+		automatic.value = String( payload.automatic_labels );
 	}
 	const labels = isRecord( payload.labels ) ? payload.labels : {};
 	for ( const input of Array.from(

@@ -1,6 +1,5 @@
 import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
-import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { icon } from './core/controls';
@@ -874,23 +873,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	}
 	const cptForm = document.getElementById( 'wpessential-cpt-form' );
-	const pluralInput = textInput( 'wpessential-cpt-name' );
-	if ( cptForm instanceof HTMLFormElement && pluralInput && singularInput ) {
-		bindAutofill( {
-			form: cptForm,
-			plural: pluralInput,
-			singular: singularInput,
-			templates: CPT_LABEL_TEMPLATES,
-			preserveExplicit: true,
-			showState: true,
-			generates: ( _input, key ) => selectInput( 'wpessential-cpt-opt-automatic_labels' )?.value !== 'false' && ( key !== 'parent_item_colon' || textInput( 'wpessential-cpt-hierarchical' )?.checked === true ),
-			labels: () =>
-				Array.from( cptForm.querySelectorAll< HTMLInputElement >( '[data-wpessential-cpt-label]' ) ).map( ( input ) => ( {
-					input,
-					key: input.dataset.wpessentialCptLabel ?? '',
-				} ) ),
-		} );
-	}
+
 	if ( cptForm instanceof HTMLFormElement ) {
 		bindCustomSupports();
 		bindCptCapabilityFields( cptForm );

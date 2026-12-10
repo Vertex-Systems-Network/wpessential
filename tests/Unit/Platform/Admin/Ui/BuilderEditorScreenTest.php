@@ -111,4 +111,52 @@ final class BuilderEditorScreenTest extends TestCase
         }
     }
 
+    public function testBothLabelSectionsUseTheSameCanonicalSchemaAndControls(): void
+    {
+        foreach ($this->configurations() as $config) {
+            $document = new DOMDocument();
+            @$document->loadHTML(BuilderEditorScreen::render($config));
+            $xpath = new DOMXPath($document);
+            $metadata = json_decode($xpath->query('//form')->item(0)->getAttribute('data-wpe-label-config'), true, 512, JSON_THROW_ON_ERROR);
+            self::assertSame($config['surface'], $metadata['templates']);
+            $automatic = $xpath->query('//select[@id="' . $metadata['automatic'] . '"]');
+            self::assertSame(1, $automatic->length);
+            self::assertSame(3, $xpath->query('./option', $automatic->item(0))->length);
+            self::assertSame('', $xpath->query('./option[@selected]', $automatic->item(0))->item(0)->getAttribute('value'));
+            $labels = $xpath->query('//input[@data-wpe-label-key]');
+            self::assertGreaterThan(20, $labels->length);
+            foreach ($labels as $input) {
+                self::assertSame('30', $input->getAttribute('data-wpe-counter-target'));
+                self::assertTrue($input->hasAttribute('data-wpe-label-generation'));
+                self::assertStringContainsString('wpe-ui-field', $input->parentNode->getAttribute('class'));
+            }
+            self::assertSame(0, $xpath->query('//*[@data-wpessential-taxonomy-label-reset or @data-wpessential-taxonomy-label-generation-state]')->length);
+            $walk = function (array $fields) use (&$walk): void {
+                foreach ($fields as $field) {
+                    foreach (['type', 'label', 'description', 'options'] as $key) self::assertArrayHasKey($key, $field);
+                    self::assertArrayNotHasKey('help', $field);
+                    self::assertArrayNotHasKey('choices', $field);
+                    if (isset($field['fields'])) $walk($field['fields']);
+                }
+            };
+            $walk($config['basics']);
+            foreach ($config['options'] as $section) $walk($section['fields']);
+        }
+    }
+
+    public function testSchemaAcceptsCanonicalDescriptionsOptionsAndVisibilityWithoutLosingIds(): void
+    {
+        $field = \WPEssential\Platform\Admin\Ui\BuilderEditorSchema::field([
+            'type' => 'select', 'id' => 'kept-control', 'label' => 'Choice',
+            'description' => 'Canonical description', 'help' => 'Legacy description',
+            'options' => ['' => 'Default', 'yes' => 'Yes'], 'choices' => ['wrong' => 'Wrong'],
+            'visibility' => ['field' => 'controller', 'values' => [true]],
+        ]);
+        self::assertSame('kept-control', $field['id']);
+        self::assertSame('Canonical description', $field['description']);
+        self::assertSame(['' => 'Default', 'yes' => 'Yes'], $field['options']);
+        self::assertSame(['field' => 'controller', 'values' => [true]], json_decode($field['attributes']['data-wpe-visibility'], true));
+        self::assertArrayNotHasKey('choices', $field);
+    }
+
 }

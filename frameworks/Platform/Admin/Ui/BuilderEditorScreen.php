@@ -30,8 +30,12 @@ final class BuilderEditorScreen {
 	 * } $config Screen configuration. Module adapters own serialization, never markup.
 	 */
 	public static function render( array $config ): string {
+		$config  = BuilderEditorSchema::screen( $config );
 		$surface = $config['surface'];
 		$html    = self::start( $surface, $config['title'], $config['icon'], $config['levelStatus'] );
+		if ( isset( $config['labelEditor'] ) ) {
+			$html = str_replace( '<form id=', '<form data-wpe-label-config="' . esc_attr( (string) wp_json_encode( $config['labelEditor'] ) ) . '" id=', $html );
+		}
 		$html   .= self::renderFields( $config['basics'], $surface );
 		$html   .= self::endBasics();
 
@@ -60,7 +64,7 @@ final class BuilderEditorScreen {
 			$id    = is_string( $field['id'] ?? null ) ? $field['id'] : '';
 			$label = is_string( $field['label'] ?? null ) ? $field['label'] : '';
 			$key   = is_string( $field['key'] ?? null ) ? $field['key'] : '';
-			$help  = is_string( $field['help'] ?? null ) ? $field['help'] : '';
+			$help  = is_string( $field['description'] ?? null ) ? $field['description'] : '';
 
 			$attributes = self::htmlAttributes( $field['attributes'] ?? null );
 			if ( $type === 'group' ) {
@@ -99,7 +103,7 @@ final class BuilderEditorScreen {
 				}
 				if ( $type === 'select' ) {
 					$control = '<select' . Attributes::render( $attributes ) . '>';
-					foreach ( $field['choices'] as $value => $choice ) {
+					foreach ( $field['options'] as $value => $choice ) {
 						$text              = is_array( $choice ) ? $choice['label'] : $choice;
 						$optionAttributes  = is_array( $choice ) ? self::htmlAttributes( $choice['attributes'] ?? null ) : [];
 						$optionAttributes += [
