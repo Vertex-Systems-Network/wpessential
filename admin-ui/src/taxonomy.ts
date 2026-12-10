@@ -5,7 +5,7 @@ import { bindBuilderWorkspace } from './core/builder-workspace';
 import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
-import { bindKeyFromName } from './core/levels';
+import { bindKeyFromName, bindLevels } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
@@ -1526,6 +1526,7 @@ function boot(): void {
 		} );
 	}
 	if ( taxonomyForm instanceof HTMLFormElement ) {
+		bindLevels( 'taxonomy' );
 		// Bind native Taxonomy values to controls emitted by the shared editor schema.
 		bindTaxonomyRouting();
 		traceBoot( 'routing bound' );

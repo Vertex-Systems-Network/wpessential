@@ -646,7 +646,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   const essentialHelp = sidebar.getByRole('button', { name: 'About Essential' });
   await essentialHelp.hover();

@@ -84,9 +84,10 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   );
   const labelFields = page.locator('[data-wpessential-taxonomy-label-field]');
 
-  await expect(labelEditor).not.toHaveAttribute('open', '');
+  const labelDisclosure = labelEditor.locator('xpath=..');
+  await expect(labelDisclosure).not.toHaveAttribute('open', '');
   await page.getByText('Labels', { exact: true }).click();
-  await expect(labelEditor).toHaveAttribute('open', '');
+  await expect(labelDisclosure).toHaveAttribute('open', '');
   await expect(labelFields).toHaveCount(30);
   await expect(labelRow(page, 'name')).toContainText('Generated');
   await expect(labelRow(page, 'singular_name')).toContainText('Generated');

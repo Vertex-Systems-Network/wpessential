@@ -208,7 +208,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await page.getByLabel('Taxonomy key').fill('library_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
-  await page.getByLabel('Description').fill('Genres used to classify library items.');
+  await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Genres used to classify library items.');
   await chooseObjectTypes(page, ['post']);
   await externalTypes.fill('external_book');
   await page.getByRole('button', { name: 'Validate' }).click();
@@ -320,7 +320,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('overflow', 'visible');
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();

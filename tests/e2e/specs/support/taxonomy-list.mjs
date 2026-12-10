@@ -10,17 +10,22 @@ import { clickRowAction } from './row-actions.mjs';
  */
 /** Call before clicking Save: resolves to the definition the save returned. */
 export function captureTaxonomySave(page) {
-  return page
-    .waitForResponse(
-      (response) =>
-        response.url().includes('admin-ajax.php') &&
-        (response.request().postData() ?? '').includes('type=taxonomy.save'),
-    )
-    .then(async (response) => {
-      const body = await response.json();
-      expect(body.success, 'The taxonomy save must succeed.').toBe(true);
-      return body.data.definition;
-    });
+  return new Promise((resolve, reject) => {
+    const onResponse = (response) => {
+      if (!response.url().includes('admin-ajax.php') || !(response.request().postData() ?? '').includes('type=taxonomy.save')) return;
+      page.off('response', onResponse);
+      void response.body().then((buffer) => {
+        try {
+          const body = JSON.parse(buffer.toString('utf8'));
+          expect(body.success, 'The taxonomy save must succeed.').toBe(true);
+          resolve(body.data.definition);
+        } catch (error) {
+          reject(error);
+        }
+      }, reject);
+    };
+    page.on('response', onResponse);
+  });
 }
 
 /** Opens the list page served with the given definitions, then refreshes it. */

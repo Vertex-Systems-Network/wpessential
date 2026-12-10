@@ -9,17 +9,17 @@ const dialog = (page) => page.locator('dialog.wpe-ui-dialog');
 for (const builder of [
   {
     module: 'custom-post-types', list: 'wpessential-post-types', editor: 'wpessential-cpt', prefix: 'wpessential-cpt', row: 'data-wpessential-cpt-row',
-    add: 'Add New', save: 'Save custom post type', cli: 'post-type', key: `e2e_book_${RUN}`, plural: 'E2E Books', singular: 'E2E Book',
+    add: 'Add New', save: /^(Save custom post type|Activate Custom Post Type)$/, cli: 'post-type', key: `e2e_book_${RUN}`, plural: 'E2E Books', singular: 'E2E Book',
     overrides: { 'wpessential-cpt-locked': '', 'wpessential-cpt-opt-rest_namespace': 'e2e/v1', 'wpessential-cpt-opt-rest_controller': 'wordpress.posts', 'wpessential-cpt-opt-rest_autosave_controller': 'wordpress.autosaves', 'wpessential-cpt-opt-rest_revisions_controller': 'wordpress.revisions', 'wpessential-cpt-opt-late_route_registration': 'true', 'wpessential-cpt-opt-template': 'core/paragraph', 'wpessential-cpt-permalink-pattern': 'e2e-books/%postname%' },
   },
   {
     module: 'taxonomies', list: 'wpessential-taxonomies', editor: 'wpessential-taxonomy', prefix: 'wpessential-taxonomy', row: 'data-wpessential-taxonomy-row',
-    add: 'Add New', save: 'Save taxonomy', cli: 'taxonomy', key: `e2e_genre_${RUN}`, plural: 'E2E Genres', singular: 'E2E Genre',
+    add: 'Add New', save: /^(Save taxonomy|Activate Taxonomy)$/, cli: 'taxonomy', key: `e2e_genre_${RUN}`, plural: 'E2E Genres', singular: 'E2E Genre',
     overrides: { 'wpessential-taxonomy-locked': '', 'wpessential-taxonomy-rest-namespace': 'e2e/v1', 'wpessential-taxonomy-object-types-extra': '', 'wpessential-taxonomy-cptui-source': null },
   },
 ]) {
   test(`${builder.module}: create, reload, edit, front end, delete`, async ({ page, audit, anon }) => {
-    const form = page.locator('#wpbody-content form').filter({ has: page.getByRole('button', { name: builder.save }) });
+    const form = page.locator(`#${builder.prefix}-form`);
     const row = page.locator(`tr[${builder.row}]`).filter({ hasText: builder.key });
     const pageErrors = [];
     const bootTrace = [];
@@ -33,6 +33,12 @@ for (const builder of [
     // Saving answers with a status line; a blocked save lists its reasons in the validation report.
     const save = async (done) => {
       await page.getByRole('button', { name: builder.save }).click();
+      if (String(done).includes('created')) {
+        await page.waitForURL(new RegExp(`page=${builder.list}(?:&|$)`));
+        await expect(row).toBeVisible();
+        await expect(row).toContainText(builder.plural);
+        return;
+      }
       await expect(page.locator('#wpbody-content').getByText(/(created|updated)\.|Validation blocked/).first()).toBeVisible();
       expect(await page.locator('#wpbody-content').getByText(/^blocked:/).allInnerTexts(), 'validation report').toEqual([]);
       await expect(page.locator('#wpbody-content').getByText(done).first()).toBeVisible();

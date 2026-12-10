@@ -2592,4 +2592,6 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 .wpe-ui-builder-loading span:not(.screen-reader-text) { display: block; height: 24px; border-radius: 6px; background: var(--wpe-line); }
 .wpe-ui-builder-loading__sidebar > span { margin-bottom: 32px; height: 68px !important; }
 
-.wpe-ui-cpt-wizard-stage .wpessential-cpt-custom-support { grid-column: 1 / -1; width: 100%; box-sizing: border-box; }
+.wpe-ui-cpt-wizard-stage .wpessential-cpt-options--supports { width: 100%; max-width: none; }
+.wpe-ui-cpt-wizard-stage .wpessential-cpt-options--supports .wpessential-cpt-custom-support,
+.wpe-ui-cpt-wizard-stage .wpessential-cpt-custom-support { grid-column: 1 / -1; width: 100%; max-width: none; flex: 1 1 100%; justify-self: stretch; box-sizing: border-box; }
