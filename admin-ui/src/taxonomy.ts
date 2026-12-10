@@ -1062,6 +1062,7 @@ function resetForm(): void {
 	const key = textInput( 'wpessential-taxonomy-key' );
 	if ( id ) {
 		id.value = '';
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = '';
@@ -1074,7 +1075,7 @@ function resetForm(): void {
 	resetTaxonomyVisibility();
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
-		status.value = 'draft';
+		status.value = 'published';
 	}
 	const title = document.getElementById(
 		'wpessential-taxonomy-editor-title'
@@ -1098,6 +1099,7 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 	const key = textInput( 'wpessential-taxonomy-key' );
 	if ( id ) {
 		id.value = definition.id;
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = String( definition.revision );
@@ -1329,6 +1331,7 @@ function boot(): void {
 						'The Taxonomy save response was invalid.'
 					);
 				}
+				if ( editor.id === '' && bootstrap.listUrl ) { editorSafety?.acceptBaseline(); window.location.assign( bootstrap.listUrl ); return; }
 				definitions = upsertDefinition( definitions, saved );
 				renderRows( definitions );
 				// Stay on the saved taxonomy (WordPress-style editor page).
@@ -1423,6 +1426,17 @@ function boot(): void {
 			setNotice( `${ changed } ${ changed === 1 ? 'taxonomy' : 'taxonomies' } ${ DONE[ action ] }.` );
 		} );
 	};
+
+	const editorForm = document.getElementById( 'wpessential-taxonomy-form' );
+	if ( editorForm ) {
+		const trash = document.createElement( 'button' );
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.textContent = 'Move to Trash';
+		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value; };
+		editorForm.addEventListener( 'change', syncTrash );
+		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-taxonomy-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
+		editorForm.querySelector( '.wpe-ui-builder__actions' )?.append( trash ); syncTrash();
+	}
 
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;

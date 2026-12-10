@@ -1,3 +1,4 @@
+import './taxonomy';
 import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -663,6 +664,7 @@ function resetCptForm(): void {
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = '';
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = '';
@@ -682,7 +684,7 @@ function resetCptForm(): void {
 		?.dispatchEvent( new Event( 'change' ) );
 	const status = selectInput( 'wpessential-cpt-status' );
 	if ( status ) {
-		status.value = 'draft';
+		status.value = 'published';
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -701,6 +703,7 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = definition.id;
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = String( definition.revision );
@@ -989,6 +992,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 					bootstrap.routes.save,
 					saveRequest( editor )
 				);
+				if ( editor.id === '' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
 				await refresh();
 				// Stay on the saved definition (WordPress-style editor page).
 				const saved = definitions.find(
@@ -1084,6 +1088,17 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ DONE[ action ] }.` );
 		} );
 	};
+
+	const editorForm = document.getElementById( 'wpessential-cpt-form' );
+	if ( editorForm ) {
+		const trash = document.createElement( 'button' );
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.textContent = 'Move to Trash';
+		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value; };
+		editorForm.addEventListener( 'change', syncTrash );
+		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-cpt-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
+		editorForm.querySelector( '.wpe-ui-builder__actions' )?.append( trash ); syncTrash();
+	}
 
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;

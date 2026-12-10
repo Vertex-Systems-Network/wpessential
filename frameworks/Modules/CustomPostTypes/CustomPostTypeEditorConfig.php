@@ -134,6 +134,7 @@ final class CustomPostTypeEditorConfig {
 				[
 					'type'    => 'select',
 					'id'      => 'wpessential-cpt-status',
+					'selected' => 'published',
 					'label'   => __( 'Status', 'wpessential' ),
 					'choices' => [
 						'draft'     => __( 'Draft', 'wpessential' ),

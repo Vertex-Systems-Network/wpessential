@@ -1379,3 +1379,10 @@ It preserves the exact older Free 006/007/008 migration state, sentinel and norm
 Evidence-only finalization run **35542170139** passed with the heavy DB prerequisite job skipped.
 
 FP-90 remains **NOT FORMALLY EXECUTED**. Product Backup/Restore remains unimplemented/uncertified. Formal P-006 accounting remains **144 documented / 57 executed / 57 PASS / 0 FAIL / 0 INCONCLUSIVE / 0 certified Free/Pro pairs / 0 runtime certifications**.
+
+## 2026-12-10 — Owner seven-point follow-up (unfinished)
+
+- Working tree uncommitted: main.ts imports taxonomy adapter; taxonomy controller enqueues main; separate taxonomy JS/CSS entries removed. Switch positioning adjusted. New status defaults published; first successful save redirects to list. Shared workspace changes save label based on definition ID. Editor Trash uses existing consent-backed lifecycle.
+- Typecheck, JS/CSS lint and build passed before the last label observer/style-entry cleanup. Need verify label synchronization after edit hydration, locked Trash behavior and navigation after trash; do not claim complete.
+- Still required: built-in CPT/taxonomy shared editor plus correct override save semantics; matching list/editor initial skeleton; browser coverage for all seven points; update references to removed taxonomy.js in package workflows/tests; publish only after verification.
+- Published prior head c17b72a841977026c63f57efda4f238e3dcc71f3: PHP Quality, module runtimes, compatibility, architecture, package, governance, changelog and WordPress E2E Audit passed. Browser E2E 48527804001 failed 13 assertions (taxonomy selectors/visibility/accessibility); inspect job149087191207 logs and repair. CI Complete failed accordingly. PR1688 remains draft.

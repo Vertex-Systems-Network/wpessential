@@ -151,6 +151,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	form.addEventListener( 'reset', () => window.setTimeout( () => { void refreshDates(); } ) );
 	void refreshDates();
 	const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
+	const refreshSaveLabel = (): void => {
+		if ( save ) save.textContent = idInput?.value ? ( prefix === 'cpt' ? 'Save custom post type' : 'Save taxonomy' ) : ( prefix === 'cpt' ? 'Activate Custom Post Type' : 'Activate Taxonomy' );
+	};
+	form.addEventListener( 'change', refreshSaveLabel );
+	idInput?.addEventListener( 'input', refreshSaveLabel );
+	idInput?.addEventListener( 'change', refreshSaveLabel );
+	refreshSaveLabel();
+	new MutationObserver( refreshSaveLabel ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 	const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
 	const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
 	const reset = document.createElement( 'button' );

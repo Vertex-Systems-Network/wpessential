@@ -156,10 +156,7 @@ jobs:
             wpessential/assets/admin/ui.js \
             wpessential/assets/admin/ui.css \
             wpessential/assets/admin/ui.asset.php \
-            wpessential/assets/admin/option-contracts.json \
-            wpessential/assets/admin/taxonomy.js \
-            wpessential/assets/admin/taxonomy.css \
-            wpessential/assets/admin/taxonomy.asset.php
+            wpessential/assets/admin/option-contracts.json
           do
             grep -Fxq "${required}" artifacts/wpessential-files.txt
           done

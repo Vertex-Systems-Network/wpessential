@@ -148,7 +148,7 @@ final class TaxonomyEditorConfig {
 						'disabled'  => __( 'Inactive', 'wpessential' ),
 						'archived'  => __( 'Archived', 'wpessential' ),
 					],
-					'selected' => $isNew ? 'draft' : 'published',
+					'selected' => 'published',
 				],
 			],
 			'validation'  => [],

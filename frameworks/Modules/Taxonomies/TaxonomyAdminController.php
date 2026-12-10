@@ -90,7 +90,7 @@ final class TaxonomyAdminController {
 		if ( ! in_array( $hookSuffix, $this->hookSuffixes, true ) ) {
 			return;
 		}
-		$entry = $this->assets->entry( 'taxonomy', 'taxonomy-admin' );
+		$entry = $this->assets->entry( 'main', 'taxonomy-admin' );
 		if ( $entry === null ) {
 			return;
 		}

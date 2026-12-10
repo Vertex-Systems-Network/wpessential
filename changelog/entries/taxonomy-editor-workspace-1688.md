@@ -35,3 +35,5 @@
 - Remove the Taxonomy-only navigation styles and section wrapping branch so configured fieldsets use the same workspace presentation path as CPT. Fix the shared normal-mode options grid to one full-width column. Align browser fixtures with collapsed sections, existing post-type selections and the relocated Wizard timeline; use a string for the Protection select in the WordPress audit. TypeScript and admin build pass; browser verification remains pending.
 
 - Verify full-width sections by comparing their actual rendered width with their parent, because computed CSS width is returned in pixels. Browser verification remains pending.
+
+- Owner follow-up in progress: consolidate taxonomy bootstrap into main.js, repair switch thumb positioning, default new definitions to Active, label the initial action Activate, redirect successful first creation to the list, and expose the existing consent-backed Trash lifecycle in the editor. Shared editing for built-in registrations and matching initial skeletons remain unfinished. Do not treat this working revision as acceptance complete.
