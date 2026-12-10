@@ -52,3 +52,5 @@
 - Follow-up: capture taxonomy saves at the request route and fulfill before first-create navigation, preventing aborted response-body reads. Add an E2E assertion that CPT and Taxonomy editor routes highlight their WPEssential parent and matching list submenu.
 
 - Follow-up: resolve the taxonomy save capture only after the intercepted response is fulfilled, keeping the first-save redirect and test continuation ordered after the browser receives the successful JSON response.
+
+- Follow-up: register hidden editor routes under the WPEssential menu parent and remove only their sidebar rows, so WordPress resolves the parent menu naturally. Keep the builder list highlighted on editor routes. Add a click fallback for settings-level radios and compose Playwright route handlers with fallback so first-save capture does not conflict with list mocks.

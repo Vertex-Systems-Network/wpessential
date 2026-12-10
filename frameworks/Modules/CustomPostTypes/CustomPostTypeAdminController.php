@@ -63,6 +63,14 @@ final class CustomPostTypeAdminController {
 			add_filter( 'submenu_file', [ $this, 'filterSubmenuMenu' ] );
 		}
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
+		add_action( 'admin_menu', [ $this, 'removeEditorSubmenu' ], 99 );
+	}
+
+	/** Keep the editor route registered without adding a duplicate sidebar item. */
+	public function removeEditorSubmenu(): void {
+		if ( function_exists( 'remove_submenu_page' ) ) {
+			remove_submenu_page( PlatformAdminController::PAGE_SLUG, self::PAGE_SLUG );
+		}
 	}
 
 	/** Keep the parent plugin menu highlighted on this hidden editor route. */
@@ -96,7 +104,7 @@ final class CustomPostTypeAdminController {
 				[ $this, 'renderList' ],
 			),
 			add_submenu_page(
-				'options.php',
+				PlatformAdminController::PAGE_SLUG,
 				__( 'Edit custom post type', 'wpessential' ),
 				__( 'Edit custom post type', 'wpessential' ),
 				self::CAPABILITY,

@@ -15,7 +15,7 @@ export function captureTaxonomySave(page) {
     const onRequest = async (route) => {
       const params = new URLSearchParams(route.request().postData() ?? '');
       if (params.get('type') !== 'taxonomy.save') {
-        await route.continue();
+        await route.fallback();
         return;
       }
       await page.unroute(matcher, onRequest);
@@ -41,7 +41,7 @@ export async function showTaxonomiesInList(page, serverUrl, definitions) {
   await page.route('**/wp-admin/admin-ajax.php', async (route) => {
     const params = new URLSearchParams(route.request().postData() ?? '');
     if (params.get('type') !== 'taxonomy.list') {
-      await route.continue();
+      await route.fallback();
       return;
     }
     await route.fulfill({
