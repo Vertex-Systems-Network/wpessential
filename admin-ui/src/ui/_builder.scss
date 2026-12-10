@@ -1403,10 +1403,6 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 }
 
 .wpe-ui.wrap .wpessential-cpt-options--supports {
-	> .wpe-ui-field-grid {
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		@media (max-width: 782px) { grid-template-columns: minmax(0, 1fr); }
-	}
 	> .wpe-ui-checks__more { display: contents; &[hidden] { display: none; } }
 	.wpe-ui-builder-support-option { display: grid; grid-template-rows: auto auto; align-content: start; min-width: 0; padding-block: 6px; }
 	.wpe-ui-check {
@@ -2653,13 +2649,13 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 .wpe-ui.wrap .wpe-ui-check input[type="checkbox"][role="switch"]:checked::before { transform: translateX(16px); }
 
 
-.wpe-ui.wrap .wpe-ui-cpt-wizard-stage fieldset.wpessential-cpt-options--supports {
+.wpe-ui.wrap .wpe-ui-builder-workspace__main .wpe-ui-builder-workspace__option-panels fieldset.wpessential-cpt-options--supports {
 	display: block;
 	box-sizing: border-box;
 	width: 100%;
 	min-width: 0;
 }
-.wpe-ui.wrap .wpe-ui-cpt-wizard-stage fieldset.wpessential-cpt-options--supports > .wpe-ui-field-grid {
+.wpe-ui.wrap .wpe-ui-builder-workspace__main .wpe-ui-builder-workspace__option-panels fieldset.wpessential-cpt-options--supports > .wpe-ui-field-grid {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
 	@media (max-width: 782px) { grid-template-columns: minmax(0, 1fr); }

@@ -62,3 +62,6 @@
 - Follow-up: use the trash icon alone for the Publishing header action, with an accessible name and tooltip on both CPT and Taxonomy editors.
 
 - Restore the Supports checkbox grid to three desktop columns in standard and wizard editors; retain the narrow-screen single column and full-width custom support controls.
+
+- Correct the Supports cascade in the shared workspace: override the more-specific generic one-column rule and remove the outer three-track fieldset in standard mode, so the inner grid fills the panel in both modes.
+- Add browser geometry assertions for three distinct columns on one row and a full-width grid in standard and wizard Supports sections; local browser execution unavailable (Chromium download HTTP403).

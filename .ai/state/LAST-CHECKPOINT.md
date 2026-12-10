@@ -10,3 +10,5 @@ Third push 2eb36cbf caught numeric select-choice keys in PHPStan, the package bu
 
 
 Owner-bounded Supports layout correction (2026-12-10): restore three desktop columns in standard and wizard Supports grids; preserve <=782px single-column layout and existing custom support spanning. CSS lint, admin build and diff whitespace pass. Local visual check unavailable: system Chromium wrapper lacks /usr/lib/chromium/chromium. SELF REVIEW: scoped CSS-only behavior; no data/security changes. Owner requested push then wait for next instruction; no merge/release or wider roadmap continuation in this turn.
+
+Supports follow-up: owner still observed one column. SELF REVIEW found the generic workspace grid selector outranked the earlier standard-mode rule, and standard fieldsets retained an outer three-column grid. Now apply full-width block fieldsets and a higher-specificity inner three-column grid in both modes. Added browser geometry assertions for standard/wizard rows. CSS lint/build pass; browser execution blocked by missing Chromium binary and HTTP403 browser download. Owner scope remains push-only, then wait.

@@ -32,6 +32,24 @@ async function visitCpts(page, slug = 'wpessential-cpt') {
   return root;
 }
 
+// Check the live shared workspace cascade, including the standard editor parent rules.
+async function expectThreeSupportColumns(page) {
+  const fieldset = page.locator('fieldset.wpessential-cpt-options--supports');
+  const grid = fieldset.locator(':scope > .wpe-ui-field-grid');
+  await expect(grid).toBeVisible();
+  const layout = await grid.evaluate((element) => {
+    const cells = Array.from(element.children).filter((child) => !child.hidden).slice(0, 3);
+    const boxes = cells.map((cell) => cell.getBoundingClientRect());
+    return {
+      columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      sameRow: boxes.length === 3 && boxes.every((box) => Math.abs(box.y - boxes[0].y) < 2),
+      distinctColumns: boxes.length === 3 && boxes[0].x < boxes[1].x && boxes[1].x < boxes[2].x,
+      fullWidth: element.getBoundingClientRect().width > element.parentElement.getBoundingClientRect().width * 0.9,
+    };
+  });
+  expect(layout).toEqual({ columns: 3, sameRow: true, distinctColumns: true, fullWidth: true });
+}
+
 // Compare the actual panel to its layout, not to the viewport (WP admin has its own sidebar).
 async function expectFullBuilderWidth(root, panelClass) {
   const layout = root.locator('.wpe-ui-builder__layout');
@@ -609,6 +627,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await page.evaluate(() => window.scrollTo(0, 240));
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expectThreeSupportColumns(page);
   const support = stage.locator('.wpessential-cpt-custom-support');
   await expect(support).toBeVisible();
   expect((await support.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
@@ -707,6 +726,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true }).locator('xpath=..')).toHaveCSS('border-top-width', '0px');
   await expect(page.getByRole('checkbox', { name: 'Notes', exact: true })).toBeVisible();
+  await expectThreeSupportColumns(page);
   await expect(page.getByRole('checkbox', { name: 'Notes', exact: true }).locator('xpath=..')).toHaveCSS('border-inline-start-width', '0px');
   await form.locator('#wpessential-cpt-custom-support-name').fill('editor-notes-test');
   await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
