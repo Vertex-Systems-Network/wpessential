@@ -58,7 +58,24 @@ final class CustomPostTypeAdminController {
 		}
 
 		add_action( 'admin_menu', [ $this, 'registerMenu' ] );
+		add_filter( 'parent_file', [ $this, 'filterParentMenu' ] );
+		add_filter( 'submenu_file', [ $this, 'filterSubmenuMenu' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
+	}
+
+	/** Keep the parent plugin menu highlighted on this hidden editor route. */
+	public function filterParentMenu( string $parentFile ): string {
+		return $this->isEditorRoute() ? PlatformAdminController::PAGE_SLUG : $parentFile;
+	}
+
+	/** Keep the matching builder list selected while editing an item. */
+	public function filterSubmenuMenu( ?string $submenuFile ): ?string {
+		return $this->isEditorRoute() ? self::LIST_SLUG : $submenuFile;
+	}
+
+	private function isEditorRoute(): bool {
+		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		return $page === self::PAGE_SLUG;
 	}
 
 	public function registerMenu(): void {

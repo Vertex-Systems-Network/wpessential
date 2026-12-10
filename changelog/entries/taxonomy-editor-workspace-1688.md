@@ -44,3 +44,5 @@
 - Correct the package builder itself to require the unified main entry instead of taxonomy artifacts, allow PHP numeric select-option keys in the shared schema contract, and remove whitespace from the create-redirect browser assertion. These were caught by the next hosted package/PHPStan/diff gates.
 - Update architecture artifact validation to check only the emitted unified `main` and `ui` bundles after taxonomy was folded into `main`.
 - Bind Taxonomy to the shared visibility-level controller, expand custom-support fields across the wizard stage, and update browser/WordPress E2E flows for shared sections, active-first creation, list redirects and saved-only trash.
+
+- Corrected the shared visibility toggle against WordPress core checkbox styling so the 38×22 track stays aligned and the white thumb cannot turn black or expand on CPT/Taxonomy screens. On hidden CPT/Taxonomy editor routes, restore the WPEssential parent menu and corresponding list submenu highlight. Re-synchronize tier visibility in the shared editor workspace when the user changes level.

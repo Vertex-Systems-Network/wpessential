@@ -361,6 +361,13 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';
 		return LEVEL_RANK[ active ] ?? 0;
 	};
+	const syncTierVisibility = (): void => {
+		const activeRank = rank();
+		for ( const section of form.querySelectorAll< HTMLElement >( '[' + tierAttr + ']' ) ) {
+			const minimum = section.getAttribute( tierAttr ) ?? 'essential';
+			section.hidden = ( LEVEL_RANK[ minimum ] ?? 0 ) > activeRank;
+		}
+	};
 	const available = ( node: HTMLElement ): boolean => {
 		const dependency = node.closest<HTMLElement>( '[data-wpe-editor-visible-when]' )?.dataset.wpeEditorVisibleWhen;
 		if ( dependency && ! form.querySelector<HTMLInputElement>( '#' + CSS.escape( dependency ) )?.checked ) return false;
@@ -382,6 +389,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		} ).length;
 	};
 	const refresh = (): void => {
+		syncTierVisibility();
 		for ( const entry of entries ) {
 			const total = count( entry );
 			const nextCount = String( total );
