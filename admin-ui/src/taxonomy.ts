@@ -1432,7 +1432,8 @@ function boot(): void {
 	const editorForm = document.getElementById( 'wpessential-taxonomy-form' );
 	if ( editorForm ) {
 		const trash = document.createElement( 'button' );
-		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 ) + '<span>Move to Trash</span>';
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 );
+		trash.setAttribute( 'aria-label', 'Move to Trash' ); trash.title = 'Move to Trash';
 		const syncTrash = (): void => {
 			trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value;
 			trash.disabled = selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked';

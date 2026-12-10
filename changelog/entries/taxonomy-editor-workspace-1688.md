@@ -59,3 +59,4 @@
 
 - Follow-up: keep editor submenu registrations intact so WordPress continues resolving the route; hide only the duplicate editor link in the admin menu UI. The earlier removal call interfered with route/menu resolution in packaged E2E.
 - Follow-up: place the consent-backed Move to Trash action with a delete icon beside the Publishing heading in both shared editors; keep it hidden for unsaved entries and disabled for locked entries.
+- Follow-up: use the trash icon alone for the Publishing header action, with an accessible name and tooltip on both CPT and Taxonomy editors.
