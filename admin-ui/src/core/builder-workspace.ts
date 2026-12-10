@@ -43,7 +43,16 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		label.id = 'wpessential-' + prefix + '-card-' + key;
 		label.textContent = title;
 		section.setAttribute( 'aria-labelledby', label.id );
-		section.append( label );
+		const header = document.createElement( 'div' );
+		header.className = 'wpe-ui-builder-workspace__card-header';
+		header.append( label );
+		if ( key === 'publishing' ) {
+			const headerActions = document.createElement( 'div' );
+			headerActions.className = 'wpe-ui-builder-workspace__card-header-actions';
+			headerActions.dataset.wpeBuilderPublishingHeaderActions = '';
+			header.append( headerActions );
+		}
+		section.append( header );
 		return section;
 	};
 	const publishing = card( 'publishing', 'Publishing' );

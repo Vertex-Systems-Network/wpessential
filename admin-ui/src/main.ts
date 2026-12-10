@@ -1095,12 +1095,15 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	const editorForm = document.getElementById( 'wpessential-cpt-form' );
 	if ( editorForm ) {
 		const trash = document.createElement( 'button' );
-		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.textContent = 'Move to Trash';
-		const syncTrash = (): void => { trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value; trash.disabled = selectInput( 'wpessential-cpt-locked' )?.value === 'locked'; };
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 ) + '<span>Move to Trash</span>';
+		const syncTrash = (): void => {
+			trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value;
+			trash.disabled = selectInput( 'wpessential-cpt-locked' )?.value === 'locked';
+		};
 		editorForm.addEventListener( 'change', syncTrash );
 		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-cpt-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
-		editorForm.querySelector( '.wpe-ui-builder__actions' )?.append( trash ); syncTrash();
+		editorForm.querySelector( '[data-wpe-builder-publishing-header-actions]' )?.append( trash ); syncTrash();
 	}
 
 	root.addEventListener( 'click', ( event ) => {

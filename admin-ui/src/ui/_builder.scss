@@ -2055,7 +2055,11 @@ tbody .wpe-ui-table__check {
 			border-radius: var(--wpe-radius-lg);
 			background: var(--wpe-card);
 			&[hidden] { display: none; }
-			> .wpe-ui-builder__section { margin: 0 0 var(--wpe-space-3); }
+			> .wpe-ui-builder-workspace__card-header { display: flex; align-items: center; justify-content: space-between; gap: var(--wpe-space-2); margin: 0 0 var(--wpe-space-3); }
+			.wpe-ui-builder-workspace__card-header .wpe-ui-builder__section { margin: 0; }
+			.wpe-ui-builder-workspace__card-header-actions { display: flex; flex: 0 0 auto; align-items: center; }
+			.wpe-ui-builder-workspace__card-header-actions .wpe-ui-button { display: inline-flex; width: auto; min-height: 32px; align-items: center; justify-content: center; gap: 6px; padding: 5px 9px; font-size: 12px; white-space: nowrap; }
+			.wpe-ui-builder-workspace__card-header-actions .wpe-ui-button svg { width: 14px; height: 14px; }
 			> .wpe-ui-button { width: 100%; justify-content: center; }
 			> p:last-child { margin-bottom: 0; }
 		}

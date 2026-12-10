@@ -58,3 +58,4 @@
 - Follow-up: make the editor-support fieldset and its grid explicitly span the full wizard stage, preventing the custom support editor from inheriting a narrow flex column. Update workspace action assertions to match the visible controls on an unsaved entry.
 
 - Follow-up: keep editor submenu registrations intact so WordPress continues resolving the route; hide only the duplicate editor link in the admin menu UI. The earlier removal call interfered with route/menu resolution in packaged E2E.
+- Follow-up: place the consent-backed Move to Trash action with a delete icon beside the Publishing heading in both shared editors; keep it hidden for unsaved entries and disabled for locked entries.
