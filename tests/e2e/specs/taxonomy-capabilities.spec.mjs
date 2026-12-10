@@ -135,7 +135,7 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   });
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();

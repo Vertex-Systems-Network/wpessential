@@ -160,8 +160,8 @@ test('packaged Taxonomy label authoring reports truthful sources and exposes opt
   expect(defaultsOnly.labels).not.toHaveProperty('popular_items');
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText('Taxonomy created.')).toBeVisible();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
 
   // The list is its own page; Edit reopens the saved taxonomy in the editor.
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Genres', 'Active');

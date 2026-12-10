@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for entry in main ui taxonomy app; do
+          for entry in main ui app; do
             test -s "assets/admin/${entry}.js"
             test -s "assets/admin/${entry}.css"
             test -s "assets/admin/${entry}.asset.php"

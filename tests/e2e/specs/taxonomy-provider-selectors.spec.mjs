@@ -104,7 +104,7 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
 
   // Saved, then reopened from the separate list page: the provider is hydrated.
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
   await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });

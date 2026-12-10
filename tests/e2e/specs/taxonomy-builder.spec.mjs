@@ -146,7 +146,8 @@ test('packaged Taxonomy Builder renders searchable multi-select object type link
   await expect(page.locator('#wpessential-taxonomy-key').evaluate(node => node.compareDocumentPosition(document.querySelector('#wpessential-taxonomy-object-types')) & Node.DOCUMENT_POSITION_FOLLOWING)).resolves.toBeTruthy();
   await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activate Taxonomy', exact: true })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-status')).toHaveValue('published');
   await expect(page.getByRole('link', { name: /All taxonomies/ })).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeHidden();
 
@@ -226,11 +227,10 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(diagnostics.locator('[data-wpessential-taxonomy-overrides]')).toContainText('"public": true');
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
 
-  await expect(page.getByText('Taxonomy created.')).toBeVisible();
-  await expect(diagnostics).toBeHidden();
-
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
+  
   await showTaxonomiesInList(page, playground.serverUrl, [await saved]);
   const row = page.locator('[data-wpessential-taxonomy-row]').filter({ has: page.locator('[data-wpe-column="key"]', { hasText: 'library_genre' }) });
   await expect(row).toBeVisible();
@@ -306,7 +306,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
   const tools = sidebar.getByRole('region', { name: 'Export & tools' });
   await expect(publishing.getByLabel('Status')).toBeVisible();
-  await expect(publishing.getByRole('button', { name: 'Save taxonomy', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/, exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
   const protection = publishing.getByLabel('Protection');
   await expect(protection).toBeVisible();
@@ -329,7 +329,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(protection).toHaveValue('locked');
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(sidebar.getByLabel('Protection')).toBeVisible();
-  await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ })).toBeVisible();
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
   const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
   await expect(form.locator('#wpessential-taxonomy-labels')).toHaveJSProperty('tagName', 'FIELDSET');

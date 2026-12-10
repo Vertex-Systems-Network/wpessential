@@ -112,7 +112,7 @@ test('packaged Custom Post Types Builder renders canonical management controls',
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
 

@@ -146,7 +146,7 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
   await page.getByLabel('Show in REST API').check();
   await validate(page);
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
   await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();

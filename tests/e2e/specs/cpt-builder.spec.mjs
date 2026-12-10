@@ -107,7 +107,8 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
   await expect(page.locator('.wpessential-cpt-options--behavior')).toHaveCount(1);
   await expect(page.locator('.wpessential-cpt-options--supports')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activate Custom Post Type', exact: true })).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-status')).toHaveValue('published');
   await expect(page.getByRole('link', { name: /All post types/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
@@ -284,7 +285,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(customController).toBeVisible();
   await customController.fill('Fixture_Books_Controller');
   await page.locator('#wpessential-cpt-locked').selectOption('locked');
-  await page.getByRole('button', { name: 'Save custom post type' }).click();
+  await page.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/ }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
   expect(capturedSavePayload, 'The packaged editor should emit a save request.').toBeTruthy();
@@ -634,7 +635,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
   const tools = sidebar.getByRole('region', { name: 'Export & tools' });
   await expect(publishing.getByLabel('Status')).toBeVisible();
-  await expect(publishing.getByRole('button', { name: 'Save custom post type', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/, exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
   await expect(publishing.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
