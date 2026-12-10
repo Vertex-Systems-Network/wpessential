@@ -8,10 +8,6 @@ import { bindLevels, setLevel } from './core/levels';
 
 type RecordValue = Record< string, unknown >;
 type TaxonomyTier = 'essential' | 'advanced' | 'expert';
-type SelectOption = {
-	value: string;
-	label: string;
-};
 
 const OPTIONAL_VISIBILITY_FIELDS = [
 	{
@@ -47,7 +43,6 @@ const RUNTIME_PROVIDER_SLOTS = [
 	'term_count',
 ] as const;
 
-const RUNTIME_DEFAULTS_ID = 'wpessential-taxonomy-runtime-defaults';
 const DEFAULT_TERM_NAME_ID = 'wpessential-taxonomy-default-term-name';
 const DEFAULT_TERM_SLUG_ID = 'wpessential-taxonomy-default-term-slug';
 const DEFAULT_TERM_DESCRIPTION_ID =
@@ -113,177 +108,6 @@ function updateInheritanceStates(): void {
 		const value = selectInput( option.id )?.value ?? 'inherit';
 		updateInheritanceState( option.field, value );
 	}
-}
-
-function appendTextField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string,
-	placeholder = ''
-): void {
-	const paragraph = document.createElement( 'p' );
-	const label = document.createElement( 'label' );
-	label.htmlFor = id;
-	const strong = document.createElement( 'strong' );
-	strong.textContent = labelText;
-	label.append( strong );
-	const input = document.createElement( 'input' );
-	input.type = 'text';
-	input.id = id;
-	input.className = 'regular-text';
-	input.placeholder = placeholder;
-	const description = document.createElement( 'span' );
-	description.className = 'description';
-	description.textContent = help;
-	paragraph.append(
-		label,
-		document.createElement( 'br' ),
-		input,
-		document.createElement( 'br' ),
-		description
-	);
-	container.append( paragraph );
-}
-
-function appendSelectField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string,
-	options: SelectOption[]
-): void {
-	const paragraph = document.createElement( 'p' );
-	const label = document.createElement( 'label' );
-	label.htmlFor = id;
-	const strong = document.createElement( 'strong' );
-	strong.textContent = labelText;
-	label.append( strong );
-	const select = document.createElement( 'select' );
-	select.id = id;
-	for ( const option of options ) {
-		const element = document.createElement( 'option' );
-		element.value = option.value;
-		element.textContent = option.label;
-		select.append( element );
-	}
-	const description = document.createElement( 'span' );
-	description.className = 'description';
-	description.textContent = help;
-	paragraph.append(
-		label,
-		document.createElement( 'br' ),
-		select,
-		document.createElement( 'br' ),
-		description
-	);
-	container.append( paragraph );
-}
-
-function ensureRuntimeDefaults(): void {
-	if ( document.getElementById( RUNTIME_DEFAULTS_ID ) ) {
-		return;
-	}
-	const expert = document.getElementById( 'wpessential-taxonomy-tier-expert' );
-	const advanced = document.getElementById( 'wpessential-taxonomy-tier-advanced' );
-	if ( ! ( expert instanceof HTMLElement ) || ! ( advanced instanceof HTMLElement ) ) {
-		return;
-	}
-
-	const section = document.createElement( 'section' );
-	section.id = RUNTIME_DEFAULTS_ID;
-	section.setAttribute(
-		'aria-labelledby',
-		'wpessential-taxonomy-runtime-defaults-title'
-	);
-	const heading = document.createElement( 'h4' );
-	heading.id = 'wpessential-taxonomy-runtime-defaults-title';
-	heading.textContent = 'Bounded runtime defaults';
-	const intro = document.createElement( 'p' );
-	intro.className = 'description';
-	intro.textContent =
-		'These controls author only existing canonical Taxonomy fields. Blank or Default values remove the authored override. Term ordering itself remains owned by Content Order.';
-	section.append( heading, intro );
-
-	appendTextField(
-		section,
-		DEFAULT_TERM_NAME_ID,
-		'Default term name',
-		'Optional. WordPress may create this term when the taxonomy is registered. A name is required whenever default-term details are authored.',
-		'General'
-	);
-	appendTextField(
-		section,
-		DEFAULT_TERM_SLUG_ID,
-		'Default term slug',
-		'Optional lowercase machine slug for the default term.',
-		'general'
-	);
-	appendTextField(
-		section,
-		DEFAULT_TERM_DESCRIPTION_ID,
-		'Default term description',
-		'Optional description stored with the default term.'
-	);
-	appendSelectField(
-		section,
-		SORT_ID,
-		'Preserve object-term sort order',
-		'Default removes the authored sort key. This does not create a persistent term-ordering engine.',
-		[
-			{ value: 'inherit', label: 'Default / disabled' },
-			{ value: 'true', label: 'Enabled' },
-			{ value: 'false', label: 'Explicitly disabled' },
-		]
-	);
-	appendSelectField(
-		section,
-		ARGS_ORDERBY_ID,
-		'Object-term order by',
-		'Optional allowlisted wp_get_object_terms() ordering field.',
-		[
-			{ value: '', label: 'Default' },
-			{ value: 'name', label: 'Name' },
-			{ value: 'slug', label: 'Slug' },
-			{ value: 'term_group', label: 'Term group' },
-			{ value: 'term_id', label: 'Term ID' },
-			{ value: 'id', label: 'ID' },
-			{ value: 'description', label: 'Description' },
-			{ value: 'parent', label: 'Parent' },
-			{ value: 'term_order', label: 'Term order' },
-			{ value: 'count', label: 'Count' },
-			{ value: 'include', label: 'Include order' },
-			{ value: 'none', label: 'None' },
-		]
-	);
-	appendSelectField(
-		section,
-		ARGS_ORDER_ID,
-		'Object-term order direction',
-		'Optional direction used only with the bounded object-term argument map.',
-		[
-			{ value: '', label: 'Default' },
-			{ value: 'ASC', label: 'Ascending' },
-			{ value: 'DESC', label: 'Descending' },
-		]
-	);
-	appendSelectField(
-		section,
-		ARGS_FIELDS_ID,
-		'Object-term fields mode',
-		'Optional allowlisted result shape for wp_get_object_terms().',
-		[
-			{ value: '', label: 'Default' },
-			{ value: 'all', label: 'All term objects' },
-			{ value: 'all_with_object_id', label: 'All with object ID' },
-			{ value: 'ids', label: 'Term IDs' },
-			{ value: 'tt_ids', label: 'Term taxonomy IDs' },
-			{ value: 'names', label: 'Names' },
-			{ value: 'slugs', label: 'Slugs' },
-		]
-	);
-
-	advanced.append( section );
 }
 
 function defaultTermFromInputs(): RecordValue | undefined {
@@ -562,7 +386,7 @@ export function resetTaxonomyVisibility(): void {
 
 export function bindTaxonomyVisibility(): void {
 	bindTaxonomyRouting();
-	ensureRuntimeDefaults();
+
 	bindRuntimeProviders();
 	bindLevels( 'taxonomy' );
 

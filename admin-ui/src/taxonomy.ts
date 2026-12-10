@@ -1510,7 +1510,7 @@ function boot(): void {
 		} );
 	}
 	if ( taxonomyForm instanceof HTMLFormElement ) {
-		// Add all native dynamic Taxonomy controls before moving them into shared tabs.
+		// Bind native Taxonomy values to controls emitted by the shared editor schema.
 		bindTaxonomyRouting();
 		traceBoot( 'routing bound' );
 		bindTaxonomyVisibility();

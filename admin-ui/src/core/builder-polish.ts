@@ -136,7 +136,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
-			if ( ( prefix === 'cpt' && control.closest( '.wpe-ui-wizard-switch' ) ) || control.dataset.wpeDescriptionBound || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
+			if ( control.closest( '.wpe-ui-wizard-switch' ) || control.dataset.wpeDescriptionBound || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
 			if ( control.closest( '.wpessential-cpt-custom-support__list' ) ) {
 				control.dataset.wpeDescriptionBound = '1';
 				continue;

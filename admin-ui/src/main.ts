@@ -8,7 +8,7 @@ import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
-import { bindWizard, CPT_WIZARD_EXPLANATIONS } from './core/wizard';
+import { bindWizard } from './core/wizard';
 import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
@@ -893,7 +893,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
 		bindBuilderWorkspace( cptForm, 'cpt' );
-		bindWizard( cptForm, { prefix: 'cpt', explanations: CPT_WIZARD_EXPLANATIONS } );
+		bindWizard( cptForm, { prefix: 'cpt' } );
 	}
 	const previewRoute = bootstrap.routes.importPreview;
 	const commitRoute = bootstrap.routes.importCommit;

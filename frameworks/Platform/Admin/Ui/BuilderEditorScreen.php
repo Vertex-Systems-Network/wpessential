@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Shared, configuration-driven New/Edit screen for post types and taxonomies.
- * Surface-specific fields and option groups are supplied as data or render callbacks.
+ * Surface-specific fields and option groups are supplied as data. No render callbacks.
  */
 final class BuilderEditorScreen {
 
@@ -25,9 +25,9 @@ final class BuilderEditorScreen {
 	 *     basics:list<array<string,mixed>>,
 	 *     options:list<array<string,mixed>>,
 	 *     publishing:list<array<string,mixed>>,
-	 *     validation:callable,
+	 *     validation:array<string,mixed>,
 	 *     actions:list<array<string,mixed>>
-	 * } $config Screen configuration; custom callbacks preserve module-specific control behavior.
+	 * } $config Screen configuration. Module adapters own serialization, never markup.
 	 */
 	public static function render( array $config ): string {
 		$surface = $config['surface'];
@@ -36,16 +36,12 @@ final class BuilderEditorScreen {
 		$html   .= self::endBasics();
 
 		foreach ( $config['options'] as $option ) {
-			if ( ! isset( $option['title'] ) && is_callable( $option['render'] ?? null ) ) {
-				$html .= self::capture( $option['render'] );
-				continue;
-			}
-
 			$html .= self::renderFieldset( $option, $surface );
 		}
 
+		$html .= self::renderFields( $config['auxiliary'] ?? [], $surface );
 		$html .= self::renderFields( $config['publishing'], $surface );
-		$html .= self::capture( $config['validation'] );
+		$html .= self::renderValidation( $config['validation'], $surface );
 		$html .= self::renderActions( $config['actions'] );
 
 		return $html . self::finish();
@@ -55,8 +51,8 @@ final class BuilderEditorScreen {
 	private static function renderFields( array $fields, string $surface ): string {
 		$html = '';
 		foreach ( $fields as $field ) {
-			if ( is_callable( $field['render'] ?? null ) ) {
-				$html .= self::capture( $field['render'] );
+			if ( array_is_list( $field ) ) {
+				$html .= self::renderFields( $field, $surface );
 				continue;
 			}
 
@@ -66,57 +62,74 @@ final class BuilderEditorScreen {
 			$key   = is_string( $field['key'] ?? null ) ? $field['key'] : '';
 			$help  = is_string( $field['help'] ?? null ) ? $field['help'] : '';
 
-			if ( $id === '' || $label === '' ) {
-				continue;
-			}
-
-			if ( $type === 'text' ) {
-				$attributes = [
-					'class' => 'regular-text',
-					'data-wpessential-' . $surface . '-field' => $key,
-					'placeholder' => is_string( $field['placeholder'] ?? null ) ? $field['placeholder'] : '',
-					'required'    => ( $field['required'] ?? false ) === true,
+			$attributes = self::htmlAttributes( $field['attributes'] ?? null );
+			if ( $type === 'group' ) {
+				$html .= '<div' . Attributes::render( $attributes + [ 'class' => $field['class'] ?? 'wpe-ui-field-grid' ] ) . '>' . self::renderFields( $field['fields'], $surface ) . '</div>';
+			} elseif ( $type === 'message' ) {
+				$html .= '<p' . Attributes::render( $attributes + [ 'class' => 'description wpe-ui-muted' ] ) . '>' . esc_html( $label ) . '</p>';
+			} elseif ( $type === 'editor-supports' || $type === 'icon-picker' || $type === 'assignments' ) {
+				$html .= BuilderEditorWidgets::render( $field );
+			} elseif ( $type === 'button' ) {
+				$html .= Button::button( $label, $field['style'] ?? 'secondary', $attributes + [ 'id' => $id ] );
+			} elseif ( $type === 'hidden' ) {
+				$html .= '<input' . Attributes::render(
+					$attributes + [
+						'type'  => 'hidden',
+						'id'    => $id,
+						'value' => '',
+					]
+				) . '>';
+			} elseif ( $id !== '' && $label !== '' ) {
+				$attributes += [
+					'class' => 'regular-text wpe-ui-input',
+					'id'    => $id,
 				];
-				$attributes = array_merge( $attributes, self::htmlAttributes( $field['attributes'] ?? null ) );
-				$html .= Field::input( $id, $label, $attributes, $help );
-			} elseif ( $type === 'textarea' ) {
-				$control = '<textarea id="' . esc_attr( $id ) . '" class="regular-text" rows="3" data-wpessential-'
-					. esc_attr( $surface ) . '-field="' . esc_attr( $key ) . '"></textarea>';
-				$html   .= Field::wrap( $id, $label, $control, $help );
-			} elseif ( $type === 'select' && is_array( $field['choices'] ?? null ) ) {
-				$choices    = self::stringChoices( $field['choices'] );
-				$selected   = is_string( $field['selected'] ?? null ) ? $field['selected'] : '';
-				$attributes = self::htmlAttributes( $field['attributes'] ?? null );
-				$html .= Field::select( $id, $label, $choices, $selected, $attributes, $help );
-			} elseif ( $type === 'checkbox' ) {
-				$attributes = [ 'id' => $id ];
-				$attributes = array_merge( $attributes, self::htmlAttributes( $field['attributes'] ?? null ) );
-				$html .= Check::render(
-					$label,
-					$attributes,
-					( $field['checked'] ?? false ) === true,
-					( $field['switch'] ?? true ) === true
-				);
+				if ( $key !== '' ) {
+					$attributes[ 'data-wpessential-' . $surface . '-field' ] = $key;
+				}
+				if ( isset( $field['placeholder'] ) ) {
+					$attributes['placeholder'] = $field['placeholder'];
+				}
+				if ( isset( $field['required'] ) ) {
+					$attributes['required'] = $field['required'];
+				}
+				if ( $type === 'checkbox' ) {
+					$html .= Check::render( $label, $attributes, ( $field['checked'] ?? false ) === true, ( $field['switch'] ?? true ) === true );
+					continue;
+				}
+				if ( $type === 'select' ) {
+					$control = '<select' . Attributes::render( $attributes ) . '>';
+					foreach ( $field['choices'] as $value => $choice ) {
+						$text              = is_array( $choice ) ? $choice['label'] : $choice;
+						$optionAttributes  = is_array( $choice ) ? self::htmlAttributes( $choice['attributes'] ?? null ) : [];
+						$optionAttributes += [
+							'value'    => (string) $value,
+							'selected' => (string) $value === ( $field['selected'] ?? '' ),
+						];
+						$control          .= '<option' . Attributes::render( $optionAttributes ) . '>' . esc_html( $text ) . '</option>';
+					}
+					$control .= '</select>';
+				} elseif ( $type === 'textarea' ) {
+					$control = '<textarea' . Attributes::render( $attributes + [ 'rows' => 3 ] ) . '></textarea>';
+				} else {
+					$control = '<input' . Attributes::render( $attributes + [ 'type' => $type ] ) . '>';
+				}
+				if ( isset( $field['state'] ) ) {
+					$control .= '<span' . Attributes::render(
+						self::htmlAttributes( $field['state'] ) + [
+							'class'     => 'description',
+							'aria-live' => 'polite',
+						]
+					) . '></span>';
+				}
+				if ( isset( $field['reset'] ) ) {
+					$control .= Button::button( __( 'Reset', 'wpessential' ), 'danger', self::htmlAttributes( $field['reset'] ) );
+				}
+				$html .= Field::wrap( $id, $label, $control, $help, self::htmlAttributes( $field['wrapperAttributes'] ?? null ) );
 			}
 		}
 
 		return $html;
-	}
-
-	/** @return array<string,string> */
-	private static function stringChoices( mixed $choices ): array {
-		if ( ! is_array( $choices ) ) {
-			return [];
-		}
-
-		$result = [];
-		foreach ( $choices as $value => $label ) {
-			if ( is_string( $label ) ) {
-				$result[ (string) $value ] = $label;
-			}
-		}
-
-		return $result;
 	}
 
 	/** @return array<string,string|int|bool|null> */
@@ -137,9 +150,9 @@ final class BuilderEditorScreen {
 
 	/** @param array<string,mixed> $option @param 'cpt'|'taxonomy' $surface */
 	private static function renderFieldset( array $option, string $surface ): string {
-		$id    = is_string( $option['id'] ?? null ) ? $option['id'] : '';
-		$title = is_string( $option['title'] ?? null ) ? $option['title'] : '';
-		$class = is_string( $option['class'] ?? null ) ? $option['class'] : 'wpessential-cpt-options';
+		$id        = is_string( $option['id'] ?? null ) ? $option['id'] : '';
+		$title     = is_string( $option['title'] ?? null ) ? $option['title'] : '';
+		$class     = is_string( $option['class'] ?? null ) ? $option['class'] : 'wpessential-cpt-options';
 		$tierValue = is_string( $option['tier'] ?? null ) ? $option['tier'] : '';
 		$tier      = in_array( $tierValue, [ 'advanced', 'expert' ], true ) ? $tierValue : '';
 		$html      = '<fieldset';
@@ -150,12 +163,13 @@ final class BuilderEditorScreen {
 		if ( $tier !== '' ) {
 			$html .= ' data-wpessential-' . esc_attr( $surface ) . '-tier-min="' . esc_attr( $tier ) . '" hidden';
 		}
-		$html .= '>';
+		$html .= Attributes::render( self::htmlAttributes( $option['attributes'] ?? null ) );
+		$html .= ' data-wpe-editor-section data-wpe-editor-description="' . esc_attr( $option['description'] ?? '' ) . '">';
 		$html .= '<legend class="wpe-ui-builder__section">' . esc_html( $title ) . '</legend>';
-		$html .= self::renderFields( is_array( $option['fields'] ?? null ) ? $option['fields'] : [], $surface );
-		if ( is_callable( $option['render'] ?? null ) ) {
-			$html .= self::capture( $option['render'] );
+		if ( isset( $option['description'] ) ) {
+			$html .= '<p class="wpe-ui-muted">' . esc_html( $option['description'] ) . '</p>';
 		}
+		$html .= '<div class="wpe-ui-field-grid">' . self::renderFields( $option['fields'], $surface ) . '</div>';
 
 		return $html . '</fieldset>';
 	}
@@ -200,11 +214,15 @@ final class BuilderEditorScreen {
 		return '</form></section>';
 	}
 
-	private static function capture( callable $render ): string {
-		ob_start();
-		$result = $render();
-		$output = ob_get_clean();
-
-		return ( is_string( $output ) ? $output : '' ) . ( is_string( $result ) ? $result : '' );
+	/** @param array<string,mixed> $config @param 'cpt'|'taxonomy' $surface */
+	private static function renderValidation( array $config, string $surface ): string {
+		$id    = 'wpessential-' . $surface . '-validation';
+		$html  = '<div id="' . esc_attr( $id ) . '" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="' . esc_attr( $id . '-title' ) . '" hidden>';
+		$html .= '<h3 id="' . esc_attr( $id . '-title' ) . '">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
+		$html .= '<p data-wpessential-' . esc_attr( $surface ) . '-validation-summary></p><ul data-wpessential-' . esc_attr( $surface ) . '-validation-issues></ul>';
+		if ( isset( $config['effectiveArgs'] ) ) {
+			$html .= '<details data-wpessential-' . esc_attr( $surface ) . '-effective-args-wrap hidden><summary>' . esc_html( $config['effectiveArgs'] ) . '</summary><pre data-wpessential-' . esc_attr( $surface ) . '-effective-args></pre></details>';
+		}
+		return $html . '</div>';
 	}
 }

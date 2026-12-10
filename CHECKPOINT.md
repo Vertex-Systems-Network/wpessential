@@ -1,5 +1,10 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-12-10 — PR #1688 common CPT/Taxonomy editor revision
+
+- Branch `agent/taxonomy-new-edit-1688` builds both New/Edit screens through `BuilderEditorScreen`, with separate data configurations (`CustomPostTypeEditorConfig` and `TaxonomyEditorConfig`) and shared compound widgets. Taxonomy JS no longer creates duplicate policy UI. Separate CPT/Taxonomy save and registration logic is intentional.
+- Local TypeScript, JS/CSS lint and admin build pass. PHP/browser exact-head gates for this revised commit are still pending; PR remains draft until the required workflow matrix passes. Next: publish revision, inspect exact-head CI, repair any failures and reconcile runner evidence.
+
 # 2026-11-29 — WP15 UI refinement plan aligned; implementation started
 
 - Added the 11 owner findings to `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md`, reconciled the ADR-0239 WP3/WP4/WP5/WP6/WP7 status and added WP15 to the roadmap and order.

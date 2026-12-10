@@ -183,6 +183,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';
+	basics.dataset.wpeEditorDescription = 'Choose the plural and singular names, the permanent WordPress key, and a description for this content type.';
 	basics.dataset.wpeBuilderStep = heading.textContent?.trim() ?? 'Basics';
 	let child: Element | null = heading;
 	while ( child ) {
@@ -210,13 +211,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
-	// Taxonomy tier containers are moved into the editor workspace but remain nested
-	// under their tier boundary. The tier controls hide that boundary themselves;
-	// the workspace must not also hide its accordion, or Expert settings disappear.
-	const workspaceAvailability = ( node: HTMLElement ): boolean => {
-		if ( prefix === 'taxonomy' && node.hasAttribute( tierAttr ) ) return true;
-		return available( node );
-	};
+	const workspaceAvailability = ( node: HTMLElement ): boolean => available( node );
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
@@ -268,23 +263,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		accordion.open = false;
 		const summary = document.createElement( 'summary' );
 		summary.className = 'wpe-ui-builder-workspace__summary';
-		const cptTabTitles: Record< string, string > = {
-			Behavior: 'Visibility',
-			'Editor supports': 'Supports',
-			'Where it appears': 'Appearance',
-			'Web address': 'Permalink',
-			'Permissions, export & REST': 'Permissions',
-			'REST controllers': 'REST API Controllers',
-			'Meta-box provider': 'Custom Fields',
-		};
-		const taxonomyTabTitles: Record<string,string> = {
-			'Essential behavior': 'Visibility',
-			'Customize labels': 'Labels',
-			'Advanced visibility & admin policy': 'Appearance',
-			'Expert controls': 'Advanced options',
-			'Controlled runtime providers': 'REST API & editor',
-		};
-		const visibleTitle = prefix === 'cpt' ? cptTabTitles[ title ] ?? title : taxonomyTabTitles[ title ] ?? title;
+		const visibleTitle = panel.dataset.wpeEditorTabTitle ?? title;
 		const titleText = document.createElement( 'span' );
 		titleText.className = 'wpe-ui-builder-workspace__summary-title';
 		titleText.textContent = visibleTitle;
@@ -337,33 +316,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	};
 	// Each setting group is an independent, collapsed section.
 
-	// Taxonomy has nested sections owned by its existing tier container.
-	// Keep those ancestors and their IDs so tier, search and provider code still work.
+	// Both configurations emit the same flat section contract. Adapters never inject sections.
 	for ( const node of Array.from( form.children ) ) {
 		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
-		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
-			optionPanels.append( node );
-			addEntry( node, groupTitle( node ) );
-		} else if ( node.hasAttribute( tierAttr ) && node.matches( 'section' ) ) {
-			optionPanels.append( node );
-			node.dataset.wpeBuilderTierContainer = '';
-			const nested = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && el.matches( 'section' ) );
-			const direct = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && ! nested.includes( el ) );
-			const directTitle = groupTitle( node );
-			if ( direct.some( ( el ) => el.matches( OPTIONS ) || el.querySelector( OPTIONS ) ) ) {
-				const section = document.createElement( 'section' );
-				node.prepend( section );
-				section.append( ...direct );
-				addEntry( section, directTitle );
-			} else {
-				// Keep the introductory heading/description above nested policy sections.
-				node.prepend( ...direct );
-			}
-			for ( const section of nested ) addEntry( section, groupTitle( section ) );
-		} else {
-			// Validation and diagnostic reports remain outside tabs.
-			optionPanels.append( node );
-		}
+		optionPanels.append( node );
+		if ( node.hasAttribute( 'data-wpe-editor-section' ) ) addEntry( node, groupTitle( node ) );
 	}
 	options.classList.add( 'wpe-ui-builder-workspace__accordions' );
 	options.append( navigation, optionPanels );
@@ -397,8 +354,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		return LEVEL_RANK[ active ] ?? 0;
 	};
 	const available = ( node: HTMLElement ): boolean => {
-		if ( prefix === 'cpt' && node.matches( '[data-wpe-builder-step="REST controllers"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-cpt-rest' )?.checked ) return false;
-		if ( prefix === 'taxonomy' && node.matches( '[data-wpe-builder-step="REST API & editor"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-taxonomy-rest' )?.checked ) return false;
+		const dependency = node.closest<HTMLElement>( '[data-wpe-editor-visible-when]' )?.dataset.wpeEditorVisibleWhen;
+		if ( dependency && ! form.querySelector<HTMLInputElement>( '#' + CSS.escape( dependency ) )?.checked ) return false;
 		for ( let parent: HTMLElement | null = node; parent && parent !== form; parent = parent.parentElement ) {
 			const min = parent.getAttribute( tierAttr );
 			if ( min && ( LEVEL_RANK[ min ] ?? 0 ) > rank() ) return false;

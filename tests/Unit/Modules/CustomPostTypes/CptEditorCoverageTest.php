@@ -19,7 +19,7 @@ final class CptEditorCoverageTest extends TestCase
 
     private function editorSource(): string
     {
-        return (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeAdminController.php')
+        return (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeEditorConfig.php')
             . (string) file_get_contents(self::ROOT . '/admin-ui/src/main.ts')
             . (string) file_get_contents(self::ROOT . '/admin-ui/src/cpt-options.ts');
     }
@@ -45,7 +45,7 @@ final class CptEditorCoverageTest extends TestCase
 
     public function testMenuPlacementUsesExistingWordPressMenuPicker(): void
     {
-        $controller = (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeAdminController.php');
+        $controller = (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeEditorConfig.php');
 
         self::assertStringContainsString("'data-kind'", $controller);
         self::assertStringContainsString("'menu-parent'", $controller);
@@ -55,7 +55,7 @@ final class CptEditorCoverageTest extends TestCase
 
     public function testEverySupportHasACheckChip(): void
     {
-        $controller = (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeAdminController.php');
+        $controller = (string) file_get_contents(self::ROOT . '/frameworks/Modules/CustomPostTypes/CustomPostTypeEditorConfig.php');
         foreach (CustomPostTypeDefinitionProjector::SUPPORT_KEYS as $support) {
             self::assertStringContainsString("'" . $support . "'", $controller, $support);
         }

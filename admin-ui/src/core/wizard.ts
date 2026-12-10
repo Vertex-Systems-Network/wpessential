@@ -28,7 +28,7 @@ function collectSteps( form: HTMLFormElement, explanations: Record< string, stri
 			const hint = node.querySelector( ':scope > p.wpe-ui-muted, :scope > p.description, :scope > .wpe-ui-checks__hint' );
 			heading?.setAttribute( 'data-wpe-wizard-copy', '' );
 			hint?.setAttribute( 'data-wpe-wizard-copy', '' );
-			return { title, nodes: [ node ], explain: explanations[ title ] ?? hint?.textContent?.trim() ?? '' };
+			return { title, nodes: [ node ], explain: explanations[ title ] ?? node.dataset.wpeEditorDescription ?? hint?.textContent?.trim() ?? '' };
 		} );
 	}
 	const steps: Step[] = [];
@@ -223,7 +223,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		}
 		const last = step.nodes[ step.nodes.length - 1 ];
 		if ( ! columns.isConnected ) last?.after( footer );
-		if ( options.prefix === 'cpt' ) {
+		{
 			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
 			const control = accordion?.querySelector<HTMLElement>( ':scope > .wpessential-cpt-section-reset' );
 			if ( control?.parentElement ) {
@@ -303,17 +303,3 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	}
 	render();
 }
-
-export const CPT_WIZARD_EXPLANATIONS: Record< string, string > = {
-	Basics: 'Name your content type. The plural name is shown in the admin menu (Books), the singular in buttons (Add New Book). The key is the permanent ID WordPress stores with every item; it is filled in for you.',
-	Behavior: 'Decide who sees it. Public shows items on your site; Show in REST API is needed for the block editor; Hierarchical lets items have parents, like Pages; Has archive adds a listing page such as /books/.',
-	'Editor supports': 'Pick the boxes the edit screen shows: title, content editor, featured image, excerpt, comments and more. You can change these later without losing content.',
-	Protection: 'Lock the entry so nobody deletes it by mistake. A locked item must be unlocked before it can go to the Trash.',
-	'Where it appears': 'Choose the menu icon and position, and whether it shows in navigation menus, the admin bar and site search.',
-	'Web address': 'Set the web address: the archive slug, pretty permalinks, hiding the base (/my-book/) or a custom pattern such as books/%genre%/%postname%.',
-	Taxonomies: 'Connect categories, tags or your own taxonomies so items can be grouped and filtered.',
-	Labels: 'Every word WordPress shows for this type. They are written from the names; change any of them, and Reset brings the generated text back.',
-	'Permissions, export & REST': 'Who may edit, whether items are included in Tools → Export, what happens to them when their author is deleted, and the REST API address.',
-	Templates: 'Configure the starting block template and its editing restrictions.',
-	'Capability map': 'Rename single capabilities for custom roles. Leave them empty to use the ones made from the capability type.',
-};
