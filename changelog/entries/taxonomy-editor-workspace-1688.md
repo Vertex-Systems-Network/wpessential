@@ -46,3 +46,5 @@
 - Bind Taxonomy to the shared visibility-level controller, expand custom-support fields across the wizard stage, and update browser/WordPress E2E flows for shared sections, active-first creation, list redirects and saved-only trash.
 
 - Corrected the shared visibility toggle against WordPress core checkbox styling so the 38×22 track stays aligned and the white thumb cannot turn black or expand on CPT/Taxonomy screens. On hidden CPT/Taxonomy editor routes, restore the WPEssential parent menu and corresponding list submenu highlight. Re-synchronize tier visibility in the shared editor workspace when the user changes level.
+
+- Follow-up: guard the menu-highlight filters for lightweight controller harnesses where WordPress hooks are not loaded, based on the PHP runtime result; keep field visibility owned by the existing level and dependency handlers.

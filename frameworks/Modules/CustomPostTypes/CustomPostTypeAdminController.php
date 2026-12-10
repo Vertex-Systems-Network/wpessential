@@ -58,8 +58,10 @@ final class CustomPostTypeAdminController {
 		}
 
 		add_action( 'admin_menu', [ $this, 'registerMenu' ] );
-		add_filter( 'parent_file', [ $this, 'filterParentMenu' ] );
-		add_filter( 'submenu_file', [ $this, 'filterSubmenuMenu' ] );
+		if ( function_exists( 'add_filter' ) ) {
+			add_filter( 'parent_file', [ $this, 'filterParentMenu' ] );
+			add_filter( 'submenu_file', [ $this, 'filterSubmenuMenu' ] );
+		}
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
 	}
 
