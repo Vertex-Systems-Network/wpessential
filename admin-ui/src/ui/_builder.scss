@@ -2658,3 +2658,9 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	min-width: 0;
 	box-sizing: border-box;
 }
+
+
+/* Editor routes remain registered under the WPEssential parent for WordPress menu state,
+   while only the builder list is exposed as a sidebar destination. */
+.wpe-ui-screen #adminmenu li:has(> a[href*="page=wpessential-cpt"]),
+.wpe-ui-screen #adminmenu li:has(> a[href*="page=wpessential-taxonomy"]) { display: none; }
