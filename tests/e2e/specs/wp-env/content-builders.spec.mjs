@@ -50,6 +50,8 @@ for (const builder of [
       }
       await openAdmin(page, builder.list);
       await page.locator('.wpe-ui-page-title-row').getByRole('link', { name: builder.add, exact: true }).click();
+      await expect(page.locator('#toplevel_page_wpessential')).toHaveClass(/wp-has-current-submenu/);
+      await expect(page.locator('#toplevel_page_wpessential .wp-submenu li.current a')).toHaveAttribute('href', new RegExp(`page=${builder.list}`));
       const root = page.locator(builder.cli === 'post-type' ? '#wpessential-admin-root' : '#wpessential-taxonomy-root');
       try {
         await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');

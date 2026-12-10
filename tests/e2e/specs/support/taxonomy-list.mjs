@@ -11,20 +11,28 @@ import { clickRowAction } from './row-actions.mjs';
 /** Call before clicking Save: resolves to the definition the save returned. */
 export function captureTaxonomySave(page) {
   return new Promise((resolve, reject) => {
-    const onResponse = (response) => {
-      if (!response.url().includes('admin-ajax.php') || !(response.request().postData() ?? '').includes('type=taxonomy.save')) return;
-      page.off('response', onResponse);
-      void response.body().then((buffer) => {
-        try {
-          const body = JSON.parse(buffer.toString('utf8'));
-          expect(body.success, 'The taxonomy save must succeed.').toBe(true);
-          resolve(body.data.definition);
-        } catch (error) {
-          reject(error);
-        }
-      }, reject);
+    const matcher = '**/wp-admin/admin-ajax.php';
+    const onRequest = async (route) => {
+      const params = new URLSearchParams(route.request().postData() ?? '');
+      if (params.get('type') !== 'taxonomy.save') {
+        await route.continue();
+        return;
+      }
+      await page.unroute(matcher, onRequest);
+      try {
+        // Read and fulfill before navigation starts, so Playwright does not lose
+        // the response body when a first-save redirect unloads the document.
+        const response = await route.fetch();
+        const body = await response.json();
+        expect(body.success, 'The taxonomy save must succeed.').toBe(true);
+        resolve(body.data.definition);
+        await route.fulfill({ response });
+      } catch (error) {
+        reject(error);
+        await route.abort();
+      }
     };
-    page.on('response', onResponse);
+    page.route(matcher, onRequest).catch(reject);
   });
 }
 

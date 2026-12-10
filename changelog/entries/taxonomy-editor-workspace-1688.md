@@ -48,3 +48,5 @@
 - Corrected the shared visibility toggle against WordPress core checkbox styling so the 38×22 track stays aligned and the white thumb cannot turn black or expand on CPT/Taxonomy screens. On hidden CPT/Taxonomy editor routes, restore the WPEssential parent menu and corresponding list submenu highlight. Re-synchronize tier visibility in the shared editor workspace when the user changes level.
 
 - Follow-up: guard the menu-highlight filters for lightweight controller harnesses where WordPress hooks are not loaded, based on the PHP runtime result; keep field visibility owned by the existing level and dependency handlers.
+
+- Follow-up: capture taxonomy saves at the request route and fulfill before first-create navigation, preventing aborted response-body reads. Add an E2E assertion that CPT and Taxonomy editor routes highlight their WPEssential parent and matching list submenu.
