@@ -230,7 +230,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
 
   await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
-  
+
   await showTaxonomiesInList(page, playground.serverUrl, [await saved]);
   const row = page.locator('[data-wpessential-taxonomy-row]').filter({ has: page.locator('[data-wpe-column="key"]', { hasText: 'library_genre' }) });
   await expect(row).toBeVisible();

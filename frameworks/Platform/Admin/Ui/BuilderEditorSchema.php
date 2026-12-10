@@ -15,7 +15,7 @@ final class BuilderEditorSchema {
 		return compact( 'id', 'label', 'attributes', 'help' ) + [ 'type' => $attributes['type'] ?? 'text' ];
 	}
 
-	/** @param array<string,string> $choices @param array<string,string|int|bool|null> $attributes @return array<string,mixed> */
+	/** @param array<string|int,string> $choices @param array<string,string|int|bool|null> $attributes @return array<string,mixed> */
 	public static function select( string $id, string $label, array $choices, string $selected = '', array $attributes = [], string $help = '' ): array {
 		return compact( 'id', 'label', 'choices', 'selected', 'attributes', 'help' ) + [ 'type' => 'select' ];
 	}
