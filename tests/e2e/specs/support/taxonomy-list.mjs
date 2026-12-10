@@ -25,8 +25,8 @@ export function captureTaxonomySave(page) {
         const response = await route.fetch();
         const body = await response.json();
         expect(body.success, 'The taxonomy save must succeed.').toBe(true);
-        resolve(body.data.definition);
         await route.fulfill({ response });
+        resolve(body.data.definition);
       } catch (error) {
         reject(error);
         await route.abort();

@@ -50,3 +50,5 @@
 - Follow-up: guard the menu-highlight filters for lightweight controller harnesses where WordPress hooks are not loaded, based on the PHP runtime result; keep field visibility owned by the existing level and dependency handlers.
 
 - Follow-up: capture taxonomy saves at the request route and fulfill before first-create navigation, preventing aborted response-body reads. Add an E2E assertion that CPT and Taxonomy editor routes highlight their WPEssential parent and matching list submenu.
+
+- Follow-up: resolve the taxonomy save capture only after the intercepted response is fulfilled, keeping the first-save redirect and test continuation ordered after the browser receives the successful JSON response.
