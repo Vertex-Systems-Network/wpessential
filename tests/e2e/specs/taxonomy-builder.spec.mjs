@@ -320,7 +320,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate']);
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('overflow', 'visible');
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();

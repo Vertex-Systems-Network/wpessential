@@ -2643,3 +2643,18 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	transform: translateX(0);
 }
 .wpe-ui.wrap .wpe-ui-check input[type="checkbox"][role="switch"]:checked::before { transform: translateX(16px); }
+
+
+.wpe-ui.wrap .wpe-ui-cpt-wizard-stage fieldset.wpessential-cpt-options--supports {
+	display: block;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+}
+.wpe-ui.wrap .wpe-ui-cpt-wizard-stage fieldset.wpessential-cpt-options--supports > .wpe-ui-field-grid {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+}

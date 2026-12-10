@@ -54,3 +54,5 @@
 - Follow-up: resolve the taxonomy save capture only after the intercepted response is fulfilled, keeping the first-save redirect and test continuation ordered after the browser receives the successful JSON response.
 
 - Follow-up: register hidden editor routes under the WPEssential menu parent and remove only their sidebar rows, so WordPress resolves the parent menu naturally. Keep the builder list highlighted on editor routes. Add a click fallback for settings-level radios and compose Playwright route handlers with fallback so first-save capture does not conflict with list mocks.
+
+- Follow-up: make the editor-support fieldset and its grid explicitly span the full wizard stage, preventing the custom support editor from inheriting a narrow flex column. Update workspace action assertions to match the visible controls on an unsaved entry.
