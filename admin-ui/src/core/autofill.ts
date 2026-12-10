@@ -169,6 +169,14 @@ export function bindAutofill( options: AutofillOptions ): void {
 			}
 			show();
 		} );
+		form.addEventListener( 'wpe:labels-regenerate', show );
+		form.addEventListener( 'wpe:labels-reset', () => {
+			for ( const { input } of options.labels() ) {
+				input.value = '';
+				input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+			}
+			show();
+		} );
 		show();
 		return;
 	}
@@ -184,7 +192,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 	const syncActions = (): void => {
 		const automatic = form.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
 		const show = automatic?.value !== 'false';
-		for ( const generate of form.querySelectorAll<HTMLButtonElement>( '.wpe-ui-autofill-generate' ) ) generate.hidden = ! show;
+		for ( const generate of form.querySelectorAll<HTMLButtonElement>( '.wpessential-cpt-section-regenerate' ) ) generate.hidden = ! show;
 	};
 	const refresh = (): void => {
 		for ( const { input, key } of options.labels() ) {
@@ -196,35 +204,25 @@ export function bindAutofill( options: AutofillOptions ): void {
 		}
 	};
 
-	for ( const { input, key } of options.labels() ) {
-		const actions = document.createElement( 'div' );
-		actions.className = 'wpe-ui-autofill-actions';
-		actions.dataset.wpeLabelActions = '';
-		const reset = document.createElement( 'button' );
-		reset.type = 'button';
-		reset.className = 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm wpe-ui-autofill-reset';
-		if ( input.hasAttribute( 'data-wpessential-cpt-label' ) ) reset.classList.add( 'wpe-ui-autofill-reset--danger' );
-		reset.textContent = 'Reset';
-		reset.setAttribute( 'aria-label', options.showState ? `Reset ${ key.replaceAll( '_', ' ' ) } to default` : `Reset ${ key.replaceAll( '_', ' ' ) } to the generated text` );
-		reset.addEventListener( 'click', () => {
+	form.addEventListener( 'wpe:labels-regenerate', () => {
+		for ( const { input, key } of options.labels() ) {
+			if ( input.value.trim() !== '' && ! isGenerated( input ) ) continue;
 			mark( input, true );
 			input.value = generated( key, input );
 			updateState( input, key );
 			input.dispatchEvent( new Event( 'wpe:autofill' ) );
-		} );
-		const generate = document.createElement( 'button' );
-		generate.type = 'button';
-		generate.className = 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm wpe-ui-autofill-generate';
-		generate.textContent = 'Generate';
-		generate.setAttribute( 'aria-label', `Generate ${ key.replaceAll( '_', ' ' ) } from the current post type name` );
-		generate.addEventListener( 'click', () => {
-			mark( input, false );
+		}
+	} );
+	form.addEventListener( 'wpe:labels-reset', () => {
+		for ( const { input, key } of options.labels() ) {
+			mark( input, true );
 			input.value = generated( key, input );
 			updateState( input, key );
 			input.dispatchEvent( new Event( 'wpe:autofill' ) );
-		} );
-		actions.append( reset, generate );
-		input.after( actions );
+		}
+	} );
+
+	for ( const { input, key } of options.labels() ) {
 		if ( options.showState ) {
 			// State remains available to assistive technology without adding a separate
 			// visible "Generated" row beneath every label field.
@@ -232,7 +230,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 			state.className = 'screen-reader-text';
 			state.id = `${ input.id }-label-state`;
 			input.setAttribute( 'aria-describedby', [ input.getAttribute( 'aria-describedby' ), state.id ].filter( Boolean ).join( ' ' ) );
-			actions.after( state );
+			input.after( state );
 			stateNodes.set( input, state );
 		}
 		// Capture on the form: runs before the field's own listeners (e.g. the taxonomy label
@@ -255,6 +253,7 @@ export function bindAutofill( options: AutofillOptions ): void {
 		} );
 	}
 	form.addEventListener( 'change', syncActions );
+	form.addEventListener( 'toggle', syncActions, true );
 	form.addEventListener( 'reset', () => window.setTimeout( syncActions ) );
 	syncActions();
 

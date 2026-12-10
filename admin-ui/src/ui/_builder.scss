@@ -2669,3 +2669,28 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
    while only the builder list is exposed as a sidebar destination. */
 .wpe-ui-screen #adminmenu li:has(> a[href*="page=wpessential-cpt"]),
 .wpe-ui-screen #adminmenu li:has(> a[href*="page=wpessential-taxonomy"]) { display: none; }
+
+// Shared editor groups fill the same panel width, including intrinsic-size fieldsets.
+.wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-builder-workspace__accordion > fieldset {
+	display: block; width: 100%; max-width: none; min-width: 0; box-sizing: border-box;
+	> .wpe-ui-field-grid { width: 100%; min-width: 0; box-sizing: border-box; }
+}
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) .wpessential-cpt-options--supports > .wpe-ui-field-grid > .wpessential-cpt-custom-support {
+	grid-column: 1 / -1; display: block; width: 100%; max-width: none; box-sizing: border-box;
+	> label { display: block; margin-bottom: 8px; }
+	> .wpe-ui-field__help { margin: 0 0 12px; }
+}
+.wpe-ui.wrap .wpe-ui-builder-workspace__summary {
+	.wpessential-cpt-section-regenerate { margin-inline-start: auto; }
+	.wpessential-cpt-section-regenerate, .wpessential-cpt-section-reset { flex: none; min-height: 30px; padding: 4px 10px; font-size: 12px; }
+	&:has(.wpessential-cpt-section-reset) .wpe-ui-builder-workspace__count { margin-inline-start: 0; }
+}
+.wpe-ui.wrap .wpe-ui-taxonomy-search { grid-column: 1 / -1; width: 100%; margin-bottom: 12px; }
+.wpe-ui.wrap .wpessential-cpt-taxonomy-grid .wpe-ui-check {
+	align-items: center;
+	&[hidden] { display: none; }
+	input[type="checkbox"] { appearance: auto; flex: 0 0 16px; width: 16px; height: 16px; min-width: 16px; min-height: 16px; max-height: 16px; margin: 0 8px 0 0; padding: 0; accent-color: var(--wpe-orange); }
+}
+
+.wpe-ui.wrap .wpe-ui-builder-section-actions { display: inline-flex; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
+.wpe-ui.wrap .wpe-ui-builder-section-actions .wpe-ui-button[hidden] { display: none; }

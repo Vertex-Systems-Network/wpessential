@@ -225,7 +225,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		if ( ! columns.isConnected ) last?.after( footer );
 		{
 			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
-			const control = accordion?.querySelector<HTMLElement>( ':scope > .wpessential-cpt-section-reset' );
+			const control = accordion?.querySelector<HTMLElement>( '.wpe-ui-builder-section-actions' );
 			if ( control?.parentElement ) {
 				resetHome = { control, next: control.nextSibling, parent: control.parentElement };
 				nav.insertBefore( control, next );

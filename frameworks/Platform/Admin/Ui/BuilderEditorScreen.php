@@ -81,7 +81,7 @@ final class BuilderEditorScreen {
 				) . '>';
 			} elseif ( $id !== '' && $label !== '' ) {
 				$attributes += [
-					'class' => 'regular-text wpe-ui-input',
+					'class' => $type === 'checkbox' ? '' : 'regular-text wpe-ui-input',
 					'id'    => $id,
 				];
 				if ( $key !== '' ) {

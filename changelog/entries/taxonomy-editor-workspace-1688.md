@@ -65,3 +65,9 @@
 
 - Correct the Supports cascade in the shared workspace: override the more-specific generic one-column rule and remove the outer three-track fieldset in standard mode, so the inner grid fills the panel in both modes.
 - Add browser geometry assertions for three distinct columns on one row and a full-width grid in standard and wizard Supports sections; local browser execution unavailable (Chromium download HTTP403).
+
+- Keep Add custom editor support on a separate full-width row in standard and wizard modes; custom checkboxes continue directly after core supports through the display-contents list.
+- Remove text-input classes from schema checkboxes, restore compact taxonomy checkbox sizing, and add case-insensitive taxonomy search that filters choices without changing selections.
+- Move Labels Regenerate and Reset into one header group before the count; remove per-field actions in both editors. Regenerate fills missing/generated CPT labels while preserving explicit overrides; taxonomy keeps its server-generated placeholder semantics. Both actions remain available together in the wizard footer.
+- Fill Permissions and Capability map fieldsets and inner grids to the same width as other sections.
+- Validation: TypeScript, JS/CSS lint, admin build, PHP8.2 syntax parse, test syntax and isolated label regenerate/reset behavior checks pass. Browser regressions updated for header order, custom support span, taxonomy search/selection and permission widths; browser execution remains unverified because Chromium is unavailable and its download returns HTTP403.

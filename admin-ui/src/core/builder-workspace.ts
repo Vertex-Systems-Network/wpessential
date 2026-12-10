@@ -226,6 +226,18 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	navigationTitle.textContent = 'Editor sections';
 	navigation.append( navigationTitle );
 
+	for ( const grid of form.querySelectorAll<HTMLElement>( '.wpessential-cpt-taxonomy-grid' ) ) {
+		const search = document.createElement( 'input' );
+		search.type = 'search'; search.className = 'wpe-ui-input wpe-ui-taxonomy-search';
+		search.placeholder = 'Search taxonomies'; search.setAttribute( 'aria-label', 'Search taxonomies' );
+		const choices = Array.from( grid.querySelectorAll<HTMLElement>( ':scope > .wpe-ui-check' ) );
+		search.addEventListener( 'input', () => {
+			const query = search.value.trim().toLocaleLowerCase();
+			for ( const choice of choices ) choice.hidden = query !== '' && ! ( choice.textContent ?? '' ).toLocaleLowerCase().includes( query );
+		} );
+		grid.before( search );
+	}
+
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
 	const workspaceAvailability = ( node: HTMLElement ): boolean => available( node );
@@ -233,6 +245,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
 		if ( title === 'Labels' || title === 'Customize labels' ) {
+			for ( const action of panel.querySelectorAll( '[data-wpessential-taxonomy-label-reset], #wpessential-taxonomy-label-reset-all' ) ) action.remove();
 			const panelHeading = headingOf( panel );
 			if ( panelHeading && ! panelHeading.querySelector( '.wpessential-cpt-section-reset' ) ) {
 				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
@@ -251,16 +264,26 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 					}
 					for ( const input of panel.querySelectorAll< HTMLInputElement >( 'input' ) ) {
 						if ( input.matches( '[data-wpessential-cpt-label]' ) ) {
-							panel.querySelector< HTMLButtonElement >( `#${ CSS.escape( input.id ) } + .wpe-ui-autofill-actions .wpe-ui-autofill-reset` )?.click();
+							input.value = '';
 						} else if ( input.type === 'checkbox' || input.type === 'radio' ) input.checked = input.defaultChecked;
 						else input.value = input.defaultValue;
 					}
+					form.dispatchEvent( new Event( 'wpe:labels-reset' ) );
 					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 					panel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-					if ( prefix === 'taxonomy' ) panel.querySelector<HTMLElement>( '#wpessential-taxonomy-label-reset-all' )?.click();
 					form.dispatchEvent( new Event( 'change' ) );
 				} );
-				panelHeading.append( resetSection );
+				const regenerate = document.createElement( 'button' );
+				regenerate.type = 'button';
+				regenerate.className = 'wpe-ui-button wpe-ui-button--secondary wpessential-cpt-section-regenerate';
+				regenerate.textContent = 'Regenerate';
+				regenerate.setAttribute( 'aria-label', 'Regenerate missing labels' );
+				regenerate.addEventListener( 'click', ( event ) => {
+					event.preventDefault(); event.stopPropagation();
+					form.dispatchEvent( new Event( 'wpe:labels-regenerate' ) );
+					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				} );
+				panelHeading.append( regenerate, resetSection );
 			}
 		}
 		const id = panel.id || 'wpessential-' + prefix + '-section-' + ( entries.length + 1 );
@@ -300,7 +323,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
 			oldDescription?.remove();
 			if ( existingSummary ) {
-				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
+				const sectionActions = Array.from( existingSummary.querySelectorAll( '.wpessential-cpt-section-reset, .wpessential-cpt-section-regenerate' ) );
 				const label = existingSummary.querySelector( 'strong' ) ?? existingSummary;
 				label.textContent = visibleTitle;
 				if ( label !== existingSummary ) {
@@ -310,14 +333,15 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 				existingSummary.className = 'wpe-ui-builder-workspace__summary';
 				existingSummary.append( badge, chevron );
 				existingSummary.prepend( chevron );
-				// A <summary> is itself interactive. Keep the reset action as its
-				// sibling so it remains keyboard accessible without nesting controls.
-				if ( resetButton ) existingSummary.after( resetButton );
+				const actionGroup = document.createElement( 'span' );
+				actionGroup.className = 'wpe-ui-builder-section-actions';
+				actionGroup.append( ...sectionActions );
+				if ( sectionActions.length ) badge.before( actionGroup );
 			} else panel.prepend( summary );
 		} else {
 			const oldHeading = headingOf( panel );
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
-			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
+			const sectionActions = Array.from( oldHeading?.querySelectorAll( '.wpessential-cpt-section-reset, .wpessential-cpt-section-regenerate' ) ?? [] );
 			if ( oldHeading instanceof HTMLLegendElement ) {
 				// Retain the fieldset's accessible group name after its visible
 				// legend is represented by the surrounding disclosure summary.
@@ -327,7 +351,10 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			}
 			oldDescription?.remove();
 			accordion.prepend( summary );
-			if ( resetButton ) accordion.insertBefore( resetButton, panel );
+			const actionGroup = document.createElement( 'span' );
+			actionGroup.className = 'wpe-ui-builder-section-actions';
+			actionGroup.append( ...sectionActions );
+			if ( sectionActions.length ) badge.before( actionGroup );
 		}
 		entries.push( { panel, accordion, badge } );
 	};

@@ -566,7 +566,11 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   const labelsSummary = page.locator('summary').filter({ has: page.getByText('Labels', { exact: true }) });
   await labelsSummary.click();
   await expect(labelsSummary.locator('.wpe-ui-builder-workspace__count')).toBeVisible();
-  await expect(labelsSummary.locator('xpath=following-sibling::*[contains(@class, "wpessential-cpt-section-reset")]')).toBeVisible();
+  const headerOrder = await labelsSummary.locator('.wpessential-cpt-section-regenerate, .wpessential-cpt-section-reset, .wpe-ui-builder-workspace__count').evaluateAll((nodes) => nodes.map((node) => node.className));
+  expect(headerOrder[0]).toContain('section-regenerate');
+  expect(headerOrder[1]).toContain('section-reset');
+  expect(headerOrder[2]).toContain('__count');
+  await expect(labelsSummary.getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
   await expect(page.locator('#wpessential-cpt-label-add_new_item-count')).toHaveText('13/30');
   const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
   const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
@@ -576,9 +580,13 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('false');
   await expect(addLabel).toHaveValue('Create Movie');
   await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('');
-  await page.getByRole('button', { name: 'Reset add new item to default' }).click();
-  await expect(addLabel).toHaveValue('');
-  await expect(state).toHaveText('WordPress default');
+  await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('true');
+  await page.getByRole('button', { name: 'Regenerate missing labels' }).click();
+  await expect(addLabel).toHaveValue('Create Movie');
+  await addLabel.fill('');
+  await page.getByRole('button', { name: 'Regenerate missing labels' }).click();
+  await expect(addLabel).toHaveValue('Add New Movie');
+  await expect(page.locator('.wpe-ui-autofill-actions')).toHaveCount(0);
   await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('true');
   await expect(addLabel).toHaveValue('Add New Movie');
   await expect(state).toHaveText('Generated');
@@ -732,10 +740,16 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
   await supports.getByRole('button', { name: 'Add support' }).click();
   await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toBeChecked();
+  const coreLast = supports.locator('[data-wpessential-cpt-support]').last();
+  const customBox = await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).boundingBox();
+  const coreBox = await coreLast.boundingBox();
+  expect(customBox.y).toBeGreaterThanOrEqual(coreBox.y);
+  const addPanel = await supports.locator('.wpessential-cpt-custom-support').boundingBox();
+  expect(addPanel.y).toBeGreaterThan(customBox.y);
   await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toHaveAccessibleDescription('Adds private notes to the editor.');
   await expect(supports.getByRole('button', { name: 'Remove Editor Notes Test support' })).toHaveClass(/wpe-ui-button--danger/);
   const gridCells = await supports.locator('.wpessential-cpt-custom-support__entry, .wpessential-cpt-custom-support').evaluateAll((items) => items.map((item) => getComputedStyle(item).gridColumn));
-  expect(gridCells).toEqual(['auto', 'auto']);
+  expect(gridCells).toEqual(['auto', '1 / -1']);
   await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).uncheck();
   await form.locator('#wpessential-cpt-custom-support-name').fill('second-custom-feature');
   await supports.getByRole('button', { name: 'Add support' }).click();
@@ -810,4 +824,34 @@ test('CPT validation report has accessible dismiss and flat disclosure', async (
   await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(report).toBeVisible();
+});
+
+test('taxonomy assignments filter without losing selections and permission panels fill their section', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await visitCpts(page);
+  const wizardToggle = page.getByRole('switch', { name: 'Wizard mode' });
+  if (await wizardToggle.isChecked()) await wizardToggle.uncheck();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const assignments = page.locator('details').filter({ has: page.locator('summary').getByText('Taxonomies', { exact: true }) });
+  await assignments.locator('> summary').click();
+  const category = assignments.locator('[data-wpessential-cpt-taxonomy="category"]');
+  await category.check();
+  await expect(category).not.toHaveClass(/regular-text|wpe-ui-input/);
+  await expect(category).toHaveCSS('height', '16px');
+  const search = assignments.getByRole('searchbox', { name: 'Search taxonomies' });
+  await search.fill('post_tag');
+  await expect(assignments.locator('[data-wpessential-cpt-taxonomy="post_tag"]')).toBeVisible();
+  await expect(category).toBeHidden();
+  await search.fill('');
+  await expect(category).toBeVisible();
+  await expect(category).toBeChecked();
+  for (const title of ['Permissions', 'Capability map']) {
+    const section = page.locator('details').filter({ has: page.locator('summary').getByText(title, { exact: true }) });
+    await section.locator('> summary').click();
+    const panel = section.locator(':scope > fieldset');
+    const grid = panel.locator(':scope > .wpe-ui-field-grid');
+    const panelBox = await panel.boundingBox();
+    const gridBox = await grid.boundingBox();
+    expect(gridBox.width / panelBox.width).toBeGreaterThan(0.95);
+  }
 });
