@@ -182,7 +182,10 @@ final class CustomPostTypeEditorConfig {
 		foreach ( $config['options'] as &$option ) {
 			$option['attributes']['data-wpe-editor-tab-title'] = $tabTitles[ $option['title'] ] ?? $option['title'];
 			if ( $option['title'] === __( 'REST controllers', 'wpessential' ) ) {
-				$option['visibility'] = [ 'field' => 'wpessential-cpt-rest', 'values' => [ true ] ];
+				$option['visibility'] = [
+					'field'  => 'wpessential-cpt-rest',
+					'values' => [ true ],
+				];
 			}
 		}
 		unset( $option );
@@ -198,7 +201,10 @@ final class CustomPostTypeEditorConfig {
 			'automatic' => 'wpessential-cpt-opt-automatic_labels',
 			'hierarchical' => 'wpessential-cpt-hierarchical',
 			'templates' => 'cpt',
-			'automaticAttributes' => [ 'data-wpessential-cpt-opt' => 'automatic_labels', 'data-kind' => 'tri' ],
+			'automaticAttributes' => [
+				'data-wpessential-cpt-opt' => 'automatic_labels',
+				'data-kind'                => 'tri',
+			],
 		];
 	}
 
@@ -687,5 +693,4 @@ final class CustomPostTypeEditorConfig {
 		];
 		return ( $descriptions[ $key ] ?? '' ) . ' Leave empty to use the WordPress default.';
 	}
-
 }

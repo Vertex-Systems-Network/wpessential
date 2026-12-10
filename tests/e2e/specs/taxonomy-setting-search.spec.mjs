@@ -70,6 +70,7 @@ test('Taxonomy editor omits setting search and uses the shared visibility levels
   await expect(essential).toBeChecked();
 
   await advanced.click();
+  await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
   await expect(advancedSection).toBeVisible();
   await expect(advanced).toBeChecked();
   await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
@@ -77,8 +78,8 @@ test('Taxonomy editor omits setting search and uses the shared visibility levels
 
   await expert.click();
   await expect(expert).toBeChecked();
-  await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
   await openTaxonomySection(page, { section: 'Expert controls' });
+  await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
 
   await essential.click();
   await expect(advancedSection).toBeHidden();

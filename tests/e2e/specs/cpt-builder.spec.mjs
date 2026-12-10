@@ -44,7 +44,7 @@ async function expectThreeSupportColumns(page) {
       columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
       sameRow: boxes.length === 3 && boxes.every((box) => Math.abs(box.y - boxes[0].y) < 2),
       distinctColumns: boxes.length === 3 && boxes[0].x < boxes[1].x && boxes[1].x < boxes[2].x,
-      fullWidth: element.getBoundingClientRect().width > element.parentElement.getBoundingClientRect().width * 0.9,
+      fullWidth: Math.abs(element.getBoundingClientRect().width - (element.parentElement.clientWidth - parseFloat(getComputedStyle(element.parentElement).paddingLeft) - parseFloat(getComputedStyle(element.parentElement).paddingRight))) < 2,
     };
   });
   expect(layout).toEqual({ columns: 3, sameRow: true, distinctColumns: true, fullWidth: true });
@@ -277,7 +277,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.locator('summary').filter({ has: page.getByText('Capability map', { exact: true }) }).click();
-  const publishMapping = page.getByLabel('Publish posts', { exact: true });
+  const publishMapping = page.getByLabel('Publish posts (publish_posts)', { exact: true });
   await expect(publishMapping).toBeEnabled();
   await publishMapping.fill('Publish RC Books');
   await expect(publishMapping).toHaveValue('publish_rc_books');
@@ -852,6 +852,7 @@ test('taxonomy assignments filter without losing selections and permission panel
     const grid = panel.locator(':scope > .wpe-ui-field-grid');
     const panelBox = await panel.boundingBox();
     const gridBox = await grid.boundingBox();
-    expect(gridBox.width / panelBox.width).toBeGreaterThan(0.95);
+    const contentWidth = await panel.evaluate((element) => element.clientWidth - parseFloat(getComputedStyle(element).paddingLeft) - parseFloat(getComputedStyle(element).paddingRight));
+    expect(Math.abs(gridBox.width - contentWidth)).toBeLessThanOrEqual(2);
   }
 });

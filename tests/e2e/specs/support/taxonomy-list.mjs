@@ -18,7 +18,6 @@ export function captureTaxonomySave(page) {
         await route.fallback();
         return;
       }
-      await page.unroute(matcher, onRequest);
       try {
         // Read and fulfill before navigation starts, so Playwright does not lose
         // the response body when a first-save redirect unloads the document.
@@ -26,10 +25,12 @@ export function captureTaxonomySave(page) {
         const body = await response.json();
         expect(body.success, 'The taxonomy save must succeed.').toBe(true);
         await route.fulfill({ response });
+        await page.unroute(matcher, onRequest);
         resolve(body.data.definition);
       } catch (error) {
         reject(error);
-        await route.abort();
+        // The route may already be fulfilled if navigation closes the page.
+        await route.abort().catch(() => {});
       }
     };
     page.route(matcher, onRequest).catch(reject);
