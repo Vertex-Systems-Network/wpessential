@@ -1403,6 +1403,10 @@ tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
 }
 
 .wpe-ui.wrap .wpessential-cpt-options--supports {
+	> .wpe-ui-field-grid {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		@media (max-width: 782px) { grid-template-columns: minmax(0, 1fr); }
+	}
 	> .wpe-ui-checks__more { display: contents; &[hidden] { display: none; } }
 	.wpe-ui-builder-support-option { display: grid; grid-template-rows: auto auto; align-content: start; min-width: 0; padding-block: 6px; }
 	.wpe-ui-check {
@@ -2657,7 +2661,8 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 }
 .wpe-ui.wrap .wpe-ui-cpt-wizard-stage fieldset.wpessential-cpt-options--supports > .wpe-ui-field-grid {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr);
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	@media (max-width: 782px) { grid-template-columns: minmax(0, 1fr); }
 	width: 100%;
 	min-width: 0;
 	box-sizing: border-box;
