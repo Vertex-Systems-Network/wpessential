@@ -1,170 +1,396 @@
-N‹Z–‹­¦ëeŠw¬Õ¥µÁ½ÉÐ™Ì™É½´€¹½‘”é™Ì½ÁÉ½µ¥Í•Ìœì)¥µÁ½ÉÐÁ…Ñ ™É½´€¹½‘”éÁ…Ñ œì)¥µÁ½ÉÐÁÉ½•ÍÌ™É½´€¹½‘”éÁÉ½•ÍÌœì()¥µÁ½ÉÐá•	Õ¥±‘•È™É½´€…á”µ½É”½Á±…åÝÉ¥¡Ðœì)¥µÁ½ÉÐì•áÁ•Ð°Ñ•ÍÐô™É½´€Á±…åÝÉ¥¡Ð½Ñ•ÍÐœì)¥µÁ½ÉÐì…ÁÑÕÉ•Q…á½¹½µåM…Ù”°Í¡½ÝQ…á½¹½µ¥•Í%¹1¥ÍÐô™É½´€œ¸½ÍÕÁÁ½ÉÐ½Ñ…á½¹½µäµ±¥ÍÐ¹µ©Ìœì)¥µÁ½ÉÐìÉÕ¹1$ô™É½´€ÝÀµÁ±…åÉ½Õ¹½±¤œì)¥µÁ½ÉÐì±¥­I½ÝÑ¥½¸ô™É½´€œ¸½ÍÕÁÁ½ÉÐ½É½Üµ…Ñ¥½¹Ì¹µ©Ìœì)¥µÁ½ÉÐì½Á•¹Q…á½¹½µåM•Ñ¥½¸ô™É½´€œ¸½ÍÕÁÁ½ÉÐ½Ñ…á½¹½µäµ•‘¥Ñ½È¹µ©Ìœì()½¹ÍÐÁ±Õ¥¹¥É•Ñ½Éä€ôÁÉ½•ÍÌ¹•¹Ø¹]A}É}A1U%9}%Hì()¥˜€ …Á±Õ¥¹¥É•Ñ½Éä¤ì(€Ñ¡É½Ü¹•ÜÉÉ½È ]A}É}A1U%9}%HµÕÍÐÁ½¥¹ÐÑ¼Ñ¡”Õ¹Á…­•]AÍÍ•¹Ñ¥…°‘¥ÍÑÉ¥‰ÕÑ…‰±”¸œ¤ì)ô()±•ÐÁ±…åÉ½Õ¹ì((¼¼Q¡”•‘¥Ñ½È€¡‘½‘¥Ð¤…¹Ñ¡”±¥ÍÐ…É”Í•Á…É…Ñ”Á…•Ì¸)…Íå¹Œ™Õ¹Ñ¥½¸Ù¥Í¥ÑQ…á½¹½µ¥•Ì¡Á…”°Í±Õœ€ô€ÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäœ¤ì(€½¹ÍÐÉ•ÍÁ½¹Í”€ô…Ý…¥ÐÁ…”¹½Ñ¼ (€€€€‘íÁ±…åÉ½Õ¹¹Í•ÉÙ•ÉUÉ±ô½ÝÀµ…‘µ¥¸½…‘µ¥¸¹Á¡ÀýÁ…”ô‘íÍ±Õõ€°(€€€ìÝ…¥ÑU¹Ñ¥°è€‘½µ½¹Ñ•¹Ñ±½…‘•œô°(€€¤ì((€•áÁ•Ð¡É•ÍÁ½¹Í”°€Q…á½¹½µä	Õ¥±‘•È¹…Ù¥…Ñ¥½¸Í¡½Õ±É•ÑÕÉ¸„É•ÍÁ½¹Í”¸œ¤¹¹½Ð¹Ñ½	•9Õ±° ¤ì(€•áÁ•Ð¡É•ÍÁ½¹Í”ü¹½¬ ¤°€Q…á½¹½µä	Õ¥±‘•ÈÍ¡½Õ±É•ÑÕÉ¸„ÍÕ•ÍÍ™Õ°!QQ@É•ÍÁ½¹Í”¸œ¤¹Ñ½	”¡ÑÉÕ”¤ì((€½¹ÍÐÉ½½Ð€ôÁ…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµÉ½½Ðœ¤ì(€…Ý…¥Ð•áÁ•Ð¡É½½Ð¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€É•ÑÕÉ¸É½½Ðì)ô((¼¼½µÁ…É”Ñ¡”…ÑÕ…°Á…¹•°Ñ¼¥ÑÌ±…å½ÕÐ°¹½ÐÑ¼Ñ¡”Ù¥•ÝÁ½ÉÐ€¡]@…‘µ¥¸¡…Ì¥ÑÌ½Ý¸Í¥‘•‰…È¤¸)…Íå¹Œ™Õ¹Ñ¥½¸•áÁ•ÑÕ±±	Õ¥±‘•É]¥‘Ñ ¡É½½Ð°Á…¹•±±…ÍÌ¤ì(€½¹ÍÐ±…å½ÕÐ€ôÉ½½Ð¹±½…Ñ½È œ¹ÝÁ”µÕ¤µ‰Õ¥±‘•É}}±…å½ÕÐœ¤ì(€½¹ÍÐÁ…¹•°€ô±…å½ÕÐ¹±½…Ñ½È¡Á…¹•±±…ÍÌ¤¹™¥ÉÍÐ ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…¹•°¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¹Á½±°¡…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐ½ÕÑ•È€ô…Ý…¥Ð±…å½ÕÐ¹‰½Õ¹‘¥¹	½à ¤ì(€€€½¹ÍÐ¥¹¹•È€ô…Ý…¥ÐÁ…¹•°¹‰½Õ¹‘¥¹	½à ¤ì(€€€¥˜€ …½ÕÑ•Èñð€…¥¹¹•Èñð½ÕÑ•È¹Ý¥‘Ñ €ôôô€À¤É•ÑÕÉ¸™…±Í”ì(€€€É•ÑÕÉ¸5…Ñ ¹…‰Ì¡¥¹¹•È¹à€´½ÕÑ•È¹à¤€ðô€È€˜˜(€€€€€5…Ñ ¹…‰Ì¡¥¹¹•È¹Ý¥‘Ñ €´½ÕÑ•È¹Ý¥‘Ñ ¤€ðô€Èì(€ô¤¹Ñ½	”¡ÑÉÕ”¤ì)ô()…Íå¹Œ™Õ¹Ñ¥½¸¡½½Í•=‰©•ÑQåÁ•Ì¡Á…”°Ù…±Õ•Ì¤ì(€½¹ÍÐÍ•±•Ð€ôÁ…”¹•Ñ	å1…‰•° 1¥¹­•Á½ÍÐÑåÁ•Ìœ¤ì(€½¹ÍÐ‘É½Á‘½Ý¸€ôÍ•±•Ð¹±½…Ñ½È áÁ…Ñ ô¸¸œ¤ì(€½¹ÍÐÍ•±•Ñ•‘Y…±Õ•Ì€ô…Ý…¥ÐÍ•±•Ð¹•Ù…±Õ…Ñ”¡¹½‘”€ôøÉÉ…ä¹™É½´¡¹½‘”¹Í•±•Ñ•‘=ÁÑ¥½¹Ì°½ÁÑ¥½¸€ôø½ÁÑ¥½¸¹Ù…±Õ”¤¤ì(€½¹ÍÐ¡…¹•Ì€ôl(€€€€¸¸¹Í•±•Ñ•‘Y…±Õ•Ì¹™¥±Ñ•È¡Ù…±Õ”€ôø€…Ù…±Õ•Ì¹¥¹±Õ‘•Ì¡Ù…±Õ”¤¤°(€€€€¸¸¹Ù…±Õ•Ì¹™¥±Ñ•È¡Ù…±Õ”€ôø€…Í•±•Ñ•‘Y…±Õ•Ì¹¥¹±Õ‘•Ì¡Ù…±Õ”¤¤°(€tì(€¥˜€¡¡…¹•Ì¹±•¹Ñ ¤…Ý…¥Ð‘É½Á‘½Ý¸¹±½…Ñ½È œ¹ÝÁ”µ‘‘}}‰ÕÑÑ½¸œ¤¹±¥¬ ¤ì(€™½È€¡½¹ÍÐÙ…±Õ”½˜¡…¹•Ì¤ì(€€€½¹ÍÐÍ•…É €ô‘É½Á‘½Ý¸¹±½…Ñ½È œ¹ÝÁ”µ‘‘}}Í•…É œ¤ì(€€€¥˜€¡…Ý…¥ÐÍ•…É ¹½Õ¹Ð ¤¤…Ý…¥ÐÍ•…É ¹™¥±°¡Ù…±Õ”¤ì(€€€…Ý…¥Ð‘É½Á‘½Ý¸¹±½…Ñ½È¡€¹ÝÁ”µ‘‘}}½ÁÑ¥½¹m‘…Ñ„µÙ…±Õ”ôˆ‘íÙ…±Õ•ô‰u€¤¹±¥¬ ¤ì(€ô(€¥˜€¡¡…¹•Ì¹±•¹Ñ ¤…Ý…¥Ð‘É½Á‘½Ý¸¹±½…Ñ½È œ¹ÝÁ”µ‘‘}}‰ÕÑÑ½¸œ¤¹±¥¬ ¤ì(€…Ý…¥Ð•áÁ•Ð¹Á½±°  ¤€ôøÍ•±•Ð¹•Ù…±Õ…Ñ”¡¹½‘”€ôøÉÉ…ä¹™É½´¡¹½‘”¹Í•±•Ñ•‘=ÁÑ¥½¹Ì°½ÁÑ¥½¸€ôø½ÁÑ¥½¸¹Ù…±Õ”¤¹Í½ÉÐ ¤¤¤¹Ñ½ÅÕ…°¡l¸¸¹Ù…±Õ•Ít¹Í½ÉÐ ¤¤ì)ô()Ñ•ÍÐ¹‰•™½É•±°¡…Íå¹Œ€ ¤€ôøì(€Á±…åÉ½Õ¹€ô…Ý…¥ÐÉÕ¹1$¡ì(€€€½µµ…¹è€Í•ÉÙ•Èœ°(€€€Á½ÉÐè€À°(€€€ÅÕ¥•ÐèÑÉÕ”°(€€€Í­¥Á	É½ÝÍ•ÈèÑÉÕ”°(€€€µ½Õ¹Ðèl(€€€€€ì(€€€€€€€¡½ÍÑA…Ñ èÁ±Õ¥¹¥É•Ñ½Éä°(€€€€€€€Ù™ÍA…Ñ è€œ½Ý½É‘ÁÉ•ÍÌ½ÝÀµ½¹Ñ•¹Ð½Á±Õ¥¹Ì½ÝÁ•ÍÍ•¹Ñ¥…°œ°(€€€€€ô°(€€€t°(€€€‰±Õ•ÁÉ¥¹Ðèì(€€€€€ÁÉ•™•ÉÉ•‘Y•ÉÍ¥½¹Ìèì(€€€€€€€Á¡Àè€œà¸Èœ°(€€€€€€€ÝÀè€œÜ¸Äœ°(€€€€€ô°(€€€€€±½¥¸èÑÉÕ”°(€€€€€ÍÑ•ÁÌèl(€€€€€€€ì(€€€€€€€€€ÍÑ•Àè€…Ñ¥Ù…Ñ•A±Õ¥¸œ°(€€€€€€€€€Á±Õ¥¹A…Ñ è€œ½Ý½É‘ÁÉ•ÍÌ½ÝÀµ½¹Ñ•¹Ð½Á±Õ¥¹Ì½ÝÁ•ÍÍ•¹Ñ¥…°½ÝÁ•ÍÍ•¹Ñ¥…°¹Á¡Àœ°(€€€€€€€ô°(€€€€€t°(€€€ô°(€ô¤ì)ô¤ì()Ñ•ÍÐ¹…™Ñ•É±°¡…Íå¹Œ€ ¤€ôøì(€…Ý…¥ÐÁ±…åÉ½Õ¹ü¹Í•ÉÙ•Èü¹±½Í” ¤ì)ô¤ì()Ñ•ÍÐ Á…­…•Q…á½¹½µä±¥ÍÐM¡½Ü•™…Õ±ÐÍÝ¥Ñ ¡¥‘•Ì…¹É•ÍÑ½É•ÌÉ•¥ÍÑ•É•]½É‘AÉ•ÍÌÉ½ÝÌœ°…Íå¹Œ€¡ìÁ…”ô¤€ôøì(€…Ý…¥ÐÙ¥Í¥ÑQ…á½¹½µ¥•Ì¡Á…”°€ÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µ¥•Ìœ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œ¹ÝÁ”µÕ¤µ¡•¬µ‰É…¹œ¤¹•Ñ	åQ•áÐ ]AÍÍ•¹Ñ¥…°œ¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€½¹ÍÐÍ¡½Ý•™…Õ±Ð€ôÁ…”¹•Ñ	åI½±” ÍÝ¥Ñ œ°ì¹…µ”è€±°œô¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œ¹ÝÁ”µÕ¤µÑ…‰±•¹…Ù}}‰Õ±¬Í•±•Ðœ¤¤¹Ñ½!…Ù•½Õ¹Ð È¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œ¹ÝÁ”µÕ¤µÑ…‰±•¹…Ù}}‰Õ±¬Í•±•Ðœ¤¹™¥ÉÍÐ ¤¤¹Ñ½	•¹…‰±• ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œ¹ÝÁ”µÕ¤µÑ…‰±•¹…Ù}}‰Õ±¬‰ÕÑÑ½¸œ¤¹™¥ÉÍÐ ¤¤¹Ñ½	•¹…‰±• ¤ì(€½¹ÍÐÉ•¥ÍÑ•É•‘I½ÝÌ€ôÁ…”¹±½…Ñ½È m‘…Ñ„µÝÁ”µ•á¥ÍÑ¥¹téÙ¥Í¥‰±”œ¤ì(€…Ý…¥Ð•áÁ•Ð¡Í¡½Ý•™…Õ±Ð¤¹Ñ½	•¡•­• ¤ì(€½¹ÍÐ‘•™…Õ±Ñ½Õ¹Ð€ô…Ý…¥ÐÁ…”¹±½…Ñ½È m‘…Ñ„µÝÁ”µ•á¥ÍÑ¥¹tœ¤¹½Õ¹Ð ¤ì(€•áÁ•Ð¡‘•™…Õ±Ñ½Õ¹Ð¤¹Ñ½	•É•…Ñ•ÉQ¡…¸ À¤ì(€…Ý…¥Ð•áÁ•Ð¡É•¥ÍÑ•É•‘I½ÝÌ¤¹Ñ½!…Ù•½Õ¹Ð¡‘•™…Õ±Ñ½Õ¹Ð¤ì(€…Ý…¥ÐÍ¡½Ý•™…Õ±Ð¹Õ¹¡•¬ ¤ì(€…Ý…¥Ð•áÁ•Ð¡É•¥ÍÑ•É•‘I½ÝÌ¤¹Ñ½!…Ù•½Õ¹Ð À¤ì(€…Ý…¥ÐÍ¡½Ý•™…Õ±Ð¹¡•¬ ¤ì(€…Ý…¥Ð•áÁ•Ð¡É•¥ÍÑ•É•‘I½ÝÌ¤¹Ñ½!…Ù•½Õ¹Ð¡‘•™…Õ±Ñ½Õ¹Ð¤ì)ô¤ì()Ñ•ÍÐ Á…­…•Q…á½¹½µä	Õ¥±‘•ÈÉ•¹‘•ÉÌÍ•…É¡…‰±”µÕ±Ñ¤µÍ•±•Ð½‰©•ÐÑåÁ”±¥¹­¥¹œ…¹ÁÉ½É•ÍÍ¥Ù•±ä•¹¡…¹•Ìœ°…Íå¹Œ€¡ìÁ…”ô¤€ôøì(€½¹ÍÐÁ…•ÉÉ½ÉÌ€ômtì(€Á…”¹½¸ Á…••ÉÉ½Èœ°€¡•ÉÉ½È¤€ôøì(€€€Á…•ÉÉ½ÉÌ¹ÁÕÍ ¡•ÉÉ½È¹µ•ÍÍ…”¤ì(€ô¤ì((€…Ý…¥ÐÁ…”¹Í•ÑY¥•ÝÁ½ÉÑM¥é”¡ìÝ¥‘Ñ è€ÄäÈÀ°¡•¥¡Ðè€ÄÀàÀô¤ì(€½¹ÍÐÉ½½Ð€ô…Ý…¥ÐÙ¥Í¥ÑQ…á½¹½µ¥•Ì¡Á…”¤ì(€…Ý…¥Ð•áÁ•ÑÕ±±	Õ¥±‘•É]¥‘Ñ ¡É½½Ð°€œ¹ÝÁ”µÕ¤µ‰Õ¥±‘•É}}•‘¥Ñ½Èœ¤ì(€…Ý…¥ÐÁ…”¹Í•ÑY¥•ÝÁ½ÉÑM¥é”¡ìÝ¥‘Ñ è€ÜØÀ°¡•¥¡Ðè€äÀÀô¤ì(€…Ý…¥Ð•áÁ•ÑÕ±±	Õ¥±‘•É]¥‘Ñ ¡É½½Ð°€œ¹ÝÁ”µÕ¤µ‰Õ¥±‘•É}}•‘¥Ñ½Èœ¤ì(€…Ý…¥ÐÁ…”¹Í•ÑY¥•ÝÁ½ÉÑM¥é”¡ìÝ¥‘Ñ è€ÄäÈÀ°¡•¥¡Ðè€ÄÀàÀô¤ì(€…Ý…¥Ð•áÁ•ÑÕ±±	Õ¥±‘•É]¥‘Ñ ¡É½½Ð°€œ¹ÝÁ”µÕ¤µ‰Õ¥±‘•É}}•‘¥Ñ½Èœ¤ì((€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” ¡•…‘¥¹œœ°ì¹…µ”è€Q…á½¹½µ¥•Ìœ°±•Ù•°è€Äô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” ¡•…‘¥¹œœ°ì¹…µ”è€‘Ñ…á½¹½µäœ°±•Ù•°è€Èô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ™½É´€¹ÝÁ”µÕ¤µÁ…¹•±}}¡•…œ¤¤¹Ñ½!…Ù•½Õ¹Ð Ä¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ™½É´€¹ÝÁ•ÍÍ•¹Ñ¥…°µÁÐµÉ¥¹ÝÁ”µÕ¤µ™¥•±µÉ¥œ¤¤¹Ñ½!…Ù•½Õ¹Ð Ä¤ì(€…Ý…¥Ð½Á•¹Q…á½¹½µåM•Ñ¥½¸¡Á…”°ìÍ•Ñ¥½¸è€Y¥Í¥‰¥±¥Ñäœô¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ™½É´€¹ÝÁ•ÍÍ•¹Ñ¥…°µÁÐµ½ÁÑ¥½¹Ì´µ‰•¡…Ù¥½Èœ¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ™½É´€¹ÝÁ•ÍÍ•¹Ñ¥…°µÁÐµ‰•¡…Ù¥½ÈµÉ½Üœ¤¤¹Ñ½!…Ù•½Õ¹Ð Ð¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	å1…‰•° Q…á½¹½µä­•äœ¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” Ñ•áÑ‰½àœ°ì¹…µ”è€A±ÕÉ…°¹…µ”œ°•á…ÐèÑÉÕ”ô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” Ñ•áÑ‰½àœ°ì¹…µ”è€M¥¹Õ±…È¹…µ”œ°•á…ÐèÑÉÕ”ô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€½¹ÍÐ±¥¹­•‘QåÁ•Ì€ôÁ…”¹•Ñ	å1…‰•° 1¥¹­•Á½ÍÐÑåÁ•Ìœ¤ì(€…Ý…¥Ð•áÁ•Ð¡±¥¹­•‘QåÁ•Ì¤¹Ñ½!…Ù•ÑÑÉ¥‰ÕÑ” µÕ±Ñ¥Á±”œ°€œœ¤ì(€…Ý…¥Ð•áÁ•Ð¡±¥¹­•‘QåÁ•Ì¤¹Ñ½!…Ù•ÑÑÉ¥‰ÕÑ” ‘…Ñ„µÝÁ”µµÕ±Ñ¥Í•±•Ðœ°€œœ¤ì(€…Ý…¥Ð•áÁ•Ð¡±¥¹­•‘QåÁ•Ì¹±½…Ñ½È ½ÁÑ¥½¹mÙ…±Õ”ô‰Á½ÍÐ‰tœ¤¤¹Ñ½!…Ù•½Õ¹Ð Ä¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ‘•ÍÉ¥ÁÑ¥½¸œ¤¤¹Ñ½!…Ù•)MAÉ½Á•ÉÑä Ñ…9…µ”œ°€QaQIœ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ­•äœ¤¹•Ù…±Õ…Ñ”¡¹½‘”€ôø¹½‘”¹½µÁ…É•½Õµ•¹ÑA½Í¥Ñ¥½¸¡‘½Õµ•¹Ð¹ÅÕ•ÉåM•±•Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ½‰©•ÐµÑåÁ•Ìœ¤¤€˜9½‘”¹=U59Q}A=M%Q%=9}=11=]%9¤¤¹É•Í½±Ù•Ì¹Ñ½	•QÉÕÑ¡ä ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	å1…‰•° ‘‘¥Ñ¥½¹…°½•áÑ•É¹…°Á½ÍÐÑåÁ”­•åÌœ¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” ‰ÕÑÑ½¸œ°ì¹…µ”è€Y…±¥‘…Ñ”œô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” ‰ÕÑÑ½¸œ°ì¹…µ”è€Ñ¥Ù…Ñ”Q…á½¹½µäœ°•á…ÐèÑÉÕ”ô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµÍÑ…ÑÕÌœ¤¤¹Ñ½!…Ù•Y…±Õ” ÁÕ‰±¥Í¡•œ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹•Ñ	åI½±” ±¥¹¬œ°ì¹…µ”è€½±°Ñ…á½¹½µ¥•Ì¼ô¤¤¹Ñ½	•Y¥Í¥‰±” ¤ì(€…Ý…¥Ð•áÁ•Ð¡Á…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ‘¥…¹½ÍÑ¥Ìœ¤¤¹Ñ½	•!¥‘‘•¸ ¤ì((€…Ý…¥Ð•áÁ•Ð¡É½½Ð¤¹Ñ½!…Ù•ÑÑÉ¥‰ÕÑ” ‘…Ñ„µÝÁ•ÍÍ•¹Ñ¥…°µÍÕÉ™…”œ°€Ñ…á½¹½µ¥•Ìœ¤ì(€…Ý…¥Ð•áÁ•Ð¡É½½Ð¤¹Ñ½!…Ù•ÑÑÉ¥‰ÕÑ” ‘…Ñ„µÝÁ•ÍÍ•¹Ñ¥…°µ•¹¡…¹•œ°€É•…‘äœ¤ì(€½¹ÍÐµ•Ñ…	½á•ÍÉ¥ÁÑ¥½¸€ô…Ý…¥ÐÁ…”¹±½…Ñ½È œÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµ™½É´m‘…Ñ„µÝÁ•ÍÍ•¹Ñ¥…°µÑ…á½¹½µäµÉÕ¹Ñ¥µ”µÁÉ½Ù¥‘•Èô‰µ•Ñ…}‰½à‰tœ¤¹•Ù…±Õ…Ñ” ¡½¹ÑÉ½°¤€ôø(€€€€¡½¹ÑÉ½°¹•ÑÑÑÉ¥‰ÕÑ” …É¥„µ‘•ÍÉ¥‰•‘‰äœ§ovîÚ$z{-®éÜj×Z]^XÝ
-›Ü›K›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×ÛÝ\‹[Ü[ÛœÉÊJK››ÝÐÛÛZ[•^
-	ÓÝ\ˆÜ[ÛœÉÊNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×Ü˜Z[	ÊJKÒ]™PÔÔÊ	ÜÜÚ][Û‰Ë	ÜÝXÚÞIÊNÂˆ]ØZ]^XÝ
-ÙXÝ[Û“˜]šYØ][ÛŠKÐ™RY[Š
-NÂˆ]ØZ]^XÝ
-ÚYX˜\‹›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×Û˜]šYØ][Û‰ÊJKÒ]™PÛÝ[
-
-NÂˆ]ØZ]^XÝ
-Ü[Û‘ÜšY›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×ÛÜ[Û‹\[™[ÉÊJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žSX™[
-	ÔÝ]\ÉÊJKÐ™Uš\ÚX›J
-NÂˆÛÛœÝX›\Ú[™ÈHÚYX˜\‹™Ù]žT›ÛJ	Ü™YÚ[Û‰ËÈ˜[YNˆ	ÔX›\Ú[™ÉË^XÝˆYHJNÂˆÛÛœÝ™Y™\™[˜Ù\ÈHÚYX˜\‹™Ù]žT›ÛJ	Ü™YÚ[Û‰ËÈ˜[YNˆ	ÑY]Üˆ™Y™\™[˜Ù\ÉÈJNÂˆÛÛœÝXÝ]š]HHÚYX˜\‹™Ù]žT›ÛJ	Ü™YÚ[Û‰ËÈ˜[YNˆ	Ô™]š\Ú[Ûˆ	ˆXÝ]š]IÈJNÂˆÛÛœÝÛÛÈHÚYX˜\‹™Ù]žT›ÛJ	Ü™YÚ[Û‰ËÈ˜[YNˆ	Ñ^Ü	ˆÛÛÉÈJNÂˆ]ØZ]^XÝ
-X›\Ú[™Ë™Ù]žSX™[
-	ÔÝ]\ÉÊJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-X›\Ú[™Ë™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ×ŠØ]™H^Û›Û^_XÝ]˜]H^Û›Û^JIË^XÝˆYHJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-X›\Ú[™Ë™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Õ˜[Y]IË^XÝˆYHJJKÐ™Uš\ÚX›J
-NÂˆÛÛœÝ›ÝXÝ[ÛˆHX›\Ú[™Ë™Ù]žSX™[
-	Ô›ÝXÝ[Û‰ÊNÂˆ]ØZ]^XÝ
-›ÝXÝ[ÛŠKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-›ÝXÝ[ÛŠKÒ]™U˜[YJ	ÉÊNÂˆ]ØZ]^XÝ
-X›\Ú[™ÊKÐÛÛZ[•^
-	ÓØÚÙY[šY\ÈØ[››Ý™H[]YÜˆ[Ý™YÈH˜\Ú	ÊNÂˆ]ØZ]^XÝ
-™Y™\™[˜Ù\Ë™Ù]žT›ÛJ	Ü˜Y[ÉËÈ˜[YNˆ	Ñ\ÜÙ[X[	Ë^XÝˆYHJJKÐ™PÚXÚÙY
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import process from 'node:process';
 
-NÂˆÛÛœÝÚ^˜\™ÙÙÛHH›Ü›K›ØØ]ÜŠ	ËÜK]ZK\[™[×ÚXY	ÊK™Ù]žT›ÛJ	ÜÝÚ]Ú	ËÈ˜[YNˆ	ÕÚ^˜\™[ÙIÈJNÂˆ]ØZ]^XÝ
-Ú^˜\™ÙÙÛJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-XÝ]š]K™Ù]žU^
-	Ô™]š\Ú[ÛœÎˆ›ÝØ]™YY]	ËÈ^XÝˆYHJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-XÝ]š]K™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Ô™]š\Ú[Ûˆ\ÝÜžIÈJJKÐ™Q\ØX›Y
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
+import { runCLI } from '@wp-playground/cli';
+import { clickRowAction } from './support/row-actions.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 
-NÂˆ]ØZ]^XÝ
-ÛÛË™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Ñ^ÜÛÙIÈJJKÐ™Q\ØX›Y
+const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
-NÂˆ]ØZ]^XÝ
-X›\Ú[™Ë™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Ô™\Ù]ÈY˜][	ÈJJKÐ™Uš\ÚX›J
-NÂˆ^XÝ
-]ØZ]ÚYX˜\‹›ØØ]ÜŠ	ÖÙ]K]ÜKXZ[\‹XØ\™IÊK™]˜[X]P[
-Ø\™ÈOˆØ\™Ë›X\
-Ø\™OˆØ\™™]\Ù]ÜPZ[\Ø\™
-JJKÑ\]X[
-ÉÜ™Y™\™[˜Ù\ÉË	ÜX›\Ú[™ÉË	ØXÝ]š]IË	ÝÛÛÉ×JNÂˆ^XÝ
-]ØZ]X›\Ú[™Ë›ØØ]ÜŠ	ËÜK]ZKXZ[\—×ØXÝ[ÛœÈ]ÛŽš\ÚX›IÊK™]˜[X]P[
-]ÛœÈOˆ]ÛœË›X\
-]ÛˆOˆ]Û‹šY]Û‹^ÛÛ[š[J
-JJJKÑ\]X[
-ÉÝÜ\ÜÙ[X[]^Û›Û^K\Ø]™IË	Ô™\Ù]ÈY˜][	Ë	ÝÜ\ÜÙ[X[]^Û›Û^K]˜[Y]I×JNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×Ü˜Z[	ÊJKÒ]™PÔÔÊ	ÛÝ™\™›ÝÉË	Ýš\ÚX›IÊNÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žT›ÛJ	Ü˜Y[ÉËÈ˜[YNˆ	Ñ\ÜÙ[X[	Ë^XÝˆYHJJKÐ™PÚXÚÙY
+if (!pluginDirectory) {
+  throw new Error('WPE_E2E_PLUGIN_DIR must point to the unpacked WPEssential distributable.');
+}
 
-NÂˆ]ØZ]ÚYX˜\‹™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	ÐX›Ý]\ÜÙ[X[	ÈJKšÝ™\Š
-NÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žT›ÛJ	ÝÛÛ\	ÊK™š[\ŠÈ\Õ^ˆ	ÕÚ][ÜÝÚ]\È™YY	ÈJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]›ÝXÝ[Û‹œÙ[XÝÜ[ÛŠ	ÛØÚÙY	ÊNÂˆ]ØZ]^XÝ
-›ÝXÝ[ÛŠKÒ]™U˜[YJ	ÛØÚÙY	ÊNÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žU^
-	Ô™]š\Ú[ÛœÎˆ›ÝØ]™YY]	ËÈ^XÝˆYHJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žSX™[
-	Ô›ÝXÝ[Û‰ÊJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-ÚYX˜\‹™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ×ŠØ]™H^Û›Û^_XÝ]˜]H^Û›Û^JIÈJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ÛX™[Ù›ÜHÜ\ÜÙ[X[]^Û›Û^KZÙ^H—HÜK]ZK\™\]Z\™Y[X\šÉÊJKÒ]™PÛÝ[
-JNÂˆÛÛœÝ™Z]š[ÜˆHÙXÝ[ÛœË›ØØ]ÜŠ	Ïˆ]Z[ÉÊK™š[\ŠÈ\ÎˆYÙK™Ù]žU^
-	Õš\ÚXš[]IËÈ^XÝˆYHJHJNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^K[X™[ÉÊJKÒ]™R”Ô›Ü\J	ÝYÓ˜[YIË	Ñ’QSÑU	ÊNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^K]Y\‹XY˜[˜ÙY	ÊJKÒ]™R”Ô›Ü\J	ÝYÓ˜[YIË	Ñ’QSÑU	ÊNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^K]Y\‹Y^\	ÊJKÒ]™R”Ô›Ü\J	ÝYÓ˜[YIË	Ñ’QSÑU	ÊNÂˆ]ØZ]^XÝœÛ
-\Þ[˜È
+let playground;
 
-HOˆX]˜XœÊ
-]ØZ]™Z]š[Ü‹˜›Ý[™[™Ð›Þ
+// The editor (Add/Edit) and the list are separate pages.
+async function visitTaxonomies(page, slug = 'wpessential-taxonomy') {
+  const response = await page.goto(
+    `${playground.serverUrl}/wp-admin/admin.php?page=${slug}`,
+    { waitUntil: 'domcontentloaded' },
+  );
 
-JKÚYH
-]ØZ]ÙXÝ[ÛœË˜›Ý[™[™Ð›Þ
+  expect(response, 'Taxonomy Builder navigation should return a response.').not.toBeNull();
+  expect(response?.ok(), 'Taxonomy Builder should return a successful HTTP response.').toBe(true);
 
-JKÚY
-JKÐ™S\ÜÕ[“Ü‘\]X[
-ŠNÂˆ]ØZ]^XÝ
-™Z]š[Ü‹™Ù]žT›ÛJ	ÚXY[™ÉËÈ˜[YNˆ	Õš\ÚXš[]IË]™[ˆÈJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-™Z]š[Ü‹›ØØ]ÜŠ	ËÜK]ZKX˜YÙIÊJKÒ]™U^
-	ÍIÊNÂˆ]ØZ]^XÝ
-™Z]š[ÜŠK››ÝÒ]™P]šX]J	ÛÜ[‰Ë	ÉÊNÂˆ]ØZ]™Z]š[Ü‹›ØØ]ÜŠ	ÏˆÝ[[X\žIÊK˜ÛXÚÊ
-NÂˆ]ØZ]^XÝ
-YÙK™Ù]žSX™[
-	Ó[šÙYÜÝ\\ÉÊJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-YÙK™Ù]žT›ÛJ	Ý^›Þ	ËÈ˜[YNˆ	Ô\˜[˜[YIË^XÝˆYHJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]Ü[•^Û›Û^TÙXÝ[ÛŠYÙKÈÙXÝ[ÛŽˆ	ÓX™[ÉÈJNÂˆÛÛœÝX™[šY[H›Ü›K›ØØ]ÜŠ	ÖÙ]K]Ü\ÜÙ[X[]^Û›Û^K[X™[\›ÝÏH›˜[YH—IÊNÂˆ]ØZ]^XÝ
-X™[šY[
-KÒ]™PÛ\ÜÊÝÜK]ZKYšY[ÊNÂˆ]ØZ]^XÝ
-X™[šY[›ØØ]ÜŠ	Ú[œ]	ÊJKÒ]™PÛ\ÜÊÝÜK]ZKZ[œ]ÊNÂˆ]ØZ]^XÝ
-X™[šY[™Ù]žT›ÛJ	Ø]Û‰ÊJKÒ]™PÛÝ[
-
-NÂˆ]ØZ]^XÝ
-›Ü›K™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Ô™YÙ[™\˜]HZ\ÜÚ[™ÈX™[ÉÈJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]ÚYX˜\‹™Ù]žT›ÛJ	Ü˜Y[ÉËÈ˜[YNˆ	ÐY˜[˜ÙY	Ë^XÝˆYHJK˜ÛXÚÊ
-NÂˆ]ØZ]ÚYX˜\‹™Ù]žT›ÛJ	Ü˜Y[ÉËÈ˜[YNˆ	Ñ^\	Ë^XÝˆYHJK˜ÛXÚÊ
-NÂˆÛÛœÝ^\H›Ü›K›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^K]Y\‹Y^\	ÊNÂˆÛÛœÝ^\\ØÛÜÝ\™HH^\›ØØ]ÜŠ	Ë‹‰ÊNÂˆYˆ
+  const root = page.locator('#wpessential-taxonomy-root');
+  await expect(root).toBeVisible();
+  return root;
+}
 
-]ØZ]^\\ØÛÜÝ\™K™Ù]]šX]J	ÛÜ[‰ÊJHOOH[
-HÂˆ]ØZ]Ü[•^Û›Û^TÙXÝ[ÛŠYÙKÈÙXÝ[ÛŽˆ	Ñ^\ÛÛ›ÛÉÈJNÂˆBˆ]ØZ]^XÝ
-^\
-KÐ™Uš\ÚX›J
-NÂˆ]ØZ]Ü[•^Û›Û^TÙXÝ[ÛŠYÙKÈÙXÝ[ÛŽˆ	Ñ^\ÛÛ›ÛÉÈJNÂˆ]ØZ]^XÝ
-YÙK™Ù]žSX™[
-	Ô‘TÕÛÛ›Û\ˆ›ÝšY\‰ÊJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]ÚYX˜\‹™Ù]žT›ÛJ	Ü˜Y[ÉËÈ˜[YNˆ	Ñ\ÜÙ[X[	Ë^XÝˆYHJK˜ÛXÚÊ
-NÂˆ]ØZ]^XÝ
-^\
-KÐ™RY[Š
-NÂˆ]ØZ]YÙKœÙ]šY]ÜÜÚ^™JÈÚYˆÍŒZYÚˆLJNÂˆ]ØZ]^XÝ
-›Ü›K›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×Ü˜Z[	ÊJKÒ]™PÔÔÊ	ÜÜÚ][Û‰Ë	ÜÝ]XÉÊNÂˆ]ØZ]^XÝ[Z[\•ÚY
-YÙK›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^K\›ÛÝ	ÊK	ËÜK]ZKXZ[\—×ÙY]Ü‰ÊNÂŸJNÂ‚\Ý
-	Õ^Û›Û^HÚ^˜\™X]Ú\ÈÔ˜]šYØ][Ûˆ[™XÙ\È]È[ÙHÝÚ]Ú[ˆHY]ÜˆXY\‰Ë\Þ[˜È
-ÈYÙHJHOˆÂˆ]ØZ]š\Ú]^Û›ÛZY\ÊYÙJNÂˆÛÛœÝ›Ü›HHYÙK›ØØ]ÜŠ	ÈÝÜ\ÜÙ[X[]^Û›Û^KY›Ü›IÊNÂˆÛÛœÝXY\ˆH›Ü›K›ØØ]ÜŠ	ËÜK]ZK\[™[×ÚXY	ÊNÂˆÛÛœÝÙÙÛHHXY\‹™Ù]žT›ÛJ	ÜÝÚ]Ú	ËÈ˜[YNˆ	ÕÚ^˜\™[ÙIË^XÝˆYHJNÂˆ]ØZ]^XÝ
-ÙÙÛJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-XY\‹›ØØ]ÜŠ	ËÜK]ZKXÜ]Ú^˜\™XÛÛ›Û	ÊJKÒ]™PÔÔÊ	Ú\ÝYžK\Ù[‰Ë	Ù[™	ÊNÂˆÛÛœÝXY[™Ð›ÞH]ØZ]XY\‹™Ù]žT›ÛJ	ÚXY[™ÉËÈ˜[YNˆ	ÐY^Û›Û^IÈJK˜›Ý[™[™Ð›Þ
+// Compare the actual panel to its layout, not to the viewport (WP admin has its own sidebar).
+async function expectFullBuilderWidth(root, panelClass) {
+  const layout = root.locator('.wpe-ui-builder__layout');
+  const panel = layout.locator(panelClass).first();
+  await expect(panel).toBeVisible();
+  await expect.poll(async () => {
+    const outer = await layout.boundingBox();
+    const inner = await panel.boundingBox();
+    if (!outer || !inner || outer.width === 0) return false;
+    return Math.abs(inner.x - outer.x) <= 2 &&
+      Math.abs(inner.width - outer.width) <= 2;
+  }).toBe(true);
+}
 
-NÂˆÛÛœÝÙÙÛP›ÞH]ØZ]XY\‹›ØØ]ÜŠ	ËÜK]ZKXÜ]Ú^˜\™XÛÛ›Û	ÊK˜›Ý[™[™Ð›Þ
+async function chooseObjectTypes(page, values) {
+  const select = page.getByLabel('Linked post types');
+  const dropdown = select.locator('xpath=..');
+  const selectedValues = await select.evaluate(node => Array.from(node.selectedOptions, option => option.value));
+  const changes = [
+    ...selectedValues.filter(value => !values.includes(value)),
+    ...values.filter(value => !selectedValues.includes(value)),
+  ];
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
+  for (const value of changes) {
+    const search = dropdown.locator('.wpe-dd__search');
+    if (await search.count()) await search.fill(value);
+    await dropdown.locator(`.wpe-dd__option[data-value="${value}"]`).click();
+  }
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
+  await expect.poll(() => select.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual([...values].sort());
+}
 
-NÂˆ^XÝ
-ÙÙÛP›Þž
-KÐ™QÜ™X]\•[ŠXY[™Ð›Þž
-ÈXY[™Ð›ÞÚY
-NÂ‚ˆ]ØZ]ÙÙÛK˜ÚXÚÊ
-NÂˆÛÛœÝ^[Ý]H›Ü›K›ØØ]ÜŠ	ËÜK]ZKXÜ]Ú^˜\™[^[Ý]	ÊNÂˆÛÛœÝÚ^˜\™H›Ü›K›ØØ]ÜŠ	ËÜK]ZK]Ú^˜\™	ÊNÂˆÛÛœÝ˜]šYØ][ÛˆH›Ü›K›ØØ]ÜŠ	ËÜK]ZKXZ[\‹]ÛÜšÜÜXÙW×Û˜]šYØ][Û‰ÊNÂˆÛÛœÝÝYÙHH›Ü›K›ØØ]ÜŠ	ËÜK]ZKXÜ]Ú^˜\™\ÝYÙIÊNÂˆ]ØZ]^XÝ
-^[Ý]
-KÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-Ú^˜\™
-KÐÛÛZ[•^
-	ÔÝ\HÙ‰ÊNÂˆ]ØZ]^XÝ
-Ú^˜\™›ØØ]ÜŠ	ËÜK]ZK]Ú^˜\™×Ý]IÊJKÒ]™U^
-	Ð˜\ÚXÜÉÊNÂˆ]ØZ]^XÝ
-˜]šYØ][Û‹™Ù]žT›ÛJ	Û\Ý	ËÈ˜[YNˆ	ÕÚ^˜\™Ý\ÉÈJJKÐ™Uš\ÚX›J
-NÂˆ]ØZ]^XÝ
-Ú^˜\™›ØØ]ÜŠ	Ø]Û‹ÜK]ZK]Ú^˜\™×ÜÝ\	ÊJKÒ]™PÛÝ[
-
-NÂˆ]ØZ]^XÝ
-^[Ý]›ØØ]ÜŠ	ÏˆÜK]ZK]Ú^˜\™×Û˜]‰ÊJKÐ™Uš\ÚX›J
-NÂˆ^XÝ
+test.beforeAll(async () => {
+  playground = await runCLI({
+    command: 'server',
+    port: 0,
+    quiet: true,
+    skipBrowser: true,
+    mount: [
+      {
+        hostPath: pluginDirectory,
+        vfsPath: '/wordpress/wp-content/plugins/wpessential',
+      },
+    ],
+    blueprint: {
+      preferredVersions: {
+        php: '8.2',
+        wp: '7.1',
+      },
+      login: true,
+      steps: [
+        {
+          step: 'activatePlugin',
+          pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
+        },
+      ],
+    },
+  });
+});
 
-]ØZ]˜]šYØ][Û‹˜›Ý[™[™Ð›Þ
+test.afterAll(async () => {
+  await playground?.server?.close();
+});
 
-JKž
-KÐ™S\ÜÕ[Š
-]ØZ]ÝYÙK˜›Ý[™[™Ð›Þ
+test('packaged Taxonomy list Show Default switch hides and restores registered WordPress rows', async ({ page }) => {
+  await visitTaxonomies(page, 'wpessential-taxonomies');
+  await expect(page.locator('.wpe-ui-check-brand').getByText('WPEssential')).toBeVisible();
+  const showDefault = page.getByRole('switch', { name: 'All' });
+  await expect(page.locator('.wpe-ui-tablenav__bulk select')).toHaveCount(2);
+  await expect(page.locator('.wpe-ui-tablenav__bulk select').first()).toBeEnabled();
+  await expect(page.locator('.wpe-ui-tablenav__bulk button').first()).toBeEnabled();
+  const registeredRows = page.locator('[data-wpe-existing]:visible');
+  await expect(showDefault).toBeChecked();
+  const defaultCount = await page.locator('[data-wpe-existing]').count();
+  expect(defaultCount).toBeGreaterThan(0);
+  await expect(registeredRows).toHaveCount(defaultCount);
+  await showDefault.uncheck();
+  await expect(registeredRows).toHaveCount(0);
+  await showDefault.check();
+  await expect(registeredRows).toHaveCount(defaultCount);
+});
 
-JKž
-NÂˆ]ØZ]^[Ý]›ØØ]ÜŠ	ÏˆÜK]ZK]Ú^˜\™×Û˜]‰ÊK™Ù]žT›ÛJ	Ø]Û‰ËÈ˜[YNˆ	Ó™^	ÈJK˜ÛXÚÊ
-NÂˆ]ØZ]^XÝ
-˜]šYØ][Û‹›ØØ]ÜŠ	ËÜK]ZK]Ú^˜\™×ÜÝ\ÈÙ]K\Ý]OH™Û™H—HÜK]ZK]Ú^˜\™×ÙÝ	ÊJKÒ]™U^
-	ø§$ÉÊNÂˆ]ØZ]^XÝ
-Ú^˜\™›ØØ]ÜŠ	ËÜK]ZK]Ú^˜\™×Ý]IÊJK››ÝÒ]™U^
-	Ð˜\ÚXÜÉÊNÂˆ]ØZ]ÙÙÛK[˜ÚXÚÊ
-NÂˆ]ØZ]^XÝ
-^[Ý]
-KÒ]™PÛÝ[
-
-NÂŸJNÂ
+test('packaged Taxonomy Builder renders searchable multi-select object type linking and progressively enhances', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', (error) => {
+    pageErrors.push(error.message);
+  });
+
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  const root = await visitTaxonomies(page);
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(root, '.wpe-ui-builder__editor');
+
+  await expect(page.getByRole('heading', { name: 'Taxonomies', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpe-ui-panel__head')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await openTaxonomySection(page, { section: 'Visibility' });
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-options--behavior')).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-behavior-row')).toHaveCount(4);
+  await expect(page.getByLabel('Taxonomy key')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
+  const linkedTypes = page.getByLabel('Linked post types');
+  await expect(linkedTypes).toHaveAttribute('multiple', '');
+  await expect(linkedTypes).toHaveAttribute('data-wpe-multiselect', '');
+  await expect(linkedTypes.locator('option[value="post"]')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-description')).toHaveJSProperty('tagName', 'TEXTAREA');
+  await expect(page.locator('#wpessential-taxonomy-key').evaluate(node => node.compareDocumentPosition(document.querySelector('#wpessential-taxonomy-object-types')) & Node.DOCUMENT_POSITION_FOLLOWING)).resolves.toBeTruthy();
+  await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activate Taxonomy', exact: true })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-status')).toHaveValue('published');
+  await expect(page.getByRole('link', { name: /All taxonomies/ })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeHidden();
+
+  await expect(root).toHaveAttribute('data-wpessential-surface', 'taxonomies');
+  await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  const metaBoxDescription = await page.locator('#wpessential-taxonomy-form [data-wpessential-taxonomy-runtime-provider="meta_box"]').evaluate((control) =>
+    (control.getAttribute('aria-describedby') || '').split(/\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' '),
+  );
+  expect(metaBoxDescription).toContain('term editing meta box');
+
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
+  const dropdown = linkedTypes.locator('xpath=..');
+  await dropdown.locator('.wpe-dd__button').click();
+  await dropdown.locator('.wpe-dd__search').fill('page');
+  await expect(dropdown.locator('.wpe-dd__option[data-value="page"]')).toBeVisible();
+  await expect(dropdown.locator('.wpe-dd__option[data-value="post"]')).toBeHidden();
+  await dropdown.locator('.wpe-dd__option[data-value="page"]').click();
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['page', 'post']);
+  await expect(dropdown.locator('.wpe-dd__chip')).toHaveCount(2);
+
+  const listRoot = await visitTaxonomies(page, 'wpessential-taxonomies');
+  await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
+  await expect(page.locator('#wpessential-taxonomy-table')).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Name' })).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Post Types' })).toBeVisible();
+  await expect(page.locator('thead').getByRole('columnheader', { name: 'Status' })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-table tbody tr[data-wpessential-taxonomy-row]:not([data-wpe-existing])')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Add New', exact: true })).toBeVisible();
+  expect(pageErrors, `Unexpected Taxonomy Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
+});
+
+test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and preserves external associations', async ({ page }) => {
+  await visitTaxonomies(page);
+
+  const linkedTypes = page.getByLabel('Linked post types');
+  const externalTypes = page.getByLabel('Additional/external post type keys');
+  const diagnostics = page.locator('#wpessential-taxonomy-diagnostics');
+
+  await page.getByLabel('Taxonomy key').fill('category');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Categories');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Category');
+  await chooseObjectTypes(page, ['post']);
+  await externalTypes.fill('external_book');
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
+
+  await page.getByRole('button', { name: 'Validate' }).click();
+
+  const validation = page.locator('#wpessential-taxonomy-validation');
+  await expect(validation).toBeVisible();
+  await expect(validation).toContainText(/Validation blocked by \d+ issue/);
+  await expect(validation).toContainText('reserved by WordPress');
+  await expect(validation).toBeFocused();
+  await validation.getByRole('button', { name: 'Dismiss validation report' }).click();
+  await expect(validation).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
+  await expect(diagnostics).toBeHidden();
+
+  await page.getByLabel('Taxonomy key').fill('library_genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
+  await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Genres used to classify library items.');
+  await chooseObjectTypes(page, ['post']);
+  await externalTypes.fill('external_book');
+  await page.getByRole('button', { name: 'Validate' }).click();
+
+  await expect(diagnostics).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Diagnostics preview', level: 3 })).toBeVisible();
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-diagnostic="runtime"]')).toHaveText('Not registered');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-diagnostic="rest-route"]')).toHaveText('/wp/v2/library_genre');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-diagnostic="rewrite-path"]')).toHaveText('/library_genre/{term-slug}/');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-diagnostic="providers"]')).toHaveText('WordPress defaults');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-diagnostic="dependency-count"]')).toHaveText('2');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-association-state="healthy"]')).toContainText('post: healthy');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-association-state="missing"]')).toContainText('external_book: missing');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-dependency-usage]')).toContainText('"object_types"');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-effective-args]')).toContainText('"show_in_rest": true');
+  await expect(diagnostics.locator('[data-wpessential-taxonomy-overrides]')).toContainText('"public": true');
+
+  const saved = captureTaxonomySave(page);
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
+
+  await showTaxonomiesInList(page, playground.serverUrl, [await saved]);
+  const row = page.locator('[data-wpessential-taxonomy-row]').filter({ has: page.locator('[data-wpe-column="key"]', { hasText: 'library_genre' }) });
+  await expect(row).toBeVisible();
+  await expect(row.locator('[data-wpe-column="name"]')).toContainText('Genres');
+  await expect(row.locator('[data-wpe-column="types"]')).toContainText(/Posts.*external_book/);
+  await expect(row.locator('[data-wpe-column="terms"]')).toHaveText('0');
+  await expect(row.locator('[data-wpe-column="revision"]')).toHaveText('1');
+  await expect(row.locator('[data-wpe-column="status"]')).toContainText('Active');
+  await row.locator('[data-wpe-column="name"]').hover();
+  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Deactivate' })).toBeVisible();
+
+  await clickRowAction(row, 'Edit');
+  await page.waitForURL(/page=wpessential-taxonomy&definition=/);
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
+  await expect(externalTypes).toHaveValue('external_book');
+  await expect(page.locator('#wpessential-taxonomy-description')).toHaveValue('Genres used to classify library items.');
+});
+
+test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ page }) => {
+  await visitTaxonomies(page);
+
+  await page.getByLabel('Taxonomy key').fill('accessibility_genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Accessibility Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Accessibility Genre');
+  await page.getByRole('button', { name: 'Validate' }).click();
+  await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();
+
+  const results = await new AxeBuilder({ page })
+    .include('#wpessential-taxonomy-root')
+    .analyze();
+
+  const evidenceDirectory = path.resolve(process.cwd(), 'test-results');
+  await fs.mkdir(evidenceDirectory, { recursive: true });
+  await fs.writeFile(
+    path.join(evidenceDirectory, 'axe-taxonomy-builder.json'),
+    `${JSON.stringify(results, null, 2)}\n`,
+    'utf8',
+  );
+
+  const summary = results.violations.map((violation) => ({
+    id: violation.id,
+    impact: violation.impact,
+    help: violation.help,
+    targets: violation.nodes.map((node) => node.target),
+  }));
+
+  expect(
+    results.violations,
+    `Axe violations in WPE-owned Taxonomy Builder:\n${JSON.stringify(summary, null, 2)}`,
+  ).toEqual([]);
+});
+
+test('Taxonomy workspace uses collapsed sections beside the sticky editor settings rail', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await visitTaxonomies(page);
+  const form = page.locator('#wpessential-taxonomy-form');
+  const sidebar = form.getByRole('complementary', { name: 'Editor settings' });
+  const sections = form.locator('.wpe-ui-builder-workspace__option-panels');
+  const optionGrid = form.locator('.wpe-ui-builder-workspace__options');
+  const sectionNavigation = optionGrid.locator('.wpe-ui-builder-workspace__navigation');
+  await expect(form.locator('.wpe-ui-builder-workspace__main > [data-wpe-builder-basics]')).toBeVisible();
+  await expect(form.locator('.wpe-ui-builder-workspace__other-options')).not.toContainText('Other options');
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'sticky');
+  await expect(sectionNavigation).toBeHidden();
+  await expect(sidebar.locator('.wpe-ui-builder-workspace__navigation')).toHaveCount(0);
+  await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
+  await expect(sidebar.getByLabel('Status')).toBeVisible();
+  const publishing = sidebar.getByRole('region', { name: 'Publishing', exact: true });
+  const preferences = sidebar.getByRole('region', { name: 'Editor preferences' });
+  const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
+  const tools = sidebar.getByRole('region', { name: 'Export & tools' });
+  await expect(publishing.getByLabel('Status')).toBeVisible();
+  await expect(publishing.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/, exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
+  const protection = publishing.getByLabel('Protection');
+  await expect(protection).toBeVisible();
+  await expect(protection).toHaveValue('');
+  await expect(publishing).toContainText('Locked entries cannot be deleted or moved to the Trash');
+  await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  const wizardToggle = form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' });
+  await expect(wizardToggle).toBeVisible();
+  await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
+  await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
+  expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate']);
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('overflow', 'visible');
+  await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
+  await sidebar.getByRole('button', { name: 'About Essential' }).hover();
+  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
+  await protection.selectOption('locked');
+  await expect(protection).toHaveValue('locked');
+  await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
+  await expect(sidebar.getByLabel('Protection')).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ })).toBeVisible();
+  await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
+  const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await expect(form.locator('#wpessential-taxonomy-labels')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect(form.locator('#wpessential-taxonomy-tier-advanced')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect(form.locator('#wpessential-taxonomy-tier-expert')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect.poll(async () => Math.abs((await behavior.boundingBox()).width - (await sections.boundingBox()).width)).toBeLessThanOrEqual(2);
+  await expect(behavior.getByRole('heading', { name: 'Visibility', level: 3 })).toBeVisible();
+  await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
+  await expect(behavior).not.toHaveAttribute('open', '');
+  await behavior.locator('> summary').click();
+  await expect(page.getByLabel('Linked post types')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await openTaxonomySection(page, { section: 'Labels' });
+  const labelField = form.locator('[data-wpessential-taxonomy-label-row="name"]');
+  await expect(labelField).toHaveClass(/wpe-ui-field/);
+  await expect(labelField.locator('input')).toHaveClass(/wpe-ui-input/);
+  await expect(labelField.getByRole('button')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Regenerate missing labels' })).toBeVisible();
+  await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const expert = form.locator('#wpessential-taxonomy-tier-expert');
+  const expertDisclosure = expert.locator('..');
+  if ((await expertDisclosure.getAttribute('open')) === null) {
+    await openTaxonomySection(page, { section: 'Expert controls' });
+  }
+  await expect(expert).toBeVisible();
+  await openTaxonomySection(page, { section: 'Expert controls' });
+  await expect(page.getByLabel('REST controller provider')).toBeVisible();
+  await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
+  await expect(expert).toBeHidden();
+  await page.setViewportSize({ width: 760, height: 900 });
+  await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
+  await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
+});
+
+test('Taxonomy Wizard matches CPT navigation and places its mode switch in the editor header', async ({ page }) => {
+  await visitTaxonomies(page);
+  const form = page.locator('#wpessential-taxonomy-form');
+  const header = form.locator('.wpe-ui-panel__head');
+  const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(header.locator('.wpe-ui-cpt-wizard-control')).toHaveCSS('justify-self', 'end');
+  const headingBox = await header.getByRole('heading', { name: 'Add taxonomy' }).boundingBox();
+  const toggleBox = await header.locator('.wpe-ui-cpt-wizard-control').boundingBox();
+  expect(toggleBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+
+  await toggle.check();
+  const layout = form.locator('.wpe-ui-cpt-wizard-layout');
+  const wizard = form.locator('.wpe-ui-wizard');
+  const navigation = form.locator('.wpe-ui-builder-workspace__navigation');
+  const stage = form.locator('.wpe-ui-cpt-wizard-stage');
+  await expect(layout).toBeVisible();
+  await expect(wizard).toContainText('Step 1 of');
+  await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
+  await expect(navigation.getByRole('list', { name: 'Wizard steps' })).toBeVisible();
+  await expect(wizard.locator('button.wpe-ui-wizard__step')).toHaveCount(0);
+  await expect(layout.locator('> .wpe-ui-wizard__nav')).toBeVisible();
+  expect((await navigation.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  await layout.locator('> .wpe-ui-wizard__nav').getByRole('button', { name: 'Next' }).click();
+  await expect(navigation.locator('.wpe-ui-wizard__steps [data-state="done"] .wpe-ui-wizard__dot')).toHaveText('âœ“');
+  await expect(wizard.locator('.wpe-ui-wizard__title')).not.toHaveText('Basics');
+  await toggle.uncheck();
+  await expect(layout).toHaveCount(0);
+});
