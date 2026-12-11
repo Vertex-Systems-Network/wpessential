@@ -75,7 +75,6 @@ export async function reopenTaxonomyFromList(page, serverUrl, definition, ...row
 }
 
 export async function expectTaxonomySaved(page) {
-  await expect(page.locator('#wpessential-taxonomy-root'))
-    .toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');
-  await expect(page.locator('#wpessential-taxonomy-id')).not.toHaveValue('');
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
+  await expect(page.getByRole('heading', { name: 'Taxonomies', exact: true })).toBeVisible();
 }

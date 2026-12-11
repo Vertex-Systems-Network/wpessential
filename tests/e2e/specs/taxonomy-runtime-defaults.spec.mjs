@@ -125,8 +125,7 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
     },
   });
 
-  const overrideSummary = page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
-    .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Explicit overrides', { exact: true }) });
+  const overrideSummary = page.getByRole('heading', { name: 'Explicit overrides', exact: true });
   await overrideSummary.click();
   const authored = await diagnosticJson(
     page,

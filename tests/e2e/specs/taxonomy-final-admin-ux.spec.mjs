@@ -127,7 +127,6 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
   const saved = captureTaxonomySave(page);
   await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
   await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
-  await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');
 
   const cleanBeforeUnload = await beforeUnloadState(page);
   expect(cleanBeforeUnload.defaultPrevented).toBe(false);

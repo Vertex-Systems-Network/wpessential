@@ -740,7 +740,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
   await supports.getByRole('button', { name: 'Add support' }).click();
   await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toBeChecked();
-  const coreLast = supports.locator('.wpe-ui-check').filter({ has: supports.locator('[data-wpessential-cpt-support]') }).last();
+  const coreLast = supports.locator('.wpe-ui-check:has([data-wpessential-cpt-support])').last();
   const customBox = await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).boundingBox();
   const coreBox = await coreLast.boundingBox();
   expect(customBox).not.toBeNull();

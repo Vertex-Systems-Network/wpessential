@@ -353,8 +353,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const expert = form.locator('#wpessential-taxonomy-tier-expert');
   const expertDisclosure = expert.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
-      .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Expert controls', { exact: true }) }).click();
+    await page.getByRole('heading', { name: 'Expert controls', exact: true }).click();
   }
   await expect(expert).toBeVisible();
   await openTaxonomySection(page, { section: 'Expert controls' });
