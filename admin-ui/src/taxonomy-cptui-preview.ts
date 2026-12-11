@@ -209,155 +209,278 @@ function renderReport( report: PreviewReport ): void {
 				'Preview is blocked. Resolve rejected or invalid source fields before applying.';
 		}
 	}
-	if (…57061 tokens truncated…
-						[],
-						__( 'Default removes the authored sort key. This does not create a persistent term-ordering engine.', 'wpessential' )
-					),
-					BuilderEditorSchema::select(
-						'wpessential-taxonomy-args-orderby',
-						__( 'Object-term order by', 'wpessential' ),
-						[
-							''            => __( 'Default', 'wpessential' ),
-							'name'        => __( 'Name', 'wpessential' ),
-							'slug'        => __( 'Slug', 'wpessential' ),
-							'term_group'  => __( 'Term group', 'wpessential' ),
-							'term_id'     => __( 'Term ID', 'wpessential' ),
-							'id'          => __( 'ID', 'wpessential' ),
-							'description' => __( 'Description', 'wpessential' ),
-							'parent'      => __( 'Parent', 'wpessential' ),
-							'term_order'  => __( 'Term order', 'wpessential' ),
-							'count'       => __( 'Count', 'wpessential' ),
-							'include'     => __( 'Include order', 'wpessential' ),
-							'none'        => __( 'None', 'wpessential' ),
-						],
-						'',
-						[],
-						__( 'Optional allowlisted wp_get_object_terms() ordering field.', 'wpessential' )
-					),
-					BuilderEditorSchema::select(
-						'wpessential-taxonomy-args-order',
-						__( 'Object-term order direction', 'wpessential' ),
-						[
-							''     => __( 'Default', 'wpessential' ),
-							'ASC'  => __( 'Ascending', 'wpessential' ),
-							'DESC' => __( 'Descending', 'wpessential' ),
-						],
-						'',
-						[],
-						__( 'Optional direction used only with the bounded object-term argument map.', 'wpessential' )
-					),
-					BuilderEditorSchema::select(
-						'wpessential-taxonomy-args-fields',
-						__( 'Object-term fields mode', 'wpessential' ),
-						[
-							''                   => __( 'Default', 'wpessential' ),
-							'all'                => __( 'All term objects', 'wpessential' ),
-							'all_with_object_id' => __( 'All with object ID', 'wpessential' ),
-							'ids'                => __( 'Term IDs', 'wpessential' ),
-							'tt_ids'             => __( 'Term taxonomy IDs', 'wpessential' ),
-							'names'              => __( 'Names', 'wpessential' ),
-							'slugs'              => __( 'Slugs', 'wpessential' ),
-						],
-						'',
-						[],
-						__( 'Optional allowlisted result shape for wp_get_object_terms().', 'wpessential' )
-					),
-				],
-			],
-			[
-				'id'     => 'wpessential-taxonomy-capability-policy',
-				'title'  => __( 'Taxonomy capability map', 'wpessential' ),
-				'tier'   => 'expert',
-				'fields' => [
-					BuilderEditorSchema::input(
-						'wpessential-taxonomy-capability-manage-terms',
-						__( 'Manage terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability required to manage taxonomy terms; role grants remain owned by Roles & Capabilities.', 'wpessential' )
-					),
-					BuilderEditorSchema::input(
-						'wpessential-taxonomy-capability-edit-terms',
-						__( 'Edit terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when editing terms; it does not grant that capability to any role.', 'wpessential' )
-					),
-					BuilderEditorSchema::input(
-						'wpessential-taxonomy-capability-delete-terms',
-						__( 'Delete terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when deleting terms; destructive term operations are not performed here.', 'wpessential' )
-					),
-					BuilderEditorSchema::input(
-						'wpessential-taxonomy-capability-assign-terms',
-						__( 'Assign terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'edit_posts',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when assigning terms to objects; role grants remain external to Taxonomy.', 'wpessential' )
-					),
-					[
-						'type'       => 'message',
-						'attributes' => [
-							'id'   => 'wpessential-taxonomy-capability-policy-state',
-							'role' => 'status',
-						],
-					],
-				],
-			],
-		];
+	if ( payload ) {
+		payload.textContent = JSON.stringify( report.payload, null, 2 );
 	}
-	private static function labelFields(): array {
-		$labels = [
-			'name'                       => __( 'Plural name', 'wpessential' ),
-			'singular_name'              => __( 'Singular name', 'wpessential' ),
-			'menu_name'                  => __( 'Menu name', 'wpessential' ),
-			'search_items'               => __( 'Search items', 'wpessential' ),
-			'popular_items'              => __( 'Popular items', 'wpessential' ),
-			'all_items'                  => __( 'All items', 'wpessential' ),
-			'parent_item'                => __( 'Parent item', 'wpessential' ),
-			'parent_item_colon'          => __( 'Parent item with colon', 'wpessential' ),
-			'name_field_description'     => __( 'Name field description', 'wpessential' ),
-			'slug_field_description'     => __( 'Slug field description', 'wpessential' ),
-			'parent_field_description'   => __( 'Parent field description', 'wpessential' ),
-			'desc_field_description'     => __( 'Description field description', 'wpessential' ),
-			'edit_item'                  => __( 'Edit item', 'wpessential' ),
-			'view_item'                  => __( 'View item', 'wpessential' ),
-			'update_item'                => __( 'Update item', 'wpessential' ),
-			'add_new_item'               => __( 'Add new item', 'wpessential' ),
-			'new_item_name'              => __( 'New item name', 'wpessential' ),
-			'template_name'              => __( 'Template name', 'wpessential' ),
-			'separate_items_with_commas' => __( 'Separate items with commas', 'wpessential' ),
-			'add_or_remove_items'        => __( 'Add or remove items', 'wpessential' ),
-			'choose_from_most_used'      => __( 'Choose from most used', 'wpessential' ),
-			'not_found'                  => __( 'Not found', 'wpessential' ),
-			'no_terms'                   => __( 'No terms', 'wpessential' ),
-			'filter_by_item'             => __( 'Filter by item', 'wpessential' ),
-			'items_list_navigation'      => __( 'Items list navigation', 'wpessential' ),
-			'items_list'                 => __( 'Items list', 'wpessential' ),
-			'most_used'                  => __( 'Most used', 'wpessential' ),
-			'back_to_items'              => __( 'Back to items', 'wpessential' ),
-			'item_link'                  => __( 'Item link', 'wpessential' ),
-			'item_link_description'      => __( 'Item link description', 'wpessential' ),
-		];
-
-		$ordered = [];
-		foreach ( TaxonomyLabelPolicy::overrideKeys() as $key ) {
-			$ordered[ $key ] = $labels[ $key ] ?? ucwords( str_replace( '_', ' ', $key ) );
+	if ( issues ) {
+		issues.replaceChildren();
+		for ( const issue of report.issues ) {
+			const item = document.createElement( 'li' );
+			item.textContent = `${ issue.severity.replaceAll( '_', ' ' ) }: ${
+				issue.message
+			}`;
+			issues.append( item );
 		}
-		return $ordered;
 	}
+	if ( apply instanceof HTMLButtonElement ) {
+		apply.hidden = ! report.valid;
+	}
+}
+
+function setCheckbox( id: string, value: unknown ): void {
+	const input = textInput( id );
+	if ( input && typeof value === 'boolean' ) {
+		input.checked = value;
+	}
+}
+
+function optionalBooleanValue( value: unknown ): string {
+	if ( value === true ) {
+		return 'true';
+	}
+	if ( value === false ) {
+		return 'false';
+	}
+	return '';
+}
+
+function setOptionalBoolean( id: string, value: unknown ): void {
+	const select = selectInput( id );
+	if ( select ) {
+		select.value = optionalBooleanValue( value );
+	}
+}
+
+function setStringInput( id: string, value: unknown ): void {
+	const input = document.getElementById( id );
+	if ( input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ) {
+		input.value = typeof value === 'string' ? value : '';
+	}
+}
+
+function rewriteModeValue( value: unknown ): string {
+	if ( value === true ) {
+		return 'true';
+	}
+	if ( value === false ) {
+		return 'false';
+	}
+	if ( isRecord( value ) ) {
+		return 'custom';
+	}
+	return '';
+}
+
+function queryModeValue( value: unknown ): string {
+	if ( value === true ) {
+		return 'true';
+	}
+	if ( value === false ) {
+		return 'false';
+	}
+	if ( typeof value === 'string' ) {
+		return 'custom';
+	}
+	return '';
+}
+
+function applyPayload( payload: RecordValue ): void {
+	const fields: Record< string, string > = {
+		taxonomy_key: 'wpessential-taxonomy-key',
+		name: 'wpessential-taxonomy-name',
+		singular_name: 'wpessential-taxonomy-singular',
+		description: 'wpessential-taxonomy-description',
+	};
+	for ( const [ key, id ] of Object.entries( fields ) ) {
+		setStringInput( id, payload[ key ] );
+	}
+
+	const objectTypes = Array.isArray( payload.object_types )
+		? payload.object_types.filter(
+				( item ): item is string => typeof item === 'string'
+		  )
+		: [];
+	const remaining = new Set( objectTypes );
+	const objectTypeSelect = document.getElementById( 'wpessential-taxonomy-object-types' );
+	if ( objectTypeSelect instanceof HTMLSelectElement ) {
+		for ( const option of Array.from( objectTypeSelect.options ) ) {
+			option.selected = remaining.has( option.value );
+			remaining.delete( option.value );
+		}
+		objectTypeSelect.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	}
+	const extra = textInput( 'wpessential-taxonomy-object-types-extra' );
+	if ( extra ) {
+		extra.value = Array.from( remaining ).join( ', ' );
+	}
+
+	for ( const [ key, id ] of Object.entries( {
+		public: 'wpessential-taxonomy-public',
+		show_in_rest: 'wpessential-taxonomy-rest',
+		hierarchical: 'wpessential-taxonomy-hierarchical',
+		show_admin_column: 'wpessential-taxonomy-admin-column',
+	} ) ) {
+		setCheckbox( id, payload[ key ] );
+	}
+	for ( const [ key, id ] of Object.entries( {
+		show_ui: 'wpessential-taxonomy-show-ui',
+		publicly_queryable: 'wpessential-taxonomy-publicly-queryable',
+		show_in_menu: 'wpessential-taxonomy-show-in-menu',
+		show_in_nav_menus: 'wpessential-taxonomy-show-in-nav-menus',
+		show_tagcloud: 'wpessential-taxonomy-show-tagcloud',
+		show_in_quick_edit: 'wpessential-taxonomy-show-in-quick-edit',
+	} ) ) {
+		setOptionalBoolean( id, payload[ key ] );
+	}
+
+	const automatic = document.getElementById( 'wpessential-taxonomy-automatic-labels' );
+	if ( automatic instanceof HTMLSelectElement && typeof payload.automatic_labels === 'boolean' ) {
+		automatic.value = String( payload.automatic_labels );
+	}
+	const labels = isRecord( payload.labels ) ? payload.labels : {};
+	for ( const input of Array.from(
+		document.querySelectorAll< HTMLInputElement >(
+			'[data-wpessential-taxonomy-label-field]'
+		)
+	) ) {
+		const key = input.dataset.wpessentialTaxonomyLabelField ?? '';
+		input.value = typeof labels[ key ] === 'string' ? labels[ key ] : '';
+	}
+
+	setStringInput( 'wpessential-taxonomy-rest-base', payload.rest_base );
+	setStringInput(
+		'wpessential-taxonomy-rest-namespace',
+		payload.rest_namespace
+	);
+
+	const rewriteMode = selectInput( 'wpessential-taxonomy-rewrite-mode' );
+	if ( rewriteMode ) {
+		rewriteMode.value = rewriteModeValue( payload.rewrite );
+	}
+	const rewrite = isRecord( payload.rewrite ) ? payload.rewrite : {};
+	setStringInput( 'wpessential-taxonomy-rewrite-slug', rewrite.slug );
+	setOptionalBoolean(
+		'wpessential-taxonomy-rewrite-with-front',
+		rewrite.with_front
+	);
+	setOptionalBoolean(
+		'wpessential-taxonomy-rewrite-hierarchical',
+		rewrite.hierarchical
+	);
+
+	const queryMode = selectInput( 'wpessential-taxonomy-query-var-mode' );
+	if ( queryMode ) {
+		queryMode.value = queryModeValue( payload.query_var );
+	}
+	setStringInput( 'wpessential-taxonomy-query-var-name', payload.query_var );
+
+	const form = document.getElementById( 'wpessential-taxonomy-form' );
+	form?.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	form?.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+}
+
+function previewSource(): HTMLTextAreaElement | null {
+	const source = document.getElementById( SOURCE_ID );
+	return source instanceof HTMLTextAreaElement ? source : null;
+}
+
+function previewStatus(): HTMLElement | null {
+	const status = document.getElementById( STATUS_ID );
+	return status instanceof HTMLElement ? status : null;
+}
+
+function hideApplyButton(): void {
+	const apply = document.getElementById( APPLY_ID );
+	if ( apply instanceof HTMLButtonElement ) {
+		apply.hidden = true;
+	}
+}
+
+function invalidatePreview(): void {
+	lastReport = null;
+	hideApplyButton();
+}
+
+async function handlePreview(): Promise< void > {
+	const source = previewSource();
+	if ( ! source ) {
+		return;
+	}
+	const status = previewStatus();
+	if ( status ) {
+		status.textContent = 'Validating CPT UI mapping…';
+	}
+	try {
+		const raw: unknown = JSON.parse( source.value );
+		if ( ! isRecord( raw ) ) {
+			throw new Error( 'CPT UI source must be one JSON object.' );
+		}
+		const definitionId =
+			textInput( 'wpessential-taxonomy-id' )?.value.trim() ?? '';
+		renderReport( await requestPreview( raw, definitionId ) );
+	} catch ( error ) {
+		invalidatePreview();
+		if ( status ) {
+			status.textContent =
+				error instanceof Error
+					? error.message
+					: 'CPT UI preview failed.';
+		}
+	}
+}
+
+function handleApply(): void {
+	if ( ! lastReport?.valid ) {
+		return;
+	}
+	applyPayload( lastReport.payload );
+	const status = previewStatus();
+	if ( status ) {
+		status.textContent =
+			'Preview values applied to local editor controls. Nothing has been saved.';
+	}
+}
+
+function ensureSection(): void {
+	if ( document.getElementById( SECTION_ID ) ) {
+		return;
+	}
+	const advanced = document.getElementById(
+		'wpessential-taxonomy-tier-advanced'
+	);
+	if ( ! ( advanced instanceof HTMLElement ) ) {
+		return;
+	}
+
+	const section = document.createElement( 'section' );
+	section.id = SECTION_ID;
+	section.setAttribute( 'aria-labelledby', `${ SECTION_ID }-title` );
+	section.innerHTML = `
+		<h4 id="${ SECTION_ID }-title">CPT UI import preview</h4>
+		<p class="description">Paste one CPT UI taxonomy export record as JSON. Preview maps and validates it server-side without creating or updating a Taxonomy Definition. Raw callback/class fields are rejected.</p>
+		<p><label for="${ SOURCE_ID }"><strong>CPT UI taxonomy JSON</strong></label><br><textarea id="${ SOURCE_ID }" class="large-text code" rows="10"></textarea></p>
+		<p><button type="button" class="button" id="${ PREVIEW_ID }">Preview mapping</button> <button type="button" class="button" id="${ APPLY_ID }" hidden>Apply preview to editor</button></p>
+		<p id="${ STATUS_ID }" class="description" role="status" aria-live="polite">Nothing has been imported or saved.</p>
+		<ul id="${ ISSUES_ID }"></ul>
+		<details><summary>Mapped canonical payload</summary><pre id="${ PAYLOAD_ID }"></pre></details>`;
+	advanced.append( section );
+
+	document.getElementById( PREVIEW_ID )?.addEventListener( 'click', () => {
+		void handlePreview();
+	} );
+	document
+		.getElementById( APPLY_ID )
+		?.addEventListener( 'click', handleApply );
+	document.getElementById( SOURCE_ID )?.addEventListener( 'input', () => {
+		invalidatePreview();
+		const status = previewStatus();
+		if ( status ) {
+			status.textContent =
+				'Source changed. Preview the current JSON before applying or importing.';
+		}
+	} );
+}
+
+export function bindTaxonomyCptUiPreview(): void {
+	ensureSection();
 }
