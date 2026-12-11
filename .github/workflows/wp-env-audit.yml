@@ -74,7 +74,7 @@ jobs:
 
       - name: Activate declared integration plugins
         working-directory: tests/e2e
-        run: npx --yes @wordpress/env@12.1.0 run cli wp plugin activate elementor --quiet
+        run: npx --yes @wordpress/env@12.1.0 run cli wp plugin install https://downloads.wordpress.org/plugin/elementor.latest-stable.zip --activate --force
 
       - name: Install E2E dependencies
         run: |
