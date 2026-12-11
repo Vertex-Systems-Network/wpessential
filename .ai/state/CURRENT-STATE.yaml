@@ -1,7 +1,7 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: IN_PROGRESS
+state_status: VERIFYING
 observed_main_sha: a25fee7d4ca46993cfe339ef7ee448e6172d5960
 observed_main_source: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960."
 active_issue: "#1688"
@@ -11,8 +11,8 @@ active_branch: agent/taxonomy-new-edit-1688
 current_milestone: "Taxonomy New/Edit UX / #1688"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
-next_safe_action: "Publish the PHPCS safe-output annotation fix for shared Taxonomy label fields, then inspect the new exact-head PHP/runtime/browser matrix; merge only after all required checks pass."
-waiting_external: "PR #1688 remains open/draft. On head a2c1eff3d2fea6c43a1bbb587d8e6b974d60d84f, PHP Quality failed on five PHPCS OutputNotEscaped findings in the multiline shared field wrapper; CPT and Taxonomy runtime jobs stopped at the same source-validation gate. Changelog, Governance and Compatibility passed. Annotation fix is staged for a fresh exact-head matrix."
+next_safe_action: "Inspect exact-head Browser E2E and CI Complete after targeted disclosure/visibility/support-count corrections and 3.3.4 metadata updates; report release-ready only after all required gates pass."
+waiting_external: "PR #1688 remains open/draft on c5e6a7d5978c23ea91074afaeda15f3d0aeff7bc. PHP Quality, CPT/Taxonomy Runtime, Architecture, Package, Compatibility, Governance, Changelog and WordPress E2E pass. Browser E2E 48839471436 and CI Complete 48839471640 fail on stale disclosure locators, closed-tier visibility assertions and Supports badge count (11 expected, 15 actual). Targeted fixes and 3.3.4 metadata are prepared for the next exact-head run; verification remains pending."
 next_planned_slot: taxonomy-new-edit-ux-1688
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true

@@ -5,7 +5,7 @@
 **Requires at least:** 6.9\
 **Tested up to:** 7.2\
 **Requires PHP:** 8.2\
-**Stable tag:** 3.3.3\
+**Stable tag:** 3.3.4\
 **License:** GPLv3 or later\
 **License URI:** https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,11 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 
 ## Changelog
 
+### 3.3.4
+
+* Improved: Custom Post Type and Taxonomy New/Edit screens now share one configuration-driven editor, keeping their sections, fields and visibility behavior consistent.
+* Improved: taxonomy selection, editor supports, labels, permissions and capability maps receive aligned layouts and clearer controls.
+
 ### 3.3.3
 
 * New: Custom Code is now a dedicated module with searchable snippets, focused editing, native syntax highlighting and validation, type and placement filters, and live counts.
@@ -218,6 +223,10 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 - New: optional WPEssential account, Pro licence connection and AI Connect (off by default).
 
 ## Upgrade Notice
+
+### 3.3.4
+
+Improves the shared Custom Post Type and Taxonomy editor experience. Recommended for all users.
 
 ### 3.3.3
 

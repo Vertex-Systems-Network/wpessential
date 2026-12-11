@@ -91,3 +91,6 @@
 - Browser fixture repair: restore the full CPT and Taxonomy workspace E2E specs after a truncated Git blob transfer; verify their Git blob hashes against the local files before publishing the corrected head.
 
 - Shared-tier follow-up: clear each fieldset's server-side initial hidden attribute after accordion wrapping; the shared accordion now controls tier visibility. Scope diagnostic disclosure helpers correctly, target visible CPT support checks, and use the shared section helper in Taxonomy CPT UI preview.
+
+- Browser/CLI failure repair on hosted head c5e6a7d: route diagnostics disclosures through the shared summary helper, open Advanced/Expert disclosures before checking nested controls, assert the visible rewrite control, and include fixture support rows in the Supports badge. Exact-head Browser E2E rerun is required.
+- Prepare 3.3.4 version metadata, WordPress.org readmes and package/architecture guards. This updates release files only; it does not publish a tag or artifact.

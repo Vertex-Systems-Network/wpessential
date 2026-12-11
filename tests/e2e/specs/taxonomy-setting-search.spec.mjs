@@ -79,7 +79,7 @@ test('Taxonomy editor omits setting search and uses the shared visibility levels
   await expert.click();
   await expect(expert).toBeChecked();
   await openTaxonomySection(page, { section: 'Rewrite & query variable policy' });
-  await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
+  await expect(page.getByLabel('Rewrite mode')).toBeVisible();
 
   await essential.click();
   await expect(advancedSection).toBeHidden();
