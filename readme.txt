@@ -146,6 +146,7 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 
 * Improved: Custom Post Type and Taxonomy New/Edit screens now share one configuration-driven editor, keeping their sections, fields and visibility behavior consistent.
 * Improved: taxonomy selection, editor supports, labels, permissions and capability maps receive aligned layouts and clearer controls.
+* Improved: plugin activation opens the WPEssential Dashboard, while signed-out users see an account prompt and are routed back from other plugin admin pages.
 
 = 3.3.3 =
 
