@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Kernel\Kernel;
 use WPEssential\Platform\Admin\AdminAssetManifest;
+use WPEssential\Platform\Admin\Connect\Account;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Badge;
@@ -41,6 +42,7 @@ final class CoreAdminController {
 		private readonly OptionContractReader $contracts,
 		private readonly AdminAssetManifest $assets,
 		private readonly array $screens = [],
+		private readonly ?Account $account = null,
 	) {}
 
 	public function register(): void {
@@ -49,6 +51,7 @@ final class CoreAdminController {
 		}
 
 		add_action( 'admin_menu', [ $this, 'registerMenu' ], 9 );
+		add_action( 'admin_init', [ $this, 'enforceAccountRoute' ], 2 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
 		add_action( 'admin_post_' . self::TOGGLE_ACTION, [ $this, 'handleToggle' ] );
 		add_action( 'admin_post_' . Shell::MODE_ACTION, [ $this, 'handleMode' ] );
@@ -68,8 +71,33 @@ final class CoreAdminController {
 		if ( ! str_starts_with( $page, 'wpessential' ) ) {
 			return $classes;
 		}
+		if ( $page === Shell::DASHBOARD_SLUG && $this->accountGateActive() ) {
+			$classes .= ' wpe-ui-account-gate-active';
+		}
 
 		return trim( $classes . ' wpe-ui-screen wpe-mode-' . Shell::mode() );
+	}
+
+	/** Signed-out users may only access the Dashboard gate and the Account screen. */
+	public function enforceAccountRoute(): void {
+		if (
+			! function_exists( 'is_admin' )
+			|| ! is_admin()
+			|| ( function_exists( 'is_network_admin' ) && is_network_admin() )
+			|| ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() )
+			|| $this->account === null
+			|| $this->account->signedIn()
+		) {
+			return;
+		}
+
+		$page = self::currentPage();
+		if ( $page === '' || in_array( $page, [ Shell::DASHBOARD_SLUG, Shell::LICENSE_SLUG ], true ) ) {
+			return;
+		}
+
+		wp_safe_redirect( AdminUrl::page( Shell::DASHBOARD_SLUG ) );
+		exit;
 	}
 
 	public function handleMode(): void {
@@ -271,6 +299,7 @@ final class CoreAdminController {
 			$html .= '<li><a href="' . esc_url( AdminUrl::page( Shell::MODULES_SLUG, [ 'category' => $key ] ) ) . '">' . esc_html( $label ) . '</a>' . Badge::count( $count ) . '</li>';
 		}
 		$html .= '</ul></section></aside></div>';
+		$html .= $this->accountGateHtml();
 
 		$this->output( Shell::DASHBOARD_SLUG, $html, $this->dashboardData( $modules, $active, $free, $options ) );
 	}
@@ -555,7 +584,26 @@ final class CoreAdminController {
 			'categories' => $categories,
 			'statusUrl'  => AdminUrl::page( Shell::STATUS_SLUG ),
 			'upsellHtml' => Shell::premiumAvailable() ? '' : $this->upsell(),
+			'accountGateHtml' => $this->accountGateHtml(),
 		];
+	}
+
+	private function accountGateActive(): bool {
+		return $this->account !== null && ! $this->account->signedIn();
+	}
+
+	private function accountGateHtml(): string {
+		if ( ! $this->accountGateActive() ) {
+			return '';
+		}
+
+		return '<div class="wpe-ui-account-gate" data-wpe-account-gate>'
+			. '<section class="wpe-ui-account-gate__dialog" role="dialog" aria-modal="true" aria-labelledby="wpe-account-gate-title" tabindex="-1">'
+			. '<p class="wpe-ui-eyebrow">' . esc_html__( 'Welcome to WPEssential', 'wpessential' ) . '</p>'
+			. '<h2 id="wpe-account-gate-title">' . esc_html__( 'Sign in or create your account', 'wpessential' ) . '</h2>'
+			. '<p>' . esc_html__( 'You are not signed in to your WPEssential account. Sign in or create an account to continue.', 'wpessential' ) . '</p>'
+			. '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( Shell::LICENSE_SLUG ) ) . '">' . esc_html__( 'Go to account', 'wpessential' ) . '</a>'
+			. '</section></div>';
 	}
 
 	/**
