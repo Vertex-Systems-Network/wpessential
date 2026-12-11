@@ -291,6 +291,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			accordion.dataset.wpeBuilderAccordion = '';
 			panel.before( accordion );
 			accordion.append( panel );
+			// Tier-gated fieldsets arrive hidden for the legacy layout. The shared accordion now owns tier visibility.
+			panel.hidden = false;
 		} else {
 			accordion.classList.add( 'wpe-ui-builder-workspace__accordion' );
 			accordion.dataset.wpeBuilderAccordion = '';

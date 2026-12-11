@@ -30,3 +30,6 @@ Latest hosted head e06a253f passed PHP Quality, CPT/Taxonomy runtime, Architectu
 Browser E2E follow-up on hosted head 11083ab: scope section interactions to shared summary locators; legacy section helpers must respect the selected visibility tier; measure CPT support checkbox row via its label. Preserve saved Taxonomy label overrides by marking hydrated values authored before common binder initialization. Local browser unavailable (Chromium missing); run source and E2E syntax checks, then push exact-head changes and inspect hosted CI. Do not merge/release.
 
 Hosted head 7a81240 had Browser E2E syntax errors because two large specs were truncated during blob upload. Restored full CPT and Taxonomy builder specs and checked the uploaded blob IDs against local Git hashes. Republish these specs with the changelog/checkpoint and rerun hosted CI; previous Browser E2E result is invalidated by transfer corruption.
+
+
+Hosted head 345566ec's Browser E2E had seven failures. Fixed the hidden tier-gated fieldset state, moved Explicit overrides targeting into the diagnostic details, aligned CPT UI preview with renamed summaries, and filtered the support geometry target to visible choices. Local typecheck, JS/CSS lint, admin build, shared-schema check and E2E syntax pass. Push these exact file deltas and rerun hosted E2E; no merge/release.

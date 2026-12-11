@@ -89,3 +89,5 @@
 - Browser follow-up: scope disclosure locators to shared editor summaries, map legacy section requests only to sections available at the selected visibility level, and measure the CPT support row through its label. During Taxonomy edit hydration, mark saved label overrides explicit before the shared binder syncs, preserving authored values across save/reopen/reset.
 - Validation: run the editor TypeScript, JS/CSS lint, admin build, shared-schema model check, and E2E syntax checks. Hosted packaged Browser E2E remains the final verification gate.
 - Browser fixture repair: restore the full CPT and Taxonomy workspace E2E specs after a truncated Git blob transfer; verify their Git blob hashes against the local files before publishing the corrected head.
+
+- Shared-tier follow-up: clear each fieldset's server-side initial hidden attribute after accordion wrapping; the shared accordion now controls tier visibility. Scope diagnostic disclosure helpers correctly, target visible CPT support checks, and use the shared section helper in Taxonomy CPT UI preview.

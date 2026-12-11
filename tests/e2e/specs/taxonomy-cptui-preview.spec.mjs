@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -61,10 +62,7 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
 
   const section = page.locator('#wpessential-taxonomy-cptui-preview');
-  await page
-    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
-    .filter({ hasText: 'Advanced visibility & admin policy' })
-    .click();
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
   await expect(section).toBeVisible();
   await expect(
     page.locator('#wpessential-taxonomy-import-preview-bootstrap'),
