@@ -33,3 +33,6 @@ Hosted head 7a81240 had Browser E2E syntax errors because two large specs were t
 
 
 Hosted head 345566ec's Browser E2E had seven failures. Fixed the hidden tier-gated fieldset state, moved Explicit overrides targeting into the diagnostic details, aligned CPT UI preview with renamed summaries, and filtered the support geometry target to visible choices. Local typecheck, JS/CSS lint, admin build, shared-schema check and E2E syntax pass. Push these exact file deltas and rerun hosted E2E; no merge/release.
+
+
+Exact-head checkpoint (2026-12-12): PR #1688 candidate 7f08ac9f7c9c30b83cbbb34409a5588a84815236 passed PHP Quality, CPT/Taxonomy Runtime, Architecture, Package, Compatibility, Governance, Changelog and WordPress E2E Audit. Browser E2E 48853897855: 48 passed, 2 failed; stale assertions were 3.3.3 in Runtime Observatory and Advanced radio checked after selecting Expert. Updated test assertions and changelog are in the next source commit. PR #1687 commit 260f9ba7 passed all fast/runtime/governance gates but its WordPress Audit setup stopped because Elementor was missing; the workflow now installs the declared integration plugin before the audit. Both PRs need fresh exact-head Browser/Audit/aggregate evidence before integration/release readiness.

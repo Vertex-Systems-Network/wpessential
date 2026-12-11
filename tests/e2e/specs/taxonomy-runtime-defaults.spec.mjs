@@ -75,7 +75,7 @@ test.afterAll(async () => {
 test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime defaults', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const advanced = page.getByRole('radio', { name: 'Advanced', exact: true });
+  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const runtimeDefaults = page.locator('#wpessential-taxonomy-runtime-defaults');
@@ -88,7 +88,7 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
-  await expect(advanced).toBeChecked();
+  await expect(expert).toBeChecked();
 
   await page.getByLabel('Taxonomy key').fill('runtime_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');

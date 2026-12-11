@@ -94,3 +94,5 @@
 
 - Browser/CLI failure repair on hosted head c5e6a7d: route diagnostics disclosures through the shared summary helper, open Advanced/Expert disclosures before checking nested controls, assert the visible rewrite control, and include fixture support rows in the Supports badge. Exact-head Browser E2E rerun is required.
 - Prepare 3.3.4 version metadata, WordPress.org readmes and package/architecture guards. This updates release files only; it does not publish a tag or artifact.
+
+- Exact-head Browser E2E on 3.3.4 candidate `7f08ac9`: 48 passed, 2 failed. Fix stale Runtime Observatory version expectation (3.3.3 → 3.3.4) and align the bounded runtime-defaults assertion with the selected Expert radio; nested Advanced/Expert fieldsets are already verified visible after their disclosures open.
