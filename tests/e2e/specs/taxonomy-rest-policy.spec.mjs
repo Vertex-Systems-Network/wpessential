@@ -35,8 +35,9 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const title = page.getByRole('heading', { name: label, exact: true });
-  const summary = title.locator('..');
+  const summary = page
+    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
+    .filter({ hasText: label });
   const details = summary.locator('..');
   await expect(details).toHaveCount(1);
   if ((await details.getAttribute('open')) === null) {

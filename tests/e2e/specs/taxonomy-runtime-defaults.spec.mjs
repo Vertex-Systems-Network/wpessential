@@ -82,9 +82,10 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
 
   await expect(expertSection).toBeHidden();
 
-  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
+  await openTaxonomySection(page, { level: 'Expert', section: 'Bounded runtime defaults' });
   await expect(page.getByLabel('Default term name')).toBeVisible();
   await expect(advancedSection).toBeVisible();
+  await expect(expertSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
   await expect(advanced).toBeChecked();
 
@@ -125,7 +126,9 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
     },
   });
 
-  const overrideSummary = page.getByRole('heading', { name: 'Explicit overrides', exact: true });
+  const overrideSummary = page
+    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
+    .filter({ hasText: 'Explicit overrides' });
   await overrideSummary.click();
   const authored = await diagnosticJson(
     page,

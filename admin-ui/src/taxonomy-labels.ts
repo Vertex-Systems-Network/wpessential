@@ -73,6 +73,9 @@ export function setTaxonomyLabels( payload: RecordValue ): void {
 	for ( const input of labelInputs() ) {
 		const value = labels[ labelKey( input ) ];
 		input.value = typeof value === 'string' ? value : '';
+		// Hydrated values came from the saved `labels` override map. Mark them as
+		// authored before the shared binder's initial sync so it does not drop them.
+		input.dataset.wpeAuto = typeof value === 'string' && value.trim() !== '' ? '0' : '1';
 	}
 
 	const details = document.getElementById( 'wpessential-taxonomy-labels' );
@@ -88,6 +91,7 @@ export function resetTaxonomyLabels(): void {
 	}
 	for ( const input of labelInputs() ) {
 		input.value = '';
+		input.dataset.wpeAuto = '1';
 	}
 	const details = document.getElementById( 'wpessential-taxonomy-labels' );
 	if ( details instanceof HTMLDetailsElement ) {
