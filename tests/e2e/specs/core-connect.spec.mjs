@@ -82,8 +82,10 @@ const screens = [
   ['wpessential-demos', 'Start from a ready-made site'],
   ['wpessential-elements', 'Blocks & widgets'],
   ['wpessential-ai', 'Connect your AI assistant'],
-  ['wpessential-license', 'Account & subscription'],
+  // The Account screen validates the seeded token and can clear the deliberately fake E2E token.
+  // Visit Docs first so it still exercises an authenticated route.
   ['wpessential-docs', 'Learn WPEssential'],
+  ['wpessential-license', 'Account & subscription'],
 ];
 
 async function expectNoAxeViolations(page) {
