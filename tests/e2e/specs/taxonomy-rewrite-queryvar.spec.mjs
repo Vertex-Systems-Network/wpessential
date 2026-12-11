@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
 import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
@@ -35,7 +35,8 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
+  const summary = page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+    .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText(label, { exact: true }) });
   const details = summary.locator('..');
   if ((await details.getAttribute('open')) === null) {
     await summary.click();
@@ -143,7 +144,7 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
 
   const saved = captureTaxonomySave(page);
   await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
+  await expectTaxonomySaved(page);
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('custom');

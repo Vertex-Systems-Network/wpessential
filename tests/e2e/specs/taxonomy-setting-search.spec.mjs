@@ -73,12 +73,12 @@ test('Taxonomy editor omits setting search and uses the shared visibility levels
   await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
   await expect(advancedSection).toBeVisible();
   await expect(advanced).toBeChecked();
-  await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
-  await expect(page.getByLabel('Publicly queryable')).toBeVisible();
+  await openTaxonomySection(page, { section: 'REST API policy' });
+  await expect(page.getByLabel('REST namespace')).toBeVisible();
 
   await expert.click();
   await expect(expert).toBeChecked();
-  await openTaxonomySection(page, { section: 'Expert controls' });
+  await openTaxonomySection(page, { section: 'Rewrite & query variable policy' });
   await expect(page.locator('#wpessential-taxonomy-tier-expert')).toBeVisible();
 
   await essential.click();

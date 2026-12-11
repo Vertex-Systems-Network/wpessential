@@ -249,7 +249,7 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
   await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
   await expect(externalTypes).toHaveValue('external_book');
-  await expect(page.getByLabel('Description')).toHaveValue('Genres used to classify library items.');
+  await expect(page.locator('#wpessential-taxonomy-description')).toHaveValue('Genres used to classify library items.');
 });
 
 test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ page }) => {
@@ -353,7 +353,8 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const expert = form.locator('#wpessential-taxonomy-tier-expert');
   const expertDisclosure = expert.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+      .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Expert controls', { exact: true }) }).click();
   }
   await expect(expert).toBeVisible();
   await openTaxonomySection(page, { section: 'Expert controls' });

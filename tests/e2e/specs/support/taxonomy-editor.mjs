@@ -13,7 +13,7 @@ export async function openTaxonomySection(page, { level, section }) {
     return;
   }
   const summary = page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
-    .filter({ has: page.getByText(section, { exact: true }) });
+    .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText(section, { exact: true }) });
   const details = summary.locator('..').first();
   await expect(details).toHaveCount(1);
   if ((await details.getAttribute('open')) === null) await summary.click();

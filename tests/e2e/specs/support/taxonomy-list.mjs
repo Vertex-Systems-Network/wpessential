@@ -73,3 +73,9 @@ export async function reopenTaxonomyFromList(page, serverUrl, definition, ...row
   await expect(page.locator('#wpessential-taxonomy-root')).not.toHaveAttribute('aria-busy', 'true');
   return row;
 }
+
+export async function expectTaxonomySaved(page) {
+  await expect(page.locator('#wpessential-taxonomy-root'))
+    .toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');
+  await expect(page.locator('#wpessential-taxonomy-id')).not.toHaveValue('');
+}

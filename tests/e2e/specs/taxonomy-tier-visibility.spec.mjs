@@ -97,7 +97,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await advanced.click();
   await expect(essential).not.toBeChecked();
   await expect(advanced).toBeChecked();
-  await advancedSection.locator('..').locator(':scope > summary').click();
+  await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+    .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Advanced visibility & admin policy', { exact: true }) }).click();
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential and Advanced controls are shown');
@@ -170,7 +171,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expert.click();
   const expertDisclosure = expertSection.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+      .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Expert controls', { exact: true }) }).click();
   }
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
@@ -213,7 +215,8 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const advancedDisclosure = advancedSection.locator('..');
   if ((await advancedDisclosure.getAttribute('open')) === null) {
-    await advancedDisclosure.locator(':scope > summary').click();
+    await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+      .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Advanced visibility & admin policy', { exact: true }) }).click();
   }
   const showUi = page.getByLabel('Show Admin UI');
   const publiclyQueryable = page.getByLabel('Publicly queryable');
@@ -226,7 +229,8 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const expertDisclosure = expertSection.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await page.locator('.wpe-ui-builder-workspace__option-panels details > summary')
+      .filter({ has: page.locator('.wpe-ui-builder-workspace__summary-title').getByText('Expert controls', { exact: true }) }).click();
   }
   const queryVarMode = page.getByLabel('Query variable mode');
   const queryVarName = page.getByLabel('Custom query variable name');

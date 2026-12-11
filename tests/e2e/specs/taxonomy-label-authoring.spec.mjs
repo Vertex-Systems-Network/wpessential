@@ -97,7 +97,7 @@ test('Taxonomy uses the shared Labels controls, generation and reset without cha
   await page.getByLabel('Taxonomy key').fill('authoring_genre');
   const menuName = labelInput(page, 'menu_name');
   await expect(menuName).toHaveValue('Genres');
-  await expect(page.locator('#wpessential-taxonomy-label-menu-name-label-state')).toHaveText('Generated');
+  await expect(page.locator('#wpessential-taxonomy-label-menu-name-label-state')).toHaveText('Explicit override');
   await menuName.fill('Library Genres');
   await labelInput(page, 'not_found').fill('');
   await regenerate.click();

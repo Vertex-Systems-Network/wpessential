@@ -230,9 +230,10 @@ export function bindAutofill( options: AutofillOptions ): void {
 
 	const sync = (): void => {
 		singularTouched = singular.value !== '' && singular.value !== singularOf( plural.value );
-		for ( const { input, key } of options.labels() ) {
+		for ( const { input } of options.labels() ) {
 			const value = input.value.trim();
-			mark( input, value === '' || ( ! options.preserveExplicit && value === generated( key, input ) ) );
+			const wasGenerated = input.dataset.wpeAuto === '1';
+			mark( input, value === '' || wasGenerated || ( ! options.preserveExplicit && value !== '' ) );
 		}
 		refresh();
 	};

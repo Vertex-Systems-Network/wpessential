@@ -83,7 +83,10 @@ try {
     assert.equal(schemaVisible(option, form), false);
     if (templates === 'taxonomy') {
       form.controls['wpessential-taxonomy-automatic-labels'] = automatic;
-      for (const input of form.labels) input.dataset.wpessentialTaxonomyLabelField = input.dataset.wpeLabelKey;
+      for (const input of form.labels) {
+        input.dataset.wpessentialTaxonomyLabelField = input.dataset.wpeLabelKey;
+        input.dataset.wpeAuto = '0';
+      }
       setTaxonomyLabels({ automatic_labels: false, labels: { menu_name: 'Saved label' } });
       form.dispatchEvent(new Event('change'));
       assert.equal(missing.value, 'Saved label');

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
 import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
 
@@ -105,7 +105,7 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
   // Saved, then reopened from the separate list page: the provider is hydrated.
   const saved = captureTaxonomySave(page);
   await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
+  await expectTaxonomySaved(page);
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
   await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
   await expect(page.getByLabel('Meta-box provider')).toHaveValue('wordpress.disabled');
