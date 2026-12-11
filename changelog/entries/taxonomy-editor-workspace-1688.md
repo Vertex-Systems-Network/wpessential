@@ -96,3 +96,5 @@
 - Prepare 3.3.4 version metadata, WordPress.org readmes and package/architecture guards. This updates release files only; it does not publish a tag or artifact.
 
 - Exact-head Browser E2E on 3.3.4 candidate `7f08ac9`: 48 passed, 2 failed. Fix stale Runtime Observatory version expectation (3.3.3 → 3.3.4) and align the bounded runtime-defaults assertion with the selected Expert radio; nested Advanced/Expert fieldsets are already verified visible after their disclosures open.
+
+- Exact-head Browser E2E candidate `c16a136`: 48 tests passed and one remaining failure used the generic option-panel summary for the Diagnostics-only `Explicit overrides` disclosure. Route that interaction through the shared helper that targets the diagnostics panel; rerun Browser E2E and aggregate CI on the next head.

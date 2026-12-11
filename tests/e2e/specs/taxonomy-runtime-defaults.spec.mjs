@@ -127,10 +127,7 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
     },
   });
 
-  const overrideSummary = page
-    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
-    .filter({ hasText: 'Explicit overrides' });
-  await overrideSummary.click();
+  await openTaxonomySection(page, { section: 'Explicit overrides' });
   const authored = await diagnosticJson(
     page,
     '[data-wpessential-taxonomy-overrides]',
