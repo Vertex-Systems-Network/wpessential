@@ -7,3 +7,4 @@
 - Follow-up: correct WordPress Coding Standards errors in the taxonomy editor schema and rerun the exact-head quality workflow.
 - Follow-up: format the scoped capability runtime filter and complete its translator comment so the exact-head PHPCS gate can pass.
 - Follow-up: populate the taxonomy capability selectors with capability names registered to WordPress roles, alongside each field default and custom entry.
+- Follow-up: fix the taxonomy assignment class import, stale config PHPDoc, and core controller paths reported by PHPStan.

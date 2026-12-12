@@ -16,6 +16,7 @@ use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinition;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
 
 final class TaxonomyDefinitionProjector {

@@ -388,7 +388,7 @@ final class TaxonomyEditorConfig {
 		];
 	}
 
-	/** @param array<string,mixed> $catalog @return list<array<string,mixed>> */
+	/** @return list<array<string,mixed>> */
 	private static function capabilityAssignments(): array {
 		$capabilities = array_combine( TaxonomyCapabilityAssignments::KEYS, array_map( 'ucwords', str_replace( '_', ' ', TaxonomyCapabilityAssignments::KEYS ) ) );
 		$roles = function_exists( 'wp_roles' ) ? array_map( 'translate_user_role', wp_roles()->get_names() ) : [];

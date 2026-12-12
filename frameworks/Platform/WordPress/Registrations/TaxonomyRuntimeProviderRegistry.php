@@ -258,7 +258,7 @@ final class TaxonomyRuntimeProviderRegistry {
 		if ( class_exists( 'WP_REST_Controller' ) || ! defined( 'ABSPATH' ) ) {
 			return;
 		}
-		$coreController = ABSPATH . WPINC . '/rest-api/class-wp-rest-controller.php';
+		$coreController = ABSPATH . 'wp-includes/rest-api/class-wp-rest-controller.php';
 		if ( is_readable( $coreController ) ) {
 			require_once $coreController;
 		}
@@ -268,7 +268,7 @@ final class TaxonomyRuntimeProviderRegistry {
 		if ( $name !== 'WP_REST_Terms_Controller' || class_exists( $name ) || ! defined( 'ABSPATH' ) ) {
 			return;
 		}
-		$coreController = ABSPATH . WPINC . '/rest-api/endpoints/class-wp-rest-terms-controller.php';
+		$coreController = ABSPATH . 'wp-includes/rest-api/endpoints/class-wp-rest-terms-controller.php';
 		if ( is_readable( $coreController ) ) {
 			require_once $coreController;
 		}
@@ -388,7 +388,7 @@ final class TaxonomyRuntimeProviderRegistry {
 	private function descriptorAvailable( string $slot, mixed $descriptor ): bool {
 		if ( $slot === 'rest_controller' ) {
 			if ( $descriptor === 'WP_REST_Terms_Controller' && defined( 'ABSPATH' ) ) {
-				return is_readable( ABSPATH . WPINC . '/rest-api/endpoints/class-wp-rest-terms-controller.php' );
+				return is_readable( ABSPATH . 'wp-includes/rest-api/endpoints/class-wp-rest-terms-controller.php' );
 			}
 			return is_string( $descriptor ) && class_exists( $descriptor );
 		}
