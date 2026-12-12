@@ -21,6 +21,13 @@ final class TaxonomyRuntimeProviderRegistryTest extends TestCase
         self::assertFalse($registry->hasTermCountProvider('wordpress.post_terms'));
     }
 
+    public function testRejectsUnregisteredControllerClassNames(): void
+    {
+        $registry = new TaxonomyRuntimeProviderRegistry();
+
+        self::assertNull($registry->resolveRestControllerClass('unregistered.Controller'));
+    }
+
     public function testMergingASecondRegistryKeepsIdenticalBuiltInProvidersIdempotent(): void
     {
         $registry = new TaxonomyRuntimeProviderRegistry();

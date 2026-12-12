@@ -21,6 +21,9 @@ final class RegistrationPhpExport {
 		if ( ! $taxonomy && isset( $args[ PostTypeCapabilityAssignments::ARG ] ) ) {
 			throw new \InvalidArgumentException( 'This post type uses site-local role or user assignments. Standalone PHP export would discard those permissions.' );
 		}
+		if ( $taxonomy && isset( $args[ TaxonomyCapabilityAssignments::ARG ] ) ) {
+			throw new \InvalidArgumentException( 'This taxonomy uses site-local role or user assignments. Standalone PHP export would discard those permissions.' );
+		}
 		if ( ! $taxonomy && isset( $args[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] ) ) {
 			throw new \InvalidArgumentException( 'This post type uses a registered REST route callback that requires the WPEssential runtime.' );
 		}

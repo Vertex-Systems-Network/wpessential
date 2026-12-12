@@ -1027,6 +1027,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	const send = async ( action: LifecycleAction, definition: CptDefinition ): Promise< void > => {
 		const base = { id: definition.id, expected_revision: definition.revision };
 		const routes = bootstrap.routes;
+		if ( action === 'duplicate' ) throw new Error( 'Duplicate uses the draft-copy workflow.' );
 		const route =
 			action === 'publish' || action === 'disable'
 				? routes.status
@@ -1046,6 +1047,14 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 						: {};
 		await postCptRoute( bootstrap, route, { ...base, ...extra } );
 	};
+	const duplicateCpt = async ( source: CptDefinition ): Promise<void> => {
+		const usedKeys = new Set( definitions.map( item => String( item.payload.post_type_key ?? '' ) ) );
+		const usedNames = new Set( definitions.map( item => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+		const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
+		const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
+		if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
+		await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
+	};
 	const DONE: Record< LifecycleAction, string > = {
 		trash: 'moved to the Trash',
 		restore: 'restored',
@@ -1054,6 +1063,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		unlock: 'unlocked',
 		publish: 'published',
 		disable: 'disabled',
+		duplicate: 'duplicated',
 	};
 	const lifecycle = async ( action: LifecycleAction, ids: string[] ): Promise< void > => {
 		const chosen = definitions.filter( ( definition ) => ids.includes( definition.id ) );
@@ -1065,6 +1075,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			const changed = await runLifecycle( action, chosen, {
 				noun: { one: 'custom post type', many: 'custom post types' },
 				send,
+				duplicate: duplicateCpt,
 			} );
 			if ( changed === 0 ) {
 				return;
