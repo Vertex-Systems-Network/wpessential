@@ -311,10 +311,17 @@ final class TaxonomyEditorConfig {
 	private static function taxonomyRestController( array $catalog ): array {
 		$choices = [ '' => __( 'WordPress default', 'wpessential' ) ];
 		foreach ( $catalog['rest_controller'] ?? [] as $entry ) {
-			if ( ! is_string( $entry['id'] ?? null ) || ( $entry['available'] ?? false ) !== true ) {
+			if ( ! is_string( $entry['id'] ?? null ) || $entry['id'] === '' ) {
 				continue;
 			}
-			$choices[ $entry['id'] ] = $entry['id'];
+			$available = ( $entry['available'] ?? false ) === true;
+			$choices[ $entry['id'] ] = [
+				'label' => $entry['id'] . ' — ' . ( $available ? __( 'available', 'wpessential' ) : __( 'unavailable', 'wpessential' ) ),
+				'attributes' => [
+					'disabled' => ! $available,
+					'data-wpessential-taxonomy-provider-available' => $available ? 'true' : 'false',
+				],
+			];
 		}
 		$choices['_custom'] = __( 'Custom class…', 'wpessential' );
 		return [

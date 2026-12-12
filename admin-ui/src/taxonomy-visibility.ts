@@ -192,6 +192,13 @@ function updateRuntimeProviderState( slot: string ): void {
 		}
 		return;
 	}
+	if ( slot === 'rest_controller' && select.value === '_custom' ) {
+		select.setCustomValidity( '' );
+		if ( state ) {
+			state.textContent = 'Using a custom REST controller class.';
+		}
+		return;
+	}
 
 	const option = selectedProviderOption( select );
 	const available = option?.dataset.wpessentialTaxonomyProviderAvailable;
@@ -227,6 +234,7 @@ function syncTaxonomyCustomInputs(): void {
 		const wrapper = custom.closest<HTMLElement>( '.wpe-ui-field' );
 		if ( wrapper ) wrapper.hidden = select?.value !== '_custom';
 		custom.disabled = select?.value !== '_custom';
+		custom.required = select?.value === '_custom';
 	}
 }
 
