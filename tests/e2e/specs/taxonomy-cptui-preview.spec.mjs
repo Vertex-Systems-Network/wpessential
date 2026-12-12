@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -47,6 +49,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -61,7 +64,7 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
 
   const section = page.locator('#wpessential-taxonomy-cptui-preview');
-  await page.locator('#wpessential-taxonomy-tier-advanced').locator('..').locator(':scope > summary').click();
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
   await expect(section).toBeVisible();
   await expect(
     page.locator('#wpessential-taxonomy-import-preview-bootstrap'),

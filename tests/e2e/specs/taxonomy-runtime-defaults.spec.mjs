@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -62,6 +64,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -74,29 +77,20 @@ test.afterAll(async () => {
 test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime defaults', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const advanced = page.getByRole('radio', { name: 'Advanced', exact: true });
+  const expert = page.getByRole('radio', { name: 'Expert', exact: true });
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const runtimeDefaults = page.locator('#wpessential-taxonomy-runtime-defaults');
 
   await expect(expertSection).toBeHidden();
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Default term name');
-  await expect(
-    page.getByRole('button', { name: 'Default term name', exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Default term name', exact: true })
-    .click();
-  await expect(page.getByLabel('Default term name')).toBeFocused();
-  const advancedDisclosure = advancedSection.locator('..');
-  if ((await advancedDisclosure.getAttribute('open')) === null) {
-    await advancedDisclosure.locator(':scope > summary').click();
-  }
+  await openTaxonomySection(page, { level: 'Expert', section: 'Advanced visibility & admin policy' });
+  await openTaxonomySection(page, { section: 'Expert controls' });
+  await expect(page.getByLabel('Default term name')).toBeVisible();
   await expect(advancedSection).toBeVisible();
+  await expect(expertSection).toBeVisible();
   await expect(runtimeDefaults).toBeVisible();
-  await expect(advanced).toBeChecked();
+  await expect(expert).toBeChecked();
 
   await page.getByLabel('Taxonomy key').fill('runtime_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
@@ -135,7 +129,7 @@ test('packaged Taxonomy Advanced UX authors, resets and searches bounded runtime
     },
   });
 
-  await page.getByText('Explicit overrides', { exact: true }).click();
+  await openTaxonomySection(page, { section: 'Explicit overrides' });
   const authored = await diagnosticJson(
     page,
     '[data-wpessential-taxonomy-overrides]',

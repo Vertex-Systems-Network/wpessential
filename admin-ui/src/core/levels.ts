@@ -103,12 +103,14 @@ export function bindLevels( prefix: string ): void {
 			`[data-wpessential-${ prefix }-tier]`
 		)
 	) ) {
-		button.addEventListener( 'change', () => {
+		const apply = (): void => {
 			const level = button.getAttribute( `data-wpessential-${ prefix }-tier` );
-			if ( button.checked && isLevel( level ) ) {
-				setLevel( prefix, level );
-			}
-		} );
+			if ( button.checked && isLevel( level ) ) setLevel( prefix, level );
+		};
+		button.addEventListener( 'change', apply );
+		// A few admin themes proxy radio interaction through their styled labels and
+		// suppress the native change event. Re-apply after the browser's radio default action.
+		button.addEventListener( 'click', () => window.setTimeout( apply, 0 ) );
 	}
 	let saved: string | null = null;
 	try {

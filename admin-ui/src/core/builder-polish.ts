@@ -136,7 +136,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
-			if ( ( prefix === 'cpt' && control.closest( '.wpe-ui-wizard-switch' ) ) || control.dataset.wpeDescriptionBound || ( prefix === 'taxonomy' && control.id === 'wpessential-taxonomy-locked' ) || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
+			if ( control.closest( '.wpe-ui-wizard-switch' ) || control.dataset.wpeDescriptionBound || control.hasAttribute( 'data-wpe-cpt-cap-toggle' ) ) continue;
 			if ( control.closest( '.wpessential-cpt-custom-support__list' ) ) {
 				control.dataset.wpeDescriptionBound = '1';
 				continue;
@@ -173,7 +173,7 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 				item.className = 'wpe-ui-builder-support-option';
 				wrapper.before( item );
 				item.append( wrapper, note );
-			} else if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {
+			} else if ( wrapper.matches( 'label' ) && wrapper.closest( '.wpessential-cpt-options--behavior' ) ) {
 				const row = document.createElement( 'div' );
 				row.className = 'wpessential-cpt-behavior-row';
 				const copy = document.createElement( 'div' );

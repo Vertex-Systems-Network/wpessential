@@ -6,6 +6,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 import { clickRowAction } from './support/row-actions.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
@@ -30,6 +31,24 @@ async function visitCpts(page, slug = 'wpessential-cpt') {
   const root = page.locator('#wpessential-admin-root');
   await expect(root).toBeVisible();
   return root;
+}
+
+// Check the live shared workspace cascade, including the standard editor parent rules.
+async function expectThreeSupportColumns(page) {
+  const fieldset = page.locator('fieldset.wpessential-cpt-options--supports');
+  const grid = fieldset.locator(':scope > .wpe-ui-field-grid');
+  await expect(grid).toBeVisible();
+  const layout = await grid.evaluate((element) => {
+    const cells = Array.from(element.children).filter((child) => !child.hidden).slice(0, 3);
+    const boxes = cells.map((cell) => cell.getBoundingClientRect());
+    return {
+      columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      sameRow: boxes.length === 3 && boxes.every((box) => Math.abs(box.y - boxes[0].y) < 2),
+      distinctColumns: boxes.length === 3 && boxes[0].x < boxes[1].x && boxes[1].x < boxes[2].x,
+      fullWidth: Math.abs(element.getBoundingClientRect().width - (element.parentElement.clientWidth - parseFloat(getComputedStyle(element.parentElement).paddingLeft) - parseFloat(getComputedStyle(element.parentElement).paddingRight))) < 2,
+    };
+  });
+  expect(layout).toEqual({ columns: 3, sameRow: true, distinctColumns: true, fullWidth: true });
 }
 
 // Compare the actual panel to its layout, not to the viewport (WP admin has its own sidebar).
@@ -73,6 +92,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -98,13 +118,17 @@ test('packaged CPT Builder renders the bounded editor and progressively enhances
 
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-form .wpe-ui-panel__head')).toHaveCount(1);
+  await expect(page.locator('#wpessential-cpt-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await expect(page.locator('#wpessential-cpt-form .wpessential-cpt-behavior-row')).toHaveCount(4);
   await expect(page.getByLabel('Post type key')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.locator('.wpessential-cpt-options--behavior')).toHaveCount(1);
   await expect(page.locator('.wpessential-cpt-options--supports')).toHaveCount(1);
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activate Custom Post Type', exact: true })).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-status')).toHaveValue('published');
   await expect(page.getByRole('link', { name: /All post types/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
@@ -255,7 +279,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await page.getByRole('checkbox', { name: 'Trackbacks', exact: true }).check();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.locator('summary').filter({ has: page.getByText('Capability map', { exact: true }) }).click();
-  const publishMapping = page.getByLabel('Publish posts', { exact: true });
+  const publishMapping = page.getByLabel('Publish posts (publish_posts)', { exact: true });
   await expect(publishMapping).toBeEnabled();
   await publishMapping.fill('Publish RC Books');
   await expect(publishMapping).toHaveValue('publish_rc_books');
@@ -281,7 +305,7 @@ test('bounded CPT editor preserves hidden runtime options and supports in its sa
   await expect(customController).toBeVisible();
   await customController.fill('Fixture_Books_Controller');
   await page.locator('#wpessential-cpt-locked').selectOption('locked');
-  await page.getByRole('button', { name: 'Save custom post type' }).click();
+  await page.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/ }).click();
 
   await expect(page.getByText('Custom post type updated.')).toBeVisible();
   expect(capturedSavePayload, 'The packaged editor should emit a save request.').toBeTruthy();
@@ -544,7 +568,11 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   const labelsSummary = page.locator('summary').filter({ has: page.getByText('Labels', { exact: true }) });
   await labelsSummary.click();
   await expect(labelsSummary.locator('.wpe-ui-builder-workspace__count')).toBeVisible();
-  await expect(labelsSummary.locator('xpath=following-sibling::*[contains(@class, "wpessential-cpt-section-reset")]')).toBeVisible();
+  const headerOrder = await labelsSummary.locator('.wpessential-cpt-section-regenerate, .wpessential-cpt-section-reset, .wpe-ui-builder-workspace__count').evaluateAll((nodes) => nodes.map((node) => node.className));
+  expect(headerOrder[0]).toContain('section-regenerate');
+  expect(headerOrder[1]).toContain('section-reset');
+  expect(headerOrder[2]).toContain('__count');
+  await expect(labelsSummary.getByRole('button', { name: 'Reset all Labels options to their defaults' })).toBeVisible();
   await expect(page.locator('#wpessential-cpt-label-add_new_item-count')).toHaveText('13/30');
   const addLabel = page.locator('#wpessential-cpt-label-add_new_item');
   const state = page.locator('#wpessential-cpt-label-add_new_item-label-state');
@@ -554,9 +582,13 @@ test('CPT editor fills the singular name, key and labels from the plural name, w
   await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('false');
   await expect(addLabel).toHaveValue('Create Movie');
   await expect(page.locator('#wpessential-cpt-label-not_found')).toHaveValue('');
-  await page.getByRole('button', { name: 'Reset add new item to default' }).click();
-  await expect(addLabel).toHaveValue('');
-  await expect(state).toHaveText('WordPress default');
+  await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('true');
+  await page.getByRole('button', { name: 'Regenerate missing labels' }).click();
+  await expect(addLabel).toHaveValue('Create Movie');
+  await addLabel.fill('');
+  await page.getByRole('button', { name: 'Regenerate missing labels' }).click();
+  await expect(addLabel).toHaveValue('Add New Movie');
+  await expect(page.locator('.wpe-ui-autofill-actions')).toHaveCount(0);
   await page.locator('#wpessential-cpt-opt-automatic_labels').selectOption('true');
   await expect(addLabel).toHaveValue('Add New Movie');
   await expect(state).toHaveText('Generated');
@@ -605,6 +637,7 @@ test('CPT editor wizard mode walks one section per step with explanations', asyn
   await page.evaluate(() => window.scrollTo(0, 240));
   await page.getByRole('button', { name: 'Next →' }).click();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expectThreeSupportColumns(page);
   const support = stage.locator('.wpessential-cpt-custom-support');
   await expect(support).toBeVisible();
   expect((await support.boundingBox()).width).toBeCloseTo((await stage.boundingBox()).width, -1);
@@ -631,7 +664,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
   const tools = sidebar.getByRole('region', { name: 'Export & tools' });
   await expect(publishing.getByLabel('Status')).toBeVisible();
-  await expect(publishing.getByRole('button', { name: 'Save custom post type', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/, exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
   await expect(publishing.locator('#wpessential-cpt-locked')).toBeVisible();
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
@@ -642,7 +675,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate', 'wpessential-cpt-cancel']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate']);
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   const essentialHelp = sidebar.getByRole('button', { name: 'About Essential' });
   await essentialHelp.hover();
@@ -674,6 +707,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(optionGrid.locator('.wpe-ui-builder-workspace__option-panels')).toBeVisible();
   await expect(form.locator('label[for="wpessential-cpt-name"] .wpe-ui-required-mark')).toHaveCount(1);
   await expect(form.locator('label[for="wpessential-cpt-description"] .wpe-ui-required-mark')).toHaveCount(0);
+  await expect(form.locator('#wpessential-cpt-description')).toHaveJSProperty('tagName', 'TEXTAREA');
   const basics = form.locator('[data-wpe-builder-basics] .wpessential-cpt-grid');
   for (const field of ['name', 'singular', 'key', 'description']) {
     await expect(basics.locator(`#wpessential-cpt-${field}-count`)).toBeVisible();
@@ -702,15 +736,25 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true })).toBeVisible();
   await expect(page.getByRole('checkbox', { name: 'Title', exact: true }).locator('xpath=..')).toHaveCSS('border-top-width', '0px');
   await expect(page.getByRole('checkbox', { name: 'Notes', exact: true })).toBeVisible();
+  await expectThreeSupportColumns(page);
   await expect(page.getByRole('checkbox', { name: 'Notes', exact: true }).locator('xpath=..')).toHaveCSS('border-inline-start-width', '0px');
   await form.locator('#wpessential-cpt-custom-support-name').fill('editor-notes-test');
   await form.getByLabel('Support description (optional)', { exact: true }).fill('Adds private notes to the editor.');
   await supports.getByRole('button', { name: 'Add support' }).click();
   await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toBeChecked();
+  const coreLast = supports.locator('[data-wpessential-cpt-support]:visible').last();
+  const customBox = await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).boundingBox();
+  const coreBox = await coreLast.locator('xpath=ancestor::label[1]').boundingBox();
+  expect(customBox).not.toBeNull();
+  expect(coreBox).not.toBeNull();
+  expect(customBox.y).toBeGreaterThanOrEqual(coreBox.y);
+  const addPanel = await supports.locator('.wpessential-cpt-custom-support').boundingBox();
+  expect(addPanel).not.toBeNull();
+  expect(addPanel.y).toBeGreaterThan(customBox.y);
   await expect(supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true })).toHaveAccessibleDescription('Adds private notes to the editor.');
   await expect(supports.getByRole('button', { name: 'Remove Editor Notes Test support' })).toHaveClass(/wpe-ui-button--danger/);
   const gridCells = await supports.locator('.wpessential-cpt-custom-support__entry, .wpessential-cpt-custom-support').evaluateAll((items) => items.map((item) => getComputedStyle(item).gridColumn));
-  expect(gridCells).toEqual(['auto', 'auto']);
+  expect(gridCells).toEqual(['auto', '1 / -1']);
   await supports.getByRole('checkbox', { name: 'Editor Notes Test', exact: true }).uncheck();
   await form.locator('#wpessential-cpt-custom-support-name').fill('second-custom-feature');
   await supports.getByRole('button', { name: 'Add support' }).click();
@@ -785,4 +829,35 @@ test('CPT validation report has accessible dismiss and flat disclosure', async (
   await expect(page.getByRole('button', { name: 'Validate' })).toBeFocused();
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(report).toBeVisible();
+});
+
+test('taxonomy assignments filter without losing selections and permission panels fill their section', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await visitCpts(page);
+  const wizardToggle = page.getByRole('switch', { name: 'Wizard mode' });
+  if (await wizardToggle.isChecked()) await wizardToggle.uncheck();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  const assignments = page.locator('details').filter({ has: page.locator('summary').getByText('Taxonomies', { exact: true }) });
+  await assignments.locator('> summary').click();
+  const category = assignments.locator('[data-wpessential-cpt-taxonomy="category"]');
+  await category.check();
+  await expect(category).not.toHaveClass(/regular-text|wpe-ui-input/);
+  await expect(category).toHaveCSS('height', '16px');
+  const search = assignments.getByRole('searchbox', { name: 'Search taxonomies' });
+  await search.fill('post_tag');
+  await expect(assignments.locator('[data-wpessential-cpt-taxonomy="post_tag"]')).toBeVisible();
+  await expect(category).toBeHidden();
+  await search.fill('');
+  await expect(category).toBeVisible();
+  await expect(category).toBeChecked();
+  for (const title of ['Permissions', 'Capability map']) {
+    const section = page.locator('details').filter({ has: page.locator('summary').getByText(title, { exact: true }) });
+    await section.locator('> summary').click();
+    const panel = section.locator(':scope > fieldset');
+    const grid = panel.locator(':scope > .wpe-ui-field-grid');
+    const panelBox = await panel.boundingBox();
+    const gridBox = await grid.boundingBox();
+    const contentWidth = await panel.evaluate((element) => element.clientWidth - parseFloat(getComputedStyle(element).paddingLeft) - parseFloat(getComputedStyle(element).paddingRight));
+    expect(Math.abs(gridBox.width - contentWidth)).toBeLessThanOrEqual(2);
+  }
 });

@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -34,12 +36,7 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
-  const details = summary.locator('..');
-  if ((await details.getAttribute('open')) === null) {
-    await summary.click();
-  }
-  await expect(details).toHaveAttribute('open', '');
+  await openTaxonomySection(page, { section: label });
 }
 
 async function validate(page) {
@@ -85,6 +82,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -97,14 +95,8 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Rewrite mode');
-  await expect(
-    page.getByRole('button', { name: 'Rewrite mode', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Rewrite mode', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
-  await expect(page.getByLabel('Rewrite mode')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
+  await expect(page.getByLabel('Rewrite mode')).toBeVisible();
 
   await authorRoutingPolicy(page, {
     key: 'routing_genre',
@@ -147,8 +139,8 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   });
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('custom');

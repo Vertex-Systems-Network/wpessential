@@ -1,4 +1,5 @@
-import { bindAutofill, CPT_LABEL_TEMPLATES } from './core/autofill';
+import { bindExistingEditor } from './core/existing-editor';
+import './taxonomy';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { icon } from './core/controls';
@@ -8,7 +9,7 @@ import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
-import { bindWizard, CPT_WIZARD_EXPLANATIONS } from './core/wizard';
+import { bindWizard } from './core/wizard';
 import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
@@ -262,14 +263,14 @@ function buttonInput( id: string ): HTMLButtonElement | null {
 }
 
 function cptFieldValue( field: string ): string {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	return input?.value.trim() ?? '';
 }
 
 function setCptFieldValue( field: string, value: unknown ): void {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	if ( input ) {
@@ -663,6 +664,7 @@ function resetCptForm(): void {
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = '';
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = '';
@@ -682,7 +684,7 @@ function resetCptForm(): void {
 		?.dispatchEvent( new Event( 'change' ) );
 	const status = selectInput( 'wpessential-cpt-status' );
 	if ( status ) {
-		status.value = 'draft';
+		status.value = 'published';
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -701,6 +703,7 @@ function editCptDefinition( definition: CptDefinition, supportSchemas: SupportAr
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = definition.id;
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = String( definition.revision );
@@ -853,6 +856,7 @@ function saveRequest( editor: CptEditorRequest ): CptPayload {
 }
 
 function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
+	if ( bindExistingEditor( root, 'cpt' ) ) return;
 	bindLevels( 'cpt' );
 	renderSupportArgumentSchemas( bootstrap.supportArgumentSchemas ?? [] );
 	const keyInput = textInput( 'wpessential-cpt-key' );
@@ -869,23 +873,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	}
 	const cptForm = document.getElementById( 'wpessential-cpt-form' );
-	const pluralInput = textInput( 'wpessential-cpt-name' );
-	if ( cptForm instanceof HTMLFormElement && pluralInput && singularInput ) {
-		bindAutofill( {
-			form: cptForm,
-			plural: pluralInput,
-			singular: singularInput,
-			templates: CPT_LABEL_TEMPLATES,
-			preserveExplicit: true,
-			showState: true,
-			generates: ( _input, key ) => selectInput( 'wpessential-cpt-opt-automatic_labels' )?.value !== 'false' && ( key !== 'parent_item_colon' || textInput( 'wpessential-cpt-hierarchical' )?.checked === true ),
-			labels: () =>
-				Array.from( cptForm.querySelectorAll< HTMLInputElement >( '[data-wpessential-cpt-label]' ) ).map( ( input ) => ( {
-					input,
-					key: input.dataset.wpessentialCptLabel ?? '',
-				} ) ),
-		} );
-	}
+
 	if ( cptForm instanceof HTMLFormElement ) {
 		bindCustomSupports();
 		bindCptCapabilityFields( cptForm );
@@ -893,7 +881,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
 		bindBuilderWorkspace( cptForm, 'cpt' );
-		bindWizard( cptForm, { prefix: 'cpt', explanations: CPT_WIZARD_EXPLANATIONS } );
+		bindWizard( cptForm, { prefix: 'cpt' } );
 	}
 	const previewRoute = bootstrap.routes.importPreview;
 	const commitRoute = bootstrap.routes.importCommit;
@@ -989,6 +977,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 					bootstrap.routes.save,
 					saveRequest( editor )
 				);
+				if ( editor.id === '' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
 				await refresh();
 				// Stay on the saved definition (WordPress-style editor page).
 				const saved = definitions.find(
@@ -1081,9 +1070,25 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				return;
 			}
 			await refresh();
+			if ( action === 'trash' && bootstrap.view === 'editor' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
 			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ DONE[ action ] }.` );
 		} );
 	};
+
+	const editorForm = document.getElementById( 'wpessential-cpt-form' );
+	if ( editorForm ) {
+		const trash = document.createElement( 'button' );
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 );
+		trash.setAttribute( 'aria-label', 'Move to Trash' ); trash.title = 'Move to Trash';
+		const syncTrash = (): void => {
+			trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value;
+			trash.disabled = selectInput( 'wpessential-cpt-locked' )?.value === 'locked';
+		};
+		editorForm.addEventListener( 'change', syncTrash );
+		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-cpt-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
+		editorForm.querySelector( '[data-wpe-builder-publishing-header-actions]' )?.append( trash ); syncTrash();
+	}
 
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;

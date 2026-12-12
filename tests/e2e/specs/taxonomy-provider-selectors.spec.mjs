@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -55,6 +57,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -67,18 +70,11 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs and preserves reset semantics', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Meta-box provider');
-  await expect(
-    page.getByRole('button', { name: 'Meta-box provider', exact: true }),
-  ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Meta-box provider', exact: true })
-    .click();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
 
   const metaBox = page.getByLabel('Meta-box provider');
   await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
-  await expect(metaBox).toBeFocused();
+  await expect(metaBox).toBeVisible();
 
   await expect(metaBox.locator('option[value="wordpress.disabled"]')).toContainText(
     'available',
@@ -110,10 +106,10 @@ test('packaged Taxonomy Expert UX exposes only registered redacted provider IDs 
 
   // Saved, then reopened from the separate list page: the provider is hydrated.
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved);
-  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
   await expect(page.getByLabel('Meta-box provider')).toHaveValue('wordpress.disabled');
 
   const accessibility = await new AxeBuilder({ page })

@@ -282,7 +282,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			set_transient( 'wpessential_existing_cpt_error_' . get_current_user_id(), $error->getMessage(), 60 );
 		}
 		$query = [
-			'page' => self::PAGE_SLUG,
+			'page' => isset( $_POST['hidden'] ) ? self::PAGE_SLUG : 'wpessential-cpt', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
 			'existing' => isset( $_POST['hidden'] ) ? '' : $postType, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
 			'wpe_notice' => $notice,
 		];
@@ -309,7 +309,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 			$changed = isset( $overrides[ $type->name ] );
 			$edit    = add_query_arg(
 				[
-					'page'     => self::PAGE_SLUG,
+					'page'     => 'wpessential-cpt',
 					'existing' => $type->name,
 				],
 				admin_url( 'admin.php' )
@@ -383,56 +383,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 
 	/** @param array<string,mixed> $override */
 	private function renderForm( object $type, array $override ): void {
-		$field = static fn ( string $name, string $label, string $value, string $placeholder ): string => '<tr><th scope="row"><label for="wpe-' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="wpe-' . esc_attr( $name ) . '" name="override[' . esc_attr( str_replace( '.', '][', $name ) ) . ']" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '"></td></tr>';
-		echo '<h2>' . esc_html( sprintf( /* translators: %s: post type label */ __( 'Edit %s', 'wpessential' ), (string) $type->label ) ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( self::ACTION );
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="post_type" value="' . esc_attr( $type->name ) . '">';
-		echo '<p class="description">' . esc_html__( 'Leave a box empty, or choose "Keep original", to keep what the post type was registered with. The original value is shown as the placeholder.', 'wpessential' ) . '</p>';
-		echo '<table class="form-table" role="presentation"><tbody>';
-		echo $field( 'labels.name', __( 'Plural name', 'wpessential' ), (string) ( $override['labels']['name'] ?? '' ), (string) $type->labels->name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $field.
-		echo $field( 'labels.singular_name', __( 'Singular name', 'wpessential' ), (string) ( $override['labels']['singular_name'] ?? '' ), (string) $type->labels->singular_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $field( 'labels.menu_name', __( 'Menu name', 'wpessential' ), (string) ( $override['labels']['menu_name'] ?? '' ), (string) $type->labels->menu_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $field( 'menu_icon', __( 'Menu icon (Dashicons class)', 'wpessential' ), (string) ( $override['menu_icon'] ?? '' ), is_string( $type->menu_icon ) ? $type->menu_icon : 'dashicons-admin-post' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $field( 'menu_position', __( 'Menu position', 'wpessential' ), isset( $override['menu_position'] ) ? (string) $override['menu_position'] : '', (string) ( $type->menu_position ?? '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$slug = is_array( $type->rewrite ) ? (string) ( $type->rewrite['slug'] ?? '' ) : '';
-		echo $field( 'rewrite_slug', __( 'URL slug', 'wpessential' ), (string) ( $override['rewrite_slug'] ?? '' ), $slug ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		foreach ( self::FLAGS as $flag ) {
-			$current = array_key_exists( $flag, $override ) ? ( $override[ $flag ] ? '1' : '0' ) : '';
-			echo '<tr><th scope="row"><label for="wpe-flag-' . esc_attr( $flag ) . '">' . esc_html( ucfirst( str_replace( '_', ' ', $flag ) ) ) . '</label></th><td><select id="wpe-flag-' . esc_attr( $flag ) . '" name="override[flags][' . esc_attr( $flag ) . ']">';
-			$options = [
-				'' => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $type->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
-				'1' => __( 'Yes', 'wpessential' ),
-				'0' => __( 'No', 'wpessential' ),
-			];
-			foreach ( $options as $value => $text ) {
-				echo '<option value="' . esc_attr( (string) $value ) . '"' . selected( $current, (string) $value, false ) . '>' . esc_html( $text ) . '</option>';
-			}
-			echo '</select></td></tr>';
-		}
-		$options = [
-			'supports_add' => __( 'Add features', 'wpessential' ),
-			'supports_remove' => __( 'Remove features', 'wpessential' ),
-		];
-		foreach ( $options as $key => $legend ) {
-			echo '<tr><th scope="row">' . esc_html( $legend ) . '</th><td><fieldset>';
-			foreach ( self::SUPPORTS as $feature ) {
-				$has = post_type_supports( $type->name, $feature );
-				if ( ( $key === 'supports_add' ) === $has && ! in_array( $feature, (array) ( $override[ $key ] ?? [] ), true ) ) {
-					continue; // Offer to add only what is missing and to remove only what is there.
-				}
-				echo '<label><input type="checkbox" name="override[' . esc_attr( $key ) . '][]" value="' . esc_attr( $feature ) . '"' . checked( in_array( $feature, (array) ( $override[ $key ] ?? [] ), true ), true, false ) . '> ' . esc_html( $feature ) . '</label><br>';
-			}
-			echo '</fieldset></td></tr>';
-		}
-		if ( ! in_array( $type->name, self::CORE_LOCKED, true ) ) {
-			echo '<tr><th scope="row">' . esc_html__( 'Deactivate this post type', 'wpessential' ) . '</th><td><label><input type="checkbox" name="override[disabled]" value="1"' . checked( ( $override['disabled'] ?? false ) === true, true, false ) . '> ' . esc_html__( 'Remove it from menus, editor, REST and search. Existing content is kept.', 'wpessential' ) . '</label></td></tr>';
-		}
-		echo '</tbody></table>';
-		submit_button( __( 'Save changes', 'wpessential' ), 'primary', 'submit', false );
-		echo ' ';
-		submit_button( __( 'Revert to original', 'wpessential' ), 'secondary', 'revert', false );
-		echo '</form>';
+		echo \WPEssential\Platform\Admin\Ui\ExistingRegistrationEditor::render( 'cpt', $type, $override, self::FLAGS, self::ACTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared renderer escapes the configuration.
 	}
 
 	private static function uuid(): string {

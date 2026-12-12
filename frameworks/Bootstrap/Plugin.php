@@ -219,6 +219,7 @@ final class Plugin {
 		$license->schedule();
 		$siteProof = new SiteProof();
 		$siteProof->register();
+		$account = new Account( $license, $siteProof );
 		$elements  = new ElementRegistry();
 		// Free, as in the Hi WPEssential theme it replaces: every site can connect its own AI assistant.
 		$aiConnect = new AiConnect( static fn (): bool => $moduleToggles->isEnabled( 'ai-connect' ) );
@@ -275,13 +276,14 @@ final class Plugin {
 				new DemosScreen( new DemoCatalog() ),
 				new ElementsScreen( $elements ),
 				new AiConnectScreen( $aiConnect, new AiActivityLog( $database instanceof NativeWpdbAdapter ? $database : null ) ),
-				new LicenseScreen( $license, new Account( $license, $siteProof ) ),
+				new LicenseScreen( $license, $account ),
 				new DocsScreen(),
 				new ToolScreen( ToolScreen::IMPORT_EXPORT, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::RESET, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::REST_API, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::COMING_SOON, $importExport, $reset, $toolOn ),
-			]
+			],
+			$account,
 		);
 		Shell::configure( $activationPolicy->allows( new ModuleManifest( id: 'premium-probe', name: 'Premium probe', version: '0.0.0', edition: 'pro' ) ) );
 

@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -58,6 +59,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -74,7 +76,7 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
   const commandBar = page.locator('[data-wpessential-taxonomy-sticky-actions]');
   await expect(commandBar).toBeVisible();
   await expect(commandBar).toContainText('Validate');
-  await expect(commandBar).toContainText('Save taxonomy');
+  await expect(commandBar).toContainText('Activate Taxonomy');
   expect(await commandBar.evaluate((element) => getComputedStyle(element.closest('.wpe-ui-builder-workspace__rail')).position)).toBe('sticky');
 
   await page.getByLabel('Taxonomy key').fill('final_ux_genre');
@@ -125,9 +127,8 @@ test('packaged Free Taxonomy final admin UX truthfully degrades role impact and 
   ).toEqual([]);
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText('Taxonomy created.')).toBeVisible();
-  await expect(root).toHaveAttribute('data-wpessential-taxonomy-dirty', 'false');
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
 
   const cleanBeforeUnload = await beforeUnloadState(page);
   expect(cleanBeforeUnload.defaultPrevented).toBe(false);

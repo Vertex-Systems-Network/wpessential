@@ -5,6 +5,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -63,6 +64,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -84,7 +86,7 @@ test('packaged Runtime Observatory renders and progressively enhances', async ({
   await expect(page.getByRole('navigation', { name: 'Runtime observatory' })).toBeVisible();
 
   const runtime = root.locator('#wpe-status-runtime');
-  await expect(runtime).toContainText(/Framework version.*3\.3\.3/);
+  await expect(runtime).toContainText(/Framework version.*3\.3\.4/);
   await expect(runtime).toContainText(/WordPress core version\.\s*7\.1/);
   await expect(runtime).toContainText(/Server PHP version\.\s*8\.2/);
   await expect(runtime).toContainText(/Kernel booted\s*.*yes/);
@@ -112,7 +114,7 @@ test('packaged Custom Post Types Builder renders canonical management controls',
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
 

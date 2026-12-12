@@ -266,7 +266,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			set_transient( 'wpessential_existing_tax_error_' . get_current_user_id(), $error->getMessage(), 60 );
 		}
 		$query = [
-			'page' => self::PAGE_SLUG,
+			'page' => isset( $_POST['hidden'] ) ? self::PAGE_SLUG : 'wpessential-taxonomy', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
 			'existing' => isset( $_POST['hidden'] ) ? '' : $taxonomyKey, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
 			'wpe_notice' => $notice,
 		];
@@ -293,7 +293,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			$changed = isset( $overrides[ $type->name ] );
 			$edit    = add_query_arg(
 				[
-					'page'     => self::PAGE_SLUG,
+					'page'     => 'wpessential-taxonomy',
 					'existing' => $type->name,
 				],
 				admin_url( 'admin.php' )
@@ -366,56 +366,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 
 	/** @param array<string,mixed> $override */
 	private function renderForm( object $taxonomy, array $override ): void {
-		$field = static fn ( string $name, string $label, string $value, string $placeholder ): string => '<tr><th scope="row"><label for="wpe-' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="wpe-' . esc_attr( $name ) . '" name="override[' . esc_attr( str_replace( '.', '][', $name ) ) . ']" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '"></td></tr>';
-		$locked = in_array( $taxonomy->name, self::CORE_LOCKED, true );
-		echo '<h2>' . esc_html( sprintf( /* translators: %s: taxonomy label */ __( 'Edit %s', 'wpessential' ), (string) $taxonomy->label ) ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( self::ACTION );
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="taxonomy" value="' . esc_attr( $taxonomy->name ) . '">';
-		echo '<p class="description">' . esc_html__( 'Leave a box empty, or choose "Keep original", to keep what the taxonomy was registered with. The original value is shown as the placeholder.', 'wpessential' ) . '</p>';
-		echo '<table class="form-table" role="presentation"><tbody>';
-		echo $field( 'labels.name', __( 'Plural name', 'wpessential' ), (string) ( $override['labels']['name'] ?? '' ), (string) $taxonomy->labels->name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $field.
-		echo $field( 'labels.singular_name', __( 'Singular name', 'wpessential' ), (string) ( $override['labels']['singular_name'] ?? '' ), (string) $taxonomy->labels->singular_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $field( 'labels.menu_name', __( 'Menu name', 'wpessential' ), (string) ( $override['labels']['menu_name'] ?? '' ), (string) $taxonomy->labels->menu_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$slug = is_array( $taxonomy->rewrite ) ? (string) ( $taxonomy->rewrite['slug'] ?? '' ) : '';
-		echo $field( 'rewrite_slug', __( 'URL slug', 'wpessential' ), (string) ( $override['rewrite_slug'] ?? '' ), $slug ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		foreach ( self::FLAGS as $flag ) {
-			$current = array_key_exists( $flag, $override ) ? ( $override[ $flag ] ? '1' : '0' ) : '';
-			echo '<tr><th scope="row"><label for="wpe-flag-' . esc_attr( $flag ) . '">' . esc_html( ucfirst( str_replace( '_', ' ', $flag ) ) ) . '</label></th><td><select id="wpe-flag-' . esc_attr( $flag ) . '" name="override[flags][' . esc_attr( $flag ) . ']">';
-			$options = [
-				'' => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $taxonomy->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
-				'1' => __( 'Yes', 'wpessential' ),
-				'0' => __( 'No', 'wpessential' ),
-			];
-			foreach ( $options as $value => $text ) {
-				echo '<option value="' . esc_attr( (string) $value ) . '"' . selected( $current, (string) $value, false ) . '>' . esc_html( $text ) . '</option>';
-			}
-			echo '</select></td></tr>';
-		}
-		if ( ! $locked ) {
-			$attached = (array) $taxonomy->object_type;
-			$options = [
-				'attach' => __( 'Also use on', 'wpessential' ),
-				'detach' => __( 'Remove from', 'wpessential' ),
-			];
-			foreach ( $options as $key => $legend ) {
-				echo '<tr><th scope="row">' . esc_html( $legend ) . '</th><td><fieldset>';
-				foreach ( get_post_types( [ 'show_ui' => true ], 'objects' ) as $type ) {
-					$isOn = in_array( $type->name, $attached, true );
-					if ( ( $key === 'attach' ) === $isOn && ! in_array( $type->name, (array) ( $override[ $key ] ?? [] ), true ) ) {
-						continue; // Offer to attach only where missing and to detach only where attached.
-					}
-					echo '<label><input type="checkbox" name="override[' . esc_attr( $key ) . '][]" value="' . esc_attr( $type->name ) . '"' . checked( in_array( $type->name, (array) ( $override[ $key ] ?? [] ), true ), true, false ) . '> ' . esc_html( (string) $type->label ) . '</label><br>';
-				}
-				echo '</fieldset></td></tr>';
-			}
-			echo '<tr><th scope="row">' . esc_html__( 'Deactivate this taxonomy', 'wpessential' ) . '</th><td><label><input type="checkbox" name="override[disabled]" value="1"' . checked( ( $override['disabled'] ?? false ) === true, true, false ) . '> ' . esc_html__( 'Remove it from menus, the editor, REST and admin columns. Terms are kept.', 'wpessential' ) . '</label></td></tr>';
-		}
-		echo '</tbody></table>';
-		submit_button( __( 'Save changes', 'wpessential' ), 'primary', 'submit', false );
-		echo ' ';
-		submit_button( __( 'Revert to original', 'wpessential' ), 'secondary', 'revert', false );
-		echo '</form>';
+		echo \WPEssential\Platform\Admin\Ui\ExistingRegistrationEditor::render( 'taxonomy', $taxonomy, $override, self::FLAGS, self::ACTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared renderer escapes the configuration.
 	}
 
 	private static function uuid(): string {

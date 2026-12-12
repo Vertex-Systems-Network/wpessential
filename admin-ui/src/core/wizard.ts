@@ -28,7 +28,7 @@ function collectSteps( form: HTMLFormElement, explanations: Record< string, stri
 			const hint = node.querySelector( ':scope > p.wpe-ui-muted, :scope > p.description, :scope > .wpe-ui-checks__hint' );
 			heading?.setAttribute( 'data-wpe-wizard-copy', '' );
 			hint?.setAttribute( 'data-wpe-wizard-copy', '' );
-			return { title, nodes: [ node ], explain: explanations[ title ] ?? hint?.textContent?.trim() ?? '' };
+			return { title, nodes: [ node ], explain: explanations[ title ] ?? node.dataset.wpeEditorDescription ?? hint?.textContent?.trim() ?? '' };
 		} );
 	}
 	const steps: Step[] = [];
@@ -99,7 +99,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
 	const levels = form.querySelector( '.wpe-ui-levels' );
 	const sidebar = form.querySelector( '[data-wpe-builder-card="preferences"]' ) ?? form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
-	const header = options.prefix === 'cpt' ? form.querySelector( '.wpe-ui-panel__head' ) : null;
+	const header = form.querySelector( '.wpe-ui-panel__head' );
 	if ( header ) {
 		const controls = document.createElement( 'div' );
 		controls.className = 'wpe-ui-cpt-wizard-control';
@@ -139,7 +139,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	body.append( copy, art );
 	const nav = document.createElement( 'div' );
 	nav.className = 'wpe-ui-wizard__nav';
-	const back = button( options.prefix === 'cpt' ? '← Previous' : '← Back', 'ghost' );
+	const back = button( '← Previous', 'ghost' );
 	const next = button( 'Next →', 'primary' );
 	nav.append( back, next );
 	const navigation = form.querySelector( '.wpe-ui-builder-workspace__navigation' );
@@ -164,8 +164,8 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	columns.className = 'wpe-ui-cpt-wizard-layout';
 	const stage = document.createElement( 'div' );
 	stage.className = 'wpe-ui-cpt-wizard-stage';
-	const arrangeCptWizard = ( on: boolean ): void => {
-		if ( options.prefix !== 'cpt' || ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
+	const arrangeWizard = ( on: boolean ): void => {
+		if ( ! basics || ! optionsArea || ! navigation || ! navigationHome ) return;
 		if ( on && ! columns.isConnected ) {
 			panel.before( columns );
 			columns.append( panel, navigation, stage, footer );
@@ -189,7 +189,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		}
 		const on = toggle.checked;
 		form.classList.toggle( 'is-wizard', on );
-		arrangeCptWizard( on );
+		arrangeWizard( on );
 		panel.hidden = ! on;
 		list.hidden = ! on;
 		const navigationTitle = navigation?.querySelector( 'h3' );
@@ -223,9 +223,9 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		}
 		const last = step.nodes[ step.nodes.length - 1 ];
 		if ( ! columns.isConnected ) last?.after( footer );
-		if ( options.prefix === 'cpt' ) {
+		{
 			const accordion = last?.closest( 'details.wpe-ui-builder-workspace__accordion' );
-			const control = accordion?.querySelector<HTMLElement>( ':scope > .wpessential-cpt-section-reset' );
+			const control = accordion?.querySelector<HTMLElement>( '.wpe-ui-builder-section-actions' );
 			if ( control?.parentElement ) {
 				resetHome = { control, next: control.nextSibling, parent: control.parentElement };
 				nav.insertBefore( control, next );
@@ -238,25 +238,19 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		list.replaceChildren(
 			...steps.map( ( item, position ) => {
 				const li = document.createElement( 'li' );
-				const interactive = options.prefix !== 'cpt';
-				const marker = interactive ? button( '', 'ghost' ) : document.createElement( 'span' );
+				const marker = document.createElement( 'span' );
 				marker.className = 'wpe-ui-wizard__step';
-				const done = interactive ? position < index : completed.has( item );
+				const done = completed.has( item );
 				marker.dataset.state = position === index ? 'current' : done ? 'done' : 'todo';
 				if ( position === index ) marker.setAttribute( 'aria-current', 'step' );
 				const dot = document.createElement( 'span' );
 				dot.className = 'wpe-ui-wizard__dot';
-				if ( ! interactive ) dot.setAttribute( 'aria-hidden', 'true' );
-				dot.textContent = ! interactive && done ? '✓' : String( position + 1 );
+				dot.setAttribute( 'aria-hidden', 'true' );
+				dot.textContent = done ? '✓' : String( position + 1 );
 				const name = document.createElement( 'span' );
 				name.textContent = item.title;
 				marker.append( dot, name );
-				if ( interactive ) {
-					marker.addEventListener( 'click', () => {
-						index = position;
-						render( true );
-					} );
-				} else if ( done ) {
+				if ( done ) {
 					const status = document.createElement( 'span' );
 					status.className = 'screen-reader-text';
 					status.textContent = ' (completed)';
@@ -270,8 +264,7 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		next.hidden = index >= steps.length - 1;
 		if ( focus ) {
 			title.focus( { preventScroll: true } );
-			if ( options.prefix === 'cpt' ) window.scrollTo( { top: 0, behavior: 'instant' } );
-			else panel.scrollIntoView( { block: 'start', behavior: 'smooth' } );
+			window.scrollTo( { top: 0, behavior: 'instant' } );
 		}
 	};
 
@@ -310,17 +303,3 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	}
 	render();
 }
-
-export const CPT_WIZARD_EXPLANATIONS: Record< string, string > = {
-	Basics: 'Name your content type. The plural name is shown in the admin menu (Books), the singular in buttons (Add New Book). The key is the permanent ID WordPress stores with every item; it is filled in for you.',
-	Behavior: 'Decide who sees it. Public shows items on your site; Show in REST API is needed for the block editor; Hierarchical lets items have parents, like Pages; Has archive adds a listing page such as /books/.',
-	'Editor supports': 'Pick the boxes the edit screen shows: title, content editor, featured image, excerpt, comments and more. You can change these later without losing content.',
-	Protection: 'Lock the entry so nobody deletes it by mistake. A locked item must be unlocked before it can go to the Trash.',
-	'Where it appears': 'Choose the menu icon and position, and whether it shows in navigation menus, the admin bar and site search.',
-	'Web address': 'Set the web address: the archive slug, pretty permalinks, hiding the base (/my-book/) or a custom pattern such as books/%genre%/%postname%.',
-	Taxonomies: 'Connect categories, tags or your own taxonomies so items can be grouped and filtered.',
-	Labels: 'Every word WordPress shows for this type. They are written from the names; change any of them, and Reset brings the generated text back.',
-	'Permissions, export & REST': 'Who may edit, whether items are included in Tools → Export, what happens to them when their author is deleted, and the REST API address.',
-	Templates: 'Configure the starting block template and its editing restrictions.',
-	'Capability map': 'Rename single capabilities for custom roles. Leave them empty to use the ones made from the capability type.',
-};

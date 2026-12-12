@@ -252,8 +252,8 @@ function setOptionalBoolean( id: string, value: unknown ): void {
 }
 
 function setStringInput( id: string, value: unknown ): void {
-	const input = textInput( id );
-	if ( input ) {
+	const input = document.getElementById( id );
+	if ( input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ) {
 		input.value = typeof value === 'string' ? value : '';
 	}
 }
@@ -301,13 +301,13 @@ function applyPayload( payload: RecordValue ): void {
 		  )
 		: [];
 	const remaining = new Set( objectTypes );
-	for ( const input of Array.from(
-		document.querySelectorAll< HTMLInputElement >(
-			'[data-wpessential-taxonomy-object-type]'
-		)
-	) ) {
-		input.checked = remaining.has( input.value );
-		remaining.delete( input.value );
+	const objectTypeSelect = document.getElementById( 'wpessential-taxonomy-object-types' );
+	if ( objectTypeSelect instanceof HTMLSelectElement ) {
+		for ( const option of Array.from( objectTypeSelect.options ) ) {
+			option.selected = remaining.has( option.value );
+			remaining.delete( option.value );
+		}
+		objectTypeSelect.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	const extra = textInput( 'wpessential-taxonomy-object-types-extra' );
 	if ( extra ) {
@@ -333,9 +333,9 @@ function applyPayload( payload: RecordValue ): void {
 		setOptionalBoolean( id, payload[ key ] );
 	}
 
-	const automatic = textInput( 'wpessential-taxonomy-automatic-labels' );
-	if ( automatic && typeof payload.automatic_labels === 'boolean' ) {
-		automatic.checked = payload.automatic_labels;
+	const automatic = document.getElementById( 'wpessential-taxonomy-automatic-labels' );
+	if ( automatic instanceof HTMLSelectElement && typeof payload.automatic_labels === 'boolean' ) {
+		automatic.value = String( payload.automatic_labels );
 	}
 	const labels = isRecord( payload.labels ) ? payload.labels : {};
 	for ( const input of Array.from(

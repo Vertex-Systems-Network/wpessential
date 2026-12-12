@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -68,6 +70,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -97,7 +100,7 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await advanced.click();
   await expect(essential).not.toBeChecked();
   await expect(advanced).toBeChecked();
-  await advancedSection.locator('..').locator(':scope > summary').click();
+  await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeHidden();
   await expect(tierStatus).toContainText('Essential and Advanced controls are shown');
@@ -170,13 +173,13 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expert.click();
   const expertDisclosure = expertSection.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await openTaxonomySection(page, { section: 'Expert controls' });
   }
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();
-  await expect(expertSection).toContainText('Controlled runtime providers');
-  await expect(advancedSection).toContainText('Bounded runtime defaults');
+  await expect(expertSection).toContainText('REST controller provider');
+  await expect(page.locator('#wpessential-taxonomy-rest-policy')).toContainText('REST namespace');
 
   await essential.focus();
   await expect(essential).toBeFocused();
@@ -213,7 +216,7 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   const advancedDisclosure = advancedSection.locator('..');
   if ((await advancedDisclosure.getAttribute('open')) === null) {
-    await advancedDisclosure.locator(':scope > summary').click();
+    await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
   }
   const showUi = page.getByLabel('Show Admin UI');
   const publiclyQueryable = page.getByLabel('Publicly queryable');
@@ -226,7 +229,7 @@ test('packaged Taxonomy validation explains dormant child policies without disca
   const expertSection = page.locator('#wpessential-taxonomy-tier-expert');
   const expertDisclosure = expertSection.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await openTaxonomySection(page, { section: 'Expert controls' });
   }
   const queryVarMode = page.getByLabel('Query variable mode');
   const queryVarName = page.getByLabel('Custom query variable name');

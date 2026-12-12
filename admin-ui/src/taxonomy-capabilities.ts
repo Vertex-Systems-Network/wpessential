@@ -1,6 +1,5 @@
 type RecordValue = Record< string, unknown >;
 
-const CAPABILITY_POLICY_ID = 'wpessential-taxonomy-capability-policy';
 const CAPABILITY_STATE_ID = 'wpessential-taxonomy-capability-policy-state';
 
 const CAPABILITY_FIELDS = [
@@ -43,86 +42,6 @@ function isRecord( value: unknown ): value is RecordValue {
 function textInput( id: string ): HTMLInputElement | null {
 	const element = document.getElementById( id );
 	return element instanceof HTMLInputElement ? element : null;
-}
-
-function appendCapabilityField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string,
-	placeholder: string
-): void {
-	const paragraph = document.createElement( 'p' );
-	const label = document.createElement( 'label' );
-	label.htmlFor = id;
-	const strong = document.createElement( 'strong' );
-	strong.textContent = labelText;
-	label.append( strong );
-
-	const input = document.createElement( 'input' );
-	input.type = 'text';
-	input.id = id;
-	input.className = 'regular-text';
-	input.placeholder = placeholder;
-	input.maxLength = 64;
-	input.autocomplete = 'off';
-
-	const description = document.createElement( 'span' );
-	description.className = 'description';
-	description.textContent = help;
-	paragraph.append(
-		label,
-		document.createElement( 'br' ),
-		input,
-		document.createElement( 'br' ),
-		description
-	);
-	container.append( paragraph );
-}
-
-function ensureCapabilityPolicy(): void {
-	if ( document.getElementById( CAPABILITY_POLICY_ID ) ) {
-		return;
-	}
-	const expert = document.getElementById(
-		'wpessential-taxonomy-tier-expert'
-	);
-	if ( ! ( expert instanceof HTMLElement ) ) {
-		return;
-	}
-
-	const section = document.createElement( 'section' );
-	section.id = CAPABILITY_POLICY_ID;
-	section.setAttribute(
-		'aria-labelledby',
-		'wpessential-taxonomy-capability-policy-title'
-	);
-	const heading = document.createElement( 'h4' );
-	heading.id = 'wpessential-taxonomy-capability-policy-title';
-	heading.textContent = 'Taxonomy capability map';
-	const intro = document.createElement( 'p' );
-	intro.className = 'description';
-	intro.textContent =
-		'These controls author only the four native register_taxonomy() capability names. Blank values use WordPress defaults. Validate before saving: WPEssential reports the effective map and warns when the current WordPress user cannot satisfy authored capability checks. Role grants remain owned by Roles & Capabilities.';
-	section.append( heading, intro );
-
-	for ( const field of CAPABILITY_FIELDS ) {
-		appendCapabilityField(
-			section,
-			field.id,
-			field.label,
-			field.help,
-			field.placeholder
-		);
-	}
-
-	const state = document.createElement( 'p' );
-	state.id = CAPABILITY_STATE_ID;
-	state.className = 'description';
-	state.setAttribute( 'role', 'status' );
-	state.setAttribute( 'aria-live', 'polite' );
-	section.append( state );
-	expert.prepend( section );
 }
 
 function updateCapabilityState(): void {
@@ -180,7 +99,7 @@ export function resetTaxonomyCapabilities(): void {
 }
 
 export function bindTaxonomyCapabilities(): void {
-	ensureCapabilityPolicy();
+
 	for ( const field of CAPABILITY_FIELDS ) {
 		textInput( field.id )?.addEventListener(
 			'input',

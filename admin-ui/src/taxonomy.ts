@@ -1,10 +1,10 @@
-import { bindAutofill, TAXONOMY_LABEL_TEMPLATES } from './core/autofill';
+import { bindExistingEditor } from './core/existing-editor';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
 import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
-import { bindKeyFromName } from './core/levels';
+import { bindKeyFromName, bindLevels } from './core/levels';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
@@ -17,7 +17,7 @@ import {
 	type TaxonomyEditorSafety,
 } from './taxonomy-editor-safety';
 import {
-	bindTaxonomyLabelEditor,
+	bindTaxonomyLabelImports,
 	collectTaxonomyLabels,
 	resetTaxonomyLabels,
 	setTaxonomyLabels,
@@ -475,14 +475,14 @@ function buttonInput( id: string ): HTMLButtonElement | null {
 }
 
 function fieldValue( field: string ): string {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-taxonomy-field="${ field }"]`
 	);
 	return input?.value.trim() ?? '';
 }
 
 function setFieldValue( field: string, value: unknown ): void {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-taxonomy-field="${ field }"]`
 	);
 	if ( input ) {
@@ -501,14 +501,6 @@ function setBoolInput( id: string, value: unknown, fallback = false ): void {
 	}
 }
 
-function objectTypeInputs(): HTMLInputElement[] {
-	return Array.from(
-		document.querySelectorAll< HTMLInputElement >(
-			'[data-wpessential-taxonomy-object-type]'
-		)
-	);
-}
-
 function splitObjectTypes( value: string ): string[] {
 	return value
 		.split( ',' )
@@ -517,9 +509,8 @@ function splitObjectTypes( value: string ): string[] {
 }
 
 function objectTypesFromInput(): string[] {
-	const selected = objectTypeInputs()
-		.filter( ( input ) => input.checked )
-		.map( ( input ) => input.value.trim() )
+	const selected = Array.from( selectInput( 'wpessential-taxonomy-object-types' )?.selectedOptions ?? [] )
+		.map( ( option ) => option.value.trim() )
 		.filter( ( value ) => value !== '' );
 	const additional = splitObjectTypes(
 		textInput( 'wpessential-taxonomy-object-types-extra' )?.value ?? ''
@@ -532,11 +523,14 @@ function setObjectTypes( value: unknown ): void {
 	const values = Array.isArray( value )
 		? value.filter( ( item ): item is string => typeof item === 'string' )
 		: [];
+	const select = selectInput( 'wpessential-taxonomy-object-types' );
 	const remaining = new Set( values );
-
-	for ( const input of objectTypeInputs() ) {
-		input.checked = remaining.has( input.value );
-		remaining.delete( input.value );
+	if ( select ) {
+		for ( const option of Array.from( select.options ) ) {
+			option.selected = remaining.has( option.value );
+			remaining.delete( option.value );
+		}
+		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 
 	const extra = textInput( 'wpessential-taxonomy-object-types-extra' );
@@ -1068,6 +1062,7 @@ function resetForm(): void {
 	const key = textInput( 'wpessential-taxonomy-key' );
 	if ( id ) {
 		id.value = '';
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = '';
@@ -1080,7 +1075,7 @@ function resetForm(): void {
 	resetTaxonomyVisibility();
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
-		status.value = 'draft';
+		status.value = 'published';
 	}
 	const title = document.getElementById(
 		'wpessential-taxonomy-editor-title'
@@ -1104,6 +1099,7 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 	const key = textInput( 'wpessential-taxonomy-key' );
 	if ( id ) {
 		id.value = definition.id;
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = String( definition.revision );
@@ -1131,7 +1127,8 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 		'wpessential-taxonomy-admin-column',
 		definition.payload.show_admin_column
 	);
-	setBoolInput( 'wpessential-taxonomy-locked', definition.payload.locked );
+	const protection = selectInput( 'wpessential-taxonomy-locked' );
+	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
 	setTaxonomyLabels( definition.payload );
 	setTaxonomyVisibility( definition.payload );
 	setTaxonomyArguments(definition.payload.custom_arguments, activeTaxonomySchemas);
@@ -1185,7 +1182,7 @@ function collectEditor( definitions: TaxonomyDefinition[] ): EditorRequest {
 			hierarchical: boolInput( 'wpessential-taxonomy-hierarchical' ),
 			show_admin_column: boolInput( 'wpessential-taxonomy-admin-column' ),
 			// Entry lock; undefined drops the key when the lock is off.
-			locked: boolInput( 'wpessential-taxonomy-locked' ) ? true : undefined,
+			locked: selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked' ? true : undefined,
 		},
 	};
 }
@@ -1228,6 +1225,7 @@ function boot(): void {
 		return;
 	}
 
+	if ( bindExistingEditor( root, 'taxonomy' ) ) return;
 	let raw: unknown;
 	try {
 		raw = JSON.parse( script.textContent ?? '{}' );
@@ -1334,6 +1332,7 @@ function boot(): void {
 						'The Taxonomy save response was invalid.'
 					);
 				}
+				if ( editor.id === '' && bootstrap.listUrl ) { editorSafety?.acceptBaseline(); window.location.assign( bootstrap.listUrl ); return; }
 				definitions = upsertDefinition( definitions, saved );
 				renderRows( definitions );
 				// Stay on the saved taxonomy (WordPress-style editor page).
@@ -1429,6 +1428,29 @@ function boot(): void {
 		} );
 	};
 
+	const editorForm = document.getElementById( 'wpessential-taxonomy-form' );
+	if ( editorForm ) {
+		const trash = document.createElement( 'button' );
+		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 );
+		trash.setAttribute( 'aria-label', 'Move to Trash' ); trash.title = 'Move to Trash';
+		const syncTrash = (): void => {
+			trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value;
+			trash.disabled = selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked';
+		};
+		editorForm.addEventListener( 'change', syncTrash );
+		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-taxonomy-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
+		const attachTrash = (): boolean => {
+			const slot = editorForm.querySelector( '[data-wpe-builder-publishing-header-actions]' );
+			if ( ! slot ) return false;
+			slot.append( trash );
+			return true;
+		};
+		const workspaceObserver = new MutationObserver( () => { if ( attachTrash() ) workspaceObserver.disconnect(); } );
+		if ( ! attachTrash() ) workspaceObserver.observe( editorForm, { childList: true, subtree: true } );
+		syncTrash();
+	}
+
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
@@ -1474,7 +1496,7 @@ function boot(): void {
 
 	ensureDiagnosticsPanel();
 	traceBoot( 'diagnostics panel ensured' );
-	bindTaxonomyLabelEditor();
+	bindTaxonomyLabelImports();
 	traceBoot( 'label editor bound' );
 	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
 		setTaxonomyTier( 'advanced' );
@@ -1489,33 +1511,10 @@ function boot(): void {
 		bindKeyFromName( keyField, singularField, 32 );
 	}
 	const taxonomyForm = document.getElementById( 'wpessential-taxonomy-form' );
-	const pluralField = document.getElementById( 'wpessential-taxonomy-name' );
-	if ( taxonomyForm instanceof HTMLFormElement && pluralField instanceof HTMLInputElement && singularField instanceof HTMLInputElement ) {
-		bindAutofill( {
-			form: taxonomyForm,
-			plural: pluralField,
-			singular: singularField,
-			templates: TAXONOMY_LABEL_TEMPLATES,
-			// Empty taxonomy labels already mean "generated" (with its own Reset): show the text as
-			// placeholders while automatic labels are on.
-			mode: 'placeholder',
-			// Exactly the labels the server generates (TaxonomyLabelPolicy): common ones, plus the
-			// hierarchical or the flat family.
-			generates: ( input ) => {
-				const automatic = ( document.getElementById( 'wpessential-taxonomy-automatic-labels' ) as HTMLInputElement | null )?.checked ?? true;
-				const hierarchical = ( document.getElementById( 'wpessential-taxonomy-hierarchical' ) as HTMLInputElement | null )?.checked ?? false;
-				const family = input.dataset.wpessentialTaxonomyLabelGeneration ?? 'wordpress';
-				return automatic && ( family === 'common' || ( family === 'hierarchical' && hierarchical ) || ( family === 'flat' && ! hierarchical ) );
-			},
-			labels: () =>
-				Array.from( taxonomyForm.querySelectorAll< HTMLInputElement >( '[data-wpessential-taxonomy-label-field]' ) ).map( ( input ) => ( {
-					input,
-					key: input.dataset.wpessentialTaxonomyLabelField ?? '',
-				} ) ),
-		} );
-	}
+
 	if ( taxonomyForm instanceof HTMLFormElement ) {
-		// Add all native dynamic Taxonomy controls before moving them into shared tabs.
+		bindLevels( 'taxonomy' );
+		// Bind native Taxonomy values to controls emitted by the shared editor schema.
 		bindTaxonomyRouting();
 		traceBoot( 'routing bound' );
 		bindTaxonomyVisibility();

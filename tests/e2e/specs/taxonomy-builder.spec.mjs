@@ -6,7 +6,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { captureTaxonomySave, showTaxonomiesInList } from './support/taxonomy-list.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 import { clickRowAction } from './support/row-actions.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -45,6 +47,24 @@ async function expectFullBuilderWidth(root, panelClass) {
   }).toBe(true);
 }
 
+async function chooseObjectTypes(page, values) {
+  const select = page.getByLabel('Linked post types');
+  const dropdown = select.locator('xpath=..');
+  const selectedValues = await select.evaluate(node => Array.from(node.selectedOptions, option => option.value));
+  const changes = [
+    ...selectedValues.filter(value => !values.includes(value)),
+    ...values.filter(value => !selectedValues.includes(value)),
+  ];
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
+  for (const value of changes) {
+    const search = dropdown.locator('.wpe-dd__search');
+    if (await search.count()) await search.fill(value);
+    await dropdown.locator(`.wpe-dd__option[data-value="${value}"]`).click();
+  }
+  if (changes.length) await dropdown.locator('.wpe-dd__button').click();
+  await expect.poll(() => select.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual([...values].sort());
+}
+
 test.beforeAll(async () => {
   playground = await runCLI({
     command: 'server',
@@ -68,6 +88,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -95,7 +116,7 @@ test('packaged Taxonomy list Show Default switch hides and restores registered W
   await expect(registeredRows).toHaveCount(defaultCount);
 });
 
-test('packaged Taxonomy Builder renders searchable grouped object type linking and progressively enhances', async ({ page }) => {
+test('packaged Taxonomy Builder renders searchable multi-select object type linking and progressively enhances', async ({ page }) => {
   const pageErrors = [];
   page.on('pageerror', (error) => {
     pageErrors.push(error.message);
@@ -111,15 +132,24 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 
   await expect(page.getByRole('heading', { name: 'Taxonomies', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add taxonomy', level: 2 })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpe-ui-panel__head')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-grid.wpe-ui-field-grid')).toHaveCount(1);
+  await openTaxonomySection(page, { section: 'Visibility' });
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-options--behavior')).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-form .wpessential-cpt-behavior-row')).toHaveCount(4);
   await expect(page.getByLabel('Taxonomy key')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
-  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
-  await expect(page.getByRole('group', { name: 'Linked post types' })).toBeVisible();
-  await expect(page.locator('[data-wpessential-taxonomy-object-type][value="post"]')).toBeVisible();
+  const linkedTypes = page.getByLabel('Linked post types');
+  await expect(linkedTypes).toHaveAttribute('multiple', '');
+  await expect(linkedTypes).toHaveAttribute('data-wpe-multiselect', '');
+  await expect(linkedTypes.locator('option[value="post"]')).toHaveCount(1);
+  await expect(page.locator('#wpessential-taxonomy-description')).toHaveJSProperty('tagName', 'TEXTAREA');
+  await expect(page.locator('#wpessential-taxonomy-key').evaluate(node => node.compareDocumentPosition(document.querySelector('#wpessential-taxonomy-object-types')) & Node.DOCUMENT_POSITION_FOLLOWING)).resolves.toBeTruthy();
   await expect(page.getByLabel('Additional/external post type keys')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Activate Taxonomy', exact: true })).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-status')).toHaveValue('published');
   await expect(page.getByRole('link', { name: /All taxonomies/ })).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeHidden();
 
@@ -130,34 +160,15 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
   );
   expect(metaBoxDescription).toContain('term editing meta box');
 
-  const postType = page.locator('[data-wpessential-taxonomy-object-type][value="post"]');
-  const postRow = page.locator(
-    '[data-wpessential-taxonomy-object-type-key="post"]',
-  );
-  const pageRow = page.locator(
-    '[data-wpessential-taxonomy-object-type-key="page"]',
-  );
-  const coreGroup = page.locator(
-    '[data-wpessential-taxonomy-object-type-group="wordpress"]',
-  );
-  const search = page.getByLabel('Search linked post types');
-
-  await expect(coreGroup).toBeVisible();
-  await expect(coreGroup.getByRole('heading', { name: 'Core WordPress post types' })).toBeVisible();
-  await expect(postRow).toContainText('healthy');
-  await expect(postType).toBeChecked();
-
-  await search.fill('page');
-  await expect(pageRow).toBeVisible();
-  await expect(postRow).toBeHidden();
-  await expect(postType).toBeChecked();
-  await expect(page.locator('#wpessential-taxonomy-object-type-search-status')).toContainText(
-    /Showing \d+ of \d+ linked post types\./,
-  );
-
-  await search.fill('');
-  await expect(postRow).toBeVisible();
-  await expect(postType).toBeChecked();
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
+  const dropdown = linkedTypes.locator('xpath=..');
+  await dropdown.locator('.wpe-dd__button').click();
+  await dropdown.locator('.wpe-dd__search').fill('page');
+  await expect(dropdown.locator('.wpe-dd__option[data-value="page"]')).toBeVisible();
+  await expect(dropdown.locator('.wpe-dd__option[data-value="post"]')).toBeHidden();
+  await dropdown.locator('.wpe-dd__option[data-value="page"]').click();
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['page', 'post']);
+  await expect(dropdown.locator('.wpe-dd__chip')).toHaveCount(2);
 
   const listRoot = await visitTaxonomies(page, 'wpessential-taxonomies');
   await expectFullBuilderWidth(listRoot, '.wpe-ui-builder__list');
@@ -173,32 +184,16 @@ test('packaged Taxonomy Builder renders searchable grouped object type linking a
 test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and preserves external associations', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const postType = page.locator('[data-wpessential-taxonomy-object-type][value="post"]');
+  const linkedTypes = page.getByLabel('Linked post types');
   const externalTypes = page.getByLabel('Additional/external post type keys');
   const diagnostics = page.locator('#wpessential-taxonomy-diagnostics');
-  const preservedGroup = page.locator(
-    '[data-wpessential-taxonomy-object-type-group="preserved"]',
-  );
 
-  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
   await page.getByLabel('Taxonomy key').fill('category');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Categories');
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Category');
-  await postType.check();
+  await chooseObjectTypes(page, ['post']);
   await externalTypes.fill('external_book');
-  await expect(preservedGroup).toBeVisible();
-  await expect(
-    page.locator('[data-wpessential-taxonomy-object-type-key="external_book"]'),
-  ).toContainText('preserved');
-  await page.getByLabel('Search linked post types').fill('external_book');
-  await expect(
-    page.locator('[data-wpessential-taxonomy-object-type-key="external_book"]'),
-  ).toBeVisible();
-  await expect(
-    page.locator('[data-wpessential-taxonomy-object-type-key="post"]'),
-  ).toBeHidden();
-  await page.getByLabel('Search linked post types').fill('');
-  await expect(postType).toBeChecked();
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
 
   await page.getByRole('button', { name: 'Validate' }).click();
 
@@ -215,7 +210,8 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await page.getByLabel('Taxonomy key').fill('library_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
-  await postType.check();
+  await page.getByRole('textbox', { name: 'Description', exact: true }).fill('Genres used to classify library items.');
+  await chooseObjectTypes(page, ['post']);
   await externalTypes.fill('external_book');
   await page.getByRole('button', { name: 'Validate' }).click();
 
@@ -233,10 +229,9 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await expect(diagnostics.locator('[data-wpessential-taxonomy-overrides]')).toContainText('"public": true');
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
 
-  await expect(page.getByText('Taxonomy created.')).toBeVisible();
-  await expect(diagnostics).toBeHidden();
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
 
   await showTaxonomiesInList(page, playground.serverUrl, [await saved]);
   const row = page.locator('[data-wpessential-taxonomy-row]').filter({ has: page.locator('[data-wpe-column="key"]', { hasText: 'library_genre' }) });
@@ -254,13 +249,9 @@ test('packaged Taxonomy preflight blocks reserved keys, renders diagnostics, and
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
-  await page.locator('[data-wpe-builder-step="Linked post types"]').locator('..').locator(':scope > summary').click();
-  await expect(postType).toBeChecked();
+  await expect.poll(() => linkedTypes.evaluate(node => Array.from(node.selectedOptions, option => option.value).sort())).toEqual(['post']);
   await expect(externalTypes).toHaveValue('external_book');
-  await expect(preservedGroup).toBeVisible();
-  await expect(
-    page.locator('[data-wpessential-taxonomy-object-type-key="external_book"]'),
-  ).toBeVisible();
+  await expect(page.locator('#wpessential-taxonomy-description')).toHaveValue('Genres used to classify library items.');
 });
 
 test('packaged Taxonomy Builder diagnostics have zero axe violations', async ({ page }) => {
@@ -317,45 +308,91 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   const activity = sidebar.getByRole('region', { name: 'Revision & activity' });
   const tools = sidebar.getByRole('region', { name: 'Export & tools' });
   await expect(publishing.getByLabel('Status')).toBeVisible();
-  await expect(publishing.getByRole('button', { name: 'Save taxonomy', exact: true })).toBeVisible();
+  await expect(publishing.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/, exact: true })).toBeVisible();
   await expect(publishing.getByRole('button', { name: 'Validate', exact: true })).toBeVisible();
-  await expect(publishing.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
+  const protection = publishing.getByLabel('Protection');
+  await expect(protection).toBeVisible();
+  await expect(protection).toHaveValue('');
+  await expect(publishing).toContainText('Locked entries cannot be deleted or moved to the Trash');
   await expect(preferences.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
-  await expect(preferences.getByRole('switch', { name: 'Wizard mode' })).toBeVisible();
+  const wizardToggle = form.locator('.wpe-ui-panel__head').getByRole('switch', { name: 'Wizard mode' });
+  await expect(wizardToggle).toBeVisible();
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
-  expect(await publishing.locator('.wpe-ui-builder__actions button').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate', 'wpessential-taxonomy-cancel']);
+  expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate']);
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('overflow', 'visible');
   await expect(sidebar.getByRole('radio', { name: 'Essential', exact: true })).toBeChecked();
   await sidebar.getByRole('button', { name: 'About Essential' }).hover();
   await expect(sidebar.getByRole('tooltip').filter({ hasText: 'What most sites need' })).toBeVisible();
-  await sidebar.getByRole('button', { name: 'About Lock this entry' }).focus();
-  await expect(sidebar.getByRole('tooltip').filter({ hasText: 'cannot be deleted' })).toBeVisible();
+  await protection.selectOption('locked');
+  await expect(protection).toHaveValue('locked');
   await expect(sidebar.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
-  await expect(sidebar.getByRole('switch', { name: 'Lock this entry' })).toBeVisible();
-  await expect(sidebar.getByRole('button', { name: 'Save taxonomy' })).toBeVisible();
+  await expect(sidebar.getByLabel('Protection')).toBeVisible();
+  await expect(sidebar.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ })).toBeVisible();
   await expect(form.locator('label[for="wpessential-taxonomy-key"] .wpe-ui-required-mark')).toHaveCount(1);
   const behavior = sections.locator('> details').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await expect(form.locator('#wpessential-taxonomy-labels')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect(form.locator('#wpessential-taxonomy-tier-advanced')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect(form.locator('#wpessential-taxonomy-tier-expert')).toHaveJSProperty('tagName', 'FIELDSET');
+  await expect.poll(async () => Math.abs((await behavior.boundingBox()).width - (await sections.boundingBox()).width)).toBeLessThanOrEqual(2);
+  await expect(behavior.getByRole('heading', { name: 'Visibility', level: 3 })).toBeVisible();
   await expect(behavior.locator('.wpe-ui-badge')).toHaveText('5');
   await expect(behavior).not.toHaveAttribute('open', '');
   await behavior.locator('> summary').click();
-  await expect(page.getByRole('group', { name: 'Linked post types' })).toBeHidden();
+  await expect(page.getByLabel('Linked post types')).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await openTaxonomySection(page, { section: 'Labels' });
+  const labelField = form.locator('[data-wpessential-taxonomy-label-row="name"]');
+  await expect(labelField).toHaveClass(/wpe-ui-field/);
+  await expect(labelField.locator('input')).toHaveClass(/wpe-ui-input/);
+  await expect(labelField.getByRole('button')).toHaveCount(0);
+  await expect(form.getByRole('button', { name: 'Regenerate missing labels' })).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await sidebar.getByRole('radio', { name: 'Expert', exact: true }).click();
   const expert = form.locator('#wpessential-taxonomy-tier-expert');
   const expertDisclosure = expert.locator('..');
   if ((await expertDisclosure.getAttribute('open')) === null) {
-    await expertDisclosure.locator(':scope > summary').click();
+    await openTaxonomySection(page, { section: 'Expert controls' });
   }
   await expect(expert).toBeVisible();
+  await openTaxonomySection(page, { section: 'Expert controls' });
   await expect(page.getByLabel('REST controller provider')).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
   await expect(expert).toBeHidden();
   await page.setViewportSize({ width: 760, height: 900 });
   await expect(form.locator('.wpe-ui-builder-workspace__rail')).toHaveCSS('position', 'static');
   await expectFullBuilderWidth(page.locator('#wpessential-taxonomy-root'), '.wpe-ui-builder__editor');
+});
+
+test('Taxonomy Wizard matches CPT navigation and places its mode switch in the editor header', async ({ page }) => {
+  await visitTaxonomies(page);
+  const form = page.locator('#wpessential-taxonomy-form');
+  const header = form.locator('.wpe-ui-panel__head');
+  const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
+  await expect(toggle).toBeVisible();
+  await expect(header.locator('.wpe-ui-cpt-wizard-control')).toHaveCSS('justify-self', 'end');
+  const headingBox = await header.getByRole('heading', { name: 'Add taxonomy' }).boundingBox();
+  const toggleBox = await header.locator('.wpe-ui-cpt-wizard-control').boundingBox();
+  expect(toggleBox.x).toBeGreaterThan(headingBox.x + headingBox.width);
+
+  await toggle.check();
+  const layout = form.locator('.wpe-ui-cpt-wizard-layout');
+  const wizard = form.locator('.wpe-ui-wizard');
+  const navigation = form.locator('.wpe-ui-builder-workspace__navigation');
+  const stage = form.locator('.wpe-ui-cpt-wizard-stage');
+  await expect(layout).toBeVisible();
+  await expect(wizard).toContainText('Step 1 of');
+  await expect(wizard.locator('.wpe-ui-wizard__title')).toHaveText('Basics');
+  await expect(navigation.getByRole('list', { name: 'Wizard steps' })).toBeVisible();
+  await expect(wizard.locator('button.wpe-ui-wizard__step')).toHaveCount(0);
+  await expect(layout.locator('> .wpe-ui-wizard__nav')).toBeVisible();
+  expect((await navigation.boundingBox()).x).toBeLessThan((await stage.boundingBox()).x);
+  await layout.locator('> .wpe-ui-wizard__nav').getByRole('button', { name: 'Next' }).click();
+  await expect(navigation.locator('.wpe-ui-wizard__steps [data-state="done"] .wpe-ui-wizard__dot')).toHaveText('✓');
+  await expect(wizard.locator('.wpe-ui-wizard__title')).not.toHaveText('Basics');
+  await toggle.uncheck();
+  await expect(layout).toHaveCount(0);
 });

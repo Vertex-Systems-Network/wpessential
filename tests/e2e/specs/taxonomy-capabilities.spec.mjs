@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -34,12 +36,7 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
-  const details = summary.locator('..');
-  if ((await details.getAttribute('open')) === null) {
-    await summary.click();
-  }
-  await expect(details).toHaveAttribute('open', '');
+  await openTaxonomySection(page, { section: label });
 }
 
 async function waitForIdle(page) {
@@ -80,6 +77,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -92,14 +90,8 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native capability maps', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Manage terms capability');
-  await expect(
-    page.getByRole('button', { name: 'Manage terms capability', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Manage terms capability', exact: true }).click();
-  await expect(page.getByRole('radio', { name: 'Expert', exact: true })).toBeChecked();
-  await expect(page.getByLabel('Manage terms capability')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
+  await expect(page.getByLabel('Manage terms capability')).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Genres');
@@ -140,8 +132,8 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   });
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
   await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Manage terms capability')).toHaveValue('manage_library_genres');

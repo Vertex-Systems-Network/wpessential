@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1656",
-  "anchor_main_sha": "18e69046c00e13c4467949a979aec60b922ecb34",
+  "anchor_main_sha": "a25fee7d4ca46993cfe339ef7ee448e6172d5960",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -983,7 +983,7 @@
         "Issue #1172 closed completed",
         "README 56/56, queue v124 and #1170 READY_TO_CLAIM handoff landed"
       ],
-      "note": "Terminal PASS for the #1168→#1170 shared-truth handoff."
+      "note": "Terminal PASS for the #1168\u2192#1170 shared-truth handoff."
     },
     {
       "id": "RB-0031",
@@ -1061,7 +1061,7 @@
         "merged renderer-execution transition audit #1175/#1177",
         "canonical DashboardWidgetComponentBlueprintCatalog"
       ],
-      "authorization": "Content-class ↔ canonical Blueprint consistency only; no Dashboard runtime renderer invocation, hooks, providers/sources, assets, mutation, shared Platform changes, certification, deploy or release authority",
+      "authorization": "Content-class \u2194 canonical Blueprint consistency only; no Dashboard runtime renderer invocation, hooks, providers/sources, assets, mutation, shared Platform changes, certification, deploy or release authority",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 15,
@@ -1080,7 +1080,7 @@
         "PR #1178 merged as d6c66ed7ce224131f484dc8bc8243c03a8649832",
         "Issue #1176 closed completed"
       ],
-      "note": "PASS certifies only trusted content-class ↔ canonical Blueprint consistency. WordPress Dashboard hooks and full runtime orchestration remain unpromoted."
+      "note": "PASS certifies only trusted content-class \u2194 canonical Blueprint consistency. WordPress Dashboard hooks and full runtime orchestration remain unpromoted."
     },
     {
       "id": "RB-0034",
@@ -1090,7 +1090,7 @@
       "command_or_workflow": "Governance Gate + Architecture Guards exact-head validation",
       "environment": "supervisor/dashboard-widgets-runtime-render-execution-transition-audit-v1 exact head",
       "dependencies": [
-        "merged content-class ↔ canonical Blueprint consistency #1176/#1178",
+        "merged content-class \u2194 canonical Blueprint consistency #1176/#1178",
         "visibility evaluator",
         "trusted render-source compiler",
         "shared renderer dispatcher"
@@ -2651,7 +2651,7 @@
         "DefinitionRepository optimistic revision semantics",
         "exact source base 880db8ac6938f520fcc53d7f23eddd319b45e5fe"
       ],
-      "authorization": "Exact six-file Forms owner-contract/shared-truth scope only; freeze Published↔Disabled Set-Enabled Ability semantics, owner-side input validation, expected_revision safety and no-REST boundary; no runtime PHP/JS/tests",
+      "authorization": "Exact six-file Forms owner-contract/shared-truth scope only; freeze Published\u2194Disabled Set-Enabled Ability semantics, owner-side input validation, expected_revision safety and no-REST boundary; no runtime PHP/JS/tests",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 10,
@@ -2685,7 +2685,7 @@
         "DefinitionRepository optimistic revision semantics",
         "exact source base f47ab596dc0329b759bdfa404b37fce6b5963447"
       ],
-      "authorization": "Exact nine-file Forms handler/module/test/shared-truth scope only; Published↔Disabled mutation with owner-side validation, expected_revision and showInRest=false; no Dashboard/AbilityRegistry/entry-run/provider/REST/package changes",
+      "authorization": "Exact nine-file Forms handler/module/test/shared-truth scope only; Published\u2194Disabled mutation with owner-side validation, expected_revision and showInRest=false; no Dashboard/AbilityRegistry/entry-run/provider/REST/package changes",
       "merge_blocking": true,
       "security_critical": true,
       "expected_minutes": 15,
@@ -4002,13 +4002,13 @@
     },
     {
       "id": "RB-0130",
-      "source": "ADR-0239 WP1–WP4 / Free #1589–1592 / Pro #31",
+      "source": "ADR-0239 WP1\u2013WP4 / Free #1589\u20131592 / Pro #31",
       "category": "ADR_0239_CROSS_REPO_INTEGRATION",
       "runner": "GitHub Actions",
       "command_or_workflow": "PHP Quality, Platform Compatibility, Pro CI, Free + Pro Lifecycle, Pro E2E",
       "environment": "Free main 5ebd02572a04bc9001192ac42870b731f9c48e52; Pro main a77aca5f9e8f2d9c541cccf96a3ab8d4db63e2c9",
       "dependencies": [
-        "WP1–WP4 kit baseline"
+        "WP1\u2013WP4 kit baseline"
       ],
       "authorization": "BEP-STK-V1",
       "merge_blocking": true,
@@ -4145,7 +4145,7 @@
         "Issue #1607 scoped and branch created from exact main 47ce06c1417d7172558e0c22ba6bd63424d223a0.",
         "Targeted Kit PHPUnit: 5 tests / 2,380 assertions PASS; JS syntax and diff whitespace checks PASS. WordPress editor E2E and exact-head hosted workflows pending.",
         "First exact-head WordPress E2E run 46238347789 passed 48/49; WP9 test timed out on an unnecessary Block-tab click while the Welcome tour dialog was open. E2E artifact confirmed all three product tabs rendered; test setup now closes the dialog and uses the correct insertBlock(block,index,rootClientId) signature. Fresh exact-head run required.",
-        "Second exact-head WordPress E2E run 46239222839 passed 48/49; the Content and Style mapping passed. The Advanced “Layout & effects” section is initially open; the test clicked it and collapsed its fields. Test now asserts the expanded default state and checks the field without toggling it; fresh exact-head run required.",
+        "Second exact-head WordPress E2E run 46239222839 passed 48/49; the Content and Style mapping passed. The Advanced \u201cLayout & effects\u201d section is initially open; the test clicked it and collapsed its fields. Test now asserts the expanded default state and checks the field without toggling it; fresh exact-head run required.",
         "Third exact-head WordPress E2E run 46240287650 passed 48/49; tabs, panel mapping, reset defaults and anchor preservation passed. The test inserted the paragraph through insertBlock, which silently did not populate the container InnerBlocks. Fixture now uses documented replaceInnerBlocks and asserts child presence before reset; fresh exact-head run required.",
         "Fourth exact-head run 46241111025 / WP E2E Audit: 48/49 tests passed; tabs, panel mapping, reset defaults and anchor preservation passed. Its artifact snapshot showed the nested paragraph rendered despite the immediate store assertion failing. Fifth exact-head run 46244946727 timed out waiting for that nested content through the data selector; its artifact likewise showed the paragraph rendered inside the editor iframe. Test now uses a user-visible iframe assertion before/after reset and separately verifies reset attributes in the block-editor store. On head 85e096b9e06152bd649dc887a640e178fb3346ce, Architecture, PHP Quality, Governance, Platform Compatibility, Distributable Package and Browser E2E Accessibility passed; WordPress E2E Audit and dependent CI Complete failed. Fresh exact-head verification required.",
         "Final exact source head 183abc9e3f64878d23f47ac71efef9187d64c06a passed all 8 required workflows before squash merge as f3d873e8a40c1472e40ff9057168e50663ef1157. WordPress E2E Audit run 46245916341 passed 49/49; Browser E2E Accessibility run 46245916340 passed; CI Complete run 46245916484 passed. Governance 46245916353, Platform Compatibility 46245916328, PHP Quality 46245916419, Architecture Guards 46245916361, and Distributable Package 46245916377 passed. PR #1608 mergeable, zero review threads/reviews; issue #1607 closed."
@@ -4639,7 +4639,7 @@
       "expected_minutes": 30,
       "dedup_key": "cpt|1495|typed-support-args|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Exact-head merge gate for declarative typed schemas and the accepted shared CPT/Taxonomy listing follow-up. No free-form maps, callbacks or migration.",
         "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
@@ -4656,11 +4656,38 @@
         "Published screenshot correction commit 66bd203c2f57c1981e061f7458c8e6d7763a8d29 on draft PR #1685. Engine, TypeScript, JS/CSS/package lint, admin build, E2E syntax and diff checks pass locally; the focused local browser test could not launch because test-only @playwright/test and WordPress Playground packages are absent. Hosted runs started for that head, but a required compact-state reconciliation follows, so the final branch head needs a fresh exact-head matrix.",
         "Governance run 47504300561 failed on head 75966b543053b253817b7d76fd17bf6701a0f3e8: remote runner-benchmark.json had trailing binary bytes and failed git diff --check. The local JSON is valid; re-upload complete README and benchmark blobs in bounded chunks, then rerun all checks on the corrected exact head.",
         "Browser E2E run 47504696660 on the prior screenshot head identified two regressions: a higher-specificity CPT navigation rule forced wrapping, and removing Other options globally violated Taxonomy workspace expectations. Both are corrected locally; the aggregate CI Complete run 47504696706 failed as a consequence. Fresh exact-head workflows required.",
-        "Owner follow-up now adds a sticky edge-to-edge CPT tab strip with accessible previous/next angle arrows, first-tab-only initial visibility, behavior toggles in 50/50 label-description/control rows, aligned field rows, and shared WPEssential admin 40px page gutters with zero #wpcontent left padding. Local engine/typecheck/JS/CSS/package lint/build, builder-spec syntax, JSON parse and diff checks pass; fresh hosted exact-head CI is required."
+        "Owner follow-up now adds a sticky edge-to-edge CPT tab strip with accessible previous/next angle arrows, first-tab-only initial visibility, behavior toggles in 50/50 label-description/control rows, aligned field rows, and shared WPEssential admin 40px page gutters with zero #wpcontent left padding. Local engine/typecheck/JS/CSS/package lint/build, builder-spec syntax, JSON parse and diff checks pass; fresh hosted exact-head CI is required.",
+        "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960 contains the merged source."
+      ]
+    },
+    {
+      "id": "RB-0156",
+      "source": "Issue #1688 / owner Taxonomy New/Edit UX request",
+      "category": "TAXONOMY_EDITOR_WORKSPACE_UX",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, Taxonomy Runtime, WordPress E2E Taxonomy editor linked post-type multi-select and save/import round-trip, paired CPT/Taxonomy Description controls, shared configuration-driven New/Edit section/field renderer, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "environment": "Disposable WordPress and PHP CI; packaged WPEssential plugin with registered runtime post types",
+      "dependencies": [
+        "Issue #1688 source changes and local paired editor checks"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "taxonomy|1688|new-edit-ux|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Exact-head merge gate for issue #1688; confirms taxonomy field rendering, searchable multi-select association persistence, shared tier visibility, Wizard behavior and CPT/Taxonomy textarea controls. No storage migration or live data change.",
+        "Draft PR #1688 opened at exact head a491eba86326dec26b0cdfa322d70bd28479e32a; new required workflows are the merge gate.",
+        "Initial implementation head a491eba86326dec26b0cdfa322d70bd28479e32a was followed by required PR/state reconciliation; run the merge matrix only on the final branch head.",
+        "Shared editor option-section implementation is expanded so both modules use the common fieldset/legend/tier wrapper and common field wrappers; Taxonomy Labels include matched counters and danger buttons. Head a2c1eff3d2fea6c43a1bbb587d8e6b974d60d84f: PHP Quality failed on five PHPCS OutputNotEscaped findings in the multiline label Field::wrap output; CPT and Taxonomy runtime checks stopped at the same source validation step. Changelog, Governance and Platform Compatibility passed. A narrow output annotation fix is staged; rerun full exact-head matrix.",
+        "2026-12-10: Owner required a fully shared CPT/Taxonomy New/Edit renderer with data-only configurations. This revision moves ordinary fields and compound widgets into shared UI and removes Taxonomy DOM construction. Exact-head PHP/browser CI remains mandatory before merge; no production changes.",
+        "Owner seven-point follow-up pushed as 876d835c and fc863a8d. Shared main bundle, activation/create routing, consent-backed editor Trash, registered-object shared override forms and initial skeletons implemented. fc863a8d CI found PHP formatting and old package loop; local corrections verified, new matrix required. Previous c17b72a8 WordPress Audit passed; Browser E2E failed 13 UI assertions. Never claim full UI acceptance before final browser success."
       ]
     }
   ],
-  "last_reconciled_issue": "#1495",
+  "last_reconciled_issue": "#1688",
   "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
@@ -4672,9 +4699,10 @@
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
   },
   "immediate_pending": [
-    "RB-0155"
+    "RB-0156"
   ],
   "terminal_pass": [
+    "RB-0155",
     "RB-0154",
     "RB-0153"
   ]

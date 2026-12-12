@@ -1,3 +1,5 @@
+import { bindSchemaVisibility, schemaVisible } from './builder-schema';
+import { bindBuilderLabels } from './builder-labels';
 import { bindBuilderExport } from './builder-export';
 import { bindBuilderHistory } from './builder-history';
 import { bindBuilderReport, bindBuilderHelp, bindBuilderDescriptions } from './builder-polish';
@@ -20,15 +22,13 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
 	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
 	const basicsGrid = form.querySelector< HTMLElement >( ':scope > .wpe-ui-field-grid' );
-	const taxonomyTabs = prefix === 'taxonomy' ? [
-		form.querySelector<HTMLElement>( 'fieldset.wpe-ui-checks' ),
-		form.querySelector<HTMLElement>( '#wpessential-taxonomy-labels' ),
-	].filter( ( node ): node is HTMLElement => node instanceof HTMLElement ) : [];
 	const status = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-status' )?.closest( '.wpe-ui-field' );
 	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
-	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions || ( prefix === 'taxonomy' && taxonomyTabs.length === 0 ) ) return;
+	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
 
+	bindBuilderLabels( form );
+	bindSchemaVisibility( form );
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
 	layout.className = 'wpe-ui-builder-workspace';
@@ -47,7 +47,16 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		label.id = 'wpessential-' + prefix + '-card-' + key;
 		label.textContent = title;
 		section.setAttribute( 'aria-labelledby', label.id );
-		section.append( label );
+		const header = document.createElement( 'div' );
+		header.className = 'wpe-ui-builder-workspace__card-header';
+		header.append( label );
+		if ( key === 'publishing' ) {
+			const headerActions = document.createElement( 'div' );
+			headerActions.className = 'wpe-ui-builder-workspace__card-header-actions';
+			headerActions.dataset.wpeBuilderPublishingHeaderActions = '';
+			header.append( headerActions );
+		}
+		section.append( header );
 		return section;
 	};
 	const publishing = card( 'publishing', 'Publishing' );
@@ -155,6 +164,14 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	form.addEventListener( 'reset', () => window.setTimeout( () => { void refreshDates(); } ) );
 	void refreshDates();
 	const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
+	const refreshSaveLabel = (): void => {
+		if ( save ) save.textContent = idInput?.value ? ( prefix === 'cpt' ? 'Save custom post type' : 'Save taxonomy' ) : ( prefix === 'cpt' ? 'Activate Custom Post Type' : 'Activate Taxonomy' );
+	};
+	form.addEventListener( 'change', refreshSaveLabel );
+	idInput?.addEventListener( 'input', refreshSaveLabel );
+	idInput?.addEventListener( 'change', refreshSaveLabel );
+	refreshSaveLabel();
+	new MutationObserver( refreshSaveLabel ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 	const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
 	const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
 	const reset = document.createElement( 'button' );
@@ -170,14 +187,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( control ) actions.append( control );
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
-	if ( prefix === 'cpt' ) {
-		const settings = document.createElement( 'div' );
-		settings.className = 'wpe-ui-cpt-publishing-settings';
-		const protection = lock.querySelector( '.wpe-ui-field' );
-		if ( protection ) settings.append( status, protection );
-		lock.remove();
-		publishing.append( settings, actions );
-	} else publishing.append( status, actions, lock );
+	const settings = document.createElement( 'div' );
+	settings.className = 'wpe-ui-cpt-publishing-settings';
+	const protection = lock.querySelector( '.wpe-ui-field' );
+	if ( protection ) settings.append( status, protection );
+	lock.remove();
+	publishing.append( settings, actions );
 	preferences.append( levels );
 	if ( levelHint ) preferences.append( levelHint );
 	activity.append( revision, dates );
@@ -189,6 +204,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';
+	basics.dataset.wpeEditorDescription = 'Choose the plural and singular names, the permanent WordPress key, and a description for this content type.';
 	basics.dataset.wpeBuilderStep = heading.textContent?.trim() ?? 'Basics';
 	let child: Element | null = heading;
 	while ( child ) {
@@ -197,10 +213,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		if ( child === basicsGrid ) break;
 		child = next;
 	}
-	const editorHead = prefix === 'cpt' ? form.querySelector( ':scope > .wpe-ui-panel__head' ) : null;
+	const editorHead = form.querySelector( ':scope > .wpe-ui-panel__head' );
 	content.append( basics );
-	const search = form.querySelector< HTMLElement >( ':scope > .wpessential-taxonomy-setting-search' );
-	if ( search ) content.append( search );
 	const otherOptions = document.createElement( 'section' );
 	otherOptions.className = 'wpe-ui-builder-workspace__other-options';
 	const options = document.createElement( 'div' );
@@ -216,47 +230,55 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	navigationTitle.textContent = 'Editor sections';
 	navigation.append( navigationTitle );
 
+	for ( const grid of form.querySelectorAll<HTMLElement>( '.wpessential-cpt-taxonomy-grid' ) ) {
+		const search = document.createElement( 'input' );
+		search.type = 'search'; search.className = 'wpe-ui-input wpe-ui-taxonomy-search';
+		search.placeholder = 'Search taxonomies'; search.setAttribute( 'aria-label', 'Search taxonomies' );
+		const choices = Array.from( grid.querySelectorAll<HTMLElement>( ':scope > .wpe-ui-check' ) );
+		search.addEventListener( 'input', () => {
+			const query = search.value.trim().toLocaleLowerCase();
+			for ( const choice of choices ) choice.hidden = query !== '' && ! ( choice.textContent ?? '' ).toLocaleLowerCase().includes( query );
+		} );
+		grid.before( search );
+	}
+
 	const entries: Entry[] = [];
 	const tierAttr = 'data-wpessential-' + prefix + '-tier-min';
-	// Taxonomy tier containers are moved into the editor workspace but remain nested
-	// under their tier boundary. The tier controls hide that boundary themselves;
-	// the workspace must not also hide its accordion, or Expert settings disappear.
-	const workspaceAvailability = ( node: HTMLElement ): boolean => {
-		if ( prefix === 'taxonomy' && node.hasAttribute( tierAttr ) ) return true;
-		return available( node );
-	};
+	const workspaceAvailability = ( node: HTMLElement ): boolean => available( node );
 
 	const addEntry = ( panel: HTMLElement, title: string ): void => {
 		if ( ! title ) return;
 		if ( title === 'Labels' || title === 'Customize labels' ) {
+			for ( const action of panel.querySelectorAll( '[data-wpessential-taxonomy-label-reset], #wpessential-taxonomy-label-reset-all' ) ) action.remove();
 			const panelHeading = headingOf( panel );
 			if ( panelHeading && ! panelHeading.querySelector( '.wpessential-cpt-section-reset' ) ) {
 				panelHeading.classList.add( 'wpessential-cpt-section-heading' );
 				const resetSection = document.createElement( 'button' );
 				resetSection.type = 'button';
-				resetSection.className = `wpe-ui-button wpe-ui-button--${ prefix === 'cpt' ? 'danger' : 'secondary' } wpessential-cpt-section-reset`;
+				resetSection.className = 'wpe-ui-button wpe-ui-button--danger wpessential-cpt-section-reset';
 				resetSection.textContent = 'Reset';
 				resetSection.setAttribute( 'aria-label', 'Reset all Labels options to their defaults' );
 				resetSection.addEventListener( 'click', ( event ) => {
 					event.preventDefault();
 					event.stopPropagation();
 					for ( const select of panel.querySelectorAll< HTMLSelectElement >( 'select' ) ) select.value = Array.from( select.options ).find( ( option ) => option.defaultSelected )?.value ?? '';
-					if ( prefix === 'cpt' ) {
-						const automatic = panel.querySelector<HTMLSelectElement>( '[data-wpessential-cpt-opt="automatic_labels"]' );
-						if ( automatic ) automatic.value = 'true';
-					}
-					for ( const input of panel.querySelectorAll< HTMLInputElement >( 'input' ) ) {
-						if ( input.matches( '[data-wpessential-cpt-label]' ) ) {
-							panel.querySelector< HTMLButtonElement >( `#${ CSS.escape( input.id ) } + .wpe-ui-autofill-actions .wpe-ui-autofill-reset` )?.click();
-						} else if ( input.type === 'checkbox' || input.type === 'radio' ) input.checked = input.defaultChecked;
-						else input.value = input.defaultValue;
-					}
+					for ( const input of panel.querySelectorAll<HTMLInputElement>( 'input[type="checkbox"], input[type="radio"]' ) ) input.checked = input.defaultChecked;
+					form.dispatchEvent( new Event( 'wpe:labels-reset' ) );
 					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 					panel.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-					if ( prefix === 'taxonomy' ) panel.querySelector<HTMLElement>( '#wpessential-taxonomy-label-reset-all' )?.click();
 					form.dispatchEvent( new Event( 'change' ) );
 				} );
-				panelHeading.append( resetSection );
+				const regenerate = document.createElement( 'button' );
+				regenerate.type = 'button';
+				regenerate.className = 'wpe-ui-button wpe-ui-button--secondary wpessential-cpt-section-regenerate';
+				regenerate.textContent = 'Regenerate';
+				regenerate.setAttribute( 'aria-label', 'Regenerate missing labels' );
+				regenerate.addEventListener( 'click', ( event ) => {
+					event.preventDefault(); event.stopPropagation();
+					form.dispatchEvent( new Event( 'wpe:labels-regenerate' ) );
+					panel.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+				} );
+				panelHeading.append( regenerate, resetSection );
 			}
 		}
 		const id = panel.id || 'wpessential-' + prefix + '-section-' + ( entries.length + 1 );
@@ -269,6 +291,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			accordion.dataset.wpeBuilderAccordion = '';
 			panel.before( accordion );
 			accordion.append( panel );
+			// Tier-gated fieldsets arrive hidden for the legacy layout. The shared accordion now owns tier visibility.
+			panel.hidden = false;
 		} else {
 			accordion.classList.add( 'wpe-ui-builder-workspace__accordion' );
 			accordion.dataset.wpeBuilderAccordion = '';
@@ -276,26 +300,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		accordion.open = false;
 		const summary = document.createElement( 'summary' );
 		summary.className = 'wpe-ui-builder-workspace__summary';
-		const cptTabTitles: Record< string, string > = {
-			Behavior: 'Visibility',
-			'Editor supports': 'Supports',
-			'Where it appears': 'Appearance',
-			'Web address': 'Permalink',
-			'Permissions, export & REST': 'Permissions',
-			'REST controllers': 'REST API Controllers',
-			'Meta-box provider': 'Custom Fields',
-		};
-		const taxonomyTabTitles: Record<string,string> = {
-			'Essential behavior': 'Visibility',
-			'Customize labels': 'Labels',
-			'Advanced visibility & admin policy': 'Appearance',
-			'Expert controls': 'Advanced options',
-			'Controlled runtime providers': 'REST API & editor',
-		};
-		const visibleTitle = prefix === 'cpt' ? cptTabTitles[ title ] ?? title : taxonomyTabTitles[ title ] ?? title;
+		const visibleTitle = panel.dataset.wpeEditorTabTitle ?? title;
 		const titleText = document.createElement( 'span' );
 		titleText.className = 'wpe-ui-builder-workspace__summary-title';
 		titleText.textContent = visibleTitle;
+		titleText.setAttribute( 'role', 'heading' );
+		titleText.setAttribute( 'aria-level', '3' );
 		const chevron = document.createElement( 'span' );
 		chevron.className = 'wpe-ui-builder-workspace__chevron';
 		chevron.setAttribute( 'aria-hidden', 'true' );
@@ -310,20 +320,25 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
 			oldDescription?.remove();
 			if ( existingSummary ) {
-				const resetButton = existingSummary.querySelector( '.wpessential-cpt-section-reset' );
+				const sectionActions = Array.from( existingSummary.querySelectorAll( '.wpessential-cpt-section-reset, .wpessential-cpt-section-regenerate' ) );
 				const label = existingSummary.querySelector( 'strong' ) ?? existingSummary;
 				label.textContent = visibleTitle;
+				if ( label !== existingSummary ) {
+					label.setAttribute( 'role', 'heading' );
+					label.setAttribute( 'aria-level', '3' );
+				}
 				existingSummary.className = 'wpe-ui-builder-workspace__summary';
 				existingSummary.append( badge, chevron );
 				existingSummary.prepend( chevron );
-				// A <summary> is itself interactive. Keep the reset action as its
-				// sibling so it remains keyboard accessible without nesting controls.
-				if ( resetButton ) existingSummary.after( resetButton );
+				const actionGroup = document.createElement( 'span' );
+				actionGroup.className = 'wpe-ui-builder-section-actions';
+				actionGroup.append( ...sectionActions );
+				if ( sectionActions.length ) badge.before( actionGroup );
 			} else panel.prepend( summary );
 		} else {
 			const oldHeading = headingOf( panel );
 			const oldDescription = panel.querySelector<HTMLElement>( ':scope > .wpe-ui-muted, :scope > p.description, :scope > p.wpe-ui-muted' );
-			const resetButton = oldHeading?.querySelector( '.wpessential-cpt-section-reset' );
+			const sectionActions = Array.from( oldHeading?.querySelectorAll( '.wpessential-cpt-section-reset, .wpessential-cpt-section-regenerate' ) ?? [] );
 			if ( oldHeading instanceof HTMLLegendElement ) {
 				// Retain the fieldset's accessible group name after its visible
 				// legend is represented by the surrounding disclosure summary.
@@ -333,54 +348,20 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			}
 			oldDescription?.remove();
 			accordion.prepend( summary );
-			if ( resetButton ) accordion.insertBefore( resetButton, panel );
+			const actionGroup = document.createElement( 'span' );
+			actionGroup.className = 'wpe-ui-builder-section-actions';
+			actionGroup.append( ...sectionActions );
+			if ( sectionActions.length ) badge.before( actionGroup );
 		}
 		entries.push( { panel, accordion, badge } );
 	};
 	// Each setting group is an independent, collapsed section.
 
-	// Taxonomy has nested sections owned by its existing tier container.
-	// Keep those ancestors and their IDs so tier, search and provider code still work.
+	// Both configurations emit the same flat section contract. Adapters never inject sections.
 	for ( const node of Array.from( form.children ) ) {
 		if ( ! ( node instanceof HTMLElement ) || node.matches( 'input[type="hidden"]' ) ) continue;
-		if ( prefix === 'taxonomy' && taxonomyTabs.includes( node ) ) {
-			optionPanels.append( node );
-			const title = node.id === 'wpessential-taxonomy-labels' ? 'Customize labels' : 'Essential behavior';
-			addEntry( node, title );
-			continue;
-		}
-		if ( prefix === 'taxonomy' && node.matches( '#wpessential-taxonomy-tier-advanced, #wpessential-taxonomy-tier-expert' ) ) {
-			optionPanels.append( node );
-			node.dataset.wpeBuilderTierContainer = '';
-			const title = node.id.endsWith( 'advanced' ) ? 'Advanced visibility & admin policy' : 'Expert controls';
-			const headingNode = node.querySelector<HTMLElement>( ':scope > h3' );
-			if ( headingNode ) headingNode.classList.add( 'wpe-ui-builder__section' );
-			addEntry( node, title );
-			continue;
-		}
-		if ( node.matches( 'fieldset, details#wpessential-taxonomy-labels, section.wpe-ui-builder__group' ) ) {
-			optionPanels.append( node );
-			addEntry( node, groupTitle( node ) );
-		} else if ( node.hasAttribute( tierAttr ) && node.matches( 'section' ) ) {
-			optionPanels.append( node );
-			node.dataset.wpeBuilderTierContainer = '';
-			const nested = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && el.matches( 'section' ) );
-			const direct = Array.from( node.children ).filter( ( el ): el is HTMLElement => el instanceof HTMLElement && ! nested.includes( el ) );
-			const directTitle = groupTitle( node );
-			if ( direct.some( ( el ) => el.matches( OPTIONS ) || el.querySelector( OPTIONS ) ) ) {
-				const section = document.createElement( 'section' );
-				node.prepend( section );
-				section.append( ...direct );
-				addEntry( section, directTitle );
-			} else {
-				// Keep the introductory heading/description above nested policy sections.
-				node.prepend( ...direct );
-			}
-			for ( const section of nested ) addEntry( section, groupTitle( section ) );
-		} else {
-			// Validation and diagnostic reports remain outside tabs.
-			optionPanels.append( node );
-		}
+		optionPanels.append( node );
+		if ( node.hasAttribute( 'data-wpe-editor-section' ) ) addEntry( node, groupTitle( node ) );
 	}
 	options.classList.add( 'wpe-ui-builder-workspace__accordions' );
 	options.append( navigation, optionPanels );
@@ -414,8 +395,9 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		return LEVEL_RANK[ active ] ?? 0;
 	};
 	const available = ( node: HTMLElement ): boolean => {
-		if ( prefix === 'cpt' && node.matches( '[data-wpe-builder-step="REST controllers"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-cpt-rest' )?.checked ) return false;
-		if ( prefix === 'taxonomy' && node.matches( '[data-wpe-builder-step="REST API & editor"]' ) && !form.querySelector<HTMLInputElement>( '#wpessential-taxonomy-rest' )?.checked ) return false;
+		if ( ! schemaVisible( node, form ) ) return false;
+		const dependency = node.closest<HTMLElement>( '[data-wpe-editor-visible-when]' )?.dataset.wpeEditorVisibleWhen;
+		if ( dependency && ! form.querySelector<HTMLInputElement>( '#' + CSS.escape( dependency ) )?.checked ) return false;
 		for ( let parent: HTMLElement | null = node; parent && parent !== form; parent = parent.parentElement ) {
 			const min = parent.getAttribute( tierAttr );
 			if ( min && ( LEVEL_RANK[ min ] ?? 0 ) > rank() ) return false;

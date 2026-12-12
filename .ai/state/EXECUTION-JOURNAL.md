@@ -179,3 +179,27 @@ PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 requir
 - Implemented the latest screenshot requests: CPT Taxonomies now use plain native checkboxes in three columns with generated per-option help suppressed; new post type keys remain editable and auto-generate hyphenated WordPress-style slugs with numeric uniqueness suffixes against registered types and saved definitions.
 - Completed CPT label coverage with `name` and `singular_name` (37 core keys total), Labels-tab Reset, per-field Reset/Generate actions, and no visible Generated status row. Existing custom post type key immutability after save remains enforced by the existing UI/server contract.
 - `npm run typecheck`, `npm run lint:js`, `npm run lint:css`, `npm run build`, and `git diff --check` pass. PHP and browser E2E executables/dependencies are unavailable locally. Incremental changelog, README live progress and state checkpoint updated; publish then inspect exact-head workflows.
+# 2026-12-08 — PR #1688 Taxonomy editor screenshot correction
+
+- Restored the Add taxonomy header row with the Wizard control aligned at its right edge. The taxonomy workspace now consumes the same editor header pattern as CPT.
+- Fixed Linked post types width and server-rendered default `post` selection; aligned taxonomy behavior fields across the workspace; converted Protection to a select alongside Status.
+- Updated relevant Playwright assertions and replaced stale Find setting interactions with visibility-level and disclosure navigation.
+- TypeScript, JS/CSS lint, admin build, E2E syntax and diff checks passed. PHP and Composer are unavailable locally. Hosted exact-head CI remains the release gate.
+- After publication, test review confirmed the Advanced and Expert disclosures wrap their nested policy sections; aligned the updated browser assertions to open those outer sections.
+- Prior browser accessibility findings also showed that workspace accordion titles lacked heading levels after their original headings were removed. Added level-three heading roles to the visible summaries and a browser assertion for that structure.
+- Published the heading semantics correction on PR #1688 and reconciled the resume state; the exact-head hosted matrix is running.
+
+# 2026-12-08 — PR #1688 shared CPT/Taxonomy editor frame
+
+- User clarified Taxonomy New/Edit must use the existing CPT screen as a shared component. Added `BuilderEditorScreen` and routed both controllers through the same renderer for panel/form, title, visibility navigation, Basics title/grid, and closing frame; option fields, validation, and serialization remain specific to each module.
+- Reused CPT's behavior row/toggle/description transformation for Taxonomy Visibility and generalized shared field styling to both forms. Added E2E assertions for the shared frame and behavior rows.
+- `npm run build` passes. Local Playwright reached WordPress Playground but browser launch is blocked because the Chromium executable is absent; PHP/Composer are unavailable. Publish the current head and inspect exact-head hosted CI; PR stays draft.
+
+- First hosted PHPCS run on shared-frame commit `3d5b9acbe92794301509786e692008a8d7403c5b` failed because it flagged two `BuilderEditorScreen` fixed-markup returns in the CPT controller as unescaped output. Added narrow PHPCS annotations and wrapped long shared-renderer expressions. Push the correction and require a fresh exact-head workflow run.
+
+# 2026-12-08 — PR #1688 configuration-driven shared builder
+
+- User clarified that a common shell is insufficient: both New/Edit screens must consume the same configurable CPT editor renderer, with module-specific field/options data. Reworked `BuilderEditorScreen` into `render(config)` that owns the frame, Basics grid, typed text/textarea/select/checkbox renderer, option fieldsets, publishing select, action buttons, and validation placement. CPT and Taxonomy now pass arrays for Basics fields, behavior/protection options, publishing choices and buttons; bespoke controls are supplied as render callbacks and retain their existing IDs/save contracts.
+- Removed duplicated CPT and Taxonomy text/textarea helpers and added parity assertions for the shared frame in both browser specs. Admin build, E2E spec syntax and diff check pass; PHP/browser full execution relies on hosted CI.
+
+- Hosted PHPCS on configuration-driven renderer head `371ec59f876501bd8f3a74cd950b7ea87b75eff2` rejected inline multi-key schema arrays and same-line callback bodies, along with one fixed taxonomy wrapper output. Reformatted schema data and callbacks and added a narrow escaping annotation. Push the style correction before further CI review.

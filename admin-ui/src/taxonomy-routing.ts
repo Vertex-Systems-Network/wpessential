@@ -7,7 +7,6 @@ import {
 
 type RecordValue = Record< string, unknown >;
 
-const ROUTING_POLICY_ID = 'wpessential-taxonomy-routing-policy';
 const REWRITE_MODE_ID = 'wpessential-taxonomy-rewrite-mode';
 const REWRITE_SLUG_ID = 'wpessential-taxonomy-rewrite-slug';
 const PERMALINK_MODE_ID = 'wpessential-taxonomy-permalink-mode';
@@ -17,7 +16,6 @@ const REWRITE_EP_MASK_ID = 'wpessential-taxonomy-rewrite-ep-mask';
 const QUERY_VAR_MODE_ID = 'wpessential-taxonomy-query-var-mode';
 const QUERY_VAR_NAME_ID = 'wpessential-taxonomy-query-var-name';
 const ROUTING_STATE_ID = 'wpessential-taxonomy-routing-policy-state';
-const REST_POLICY_ID = 'wpessential-taxonomy-rest-policy';
 const REST_BASE_ID = 'wpessential-taxonomy-rest-base';
 const REST_NAMESPACE_ID = 'wpessential-taxonomy-rest-namespace';
 const REST_STATE_ID = 'wpessential-taxonomy-rest-policy-state';
@@ -37,251 +35,6 @@ function selectInput( id: string ): HTMLSelectElement | null {
 function textInput( id: string ): HTMLInputElement | null {
 	const element = document.getElementById( id );
 	return element instanceof HTMLInputElement ? element : null;
-}
-
-function appendLabel(
-	paragraph: HTMLParagraphElement,
-	id: string,
-	labelText: string
-): void {
-	const label = document.createElement( 'label' );
-	label.htmlFor = id;
-	const strong = document.createElement( 'strong' );
-	strong.textContent = labelText;
-	label.append( strong );
-	paragraph.append( label, document.createElement( 'br' ) );
-}
-
-function appendHelp( paragraph: HTMLParagraphElement, help: string ): void {
-	paragraph.append( document.createElement( 'br' ) );
-	const description = document.createElement( 'span' );
-	description.className = 'description';
-	description.textContent = help;
-	paragraph.append( description );
-}
-
-function appendSelectField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string,
-	options: Array< { value: string; label: string } >
-): void {
-	const paragraph = document.createElement( 'p' );
-	appendLabel( paragraph, id, labelText );
-	const select = document.createElement( 'select' );
-	select.id = id;
-	for ( const option of options ) {
-		const element = document.createElement( 'option' );
-		element.value = option.value;
-		element.textContent = option.label;
-		select.append( element );
-	}
-	paragraph.append( select );
-	appendHelp( paragraph, help );
-	container.append( paragraph );
-}
-
-function appendTextField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string,
-	placeholder = ''
-): void {
-	const paragraph = document.createElement( 'p' );
-	appendLabel( paragraph, id, labelText );
-	const input = document.createElement( 'input' );
-	input.type = 'text';
-	input.id = id;
-	input.className = 'regular-text';
-	input.placeholder = placeholder;
-	paragraph.append( input );
-	appendHelp( paragraph, help );
-	container.append( paragraph );
-}
-
-function appendNumberField(
-	container: HTMLElement,
-	id: string,
-	labelText: string,
-	help: string
-): void {
-	const paragraph = document.createElement( 'p' );
-	appendLabel( paragraph, id, labelText );
-	const input = document.createElement( 'input' );
-	input.type = 'number';
-	input.id = id;
-	input.className = 'small-text';
-	input.min = '0';
-	input.step = '1';
-	input.inputMode = 'numeric';
-	paragraph.append( input );
-	appendHelp( paragraph, help );
-	container.append( paragraph );
-}
-
-function ensureRestPolicy(): void {
-	if ( document.getElementById( REST_POLICY_ID ) ) {
-		return;
-	}
-	const advanced = document.getElementById(
-		'wpessential-taxonomy-tier-advanced'
-	);
-	if ( ! ( advanced instanceof HTMLElement ) ) {
-		return;
-	}
-
-	const section = document.createElement( 'section' );
-	section.id = REST_POLICY_ID;
-	section.setAttribute(
-		'aria-labelledby',
-		'wpessential-taxonomy-rest-policy-title'
-	);
-	const heading = document.createElement( 'h4' );
-	heading.id = 'wpessential-taxonomy-rest-policy-title';
-	heading.textContent = 'REST API policy';
-	const intro = document.createElement( 'p' );
-	intro.className = 'description';
-	intro.textContent =
-		'The Essential “Show in REST API” control remains the exposure switch. These Advanced fields author only the canonical REST base and namespace overrides. Controller implementations remain restricted to trusted provider IDs.';
-	section.append( heading, intro );
-
-	appendTextField(
-		section,
-		REST_BASE_ID,
-		'REST base',
-		'Leave blank for the WordPress default taxonomy key. Use a safe lowercase route segment only.',
-		'genres'
-	);
-	appendTextField(
-		section,
-		REST_NAMESPACE_ID,
-		'REST namespace',
-		'Leave blank for the WordPress default wp/v2 namespace. Custom values must be versioned safe paths such as acme/v1.',
-		'wp/v2'
-	);
-
-	const state = document.createElement( 'p' );
-	state.id = REST_STATE_ID;
-	state.className = 'description';
-	state.setAttribute( 'role', 'status' );
-	state.setAttribute( 'aria-live', 'polite' );
-	section.append( state );
-	advanced.append( section );
-}
-
-function ensureRoutingPolicy(): void {
-	if ( document.getElementById( ROUTING_POLICY_ID ) ) {
-		return;
-	}
-	const expert = document.getElementById(
-		'wpessential-taxonomy-tier-expert'
-	);
-	if ( ! ( expert instanceof HTMLElement ) ) {
-		return;
-	}
-
-	const section = document.createElement( 'section' );
-	section.id = ROUTING_POLICY_ID;
-	section.setAttribute(
-		'aria-labelledby',
-		'wpessential-taxonomy-routing-policy-title'
-	);
-	const heading = document.createElement( 'h4' );
-	heading.id = 'wpessential-taxonomy-routing-policy-title';
-	heading.textContent = 'Rewrite & query variable policy';
-	const intro = document.createElement( 'p' );
-	intro.className = 'description';
-	intro.textContent =
-		'These controls author only the canonical WordPress rewrite and query_var fields. Validate to preview the effective path and collision warnings. Saving does not flush rewrite rules.';
-	section.append( heading, intro );
-
-	appendSelectField(
-		section,
-		REWRITE_MODE_ID,
-		'Rewrite mode',
-		'Default removes the authored override and uses WordPress taxonomy defaults. Custom enables only the typed options below.',
-		[
-			{ value: '', label: 'Default / WordPress' },
-			{ value: 'true', label: 'Enabled' },
-			{ value: 'false', label: 'Disabled' },
-			{ value: 'custom', label: 'Custom options' },
-		]
-	);
-	appendSelectField(
-		section,
-		PERMALINK_MODE_ID,
-		'URL format',
-		'Hide the base to use /fiction/ instead of /genre/fiction/. A page or post with the same name always wins.',
-		[
-			{ value: '', label: 'Default: /genre/fiction/' },
-			{ value: 'hide_base', label: 'Hide the base: /fiction/' },
-		]
-	);
-	appendTextField(
-		section,
-		REWRITE_SLUG_ID,
-		'Rewrite slug',
-		'Used only in Custom mode. Safe lowercase path segments are allowed, including nested paths.',
-		'library/genre'
-	);
-	appendSelectField(
-		section,
-		REWRITE_WITH_FRONT_ID,
-		'Use front base',
-		'Used only in Custom mode. Default leaves with_front absent from the typed rewrite map.',
-		[
-			{ value: '', label: 'Default' },
-			{ value: 'true', label: 'Enabled' },
-			{ value: 'false', label: 'Disabled' },
-		]
-	);
-	appendSelectField(
-		section,
-		REWRITE_HIERARCHICAL_ID,
-		'Rewrite path hierarchy',
-		'Used only in Custom mode. This controls hierarchical URL paths, not whether the taxonomy itself is hierarchical.',
-		[
-			{ value: '', label: 'Default' },
-			{ value: 'true', label: 'Enabled' },
-			{ value: 'false', label: 'Disabled' },
-		]
-	);
-	appendNumberField(
-		section,
-		REWRITE_EP_MASK_ID,
-		'Endpoint mask',
-		'Used only in Custom mode. Optional non-negative WordPress endpoint mask integer.'
-	);
-
-	appendSelectField(
-		section,
-		QUERY_VAR_MODE_ID,
-		'Query variable mode',
-		'Default removes the authored override. Custom uses the safe machine name below.',
-		[
-			{ value: '', label: 'Default / WordPress' },
-			{ value: 'true', label: 'Enabled with taxonomy key' },
-			{ value: 'false', label: 'Disabled' },
-			{ value: 'custom', label: 'Custom name' },
-		]
-	);
-	appendTextField(
-		section,
-		QUERY_VAR_NAME_ID,
-		'Custom query variable name',
-		'Used only in Custom mode. Lowercase letters, numbers, dashes and underscores; maximum 64 characters.',
-		'library_genre'
-	);
-
-	const state = document.createElement( 'p' );
-	state.id = ROUTING_STATE_ID;
-	state.className = 'description';
-	state.setAttribute( 'role', 'status' );
-	state.setAttribute( 'aria-live', 'polite' );
-	section.append( state );
-	expert.prepend( section );
 }
 
 function optionalBoolean( value: string ): boolean | undefined {
@@ -524,8 +277,8 @@ export function resetTaxonomyRouting(): void {
 }
 
 export function bindTaxonomyRouting(): void {
-	ensureRestPolicy();
-	ensureRoutingPolicy();
+
+
 	bindTaxonomyCapabilities();
 	for ( const id of [
 		REWRITE_MODE_ID,
