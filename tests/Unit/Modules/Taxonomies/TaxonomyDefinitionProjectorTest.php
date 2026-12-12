@@ -13,6 +13,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 
 final class TaxonomyDefinitionProjectorTest extends TestCase
 {
@@ -109,6 +110,24 @@ final class TaxonomyDefinitionProjectorTest extends TestCase
         self::assertArrayNotHasKey('meta_box_sanitize_cb', $registration->payload['args']);
         self::assertArrayNotHasKey('update_count_callback', $registration->payload['args']);
         self::assertIsString(json_encode($registration->payload, JSON_THROW_ON_ERROR));
+    }
+
+    public function testProjectsSiteLocalCapabilityAssignmentsForTheTaxonomyRuntime(): void
+    {
+        $registration = (new TaxonomyDefinitionProjector())->project($this->definition(DefinitionStatus::Published, [
+            'taxonomy_key' => 'book_genre',
+            'object_types' => ['post'],
+            'name' => 'Genres',
+            'singular_name' => 'Genre',
+            'capability_assignments' => [
+                'manage_terms' => ['roles' => ['editor'], 'users' => [7]],
+            ],
+        ]));
+
+        self::assertSame(
+            ['manage_terms' => ['roles' => ['editor'], 'users' => [7]]],
+            $registration->payload['args'][TaxonomyCapabilityAssignments::ARG]
+        );
     }
 
     public function testProjectsTypedPluginTaxonomyArgumentsAndRejectsCollisions(): void

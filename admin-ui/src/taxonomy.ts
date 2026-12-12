@@ -38,6 +38,7 @@ import {
 	setTaxonomyTier,
 } from './taxonomy-visibility';
 import { bindTaxonomyRouting } from './taxonomy-routing';
+import { bindTaxonomyCapabilityAssignments, collectTaxonomyCapabilityAssignments, resetTaxonomyCapabilityAssignments, setTaxonomyCapabilityAssignments } from './taxonomy-capabilities';
 
 type RecordValue = Record< string, unknown >;
 type TaxonomyPayload = RecordValue;
@@ -1073,6 +1074,7 @@ function resetForm(): void {
 	setObjectTypes( [ 'post' ] );
 	resetTaxonomyLabels();
 	resetTaxonomyVisibility();
+	resetTaxonomyCapabilityAssignments();
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
 		status.value = 'published';
@@ -1131,6 +1133,7 @@ function editDefinition( definition: TaxonomyDefinition ): void {
 	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
 	setTaxonomyLabels( definition.payload );
 	setTaxonomyVisibility( definition.payload );
+	setTaxonomyCapabilityAssignments( definition.payload.capability_assignments );
 	setTaxonomyArguments(definition.payload.custom_arguments, activeTaxonomySchemas);
 	const status = selectInput( 'wpessential-taxonomy-status' );
 	if ( status ) {
@@ -1175,6 +1178,7 @@ function collectEditor( definitions: TaxonomyDefinition[] ): EditorRequest {
 			description: fieldValue( 'description' ),
 			...collectTaxonomyLabels(),
 			...collectTaxonomyVisibility(),
+			...( collectTaxonomyCapabilityAssignments() ? { capability_assignments: collectTaxonomyCapabilityAssignments() } : {} ),
 			...(collectTaxonomyArguments(activeTaxonomySchemas) ? { custom_arguments: collectTaxonomyArguments(activeTaxonomySchemas) } : {}),
 			...(runtimeProvidersFromInputs() ? { runtime_providers: runtimeProvidersFromInputs() } : {}),
 			public: boolInput( 'wpessential-taxonomy-public' ),
@@ -1377,6 +1381,7 @@ function boot(): void {
 	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: TaxonomyDefinition ): Promise< void > => {
 		const routes = bootstrap.routes;
+		if ( action === 'duplicate' ) throw new Error( 'Duplicate uses the draft-copy workflow.' );
 		const route =
 			action === 'publish' || action === 'disable'
 				? routes.status
@@ -1396,6 +1401,15 @@ function boot(): void {
 						: {};
 		await postRoute( bootstrap, route, { id: definition.id, expected_revision: definition.revision, ...extra } );
 	};
+	const duplicateTaxonomy = async ( source: TaxonomyDefinition ): Promise<void> => {
+		const usedKeys = new Set( definitions.map( item => String( item.payload.taxonomy_key ?? '' ) ) );
+		const usedNames = new Set( definitions.map( item => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+		const payload = duplicatePayload( source.payload, 'taxonomy_key', usedKeys, usedNames, 32 );
+		const editor = { ...source, id: '', revision: 0, status: 'draft', payload };
+		const report = parseReport( await postRoute( bootstrap, bootstrap.routes.validate, mutationRequest( editor, true ) ) );
+		if ( ! report?.valid ) throw new Error( 'The copied taxonomy did not pass validation.' );
+		await postRoute( bootstrap, bootstrap.routes.save, mutationRequest( editor ) );
+	};
 	const DONE: Record< LifecycleAction, string > = {
 		trash: 'moved to the Trash',
 		restore: 'restored',
@@ -1404,6 +1418,7 @@ function boot(): void {
 		unlock: 'unlocked',
 		publish: 'published',
 		disable: 'disabled',
+		duplicate: 'duplicated',
 	};
 	const lifecycle = async ( action: LifecycleAction, ids: string[] ): Promise< void > => {
 		const chosen = definitions.filter( ( definition ) => ids.includes( definition.id ) );
@@ -1415,6 +1430,7 @@ function boot(): void {
 			const changed = await runLifecycle( action, chosen, {
 				noun: { one: 'taxonomy', many: 'taxonomies' },
 				send,
+				duplicate: duplicateTaxonomy,
 			} );
 			if ( changed === 0 ) {
 				return;
@@ -1497,6 +1513,7 @@ function boot(): void {
 	ensureDiagnosticsPanel();
 	traceBoot( 'diagnostics panel ensured' );
 	bindTaxonomyLabelImports();
+	bindTaxonomyCapabilityAssignments();
 	traceBoot( 'label editor bound' );
 	if ( new URL( window.location.href ).searchParams.get( 'wpe-taxonomy-import' ) === '1' ) {
 		setTaxonomyTier( 'advanced' );
