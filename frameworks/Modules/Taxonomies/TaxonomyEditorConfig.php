@@ -345,9 +345,24 @@ final class TaxonomyEditorConfig {
 	private static function capabilitySelect( string $id, string $label, string $default ): array {
 		$options = [
 			'' => __( 'WordPress default', 'wpessential' ),
-			$default => $default . ' — ' . __( 'WordPress', 'wpessential' ),
-			'custom' => __( 'Custom capability…', 'wpessential' ),
 		];
+		$existing = [ $default => true ];
+		if ( function_exists( 'wp_roles' ) ) {
+			foreach ( wp_roles()->roles as $role ) {
+				foreach ( array_keys( $role['capabilities'] ?? [] ) as $capability ) {
+					if ( is_string( $capability ) && preg_match( '/^[a-zA-Z0-9_-]{1,64}$/D', $capability ) === 1 ) {
+						$existing[ $capability ] = true;
+					}
+				}
+			}
+		}
+		ksort( $existing );
+		foreach ( array_keys( $existing ) as $capability ) {
+			$options[ $capability ] = $capability === $default
+				? $capability . ' — ' . __( 'WordPress default', 'wpessential' )
+				: $capability;
+		}
+		$options['custom'] = __( 'Custom capability…', 'wpessential' );
 		return [
 			BuilderEditorSchema::select(
 				$id,
