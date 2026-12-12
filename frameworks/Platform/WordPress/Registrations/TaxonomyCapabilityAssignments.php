@@ -42,7 +42,10 @@ final class TaxonomyCapabilityAssignments {
 				}
 			}
 			if ( $roles !== [] || $users !== [] ) {
-				$out[ $key ] = [ 'roles' => array_values( array_unique( $roles ) ), 'users' => array_values( array_unique( $users ) ) ];
+				$out[ $key ] = [
+					'roles' => array_values( array_unique( $roles ) ),
+					'users' => array_values( array_unique( $users ) ),
+				];
 			}
 		}
 		return $out;
@@ -55,7 +58,6 @@ final class TaxonomyCapabilityAssignments {
 		if ( $rules === [] || ! function_exists( 'add_filter' ) ) {
 			return;
 		}
-		$capabilities = $args['capabilities'] ?? [];
 		$map = [];
 		foreach ( $rules as $key => $rule ) {
 			// A taxonomy-specific capability prevents a role grant for one taxonomy from leaking
@@ -64,14 +66,24 @@ final class TaxonomyCapabilityAssignments {
 			$args['capabilities'][ $key ] = $cap;
 			$map[ $cap ] = $rule;
 		}
-		add_filter( 'user_has_cap', static function ( array $all, array $required, array $context, WP_User $user ) use ( $map ): array {
-			foreach ( $required as $cap ) {
-				if ( isset( $map[ $cap ] ) ) {
-					$all[ $cap ] = self::matches( $map[ $cap ], $user );
+		add_filter(
+			'user_has_cap',
+			static function (
+				array $all,
+				array $required,
+				array $context,
+				WP_User $user
+			) use ( $map ): array {
+				foreach ( $required as $cap ) {
+					if ( isset( $map[ $cap ] ) ) {
+						$all[ $cap ] = self::matches( $map[ $cap ], $user );
+					}
 				}
-			}
-			return $all;
-		}, 10, 4 );
+				return $all;
+			},
+			10,
+			4
+		);
 	}
 
 	/** @param array{roles:list<string>,users:list<int>} $rule */

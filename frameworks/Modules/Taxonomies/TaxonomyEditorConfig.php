@@ -360,9 +360,9 @@ final class TaxonomyEditorConfig {
 				],
 				__( 'Choose a WordPress capability or enter a custom capability name.', 'wpessential' )
 			),
-			// translators: %s is the taxonomy capability field label.
 			BuilderEditorSchema::input(
 				$id . '-custom',
+				// translators: %s is the taxonomy capability field label.
 				sprintf( __( 'Custom %s capability', 'wpessential' ), strtolower( $label ) ),
 				[
 					'maxlength' => 64,

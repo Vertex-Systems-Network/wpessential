@@ -5,3 +5,4 @@
 - Preserve taxonomy assignment grants in the runtime and block standalone PHP exports that would omit these site-local permissions. Rename and place Defaults last.
 - Validation: TypeScript typecheck, admin build, JS lint, and `git diff --check` pass. PHP and browser checks require exact-head CI.
 - Follow-up: correct WordPress Coding Standards errors in the taxonomy editor schema and rerun the exact-head quality workflow.
+- Follow-up: format the scoped capability runtime filter and complete its translator comment so the exact-head PHPCS gate can pass.
