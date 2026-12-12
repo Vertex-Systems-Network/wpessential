@@ -4,3 +4,4 @@
 - Add taxonomy REST Controller Class selection for registered providers and available custom controller classes; rename the capability section and add WordPress/custom capability selectors with role- and user-based grants.
 - Preserve taxonomy assignment grants in the runtime and block standalone PHP exports that would omit these site-local permissions. Rename and place Defaults last.
 - Validation: TypeScript typecheck, admin build, JS lint, and `git diff --check` pass. PHP and browser checks require exact-head CI.
+- Follow-up: correct WordPress Coding Standards errors in the taxonomy editor schema and rerun the exact-head quality workflow.

@@ -311,13 +311,34 @@ final class TaxonomyEditorConfig {
 	private static function taxonomyRestController( array $catalog ): array {
 		$choices = [ '' => __( 'WordPress default', 'wpessential' ) ];
 		foreach ( $catalog['rest_controller'] ?? [] as $entry ) {
-			if ( ! is_string( $entry['id'] ?? null ) || ( $entry['available'] ?? false ) !== true ) continue;
+			if ( ! is_string( $entry['id'] ?? null ) || ( $entry['available'] ?? false ) !== true ) {
+				continue;
+			}
 			$choices[ $entry['id'] ] = $entry['id'];
 		}
 		$choices['_custom'] = __( 'Custom class…', 'wpessential' );
 		return [
-			BuilderEditorSchema::select( 'wpessential-taxonomy-provider-rest-controller', __( 'Controller Class', 'wpessential' ), $choices, '', [ 'data-wpessential-taxonomy-runtime-provider' => 'rest_controller', 'data-wpe-taxonomy-rest-controller-select' => '' ], __( 'Select the WordPress default, an available trusted provider, or enter a custom class name.', 'wpessential' ) ),
-			BuilderEditorSchema::input( 'wpessential-taxonomy-rest-controller-custom', __( 'Custom Controller Class', 'wpessential' ), [ 'placeholder' => 'Vendor\\Taxonomy_Controller', 'autocomplete' => 'off', 'data-wpe-taxonomy-rest-controller-custom' => '' ], __( 'Use a fully qualified PHP class implementing WP_REST_Controller. The class must be loaded by WordPress.', 'wpessential' ) ),
+			BuilderEditorSchema::select(
+				'wpessential-taxonomy-provider-rest-controller',
+				__( 'Controller Class', 'wpessential' ),
+				$choices,
+				'',
+				[
+					'data-wpessential-taxonomy-runtime-provider' => 'rest_controller',
+					'data-wpe-taxonomy-rest-controller-select' => '',
+				],
+				__( 'Select a registered provider or enter a custom class name.', 'wpessential' )
+			),
+			BuilderEditorSchema::input(
+				'wpessential-taxonomy-rest-controller-custom',
+				__( 'Custom Controller Class', 'wpessential' ),
+				[
+					'placeholder' => 'Vendor\\Taxonomy_Controller',
+					'autocomplete' => 'off',
+					'data-wpe-taxonomy-rest-controller-custom' => '',
+				],
+				__( 'Use a fully qualified PHP class implementing WP_REST_Controller.', 'wpessential' )
+			),
 		];
 	}
 
@@ -328,8 +349,27 @@ final class TaxonomyEditorConfig {
 			'custom' => __( 'Custom capability…', 'wpessential' ),
 		];
 		return [
-			BuilderEditorSchema::select( $id, $label, $options, '', [ 'data-wpe-tax-capability-select' => '', 'data-wpe-tax-capability-default' => $default ], __( 'Choose a WordPress capability or enter a custom capability name.', 'wpessential' ) ),
-			BuilderEditorSchema::input( $id . '-custom', sprintf( __( 'Custom %s capability', 'wpessential' ), strtolower( $label ) ), [ 'maxlength' => 64, 'autocomplete' => 'off', 'data-wpe-tax-capability-custom' => '' ] ),
+			BuilderEditorSchema::select(
+				$id,
+				$label,
+				$options,
+				'',
+				[
+					'data-wpe-tax-capability-select' => '',
+					'data-wpe-tax-capability-default' => $default,
+				],
+				__( 'Choose a WordPress capability or enter a custom capability name.', 'wpessential' )
+			),
+			// translators: %s is the taxonomy capability field label.
+			BuilderEditorSchema::input(
+				$id . '-custom',
+				sprintf( __( 'Custom %s capability', 'wpessential' ), strtolower( $label ) ),
+				[
+					'maxlength' => 64,
+					'autocomplete' => 'off',
+					'data-wpe-tax-capability-custom' => '',
+				]
+			),
 		];
 	}
 
@@ -339,7 +379,14 @@ final class TaxonomyEditorConfig {
 		$roles = function_exists( 'wp_roles' ) ? array_map( 'translate_user_role', wp_roles()->get_names() ) : [];
 		$users = [];
 		if ( current_user_can( 'list_users' ) ) {
-			foreach ( get_users( [ 'fields' => [ 'ID', 'display_name' ], 'orderby' => 'display_name' ] ) as $user ) {
+			foreach (
+				get_users(
+					[
+						'fields' => [ 'ID', 'display_name' ],
+						'orderby' => 'display_name',
+					]
+				) as $user
+			) {
 				$users[ (string) $user->ID ] = $user->display_name . ' (#' . $user->ID . ')';
 			}
 		}
