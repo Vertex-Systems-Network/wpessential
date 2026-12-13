@@ -11,3 +11,5 @@
 - Preserve the distinction between absent legacy payloads and empty targeting arrays on repository reads.
 
 - Align WordPress coding-standard assignments and quote static SQL fragments with single-quoted PHP strings.
+
+- Normalize assignment and array-key alignment after the initial formatting cleanup.
