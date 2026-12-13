@@ -138,6 +138,9 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		} catch ( JsonException $exception ) {
 			throw new RuntimeException( 'Custom Code record could not be encoded.', 0, $exception );
 		}
+		if ( ! is_string( $displayRulesJson ) || ! is_string( $breakpointIdsJson ) || ( $legacyRecord !== null && ! is_string( $legacyRecordJson ) ) ) {
+			throw new RuntimeException( 'Custom Code record could not be encoded.' );
+		}
 
 		$sql = "INSERT INTO `{$this->tables->snippets}`
 			(network_id, site_id, id, name, description, language, source_code, priority, status, is_locked, hook_location, display_rules_json, breakpoint_ids_json, shortcode_key, author_id, revision_no, created_at, updated_at, activated_at, legacy_record_json)
@@ -236,8 +239,12 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 				throw new RuntimeException( 'Custom Code revision could not be saved.' );
 			}
 			$this->database->commit();
-		} catch ( Throwable $exception ) {
-			$this->database->rollBack();
+		} catch ( \\Throwable $exception ) {
+			try {
+				$this->database->rollBack();
+			} catch ( \\Throwable $rollbackException ) {
+				throw new RuntimeException( 'Custom Code transaction could not be rolled back.', 0, $rollbackException );
+			}
 			throw $exception;
 		}
 
