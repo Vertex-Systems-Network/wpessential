@@ -1076,7 +1076,15 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 }
 
 // Row actions (Edit / Publish / Lock / Trash; Restore / Delete permanently in the Trash).
+.wpe-ui-builder__list tbody tr:hover td[data-wpe-column="name"],
+.wpe-ui-builder__list tbody tr:focus-within td[data-wpe-column="name"] {
+	position: relative;
+	z-index: 1;
+}
+
 .wpe-ui-row-actions {
+	position: relative;
+	z-index: 1;
 	display: flex;
 	align-items: center;
 	gap: 5px;
