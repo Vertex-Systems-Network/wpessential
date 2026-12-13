@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace WPEssential\\Modules\\CustomCode\\Persistence;
+namespace WPEssential\Modules\CustomCode\Persistence;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use WPEssential\\Modules\\SiteKit\\SiteKitSnippets;
+use WPEssential\Modules\SiteKit\SiteKitSnippets;
 
 /**
  * Read-only legacy import preflight. It never writes options or snippet tables.
@@ -35,16 +35,16 @@ final class CustomCodeLegacyImportPreview {
 		$rows = get_option( SiteKitSnippets::OPTION, [] );
 		if ( ! is_array( $rows ) ) {
 			return [
-				'available'      => true,
-				'valid_source'   => false,
-				'phase'          => 'preview_only',
-				'network_id'     => $this->networkId,
-				'site_id'        => $this->siteId,
-				'source_count'   => 0,
-				'source_digest'  => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
-				'malformed_rows' => 1,
+				'available'          => true,
+				'valid_source'       => false,
+				'phase'              => 'preview_only',
+				'network_id'         => $this->networkId,
+				'site_id'            => $this->siteId,
+				'source_count'       => 0,
+				'source_digest'      => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
+				'malformed_rows'     => 1,
 				'serialization_safe' => $this->isJsonSafe( $rows ),
-				'import_ready'   => false,
+				'import_ready'       => false,
 			];
 		}
 
@@ -58,7 +58,7 @@ final class CustomCodeLegacyImportPreview {
 			'empty_rows'           => 0,
 			'code_bytes'           => 0,
 		];
-		$seenIds = [];
+		$seenIds           = [];
 		$serializationSafe = $this->isJsonSafe( $rows );
 
 		foreach ( $rows as $index => $row ) {
