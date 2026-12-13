@@ -10,3 +10,5 @@ The resumable write importer, checkpoint state, cutover and rollback remain out 
 - Treat invalid supported-language rows as preserve-only during preflight; they do not make a serializable source structurally unimportable.
 
 - Correct the preflight class namespace/import separators and align PHP declarations.
+
+- Import the preflight class explicitly in the Custom Code module before registering the service.
