@@ -89,7 +89,10 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		$priority   = is_numeric( $record['priority'] ?? null ) ? (int) $record['priority'] : 10;
 		$locked     = ! empty( $record['is_locked'] );
 		$shortcode  = $existing['shortcode_key'] ?? (string) ( $record['shortcode_key'] ?? 'wpecc_' . $id );
-		$revisionNo = max( 1, (int) ( $record['revision_no'] ?? $existing['revision_no'] ?? 1 ) );
+		$revisionNo = max( 1, (int) ( $record['revision_no'] ?? ( (int) ( $existing['revision_no'] ?? 0 ) + 1 ) ) );
+		if ( $existing !== null ) {
+			$revisionNo = max( $revisionNo, (int) $existing['revision_no'] + 1 );
+		}
 
 		if (
 			$name === ''
@@ -156,33 +159,86 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 				activated_at = VALUES(activated_at),
 				legacy_record_json = VALUES(legacy_record_json)";
 
-		$result = $this->database->query(
-			$this->database->prepare(
-				$sql,
-				$this->networkId,
-				$this->siteId,
-				$id,
-				$name,
-				$description,
-				$language,
-				$sourceCode,
-				$priority,
-				$status,
-				$locked ? 1 : 0,
-				$location,
-				$displayRulesJson,
-				$breakpointIdsJson,
-				$shortcode,
-				$authorId ?? 0,
-				$revisionNo,
-				$createdAt,
-				$now,
-				$activatedAt,
-				$legacyRecordJson,
-			)
-		);
-		if ( $result === false ) {
-			throw new RuntimeException( 'Custom Code record could not be saved.' );
+		$snapshot = [
+			'schema_version'   => 1,
+			'id'               => $id,
+			'name'             => $name,
+			'description'      => $description,
+			'language'         => $language,
+			'source_code'      => $sourceCode,
+			'priority'         => $priority,
+			'status'           => $status,
+			'is_locked'        => $locked,
+			'hook_location'    => $location,
+			'display_rules'    => $displayRules,
+			'breakpoint_ids'   => array_values( array_unique( $breakpointIds ) ),
+			'shortcode_key'    => $shortcode,
+			'author_id'        => $authorId,
+			'activated_at'     => $activatedAt,
+			'legacy_record'    => $legacyRecord,
+		];
+		try {
+			$snapshotJson = wp_json_encode( $snapshot, JSON_THROW_ON_ERROR );
+		} catch ( JsonException $exception ) {
+			throw new RuntimeException( 'Custom Code revision could not be encoded.', 0, $exception );
+		}
+		$checksum = hash( 'sha256', $snapshotJson );
+		$reason   = in_array( $record['revision_reason'] ?? '', [ 'create', 'edit', 'import', 'restore' ], true )
+			? (string) $record['revision_reason']
+			: ( $existing === null ? 'create' : 'edit' );
+
+		$this->database->beginTransaction();
+		try {
+			$result = $this->database->query(
+				$this->database->prepare(
+					$sql,
+					$this->networkId,
+					$this->siteId,
+					$id,
+					$name,
+					$description,
+					$language,
+					$sourceCode,
+					$priority,
+					$status,
+					$locked ? 1 : 0,
+					$location,
+					$displayRulesJson,
+					$breakpointIdsJson,
+					$shortcode,
+					$authorId ?? 0,
+					$revisionNo,
+					$createdAt,
+					$now,
+					$activatedAt,
+					$legacyRecordJson,
+				)
+			);
+			if ( $result === false ) {
+				throw new RuntimeException( 'Custom Code record could not be saved.' );
+			}
+
+			$revisionResult = $this->database->query(
+				$this->database->prepare(
+					"INSERT INTO `{$this->tables->revisions}` (network_id, site_id, snippet_id, revision_no, snapshot_json, checksum, author_id, reason, created_at) VALUES (%d, %d, %s, %d, %s, %s, NULLIF(%d, 0), %s, %s)",
+					$this->networkId,
+					$this->siteId,
+					$id,
+					$revisionNo,
+					$snapshotJson,
+					$checksum,
+					$authorId ?? 0,
+					$reason,
+					$now,
+				)
+			);
+			if ( $revisionResult === false ) {
+				throw new RuntimeException( 'Custom Code revision could not be saved.' );
+			}
+			$this->database->commit();
+		} catch ( Throwable $exception ) {
+			$this->database->rollBack();
+			throw $exception;
 		}
 
 		return $id;
