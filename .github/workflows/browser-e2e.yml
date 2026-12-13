@@ -118,7 +118,11 @@ jobs:
 
       - name: Install Chromium and runner dependencies
         shell: bash
-        run: ./tests/e2e/node_modules/.bin/playwright install chromium --with-deps
+        run: |
+          # Playwright only needs Ubuntu browser libraries; a broken Microsoft apt feed on the hosted
+          # runner must not prevent apt from installing Chromium's dependencies.
+          sudo find /etc/apt/sources.list.d -maxdepth 1 -type f -iname '*microsoft*' -delete
+          ./tests/e2e/node_modules/.bin/playwright install chromium --with-deps
 
       - name: Run packaged WordPress browser and accessibility evidence
         shell: bash

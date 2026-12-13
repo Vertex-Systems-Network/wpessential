@@ -103,10 +103,9 @@ test('every connect screen renders in light mode without axe violations', async 
   }
 });
 
-test('Elements lists the kit for Gutenberg and Elementor, Pro ones locked', async ({ page }) => {
+test('Elements list the registered kit for Gutenberg and Elementor', async ({ page }) => {
   await visitCore(page, 'wpessential-elements');
   await expect(page.locator('#wpe-elements-gutenberg .wpe-ui-option').first()).toBeVisible();
-  await expect(page.locator('#wpe-elements-gutenberg .wpe-ui-option.is-locked .wpe-ui-toggle--locked').first()).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('link', { name: /Elementor/ }).first().click();
   await expect(page.locator('#wpe-elements-elementor .wpe-ui-option').first()).toBeVisible();

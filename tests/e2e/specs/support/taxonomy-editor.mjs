@@ -15,17 +15,22 @@ export async function openTaxonomySection(page, { level, section }) {
   }
 
   const legacy = {
-    'Expert controls': ['REST API & editor', 'Rewrite & query variable policy', 'Taxonomy capability map', 'Bounded runtime defaults'],
-    'Advanced visibility & admin policy': ['Appearance', 'REST API policy'],
+    'Expert controls': ['REST API & editor', 'Rewrite & query variable policy', 'Capability Map', 'Defaults'],
+    'Advanced visibility & admin policy': ['Appearance', 'REST API'],
+    'Taxonomy capability map': ['Capability Map'],
+    'Bounded runtime defaults': ['Defaults'],
+    'REST API policy': ['REST API'],
     'Customize labels': ['Labels'],
   };
   if (legacy[section]) {
     for (const current of legacy[section]) await openTaxonomySection(page, { section: current });
     return;
   }
-  const summary = page
-    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
-    .filter({ hasText: section });
+  const exactSection = new RegExp(`^\\s*${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
+  const title = page
+    .locator('.wpe-ui-builder-workspace__option-panels > details > summary .wpe-ui-builder-workspace__summary-title')
+    .filter({ hasText: exactSection });
+  const summary = title.locator('..');
   const details = summary.locator('..');
   await expect(details).toHaveCount(1);
   if ((await details.getAttribute('open')) === null) await summary.click();

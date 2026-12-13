@@ -82,6 +82,7 @@ final class TaxonomyRuntimeRegistrar {
 			$permalink = PermalinkRuntime::extract( $args );
 			try {
 				$args = $this->providerRegistry->apply( $args, $providerIds );
+				TaxonomyCapabilityAssignments::attach( $key, $args );
 			} catch ( Throwable $exception ) {
 				$this->errors[ $key ] = $exception->getMessage();
 				continue;

@@ -178,7 +178,8 @@ test('packaged Taxonomy tier navigation preserves hidden values and authors trut
   await expect(advancedSection).toBeVisible();
   await expect(expertSection).toBeVisible();
   await expect(expert).toBeChecked();
-  await expect(expertSection).toContainText('REST controller provider');
+  await openTaxonomySection(page, { section: 'REST API' });
+  await expect(page.getByLabel('Controller Class', { exact: true })).toBeVisible();
   await expect(page.locator('#wpessential-taxonomy-rest-policy')).toContainText('REST namespace');
 
   await essential.focus();

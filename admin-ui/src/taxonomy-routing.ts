@@ -1,7 +1,9 @@
 import {
 	bindTaxonomyCapabilities,
+	collectTaxonomyCapabilityAssignments,
 	collectTaxonomyCapabilities,
 	resetTaxonomyCapabilities,
+	setTaxonomyCapabilityAssignments,
 	setTaxonomyCapabilities,
 } from './taxonomy-capabilities';
 
@@ -261,6 +263,7 @@ export function collectTaxonomyRouting(): RecordValue {
 		rest_base: optionalTextValue( REST_BASE_ID ),
 		rest_namespace: optionalTextValue( REST_NAMESPACE_ID ),
 		capabilities: collectTaxonomyCapabilities(),
+		...( collectTaxonomyCapabilityAssignments() ? { capability_assignments: collectTaxonomyCapabilityAssignments() } : {} ),
 	};
 }
 
@@ -268,6 +271,7 @@ export function setTaxonomyRouting( payload: RecordValue ): void {
 	setRoutingPolicy( payload );
 	setRestPolicy( payload );
 	setTaxonomyCapabilities( payload );
+	setTaxonomyCapabilityAssignments( payload.capability_assignments );
 }
 
 export function resetTaxonomyRouting(): void {

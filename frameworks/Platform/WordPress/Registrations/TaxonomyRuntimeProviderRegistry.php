@@ -228,6 +228,52 @@ final class TaxonomyRuntimeProviderRegistry {
 		return isset( $this->restControllers[ $id ] );
 	}
 
+	public function resolveRestControllerClass( mixed $requested ): ?string {
+		if ( ! is_string( $requested ) || trim( $requested ) === '' ) {
+			return null;
+		}
+		$this->loadRestControllerBase();
+		$name = ltrim( trim( $requested ), '\\' );
+		$this->loadRestControllerClass( $name );
+		foreach ( $this->restControllers as $registered ) {
+			if ( ltrim( $registered, '\\' ) === $name ) {
+				return $registered;
+			}
+		}
+		if ( $name === 'WP_REST_Terms_Controller' && class_exists( $name ) ) {
+			return $name;
+		}
+		if ( class_exists( $name ) && class_exists( 'WP_REST_Controller' ) && is_subclass_of( $name, 'WP_REST_Controller' ) ) {
+			return $name;
+		}
+		foreach ( $this->restControllers as $className ) {
+			if ( class_exists( $className ) && class_exists( $name ) && is_a( $name, $className, true ) ) {
+				return $name;
+			}
+		}
+		return null;
+	}
+
+	private function loadRestControllerBase(): void {
+		if ( class_exists( 'WP_REST_Controller' ) || ! defined( 'ABSPATH' ) ) {
+			return;
+		}
+		$coreController = ABSPATH . 'wp-includes/rest-api/class-wp-rest-controller.php';
+		if ( is_readable( $coreController ) ) {
+			require_once $coreController;
+		}
+	}
+
+	private function loadRestControllerClass( string $name ): void {
+		if ( $name !== 'WP_REST_Terms_Controller' || class_exists( $name ) || ! defined( 'ABSPATH' ) ) {
+			return;
+		}
+		$coreController = ABSPATH . 'wp-includes/rest-api/endpoints/class-wp-rest-terms-controller.php';
+		if ( is_readable( $coreController ) ) {
+			require_once $coreController;
+		}
+	}
+
 	public function hasMetaBoxProvider( string $id ): bool {
 		return array_key_exists( $id, $this->metaBoxCallbacks );
 	}
@@ -280,6 +326,10 @@ final class TaxonomyRuntimeProviderRegistry {
 		if ( array_key_exists( 'rest_controller', $providerIds ) ) {
 			$id        = $this->requiredPersistedId( $providerIds['rest_controller'], 'rest_controller' );
 			$className = $this->restControllers[ $id ] ?? null;
+			if ( is_string( $className ) ) {
+				$this->loadRestControllerBase();
+				$this->loadRestControllerClass( $className );
+			}
 			if ( ! is_string( $className ) || ! class_exists( $className ) ) {
 				throw new RuntimeException( sprintf( 'Taxonomy REST controller provider "%s" is unavailable at runtime.', $id ) );
 			}
@@ -337,6 +387,9 @@ final class TaxonomyRuntimeProviderRegistry {
 
 	private function descriptorAvailable( string $slot, mixed $descriptor ): bool {
 		if ( $slot === 'rest_controller' ) {
+			if ( $descriptor === 'WP_REST_Terms_Controller' && defined( 'ABSPATH' ) ) {
+				return is_readable( ABSPATH . 'wp-includes/rest-api/endpoints/class-wp-rest-terms-controller.php' );
+			}
 			return is_string( $descriptor ) && class_exists( $descriptor );
 		}
 		if ( $slot === 'meta_box' ) {

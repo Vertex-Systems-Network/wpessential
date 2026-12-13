@@ -3,7 +3,7 @@
 // confirm in the toolkit dialog. Buttons use the toolkit button colours for their state.
 import { confirmDialog } from './dialog';
 
-export type LifecycleAction = 'trash' | 'restore' | 'delete' | 'lock' | 'unlock' | 'publish' | 'disable';
+export type LifecycleAction = 'trash' | 'restore' | 'delete' | 'lock' | 'unlock' | 'publish' | 'disable' | 'duplicate';
 
 export interface LifecycleDefinition {
 	id: string;
@@ -17,6 +17,7 @@ export interface LifecycleContext< T extends LifecycleDefinition = LifecycleDefi
 	noun: { one: string; many: string };
 	/** Sends one action for one definition through the page's AJAX routes. */
 	send: ( action: LifecycleAction, definition: T ) => Promise< void >;
+	duplicate?: ( definition: T ) => Promise< void >;
 }
 
 export const isLocked = ( definition: LifecycleDefinition ): boolean => definition.payload.locked === true;
@@ -47,7 +48,7 @@ export function rowActions( definition: LifecycleDefinition ): HTMLElement {
 	const duplicate = document.createElement( 'button' );
 	duplicate.type = 'button'; duplicate.className = 'wpe-ui-row-action'; duplicate.textContent = 'Duplicate'; duplicate.dataset.wpeDuplicate = id;
 	wrap.append( duplicate, document.createTextNode( ' | ' ) );
-	wrap.append( definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( 'Activate', 'primary', 'publish', id ), document.createTextNode( ' | ' ) );
+	wrap.append( definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( definition.status === 'draft' ? 'Publish' : 'Activate', 'primary', 'publish', id ), document.createTextNode( ' | ' ) );
 	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ), document.createTextNode( ' | ' ) );
 	const trash = button( 'Trash', 'danger', 'trash', id );
 	if ( isLocked( definition ) ) {
@@ -101,6 +102,8 @@ export async function runLifecycle< T extends LifecycleDefinition >( action: Lif
 				return definition.status !== 'published' && ! isTrashed( definition );
 			case 'disable':
 				return definition.status === 'published';
+			case 'duplicate':
+				return ! isTrashed( definition );
 		}
 		return false;
 	} );
@@ -115,7 +118,12 @@ export async function runLifecycle< T extends LifecycleDefinition >( action: Lif
 		}
 	}
 	for ( const definition of applicable ) {
-		await ctx.send( action, definition );
+		if ( action === 'duplicate' ) {
+			if ( ctx.duplicate ) await ctx.duplicate( definition );
+			else throw new Error( 'Duplicate is unavailable.' );
+		} else {
+			await ctx.send( action, definition );
+		}
 	}
 	return applicable.length;
 }
@@ -127,7 +135,8 @@ export const BULK_ACTIONS = ( view: string ): Array< [ LifecycleAction, string ]
 				[ 'delete', 'Delete permanently' ],
 		  ]
 		: [
-				[ 'publish', 'Activate' ],
+				[ 'duplicate', 'Duplicate' ],
+				[ 'publish', view === 'draft' ? 'Publish' : view === 'disabled' ? 'Activate' : 'Publish / Activate' ],
 				[ 'disable', 'Deactivate' ],
 				[ 'lock', 'Lock' ],
 				[ 'unlock', 'Unlock' ],
@@ -147,6 +156,7 @@ export function lifecycleActionApplies( action: string, row: HTMLTableRowElement
 		case 'trash': return ! trashed && ! locked;
 		case 'restore': return trashed;
 		case 'delete': return trashed && ! locked;
+		case 'duplicate': return ! trashed;
 		default: return false;
 	}
 }

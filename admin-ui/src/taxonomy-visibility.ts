@@ -42,6 +42,13 @@ const RUNTIME_PROVIDER_SLOTS = [
 	'meta_box_sanitize',
 	'term_count',
 ] as const;
+const TAX_REST_CLASS_SELECT = 'wpessential-taxonomy-provider-rest-controller';
+const TAX_REST_CLASS_CUSTOM = 'wpessential-taxonomy-rest-controller-custom';
+
+function taxonomyRestControllerClass(): string {
+	const select = selectInput( TAX_REST_CLASS_SELECT );
+	return select?.value === '_custom' ? textInput( TAX_REST_CLASS_CUSTOM )?.value.trim() ?? '' : '';
+}
 
 const DEFAULT_TERM_NAME_ID = 'wpessential-taxonomy-default-term-name';
 const DEFAULT_TERM_SLUG_ID = 'wpessential-taxonomy-default-term-slug';
@@ -185,6 +192,13 @@ function updateRuntimeProviderState( slot: string ): void {
 		}
 		return;
 	}
+	if ( slot === 'rest_controller' && select.value === '_custom' ) {
+		select.setCustomValidity( '' );
+		if ( state ) {
+			state.textContent = 'Using a custom REST controller class.';
+		}
+		return;
+	}
 
 	const option = selectedProviderOption( select );
 	const available = option?.dataset.wpessentialTaxonomyProviderAvailable;
@@ -205,12 +219,31 @@ function updateRuntimeProviderState( slot: string ): void {
 	}
 }
 
+function syncTaxonomyCustomInputs(): void {
+	for ( const field of document.querySelectorAll<HTMLElement>( '[data-wpe-tax-capability-select]' ) ) {
+		if ( ! ( field instanceof HTMLSelectElement ) ) continue;
+		const custom = document.getElementById( field.id + '-custom' );
+		if ( ! ( custom instanceof HTMLInputElement ) ) continue;
+		const wrapper = custom.closest<HTMLElement>( '.wpe-ui-field' );
+		if ( wrapper ) wrapper.hidden = field.value !== 'custom';
+		custom.disabled = field.value !== 'custom';
+	}
+	const select = selectInput( TAX_REST_CLASS_SELECT );
+	const custom = textInput( TAX_REST_CLASS_CUSTOM );
+	if ( custom ) {
+		const wrapper = custom.closest<HTMLElement>( '.wpe-ui-field' );
+		if ( wrapper ) wrapper.hidden = select?.value !== '_custom';
+		custom.disabled = select?.value !== '_custom';
+		custom.required = select?.value === '_custom';
+	}
+}
+
 export function runtimeProvidersFromInputs(): RecordValue | undefined {
 	const providers: RecordValue = {};
 	for ( const slot of RUNTIME_PROVIDER_SLOTS ) {
 		const value = providerSelect( slot )?.value.trim() ?? '';
-		if ( value !== '' ) {
-			providers[ slot ] = value;
+		if ( value !== '' && value !== '_custom' ) {
+		providers[ slot ] = value;
 		}
 	}
 	return Object.keys( providers ).length === 0 ? undefined : providers;
@@ -352,6 +385,8 @@ export function collectTaxonomyVisibility(): RecordValue {
 	result.args = objectTermArgsFromInputs();
 	result.sort = visibilityValue( selectInput( SORT_ID )?.value ?? 'inherit' );
 	result.runtime_providers = runtimeProvidersFromInputs();
+	const restController = taxonomyRestControllerClass();
+	if ( restController !== '' ) result.rest_controller_class = restController;
 	Object.assign( result, collectTaxonomyRouting() );
 	return result;
 }
@@ -366,6 +401,11 @@ export function setTaxonomyVisibility( payload: RecordValue ): void {
 	}
 	setRuntimeDefaults( payload );
 	setRuntimeProviders( payload );
+	const controller = selectInput( TAX_REST_CLASS_SELECT );
+	const storedClass = typeof payload.rest_controller_class === 'string' ? payload.rest_controller_class : '';
+	if ( storedClass !== '' && controller ) controller.value = '_custom';
+	setTextValue( TAX_REST_CLASS_CUSTOM, storedClass );
+	syncTaxonomyCustomInputs();
 	setTaxonomyRouting( payload );
 	updateInheritanceStates();
 }
@@ -379,6 +419,8 @@ export function resetTaxonomyVisibility(): void {
 	}
 	resetRuntimeDefaults();
 	resetRuntimeProviders();
+	setTextValue( TAX_REST_CLASS_CUSTOM, '' );
+	syncTaxonomyCustomInputs();
 	resetTaxonomyRouting();
 	updateInheritanceStates();
 	setTaxonomyTier( 'essential' );
@@ -388,6 +430,16 @@ export function bindTaxonomyVisibility(): void {
 	bindTaxonomyRouting();
 
 	bindRuntimeProviders();
+	document.querySelectorAll<HTMLSelectElement>( '[data-wpe-tax-capability-select], #wpessential-taxonomy-provider-rest-controller' ).forEach( select => {
+		select.addEventListener( 'change', syncTaxonomyCustomInputs );
+	} );
+	document.querySelectorAll<HTMLInputElement>( '[data-wpe-tax-capability-custom]' ).forEach( input => {
+		input.addEventListener( 'input', () => {
+		const normalized = input.value.toLowerCase().replace( /\s+/g, '_' );
+		if ( normalized !== input.value ) input.value = normalized;
+		} );
+	} );
+	syncTaxonomyCustomInputs();
 	bindLevels( 'taxonomy' );
 
 	for ( const option of OPTIONAL_VISIBILITY_FIELDS ) {

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace WPEssential\Modules\Taxonomies;
 
 use WPEssential\Platform\Admin\Ui\BuilderEditorSchema;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
@@ -114,7 +115,7 @@ final class TaxonomyEditorConfig {
 					'title'  => __( 'Advanced visibility & admin policy', 'wpessential' ),
 					'class'  => 'wpessential-cpt-options',
 					'tier'   => 'advanced',
-					'fields' => self::visibility(),
+					'fields' => self::visibility( $catalog ),
 				],
 				[
 					'id'     => 'wpessential-taxonomy-tier-expert',
@@ -135,7 +136,7 @@ final class TaxonomyEditorConfig {
 						],
 					],
 				],
-				...self::policies(),
+				...self::policies( $catalog ),
 			],
 			'publishing'  => [
 				[
@@ -239,7 +240,7 @@ final class TaxonomyEditorConfig {
 	}
 
 	/** @return list<array<string,mixed>> */
-	private static function visibility(): array {
+	private static function visibility( array $catalog ): array {
 		$fields = [];
 		foreach ( [
 			'publicly_queryable' => __( 'Publicly queryable', 'wpessential' ),
@@ -262,6 +263,9 @@ final class TaxonomyEditorConfig {
 			'meta_box_sanitize' => __( 'Meta-box sanitizer provider', 'wpessential' ),
 			'term_count'        => __( 'Term-count provider', 'wpessential' ),
 		] as $slot => $label ) {
+			if ( $slot === 'rest_controller' ) {
+				continue; // Render the controller selector with the REST API policy.
+			}
 			$id      = 'wpessential-taxonomy-provider-' . str_replace( '_', '-', $slot );
 			$choices = [ '' => __( 'WordPress default', 'wpessential' ) ];
 			foreach ( $catalog[ $slot ] ?? [] as $entry ) {
@@ -300,6 +304,117 @@ final class TaxonomyEditorConfig {
 				'attributes' => [ 'id' => 'wpessential-taxonomy-runtime-providers' ],
 				'fields'     => $fields,
 			],
+		];
+	}
+
+	/** @param array<string,mixed> $catalog @return list<array<string,mixed>> */
+	private static function taxonomyRestController( array $catalog ): array {
+		$choices = [ '' => __( 'WordPress default', 'wpessential' ) ];
+		foreach ( $catalog['rest_controller'] ?? [] as $entry ) {
+			if ( ! is_string( $entry['id'] ?? null ) || $entry['id'] === '' ) {
+				continue;
+			}
+			$available = ( $entry['available'] ?? false ) === true;
+			$choices[ $entry['id'] ] = [
+				'label' => $entry['id'] . ' — ' . ( $available ? __( 'available', 'wpessential' ) : __( 'unavailable', 'wpessential' ) ),
+				'attributes' => [
+					'disabled' => ! $available,
+					'data-wpessential-taxonomy-provider-available' => $available ? 'true' : 'false',
+				],
+			];
+		}
+		$choices['_custom'] = __( 'Custom class…', 'wpessential' );
+		return [
+			BuilderEditorSchema::select(
+				'wpessential-taxonomy-provider-rest-controller',
+				__( 'Controller Class', 'wpessential' ),
+				$choices,
+				'',
+				[
+					'data-wpessential-taxonomy-runtime-provider' => 'rest_controller',
+					'data-wpe-taxonomy-rest-controller-select' => '',
+				],
+				__( 'Select a registered provider or enter a custom class name.', 'wpessential' )
+			),
+			BuilderEditorSchema::input(
+				'wpessential-taxonomy-rest-controller-custom',
+				__( 'Custom Controller Class', 'wpessential' ),
+				[
+					'placeholder' => 'Vendor\\Taxonomy_Controller',
+					'autocomplete' => 'off',
+					'data-wpe-taxonomy-rest-controller-custom' => '',
+				],
+				__( 'Use a fully qualified PHP class implementing WP_REST_Controller.', 'wpessential' )
+			),
+		];
+	}
+
+	private static function capabilitySelect( string $id, string $label, string $default ): array {
+		$options = [
+			'' => __( 'WordPress default', 'wpessential' ),
+		];
+		$existing = [ $default => true ];
+		if ( function_exists( 'wp_roles' ) ) {
+			foreach ( wp_roles()->roles as $role ) {
+				foreach ( array_keys( $role['capabilities'] ?? [] ) as $capability ) {
+					if ( is_string( $capability ) && preg_match( '/^[a-zA-Z0-9_-]{1,64}$/D', $capability ) === 1 ) {
+						$existing[ $capability ] = true;
+					}
+				}
+			}
+		}
+		ksort( $existing );
+		foreach ( array_keys( $existing ) as $capability ) {
+			$options[ $capability ] = $capability === $default
+				? $capability . ' — ' . __( 'WordPress default', 'wpessential' )
+				: $capability;
+		}
+		$options['custom'] = __( 'Custom capability…', 'wpessential' );
+		return [
+			BuilderEditorSchema::select(
+				$id,
+				$label,
+				$options,
+				'',
+				[
+					'data-wpe-tax-capability-select' => '',
+					'data-wpe-tax-capability-default' => $default,
+				],
+				__( 'Choose a WordPress capability or enter a custom capability name.', 'wpessential' )
+			),
+			BuilderEditorSchema::input(
+				$id . '-custom',
+				// translators: %s is the taxonomy capability field label.
+				sprintf( __( 'Custom %s capability', 'wpessential' ), strtolower( $label ) ),
+				[
+					'maxlength' => 64,
+					'autocomplete' => 'off',
+					'data-wpe-tax-capability-custom' => '',
+				]
+			),
+		];
+	}
+
+	/** @return list<array<string,mixed>> */
+	private static function capabilityAssignments(): array {
+		$capabilities = array_combine( TaxonomyCapabilityAssignments::KEYS, array_map( 'ucwords', str_replace( '_', ' ', TaxonomyCapabilityAssignments::KEYS ) ) );
+		$roles = function_exists( 'wp_roles' ) ? array_map( 'translate_user_role', wp_roles()->get_names() ) : [];
+		$users = [];
+		if ( current_user_can( 'list_users' ) ) {
+			foreach (
+				get_users(
+					[
+						'fields' => [ 'ID', 'display_name' ],
+						'orderby' => 'display_name',
+					]
+				) as $user
+			) {
+				$users[ (string) $user->ID ] = $user->display_name . ' (#' . $user->ID . ')';
+			}
+		}
+		return [
+			BuilderEditorSchema::assignments( 'roles', __( 'Role-based capabilities', 'wpessential' ), __( 'Role', 'wpessential' ), $roles, $capabilities ),
+			BuilderEditorSchema::assignments( 'users', __( 'User-based capabilities', 'wpessential' ), __( 'User', 'wpessential' ), $users, $capabilities ),
 		];
 	}
 
@@ -353,17 +468,18 @@ final class TaxonomyEditorConfig {
 		];
 	}
 
-	/** @return list<array<string,mixed>> */
-	private static function policies(): array {
-		return [
+	/** @param array<string,mixed> $catalog @return list<array<string,mixed>> */
+	private static function policies( array $catalog ): array {
+		$policies = [
 			[
 				'id'          => 'wpessential-taxonomy-rest-policy',
-				'title'       => __( 'REST API policy', 'wpessential' ),
-				'description' => __( 'The Essential “Show in REST API” control remains the exposure switch. These Advanced fields author only the canonical REST base and namespace overrides. Controller implementations remain restricted to trusted provider IDs.', 'wpessential' ),
+				'title'       => __( 'REST API', 'wpessential' ),
+				'description' => __( 'The “Show in REST API” control remains the exposure switch. Set the REST base and namespace, then choose a registered controller or enter an available custom WP_REST_Controller class.', 'wpessential' ),
 				'tier'        => 'advanced',
 				'fields'      => [
 					BuilderEditorSchema::input( 'wpessential-taxonomy-rest-base', __( 'REST base', 'wpessential' ), [ 'placeholder' => 'genres' ], __( 'Leave blank for the WordPress default taxonomy key. Use a safe lowercase route segment only.', 'wpessential' ) ),
 					BuilderEditorSchema::input( 'wpessential-taxonomy-rest-namespace', __( 'REST namespace', 'wpessential' ), [ 'placeholder' => 'wp/v2' ], __( 'Leave blank for the WordPress default wp/v2 namespace. Custom values must be versioned safe paths such as acme/v1.', 'wpessential' ) ),
+					...self::taxonomyRestController( $catalog ),
 				],
 			],
 			[
@@ -450,7 +566,7 @@ final class TaxonomyEditorConfig {
 			],
 			[
 				'id'          => 'wpessential-taxonomy-runtime-defaults',
-				'title'       => __( 'Bounded runtime defaults', 'wpessential' ),
+				'title'       => __( 'Defaults', 'wpessential' ),
 				'description' => __( 'These controls author only existing canonical Taxonomy fields. Blank or Default values remove the authored override. Term ordering itself remains owned by Content Order.', 'wpessential' ),
 				'tier'        => 'expert',
 				'fields'      => [
@@ -522,49 +638,30 @@ final class TaxonomyEditorConfig {
 			],
 			[
 				'id'     => 'wpessential-taxonomy-capability-policy',
-				'title'  => __( 'Taxonomy capability map', 'wpessential' ),
+				'title'  => __( 'Capability Map', 'wpessential' ),
 				'tier'   => 'expert',
 				'fields' => [
-					BuilderEditorSchema::input(
+					self::capabilitySelect(
 						'wpessential-taxonomy-capability-manage-terms',
 						__( 'Manage terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability required to manage taxonomy terms; role grants remain owned by Roles & Capabilities.', 'wpessential' )
+						'manage_categories'
 					),
-					BuilderEditorSchema::input(
+					self::capabilitySelect(
 						'wpessential-taxonomy-capability-edit-terms',
 						__( 'Edit terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when editing terms; it does not grant that capability to any role.', 'wpessential' )
+						'manage_categories'
 					),
-					BuilderEditorSchema::input(
+					self::capabilitySelect(
 						'wpessential-taxonomy-capability-delete-terms',
 						__( 'Delete terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'manage_categories',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when deleting terms; destructive term operations are not performed here.', 'wpessential' )
+						'manage_categories'
 					),
-					BuilderEditorSchema::input(
+					self::capabilitySelect(
 						'wpessential-taxonomy-capability-assign-terms',
 						__( 'Assign terms capability', 'wpessential' ),
-						[
-							'placeholder'  => 'edit_posts',
-							'maxlength'    => 64,
-							'autocomplete' => 'off',
-						],
-						__( 'Leave blank for the WordPress default. This names the capability checked when assigning terms to objects; role grants remain external to Taxonomy.', 'wpessential' )
+						'edit_posts'
 					),
+					...self::capabilityAssignments(),
 					[
 						'type'       => 'message',
 						'attributes' => [
@@ -575,6 +672,8 @@ final class TaxonomyEditorConfig {
 				],
 			],
 		];
+		usort( $policies, static fn ( array $left, array $right ): int => ( ( $left['title'] ?? '' ) === __( 'Defaults', 'wpessential' ) ? 1 : 0 ) <=> ( ( $right['title'] ?? '' ) === __( 'Defaults', 'wpessential' ) ? 1 : 0 ) );
+		return $policies;
 	}
 	private static function labelFields(): array {
 		$labels = [

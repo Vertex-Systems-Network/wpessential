@@ -219,7 +219,7 @@ test('CPT UI JSON preview and create-only draft import', async ({ page, audit })
     await expect(page.locator('#wpessential-cpt-status')).toHaveValue('draft');
     await openAdmin(page, 'wpessential-post-types');
     const row = page.locator('tr[data-wpessential-cpt-row]').filter({ hasText: key });
-    await expect(row.getByRole('button', { name: 'Activate' })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Publish' })).toBeVisible();
     await clickRowAction(row, 'Trash');
     await dialog(page).getByRole('button', { name: 'Move to Trash' }).click();
     await page.locator('.wpe-ui-views').getByRole('link', { name: /^Trash/ }).click();

@@ -1184,8 +1184,8 @@ th[aria-sort="descending"] .wpe-ui-sort::after {
 	button { line-height: inherit; }
 }
 
-tbody td[data-wpe-column="name"]:hover .wpe-ui-row-actions,
-tbody td[data-wpe-column="name"]:focus-within .wpe-ui-row-actions {
+tbody tr:hover .wpe-ui-row-actions,
+tbody tr:focus-within .wpe-ui-row-actions {
 	opacity: 1;
 	pointer-events: auto;
 }
