@@ -36,7 +36,9 @@ final class CustomCodeModule implements ModuleInterface {
 		if ( $database instanceof DatabaseAdapterInterface ) {
 			$networkId = function_exists( 'get_current_network_id' ) ? max( 1, (int) get_current_network_id() ) : 1;
 			$siteId    = function_exists( 'get_current_blog_id' ) ? max( 1, (int) get_current_blog_id() ) : 1;
-			$services->set( 'custom-code.repository', new WpdbCustomCodeRepository( $database, $networkId, $siteId ) );
+			$repository = new WpdbCustomCodeRepository( $database, $networkId, $siteId );
+			$services->set( 'custom-code.repository', $repository );
+			$services->set( CustomCodeRepositoryInterface::class, $repository );
 		}
 		$snippets = new SiteKitSnippets();
 		$routes = $services->has( 'platform.ajax.routes' ) ? $services->get( 'platform.ajax.routes' ) : null;
