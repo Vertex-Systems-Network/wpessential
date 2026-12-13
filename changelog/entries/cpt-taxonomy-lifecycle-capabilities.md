@@ -9,3 +9,4 @@
 - Follow-up: populate the taxonomy capability selectors with capability names registered to WordPress roles, alongside each field default and custom entry.
 - Follow-up: fix the taxonomy assignment class import, stale config PHPDoc, and core controller paths reported by PHPStan.
 - Follow-up: retain unavailable REST controller providers as disabled choices, allow custom class selection, and require its class input.
+- Follow-up: update taxonomy browser helpers for the renamed REST API, Capability Map, and Defaults panels; assert imported drafts expose the WordPress-style Publish action.

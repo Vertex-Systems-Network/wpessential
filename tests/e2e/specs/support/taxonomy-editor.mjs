@@ -15,8 +15,11 @@ export async function openTaxonomySection(page, { level, section }) {
   }
 
   const legacy = {
-    'Expert controls': ['REST API & editor', 'Rewrite & query variable policy', 'Taxonomy capability map', 'Bounded runtime defaults'],
-    'Advanced visibility & admin policy': ['Appearance', 'REST API policy'],
+    'Expert controls': ['REST API & editor', 'Rewrite & query variable policy', 'Capability Map', 'Defaults'],
+    'Advanced visibility & admin policy': ['Appearance', 'REST API'],
+    'Taxonomy capability map': ['Capability Map'],
+    'Bounded runtime defaults': ['Defaults'],
+    'REST API policy': ['REST API'],
     'Customize labels': ['Labels'],
   };
   if (legacy[section]) {
