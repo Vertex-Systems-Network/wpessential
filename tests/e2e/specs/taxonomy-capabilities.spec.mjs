@@ -151,10 +151,10 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await page.getByLabel('Taxonomy key').fill('cap_topic');
   await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Topics');
   await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Capability Topic');
-  await expect(page.getByLabel('Manage terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Edit terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Delete terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Assign terms capability')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-manage-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-edit-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-delete-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-assign-terms')).toHaveValue('');
   await validate(page);
 
   const defaultEffective = await diagnosticJson(
