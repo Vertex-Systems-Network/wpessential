@@ -366,7 +366,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			|| $priority < 0
 			|| $priority > 1000
 			|| strlen( $sourceCode ) > 262144
-			|| preg_match( '/^wpecc_[a-z0-9]{32}$/', $shortcode ) !== 1
+			|| preg_match( '/^wpecc_[a-z0-9]{1,32}$/', $shortcode ) !== 1
 		) {
 			throw new RuntimeException( 'Custom Code record failed validation.' );
 		}
