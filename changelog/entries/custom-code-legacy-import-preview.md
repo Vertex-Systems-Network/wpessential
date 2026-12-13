@@ -6,3 +6,5 @@
 - Update the Custom Code plan, schema record and README progress.
 
 The resumable write importer, checkpoint state, cutover and rollback remain out of scope for this slice.
+
+- Treat invalid supported-language rows as preserve-only during preflight; they do not make a serializable source structurally unimportable.
