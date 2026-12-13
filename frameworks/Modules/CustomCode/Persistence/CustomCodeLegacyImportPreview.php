@@ -151,7 +151,10 @@ final class CustomCodeLegacyImportPreview {
 			return is_finite( $value );
 		}
 		if ( is_array( $value ) ) {
-			foreach ( $value as $child ) {
+			foreach ( $value as $key => $child ) {
+				if ( is_string( $key ) && preg_match( '//u', $key ) !== 1 ) {
+					return false;
+				}
 				if ( ! $this->isJsonSafe( $child, $depth + 1 ) ) {
 					return false;
 				}
