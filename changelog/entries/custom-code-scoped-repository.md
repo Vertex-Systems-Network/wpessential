@@ -13,3 +13,5 @@
 - Align WordPress coding-standard assignments and quote static SQL fragments with single-quoted PHP strings.
 
 - Normalize assignment and array-key alignment after the initial formatting cleanup.
+
+- Accept stable legacy-length IDs in their derived shortcode keys so migration can preserve existing identifiers.
