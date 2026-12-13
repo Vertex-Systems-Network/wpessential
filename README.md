@@ -2,8 +2,8 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `a8b9659571a4d9ffcc920e9a0712d1e3f3d20e52` (2026-12-14).
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR is in progress.
+- **Main anchor:** `ef1edd1e07bcd26aaea77273126efb7f6445e203` (2026-12-14).
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 merged at `ef1edd1`.
 - **Milestone:** CC-A records a Free-owned fixed internal snippet table using the existing Free Platform migration lifecycle. It is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
 - **State:** Documentation/architecture only; no physical schema, data migration, new UI/runtime, or code execution is claimed.
 - **Latest evidence:** PR #1692 plan merged at `a8b9659`; storage contract and roadmap correction are the current bounded change.
