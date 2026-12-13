@@ -2,12 +2,13 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `ad61611e9579eb58d19093ca2afb2c0d62c57181` (2026-12-13).
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659).
-- **Milestone:** Owner-scope plan for managed-table persistence, shared CPT list/New/Edit UI, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities.
-- **State:** Documentation planning only; this addendum does not implement runtime/schema changes or execute stored code.
-- **Latest evidence:** Custom Code editor/filter increments #1670 and #1671 merged; the broader #1659 roadmap remains open.
-- **Next gate:** Resolve the Free/Pro storage boundary (Custom Code is Free; current Custom Tables module is Pro), then freeze language capabilities, hook mapping, migration and rollback before storage/runtime work.
+- **Main anchor:** `a8b9659571a4d9ffcc920e9a0712d1e3f3d20e52` (2026-12-14).
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR is in progress.
+- **Milestone:** CC-A records a Free-owned fixed internal snippet table using the existing Free Platform migration lifecycle. It is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
+- **State:** Documentation/architecture only; no physical schema, data migration, new UI/runtime, or code execution is claimed.
+- **Latest evidence:** PR #1692 plan merged at `a8b9659`; storage contract and roadmap correction are the current bounded change.
+- **Next gate:** Freeze exact table schema, adapter limits, idempotent legacy import, cutover and rollback against Free source contracts before starting CC-B.
+
 
 
 **2026-12-12 — PR #1688 / WPEssential 3.3.4 candidate:** The shared configuration-driven CPT/Taxonomy editor, taxonomy search, Supports/Labels controls and section-width follow-ups are staged with version/readme/package metadata. Exact-head Browser E2E `c16a136` passed 48 tests and found one stale Diagnostics disclosure locator (`Explicit overrides`); the shared helper correction is staged for the next exact-head run. PR #1687 account activation/gating has Browser E2E and WordPress Audit passing; integration is pending. Release readiness remains unverified.
