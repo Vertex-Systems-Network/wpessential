@@ -2,8 +2,8 @@
 
 **Status:** Canonical product-requirements capture. These requirements describe expected user workflows; they do not prescribe the final technical design. Validate every implementation against current Free repository architecture and the linked AI-Native plan.
 
-**Owner direction:** 2026-12-14.  
-**Product owner:** Custom Code remains a Free WPEssential module.  
+**Owner direction:** 2026-12-14.
+**Product owner:** Custom Code remains a Free WPEssential module.
 **Technical source of truth:** `CUSTOM-CODE-MODULE-AI-NATIVE-PLAN-V1.md`, the frozen schema/contract documents, and accepted architecture decisions.
 
 ## 1. Objective and rules
