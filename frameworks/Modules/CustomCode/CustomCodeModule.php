@@ -15,6 +15,7 @@ use WPEssential\Modules\SiteKit\SiteKitAdmin;
 use WPEssential\Modules\SiteKit\SiteKitAjaxHandler;
 use WPEssential\Modules\SiteKit\SiteKitSnippets;
 use WPEssential\Modules\SiteKit\SiteKitStore;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
 use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
@@ -32,10 +33,11 @@ final class CustomCodeModule implements ModuleInterface {
 	}
 
 	public function register( ServiceRegistryInterface $services ): void {
+		$networkId = function_exists( 'get_current_network_id' ) ? max( 1, (int) get_current_network_id() ) : 1;
+		$siteId    = function_exists( 'get_current_blog_id' ) ? max( 1, (int) get_current_blog_id() ) : 1;
+		$services->set( 'custom-code.legacy-import-preview', new CustomCodeLegacyImportPreview( $networkId, $siteId ) );
 		$database = $services->has( 'platform.database' ) ? $services->get( 'platform.database' ) : null;
 		if ( $database instanceof DatabaseAdapterInterface ) {
-			$networkId = function_exists( 'get_current_network_id' ) ? max( 1, (int) get_current_network_id() ) : 1;
-			$siteId    = function_exists( 'get_current_blog_id' ) ? max( 1, (int) get_current_blog_id() ) : 1;
 			$repository = new WpdbCustomCodeRepository( $database, $networkId, $siteId );
 			$services->set( 'custom-code.repository', $repository );
 			$services->set( CustomCodeRepositoryInterface::class, $repository );

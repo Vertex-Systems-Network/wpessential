@@ -194,3 +194,12 @@ Proposed typed abilities (names remain subject to the canonical Ability registry
 - **Migration/recovery:** preserve old option and IDs until verified cutover; no destructive cleanup before backup/round-trip verification; retain an inert fallback and deterministic rollback.
 - **Verification:** define unit, permission, migration, WordPress runtime, browser accessibility, package and upgrade evidence per milestone. No implementation or tests are claimed by this plan update.
 - **Runner Benchmark impact:** none for this documentation-only addendum. Each implementation milestone must register required CI/runtime/browser work before execution; fixed internal table DDL/runtime evidence remains gated on CC-B's schema and recovery freeze.
+
+
+## CC-B progress — repository and import preflight (2026-12-14)
+
+PR #1697 merged at `ae3fd7b` after all eight exact-head workflows passed. It adds the scoped repository and immutable revision writes; the legacy option remains the sole authoring and rendering source.
+
+The current import-preview branch adds a read-only service that summarizes the legacy option without returning code or changing options/tables. It reports a canonical digest, row/code counts, supported versus inert PHP/unknown rows, malformed/invalid rows, and ID remaps. It rejects non-JSON-safe payloads from the ready count. It does not write import state, copy rows, expose a UI action, or change runtime behavior.
+
+**Next gate:** add an explicit admin-only, nonce-protected resumable batch importer with versioned checkpoint metadata, idempotent retries, full raw-row preservation and count/digest verification. Keep frontend reads on the legacy option until a separate verified cutover and rollback gate.
