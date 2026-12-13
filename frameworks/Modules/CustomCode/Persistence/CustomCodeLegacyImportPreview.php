@@ -15,12 +15,7 @@ use WPEssential\\Modules\\SiteKit\\SiteKitSnippets;
  */
 final class CustomCodeLegacyImportPreview {
 
-	private const TYPE_MAP = [
-		'css'  => 'css',
-		'scss' => 'scss',
-		'js'   => 'javascript',
-		'html' => 'html',
-	];
+	private const SUPPORTED_TYPES = [ 'css', 'scss', 'js', 'html' ];
 
 	public function __construct(
 		private readonly int $networkId,
@@ -48,6 +43,7 @@ final class CustomCodeLegacyImportPreview {
 				'source_count'   => 0,
 				'source_digest'  => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
 				'malformed_rows' => 1,
+				'serialization_safe' => $this->isJsonSafe( $rows ),
 				'import_ready'   => false,
 			];
 		}
@@ -63,6 +59,7 @@ final class CustomCodeLegacyImportPreview {
 			'code_bytes'           => 0,
 		];
 		$seenIds = [];
+		$serializationSafe = $this->isJsonSafe( $rows );
 
 		foreach ( $rows as $index => $row ) {
 			if ( ! is_array( $row ) ) {
@@ -91,7 +88,7 @@ final class CustomCodeLegacyImportPreview {
 			}
 
 			$type = is_string( $row['type'] ?? null ) ? strtolower( $row['type'] ) : '';
-			if ( ! isset( self::TYPE_MAP[ $type ] ) ) {
+			if ( ! in_array( $type, self::SUPPORTED_TYPES, true ) ) {
 				++$counts['inert_php_or_unknown'];
 				continue;
 			}
@@ -118,7 +115,8 @@ final class CustomCodeLegacyImportPreview {
 			'site_id'              => $this->siteId,
 			'source_count'         => count( $rows ),
 			'source_digest'        => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
-			'import_ready'         => $counts['malformed_rows'] === 0 && $counts['invalid_supported'] === 0,
+			'serialization_safe'   => $serializationSafe,
+			'import_ready'         => $serializationSafe && $counts['malformed_rows'] === 0 && $counts['invalid_supported'] === 0,
 			'supported_rows'       => $counts['supported_rows'],
 			'inert_php_or_unknown' => $counts['inert_php_or_unknown'],
 			'malformed_rows'       => $counts['malformed_rows'],
@@ -140,6 +138,28 @@ final class CustomCodeLegacyImportPreview {
 			'site_id'      => $this->siteId,
 			'import_ready' => false,
 		];
+	}
+
+	private function isJsonSafe( mixed $value, int $depth = 0 ): bool {
+		if ( $depth > 32 ) {
+			return false;
+		}
+		if ( is_string( $value ) ) {
+			return preg_match( '//u', $value ) === 1;
+		}
+		if ( is_float( $value ) ) {
+			return is_finite( $value );
+		}
+		if ( is_array( $value ) ) {
+			foreach ( $value as $child ) {
+				if ( ! $this->isJsonSafe( $child, $depth + 1 ) ) {
+					return false;
+				}
+			}
+			return true;
+		}
+
+		return is_null( $value ) || is_bool( $value ) || is_int( $value );
 	}
 
 	private function canonicalize( mixed $value, int $depth = 0 ): mixed {
