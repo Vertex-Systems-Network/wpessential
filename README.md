@@ -2,12 +2,12 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `72fc615e8f078b6b8f5b2d2edbe095d48f0e29d5` (2026-12-14).
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 and schema freeze PR #1695 merged; DDL PR #1696 is in progress.
+- **Main anchor:** `c0aebdf1709e8c8f794bf414a7ea9f48ca637369` (2026-12-14).
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 and schema freeze PR #1695 merged; DDL PR #1696 merged; scoped repository PR is in progress.
 - **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. DDL is being added through the Free migration lifecycle; it is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
-- **State:** DDL branch adds only empty tables at bootstrap. No legacy import, data migration, repository cutover, new UI/runtime, or code execution is claimed.
-- **Latest evidence:** PR #1695 schema freeze merged at `72fc615`; PR #1696 contains the initial empty-table migration.
-- **Next gate:** Pass exact-head gates for the four-table DDL, then implement the scoped repository and resumable importer without changing legacy rendering until verified cutover.
+- **State:** Four empty tables are created at bootstrap. A scoped repository is being added, but legacy option remains the only read/write and render source. Import, cutover, new UI/runtime and code execution are not claimed.
+- **Latest evidence:** PR #1695 schema freeze and PR #1696 empty-table migration merged at `c0aebdf`.
+- **Next gate:** Merge the scoped repository after exact-head gates, then implement the resumable importer and verification controls without changing legacy rendering until verified cutover.
 
 
 
