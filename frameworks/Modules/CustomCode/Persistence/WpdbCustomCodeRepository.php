@@ -138,7 +138,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 
 		$sql = "INSERT INTO `{$this->tables->snippets}`
 			(network_id, site_id, id, name, description, language, source_code, priority, status, is_locked, hook_location, display_rules_json, breakpoint_ids_json, shortcode_key, author_id, revision_no, created_at, updated_at, activated_at, legacy_record_json)
-			VALUES (%d, %d, %s, %s, %s, %s, %s, %d, %s, %d, %s, %s, %s, %s, %d, %d, %s, %s, %s, %s)
+			VALUES (%d, %d, %s, %s, %s, %s, %s, %d, %s, %d, %s, %s, %s, %s, NULLIF(%d, 0), %d, %s, %s, NULLIF(%s, ''), NULLIF(%s, ''))
 			ON DUPLICATE KEY UPDATE
 				name = VALUES(name),
 				description = VALUES(description),
@@ -173,7 +173,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 				$displayRulesJson,
 				$breakpointIdsJson,
 				$shortcode,
-				$authorId,
+				$authorId ?? 0,
 				$revisionNo,
 				$createdAt,
 				$now,
