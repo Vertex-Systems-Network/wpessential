@@ -42,7 +42,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		$this->tables = new CustomCodeTableNames( $database );
 	}
 
-	public function list( array $filters = [], int $limit = 50, int $offset = 0 ): array {
+	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array {
 		$limit  = max( 1, min( 100, $limit ) );
 		$offset = max( 0, $offset );
 		$where  = $this->where( $filters );
