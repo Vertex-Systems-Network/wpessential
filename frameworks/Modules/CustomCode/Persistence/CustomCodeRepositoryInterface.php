@@ -14,7 +14,7 @@ interface CustomCodeRepositoryInterface {
 	 * @param array<string, mixed> $filters
 	 * @return list<array<string, mixed>>
 	 */
-	public function list( array $filters = [], int $limit = 50, int $offset = 0 ): array;
+	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array;
 
 	/** @return array<string, mixed>|null */
 	public function find( string $id ): ?array;
