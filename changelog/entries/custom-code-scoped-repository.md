@@ -1,0 +1,5 @@
+# Custom Code scoped repository
+
+- Add the module-owned repository interface and MySQL adapter for site/network-scoped snippet lookup, filtering, counts and validated upsert.
+- Register the repository in the Free Custom Code module when the canonical platform database service is available.
+- Keep the legacy option as the sole rendering and edit source; repository does not switch output or import rows.
