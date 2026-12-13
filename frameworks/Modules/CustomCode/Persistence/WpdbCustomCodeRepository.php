@@ -239,10 +239,10 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 				throw new RuntimeException( 'Custom Code revision could not be saved.' );
 			}
 			$this->database->commit();
-		} catch ( \\Throwable $exception ) {
+		} catch ( \Throwable $exception ) {
 			try {
 				$this->database->rollBack();
-			} catch ( \\Throwable $rollbackException ) {
+			} catch ( \Throwable $rollbackException ) {
 				throw new RuntimeException( 'Custom Code transaction could not be rolled back.', 0, $rollbackException );
 			}
 			throw $exception;
