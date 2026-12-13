@@ -219,6 +219,10 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			}
 		}
 
+		if ( ! isset( $filters['status'] ) ) {
+			$clauses[] = "status <> 'trash'";
+		}
+
 		foreach ( [ 'language' => self::LANGUAGES, 'hook_location' => self::HOOK_LOCATIONS ] as $key => $allowed ) {
 			if ( isset( $filters[ $key ] ) && is_string( $filters[ $key ] ) ) {
 				if ( ! in_array( $filters[ $key ], $allowed, true ) ) {
