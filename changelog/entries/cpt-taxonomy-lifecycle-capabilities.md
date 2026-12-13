@@ -13,3 +13,4 @@
 - Follow-up: match taxonomy panel headings exactly so REST API does not collide with REST API & editor in packaged browser tests.
 - Follow-up: scope the exact match to the panel title element so summary count badges do not affect heading lookup.
 - Follow-up: align taxonomy browser assertions with the Controller Class field and author custom capabilities through the explicit custom selector/input.
+- Follow-up: reveal shared row actions on row hover/focus so actions remain clickable when a WordPress screen places them outside the name cell.
