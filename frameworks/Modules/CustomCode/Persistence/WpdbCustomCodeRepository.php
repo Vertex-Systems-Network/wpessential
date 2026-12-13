@@ -327,7 +327,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			$value = $row[ $source ] ?? null;
 			try {
 				$row[ $target ] = $value === null || $value === ''
-					? []
+					? ( $source === 'legacy_record_json' ? null : [] )
 					: json_decode( (string) $value, true, 512, JSON_THROW_ON_ERROR );
 			} catch ( JsonException $exception ) {
 				throw new RuntimeException( 'Stored Custom Code data is invalid.', 0, $exception );
