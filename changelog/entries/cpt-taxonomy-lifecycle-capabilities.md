@@ -19,3 +19,5 @@
 - Follow-up: remove the broken Microsoft apt source from the ephemeral Ubuntu runner before Playwright dependency installation, then rerun the packaged browser gate.
 
 - Follow-up: rerun all required checks after consolidating the browser workflow adjustment with its changelog note.
+
+- Follow-up: align the Elements browser test with the registered 69-item kit and disambiguate capability default selectors.
