@@ -80,6 +80,15 @@ RB-0146 immediate merge gate: existing WordPress lifecycle test extended for per
 - The Custom Tables implementation contract currently marks managed physical-table implementation as planning/not authorized. Therefore the storage and data-migration milestone is **dependency-gated** until that owner contract permits the specific managed-table lifecycle. Do not bypass it with a Custom Code migration.
 - Preserve existing snippet records and stable identifiers from `wpessential_site_kit_snippets`. Define a deterministic, recoverable import/cutover, no duplicate frontend output, and a rollback route before changing the canonical read/write path. Legacy PHP/unknown rows stay preserved and inert.
 
+### Free/Pro storage boundary — hard architecture gate
+
+The repository split creates a product boundary conflict that must be resolved before CC-B:
+
+- The Free Custom Code module is owned by `wpessential`, while the current Custom Tables module/builder is listed under Pro's `frameworks/Modules/` and Pro admin entries. Free Custom Code **must not require or call a Pro-only module**.
+- Preferred architecture to evaluate: define a minimal, internal, Free-owned managed-storage contract/provisioner in the shared Platform/Kernel. Custom Code declares its internal table through that contract; Pro's user-facing Custom Tables module composes the same contract. Keep the Pro Table Builder and premium module screens in Pro. Do not copy the Pro module wholesale into Free or create a second competing schema/migration engine.
+- This extraction is a separate shared-platform/cross-repository milestone. It requires ownership review, Free-only package boundary checks, compatible Free+Pro pair checks, upgrade/recovery evidence, and an explicit decision that the Free provisioner may create this internal Custom Code store without exposing arbitrary managed DDL to Free users.
+- Until that boundary is accepted, **CC-B is BLOCKED**. Keep Custom Code 100% Free in the plan, but do not create its physical table, call Pro code, or silently switch to an unrelated option-table/ad-hoc implementation. If the shared contract cannot safely support the requirement, stop at the contract gate and record the packaging decision for the owner.
+
 ### List screen — reuse the shared CPT list-table system
 
 Use the current shared CPT/Taxonomy list-table primitives and configuration APIs. Do not fork a Custom-Code-only table implementation unless the shared component is extended through its existing public contract.
