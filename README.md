@@ -2,12 +2,12 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `c0aebdf1709e8c8f794bf414a7ea9f48ca637369` (2026-12-14).
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 and schema freeze PR #1695 merged; DDL PR #1696 merged; scoped repository PR is in progress.
-- **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. DDL is being added through the Free migration lifecycle; it is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
-- **State:** Four empty tables are created at bootstrap. A scoped repository is being added, but legacy option remains the only read/write and render source. Import, cutover, new UI/runtime and code execution are not claimed.
-- **Latest evidence:** PR #1695 schema freeze and PR #1696 empty-table migration merged at `c0aebdf`.
-- **Next gate:** Merge the scoped repository after exact-head gates, then implement the resumable importer and verification controls without changing legacy rendering until verified cutover.
+- **Main anchor:** `ae3fd7b2de8979db09b089798ca3b8c961501411` (2026-12-14).
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696 and scoped repository #1697 are merged; read-only legacy import preflight is in progress.
+- **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. Four empty tables and a site/network-scoped repository with revision writes are merged. Shared CPT list/New/Edit reuse, the resumable import/verification/cutover, hook/runtime expansion, tags UI, language capability matrix, curated code library and approval-gated AI abilities remain planned.
+- **State:** A read-only import preview reports counts and a stable digest without returning code or mutating options/tables. Legacy option remains the sole read/write and render source. No import, cutover, new UI/runtime or additional code execution is claimed.
+- **Latest evidence:** PR #1697 merged at `ae3fd7b` after 8/8 workflows passed. Current branch adds preflight only.
+- **Next gate:** Complete permission-protected, nonce-checked resumable batches and verification; keep rendering on the legacy option until separately verified cutover and rollback.
 
 
 
