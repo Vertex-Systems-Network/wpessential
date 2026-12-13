@@ -1,0 +1,296 @@
+<?php
+
+declare(strict_types=1);
+
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Repository exceptions are internal diagnostics and are not rendered directly.
+
+namespace WPEssential\Modules\CustomCode\Persistence;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use JsonException;
+use RuntimeException;
+use WPEssential\Platform\Database\DatabaseAdapterInterface;
+
+final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
+
+	private const STATUSES = [ 'draft', 'active', 'inactive', 'trash' ];
+	private const LANGUAGES = [ 'php', 'css', 'javascript', 'less', 'scss', 'xml', 'html', 'python', 'csharp', 'cpp', 'dotnet', 'go' ];
+	private const HOOK_LOCATIONS = [
+		'header_before',
+		'header_after',
+		'footer_before',
+		'footer_after',
+		'body_before',
+		'body_after',
+		'content_before',
+		'content_after',
+	];
+
+	private readonly CustomCodeTableNames $tables;
+
+	public function __construct(
+		private readonly DatabaseAdapterInterface $database,
+		private readonly int $networkId,
+		private readonly int $siteId,
+	) {
+		if ( $networkId < 1 || $siteId < 1 ) {
+			throw new RuntimeException( 'Custom Code repository scope is invalid.' );
+		}
+		$this->tables = new CustomCodeTableNames( $database );
+	}
+
+	public function list( array $filters = [], int $limit = 50, int $offset = 0 ): array {
+		$limit  = max( 1, min( 100, $limit ) );
+		$offset = max( 0, $offset );
+		$where  = $this->where( $filters );
+
+		$sql = "SELECT * FROM `{$this->tables->snippets}` WHERE {$where['sql']} ORDER BY {$this->orderBy( $filters )} LIMIT {$limit} OFFSET {$offset}";
+		$rows = $this->database->getResults( $this->database->prepare( $sql, ...$where['args'] ) );
+
+		return array_map( fn ( array $row ): array => $this->hydrate( $row ), $rows );
+	}
+
+	public function find( string $id ): ?array {
+		$id = $this->cleanId( $id );
+		if ( $id === '' ) {
+			return null;
+		}
+
+		$row = $this->database->getRow(
+			$this->database->prepare(
+				"SELECT * FROM `{$this->tables->snippets}` WHERE network_id = %d AND site_id = %d AND id = %s LIMIT 1",
+				$this->networkId,
+				$this->siteId,
+				$id,
+			)
+		);
+
+		return $row === null ? null : $this->hydrate( $row );
+	}
+
+	public function save( array $record ): string {
+		$id = $this->cleanId( $record['id'] ?? '' );
+		if ( $id === '' ) {
+			$id = bin2hex( random_bytes( 16 ) );
+		}
+
+		$existing = $this->find( $id );
+		$language = strtolower( trim( (string) ( $record['language'] ?? 'css' ) ) );
+		$status   = (string) ( $record['status'] ?? 'draft' );
+		$location = (string) ( $record['hook_location'] ?? 'header_before' );
+		$name     = is_scalar( $record['name'] ?? null ) ? trim( (string) $record['name'] ) : '';
+		$name     = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $name ) : strip_tags( $name );
+		$description = is_scalar( $record['description'] ?? null ) ? (string) $record['description'] : '';
+		$description = function_exists( 'wp_strip_all_tags' ) ? wp_strip_all_tags( $description ) : strip_tags( $description );
+		$sourceCode = is_string( $record['source_code'] ?? null ) ? $record['source_code'] : '';
+		$priority   = is_numeric( $record['priority'] ?? null ) ? (int) $record['priority'] : 10;
+		$locked     = ! empty( $record['is_locked'] );
+		$shortcode  = $existing['shortcode_key'] ?? (string) ( $record['shortcode_key'] ?? 'wpecc_' . $id );
+		$revisionNo = max( 1, (int) ( $record['revision_no'] ?? $existing['revision_no'] ?? 1 ) );
+
+		if (
+			$name === ''
+			|| strlen( $name ) > 120
+			|| ! in_array( $language, self::LANGUAGES, true )
+			|| ! in_array( $status, self::STATUSES, true )
+			|| ! in_array( $location, self::HOOK_LOCATIONS, true )
+			|| $priority < 0
+			|| $priority > 1000
+			|| strlen( $sourceCode ) > 262144
+			|| preg_match( '/^wpecc_[a-z0-9]{32}$/', $shortcode ) !== 1
+		) {
+			throw new RuntimeException( 'Custom Code record failed validation.' );
+		}
+
+		$displayRules = $record['display_rules'] ?? [];
+		$breakpointIds = $record['breakpoint_ids'] ?? [];
+		if ( ! is_array( $displayRules ) || ! is_array( $breakpointIds ) ) {
+			throw new RuntimeException( 'Custom Code targeting data is invalid.' );
+		}
+		foreach ( $breakpointIds as $breakpointId ) {
+			if ( ! is_string( $breakpointId ) || $breakpointId === '' || strlen( $breakpointId ) > 64 ) {
+				throw new RuntimeException( 'Custom Code breakpoint data is invalid.' );
+			}
+		}
+
+		$now = gmdate( 'Y-m-d H:i:s' );
+		$createdAt = $existing['created_at'] ?? $now;
+		$activatedAt = $existing['activated_at'] ?? null;
+		if ( $status === 'active' && ( $existing === null || ( $existing['status'] ?? '' ) !== 'active' ) ) {
+			$activatedAt = $now;
+		}
+		$authorId = isset( $record['author_id'] ) ? max( 0, (int) $record['author_id'] ) : null;
+		$legacyRecord = $record['legacy_record'] ?? null;
+		if ( $legacyRecord !== null && ! is_array( $legacyRecord ) ) {
+			throw new RuntimeException( 'Custom Code legacy record is invalid.' );
+		}
+
+		try {
+			$displayRulesJson = wp_json_encode( $displayRules, JSON_THROW_ON_ERROR );
+			$breakpointIdsJson = wp_json_encode( array_values( array_unique( $breakpointIds ) ), JSON_THROW_ON_ERROR );
+			$legacyRecordJson = $legacyRecord === null ? null : wp_json_encode( $legacyRecord, JSON_THROW_ON_ERROR );
+		} catch ( JsonException $exception ) {
+			throw new RuntimeException( 'Custom Code record could not be encoded.', 0, $exception );
+		}
+
+		$sql = "INSERT INTO `{$this->tables->snippets}`
+			(network_id, site_id, id, name, description, language, source_code, priority, status, is_locked, hook_location, display_rules_json, breakpoint_ids_json, shortcode_key, author_id, revision_no, created_at, updated_at, activated_at, legacy_record_json)
+			VALUES (%d, %d, %s, %s, %s, %s, %s, %d, %s, %d, %s, %s, %s, %s, %d, %d, %s, %s, %s, %s)
+			ON DUPLICATE KEY UPDATE
+				name = VALUES(name),
+				description = VALUES(description),
+				language = VALUES(language),
+				source_code = VALUES(source_code),
+				priority = VALUES(priority),
+				status = VALUES(status),
+				is_locked = VALUES(is_locked),
+				hook_location = VALUES(hook_location),
+				display_rules_json = VALUES(display_rules_json),
+				breakpoint_ids_json = VALUES(breakpoint_ids_json),
+				author_id = VALUES(author_id),
+				revision_no = VALUES(revision_no),
+				updated_at = VALUES(updated_at),
+				activated_at = VALUES(activated_at),
+				legacy_record_json = VALUES(legacy_record_json)";
+
+		$result = $this->database->query(
+			$this->database->prepare(
+				$sql,
+				$this->networkId,
+				$this->siteId,
+				$id,
+				$name,
+				$description,
+				$language,
+				$sourceCode,
+				$priority,
+				$status,
+				$locked ? 1 : 0,
+				$location,
+				$displayRulesJson,
+				$breakpointIdsJson,
+				$shortcode,
+				$authorId,
+				$revisionNo,
+				$createdAt,
+				$now,
+				$activatedAt,
+				$legacyRecordJson,
+			)
+		);
+		if ( $result === false ) {
+			throw new RuntimeException( 'Custom Code record could not be saved.' );
+		}
+
+		return $id;
+	}
+
+	public function count( array $filters = [] ): int {
+		$where = $this->where( $filters );
+		$count = $this->database->getVar(
+			$this->database->prepare(
+				"SELECT COUNT(*) FROM `{$this->tables->snippets}` WHERE {$where['sql']}",
+				...$where['args'],
+			)
+		);
+
+		return max( 0, (int) $count );
+	}
+
+	/**
+	 * @param array<string, mixed> $filters
+	 * @return array{sql:string,args:list<mixed>}
+	 */
+	private function where( array $filters ): array {
+		$clauses = [ 'network_id = %d', 'site_id = %d' ];
+		$args    = [ $this->networkId, $this->siteId ];
+
+		if ( isset( $filters['status'] ) ) {
+			$statuses = is_array( $filters['status'] ) ? $filters['status'] : [ $filters['status'] ];
+			$statuses = array_values( array_filter( $statuses, static fn ( mixed $value ): bool => is_string( $value ) && in_array( $value, self::STATUSES, true ) ) );
+			if ( $statuses === [] ) {
+				$clauses[] = '1 = 0';
+			} else {
+				$clauses[] = 'status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+				array_push( $args, ...$statuses );
+			}
+		}
+
+		foreach ( [ 'language' => self::LANGUAGES, 'hook_location' => self::HOOK_LOCATIONS ] as $key => $allowed ) {
+			if ( isset( $filters[ $key ] ) && is_string( $filters[ $key ] ) ) {
+				if ( ! in_array( $filters[ $key ], $allowed, true ) ) {
+					$clauses[] = '1 = 0';
+				} else {
+					$clauses[] = $key === 'hook_location' ? 'hook_location = %s' : 'language = %s';
+					$args[] = $filters[ $key ];
+				}
+			}
+		}
+
+		if ( isset( $filters['is_locked'] ) && is_bool( $filters['is_locked'] ) ) {
+			$clauses[] = 'is_locked = %d';
+			$args[] = $filters['is_locked'] ? 1 : 0;
+		}
+		if ( isset( $filters['priority_min'] ) && is_numeric( $filters['priority_min'] ) ) {
+			$clauses[] = 'priority >= %d';
+			$args[] = max( 0, min( 1000, (int) $filters['priority_min'] ) );
+		}
+		if ( isset( $filters['priority_max'] ) && is_numeric( $filters['priority_max'] ) ) {
+			$clauses[] = 'priority <= %d';
+			$args[] = max( 0, min( 1000, (int) $filters['priority_max'] ) );
+		}
+		foreach ( [ 'activated_from' => '>=', 'activated_to' => '<=' ] as $key => $operator ) {
+			if ( isset( $filters[ $key ] ) && is_string( $filters[ $key ] ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $filters[ $key ] ) === 1 ) {
+				$time = $operator === '>=' ? ' 00:00:00' : ' 23:59:59';
+				$clauses[] = 'activated_at ' . $operator . ' %s';
+				$args[] = $filters[ $key ] . $time;
+			}
+		}
+		if ( isset( $filters['search'] ) && is_string( $filters['search'] ) && trim( $filters['search'] ) !== '' ) {
+			$search = '%' . addcslashes( trim( $filters['search'] ), '\\%_') . '%';
+			$clauses[] = '(name LIKE %s OR description LIKE %s OR shortcode_key LIKE %s)';
+			array_push( $args, $search, $search, $search );
+		}
+
+		return [ 'sql' => implode( ' AND ', $clauses ), 'args' => $args ];
+	}
+
+	/** @param array<string, mixed> $filters */
+	private function orderBy( array $filters ): string {
+		$columns = [ 'priority' => 'priority', 'updated_at' => 'updated_at', 'name' => 'name', 'activated_at' => 'activated_at' ];
+		$column = is_string( $filters['order_by'] ?? null ) && isset( $columns[ $filters['order_by'] ] )
+			? $columns[ $filters['order_by'] ]
+			: 'priority';
+		$direction = strtoupper( (string) ( $filters['order'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
+
+		return $column . ' ' . $direction . ', id ASC';
+	}
+
+	/**
+	 * @param array<string, mixed> $row
+	 * @return array<string, mixed>
+	 */
+	private function hydrate( array $row ): array {
+		foreach ( [ 'display_rules_json' => 'display_rules', 'breakpoint_ids_json' => 'breakpoint_ids', 'legacy_record_json' => 'legacy_record' ] as $source => $target ) {
+			$value = $row[ $source ] ?? null;
+			try {
+				$row[ $target ] = $value === null || $value === '' ? [] : json_decode( (string) $value, true, 512, JSON_THROW_ON_ERROR );
+			} catch ( JsonException $exception ) {
+				throw new RuntimeException( 'Stored Custom Code data is invalid.', 0, $exception );
+			}
+		}
+
+		return $row;
+	}
+
+	private function cleanId( mixed $value ): string {
+		if ( ! is_scalar( $value ) ) {
+			return '';
+		}
+		$id = strtolower( trim( (string) $value ) );
+		return preg_match( '/^[a-z0-9]{1,32}$/', $id ) === 1 ? $id : '';
+	}
+}
