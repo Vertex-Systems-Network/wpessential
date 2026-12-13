@@ -76,20 +76,16 @@ RB-0146 immediate merge gate: existing WordPress lifecycle test extended for per
 ### Product boundary and storage ownership
 
 - Custom Code remains a **Free** module.
-- Persist snippet records through WPEssential's canonical **Custom Tables** system. Custom Code must declare/consume a managed table definition through that owner module; it must not create a parallel ad-hoc table, raw SQL store, or second source of truth.
-- The Custom Tables implementation contract currently marks managed physical-table implementation as planning/not authorized. Therefore the storage and data-migration milestone is **dependency-gated** until that owner contract permits the specific managed-table lifecycle. Do not bypass it with a Custom Code migration.
-- Preserve existing snippet records and stable identifiers from `wpessential_site_kit_snippets`. Define a deterministic, recoverable import/cutover, no duplicate frontend output, and a rollback route before changing the canonical read/write path. Legacy PHP/unknown rows stay preserved and inert.
+- The Free/Pro boundary is resolved for storage: snippets use a fixed, plugin-internal table owned by Free Custom Code and provisioned through the existing Free Platform migration lifecycle.
+- This internal module table is separate from the user-facing Custom Tables Builder in Pro. Free Custom Code must not call Pro code, copy the Pro module, expose generic DDL/SQL, or register its internal schema as a user-created managed-table definition.
+- The Free migration system is the canonical owner for this fixed plugin schema. Custom Code owns its schema definition, repository adapter, stable migration identity and retention policy; it does not introduce a second migration engine.
+- The new storage contract is documented in [CUSTOM-CODE-DATA-STORE-CONTRACT-V1.md](CUSTOM-CODE-DATA-STORE-CONTRACT-V1.md). That contract is an architecture decision only: it does not claim a physical table or data migration already exists.
+- Preserve existing snippet records and stable identifiers from wpessential_site_kit_snippets. Define an idempotent import, verification, single-source cutover and rollback before changing the canonical read/write path. Legacy PHP/unknown rows stay preserved and inert.
+- CC-B may start only after the exact schema, migration sequence, adapter limits, import checkpoints, failure retry and rollback are frozen against current Free source contracts. Do not issue DDL or migrate user data as part of CC-A.
 
-### Free/Pro storage boundary — hard architecture gate
+### Free/Pro boundary decision
 
-The repository split creates a product boundary conflict that must be resolved before CC-B:
-
-- The Free Custom Code module is owned by `wpessential`, while the current Custom Tables module/builder is listed under Pro's `frameworks/Modules/` and Pro admin entries. Free Custom Code **must not require or call a Pro-only module**.
-- Verified current source split: the Pro README places every `frameworks/Modules/` implementation, including Custom Tables, in `wpessential-pro`; Free Custom Code is explicitly Free-owned. Free has a `MigrationRegistry`/`MigrationRunner` for fixed plugin migrations, but that alone is not the Pro Custom Tables definition/builder contract and does not satisfy this requirement by implication.
-- Preferred architecture to evaluate: define a minimal, internal, Free-owned managed-storage contract/provisioner in the shared Platform/Kernel. Custom Code declares its internal table through that contract; Pro's user-facing Custom Tables module composes the same contract. Keep the Pro Table Builder and premium module screens in Pro. Do not copy the Pro module wholesale into Free or create a second competing schema/migration engine.
-- Recommended decision: evaluate a Free-owned internal managed-storage descriptor/provisioner that uses the existing Free migration lifecycle for this fixed, plugin-owned table, then make the Pro Custom Tables builder compose the same storage contract where applicable. The contract must not expose arbitrary table DDL or migration execution to Free users. This is a proposal for CC-A review, not an assertion that the existing Custom Tables runtime already supports it.
-- This extraction is a separate shared-platform/cross-repository milestone. It requires ownership review, Free-only package boundary checks, compatible Free+Pro pair checks, upgrade/recovery evidence, and an explicit decision that the Free provisioner may create this internal Custom Code store without exposing arbitrary managed DDL to Free users.
-- Until that boundary is accepted, **CC-B is BLOCKED**. Keep Custom Code 100% Free in the plan, but do not create its physical table, call Pro code, or silently switch to an unrelated option-table/ad-hoc implementation. If the shared contract cannot safely support the requirement, stop at the contract gate and record the packaging decision for the owner.
+The current repository split confirms that Custom Code is Free-owned and the user-facing Custom Tables Builder is Pro-owned. Requiring the Pro builder would violate the Free product promise. The accepted engineering interpretation is a fixed internal Custom Code schema using Free's existing Platform migration lifecycle. This keeps the module Free without claiming that it is a user-configurable custom table.
 
 ### List screen — reuse the shared CPT list-table system
 
@@ -179,8 +175,8 @@ Proposed typed abilities (names remain subject to the canonical Ability registry
 
 | Milestone | Scope | Exit gate |
 |---|---|---|
-| **CC-A — Contract and dependency closure** | Inspect current shared CPT list/editor components, Custom Tables contract/runtime, breakpoint registry, Custom Code storage and ADRs. Freeze schema ownership, statuses/lock model, hook mapping, targeting grammar, language capability matrix, permissions, migration/rollback and reference-library policy. | Accepted module contract; no duplicated CPT UI or storage owner; managed-table dependency is explicitly ready or the later storage milestone remains blocked. |
-| **CC-B — Managed storage and legacy cutover** | Define Custom Code's managed table through the Custom Tables owner; preserve old IDs/rows; implement reversible import/cutover only after the table lifecycle gate is authorized. | Round-trip, interrupted migration, rollback, no data loss, no duplicate output, legacy PHP remains inert. |
+| **CC-A — Contract and dependency closure** | Inspect shared CPT list/editor components, Free migration lifecycle, breakpoint registry, Custom Code storage and ADRs. Freeze the Free-owned fixed internal table boundary, statuses/lock model, hook mapping, targeting grammar, language capability matrix, permissions, migration/rollback and curated-library policy. | Storage ownership decision and data-store contract accepted; no Pro runtime dependency or duplicated CPT UI. CC-B still requires exact schema/import/recovery freeze against source. |
+| **CC-B — Fixed internal storage and legacy cutover** | Define the fixed Custom Code table through Free's existing migration lifecycle; preserve old IDs/rows; implement reversible import/cutover only after exact schema and recovery behavior are frozen. | Round-trip, interrupted migration, rollback, no data loss, no duplicate output, legacy PHP remains inert. |
 | **CC-C — Shared list workspace** | CPT list table, 14 columns/default visibility, counted views, row/bulk actions, filters, saved preferences and accessible empty/loading/error states. | Exact list contract, permission-safe lifecycle actions, counts/filter consistency, keyboard/browser coverage. |
 | **CC-D — Shared New/Edit and editor** | Shared CPT editor configuration, sidebar options, code editor, language modes, safe validation/formatting, find/replace/shortcuts, save/dirty state. | Shared renderer proof; no duplicate editor; language mode and validation behavior tested; no execution on edit/preview. |
 | **CC-E — Placement and conditions** | Eight hook placements, typed Display On rules, AJAX selectors, admin screen targeting, breakpoint registry integration and optional WooCommerce contexts. | Per-context WordPress runtime/browser evidence, server-side revalidation, no duplicate output, fail-closed unsupported context behavior. |
@@ -188,7 +184,7 @@ Proposed typed abilities (names remain subject to the canonical Ability registry
 | **CC-G — AI-Native proposals** | Read/list/schema abilities, draft proposals, validation, impact preview, approval-gated apply, audit and rollback. | AI cannot bypass Policy or execute; approval, audit, rollback and affected-target evidence pass. |
 | **CC-H — Integrated acceptance** | End-to-end reference snippets across supported languages, placements, conditions, devices, tags, revisions and import/library workflows. | Required exact-head CI, package/upgrade compatibility and reference workflow evidence; only verified language/runtime rows may be claimed supported. |
 
-**Critical path:** CC-A → (Custom Tables lifecycle gate) → CC-B → CC-C/CC-D → CC-E → CC-F → CC-G → CC-H. CC-C and CC-D may be built only after their shared UI contracts are confirmed; avoid parallel writers on the shared editor, list-table, module storage or Ability registry.
+**Critical path:** CC-A → (exact schema/import/recovery freeze) → CC-B → CC-C/CC-D → CC-E → CC-F → CC-G → CC-H. CC-C and CC-D may be built only after their shared UI contracts are confirmed; avoid parallel writers on the shared editor, list-table, module storage or Ability registry.
 
 ### Change-impact and verification plan
 
@@ -197,4 +193,4 @@ Proposed typed abilities (names remain subject to the canonical Ability registry
 - **Risks:** arbitrary-code/XSS/RCE, language/runtime confusion, theme hook absence, duplicate output, search enumeration, stale condition targets, table migration/data loss, unlicensed library code, inaccessible editor/list.
 - **Migration/recovery:** preserve old option and IDs until verified cutover; no destructive cleanup before backup/round-trip verification; retain an inert fallback and deterministic rollback.
 - **Verification:** define unit, permission, migration, WordPress runtime, browser accessibility, package and upgrade evidence per milestone. No implementation or tests are claimed by this plan update.
-- **Runner Benchmark impact:** none for this documentation-only addendum. Each implementation milestone must register required CI/runtime/browser work before execution; authorization-gated managed DDL/runtime evidence remains blocked until its owning gate permits it.
+- **Runner Benchmark impact:** none for this documentation-only addendum. Each implementation milestone must register required CI/runtime/browser work before execution; fixed internal table DDL/runtime evidence remains gated on CC-B's schema and recovery freeze.
