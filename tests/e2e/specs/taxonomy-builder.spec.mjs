@@ -358,8 +358,8 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
     await openTaxonomySection(page, { section: 'Expert controls' });
   }
   await expect(expert).toBeVisible();
-  await openTaxonomySection(page, { section: 'Expert controls' });
-  await expect(page.getByLabel('REST controller provider')).toBeVisible();
+  await openTaxonomySection(page, { section: 'REST API' });
+  await expect(page.getByLabel('Controller Class', { exact: true })).toBeVisible();
   await sidebar.getByRole('radio', { name: 'Essential', exact: true }).click();
   await expect(expert).toBeHidden();
   await page.setViewportSize({ width: 760, height: 900 });
