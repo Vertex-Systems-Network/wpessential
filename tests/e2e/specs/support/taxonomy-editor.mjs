@@ -27,9 +27,10 @@ export async function openTaxonomySection(page, { level, section }) {
     return;
   }
   const exactSection = new RegExp(`^\\s*${section.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`);
-  const summary = page
-    .locator('.wpe-ui-builder-workspace__option-panels > details > summary')
+  const title = page
+    .locator('.wpe-ui-builder-workspace__option-panels > details > summary .wpe-ui-builder-workspace__summary-title')
     .filter({ hasText: exactSection });
+  const summary = title.locator('..');
   const details = summary.locator('..');
   await expect(details).toHaveCount(1);
   if ((await details.getAttribute('open')) === null) await summary.click();
