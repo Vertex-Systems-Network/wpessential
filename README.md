@@ -7,7 +7,7 @@
 - **Milestone:** Owner-scope plan for managed-table persistence, shared CPT list/New/Edit UI, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities.
 - **State:** Documentation planning only; this addendum does not implement runtime/schema changes or execute stored code.
 - **Latest evidence:** Custom Code editor/filter increments #1670 and #1671 merged; the broader #1659 roadmap remains open.
-- **Next gate:** Resolve Custom Tables lifecycle dependency and freeze language authoring/execution, hook mapping, migration and rollback contracts before storage/runtime work.
+- **Next gate:** Resolve the Free/Pro storage boundary (Custom Code is Free; current Custom Tables module is Pro), then freeze language capabilities, hook mapping, migration and rollback before storage/runtime work.
 
 
 **2026-12-12 — PR #1688 / WPEssential 3.3.4 candidate:** The shared configuration-driven CPT/Taxonomy editor, taxonomy search, Supports/Labels controls and section-width follow-ups are staged with version/readme/package metadata. Exact-head Browser E2E `c16a136` passed 48 tests and found one stale Diagnostics disclosure locator (`Explicit overrides`); the shared helper correction is staged for the next exact-head run. PR #1687 account activation/gating has Browser E2E and WordPress Audit passing; integration is pending. Release readiness remains unverified.
