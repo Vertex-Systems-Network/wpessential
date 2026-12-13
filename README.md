@@ -2,12 +2,12 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `ef1edd1e07bcd26aaea77273126efb7f6445e203` (2026-12-14).
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 merged at `ef1edd1`.
-- **Milestone:** CC-A records a Free-owned fixed internal snippet table using the existing Free Platform migration lifecycle. It is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
-- **State:** Documentation/architecture only; no physical schema, data migration, new UI/runtime, or code execution is claimed.
-- **Latest evidence:** PR #1692 plan merged at `a8b9659`; storage contract and roadmap correction are the current bounded change.
-- **Next gate:** Implement the frozen four-table schema and separately permission-gated, resumable importer; prove retry, no-data-loss, single-source cutover and rollback before claiming CC-B complete.
+- **Main anchor:** `72fc615e8f078b6b8f5b2d2edbe095d48f0e29d5` (2026-12-14).
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract PR #1693 and schema freeze PR #1695 merged; DDL PR #1696 is in progress.
+- **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. DDL is being added through the Free migration lifecycle; it is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
+- **State:** DDL branch adds only empty tables at bootstrap. No legacy import, data migration, repository cutover, new UI/runtime, or code execution is claimed.
+- **Latest evidence:** PR #1695 schema freeze merged at `72fc615`; PR #1696 contains the initial empty-table migration.
+- **Next gate:** Pass exact-head gates for the four-table DDL, then implement the scoped repository and resumable importer without changing legacy rendering until verified cutover.
 
 
 
