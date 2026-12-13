@@ -7,7 +7,7 @@
 - **Milestone:** CC-A records a Free-owned fixed internal snippet table using the existing Free Platform migration lifecycle. It is separate from the Pro Custom Tables Builder. Shared CPT list/New/Edit reuse, language capability matrix, hook placements, Display On targeting, Layout breakpoints, tags, revisions, curated code library and approval-gated AI abilities remain planned.
 - **State:** Documentation/architecture only; no physical schema, data migration, new UI/runtime, or code execution is claimed.
 - **Latest evidence:** PR #1692 plan merged at `a8b9659`; storage contract and roadmap correction are the current bounded change.
-- **Next gate:** Freeze exact table schema, adapter limits, idempotent legacy import, cutover and rollback against Free source contracts before starting CC-B.
+- **Next gate:** Implement the frozen four-table schema and separately permission-gated, resumable importer; prove retry, no-data-loss, single-source cutover and rollback before claiming CC-B complete.
 
 
 
