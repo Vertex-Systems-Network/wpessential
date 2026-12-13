@@ -5,3 +5,4 @@
 - Clarify that the document is functional scope; accepted architecture, capability limits and safety gates determine implementation.
 
 - Reconcile the requirements links with the latest merged Custom Code import-preflight progress without reverting it.
+- Remove trailing whitespace from the canonical requirements document.
