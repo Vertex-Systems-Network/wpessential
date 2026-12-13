@@ -1,6 +1,6 @@
 # Custom Code table schema freeze V1
 
-**Decision state:** CC-B schema proposal frozen against current Free/Pro migration sources; implementation has not started.
+**Decision state:** CC-B schema is frozen against current Free/Pro migration sources. The paired DDL implementation is proposed in PR #1696; this document itself records the contract.
 **Base:** main at `224721b7e1dde30f8c1695156c459337634cda09`.
 **Storage owner:** Free Custom Code; fixed internal WordPress tables via the existing Free Platform migration runner. This is separate from the Pro Custom Tables Builder.
 
@@ -91,4 +91,4 @@ Any partial schema creation can be retried. Import interruption resumes from the
 
 ## Scope exclusions
 
-This freezes schema and migration behavior only. It does not create the tables, move data, change rendering, build the list/editor, enable PHP/external runtimes, or authorize arbitrary SQL/DDL through UI, REST, CLI or AI.
+This schema freeze is separate from the DDL implementation proposed in PR #1696. It does not move data, change rendering, build the list/editor, enable PHP/external runtimes, or authorize arbitrary SQL/DDL through UI, REST, CLI or AI.

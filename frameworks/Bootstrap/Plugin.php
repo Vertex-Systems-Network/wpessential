@@ -15,6 +15,7 @@ use WPEssential\Contracts\ModuleActivationPolicyInterface;
 use WPEssential\Contracts\ModuleInterface;
 use WPEssential\Kernel\Kernel;
 use WPEssential\Modules\CustomPostTypes\CustomPostTypeModule;
+use WPEssential\Modules\CustomCode\Persistence\Migrations\CreateCustomCodeTablesMigration;
 use WPEssential\Modules\CustomTables\CustomTablesAdminController;
 use WPEssential\Modules\CustomTables\CustomTablesModule;
 use WPEssential\Modules\CustomTables\Migration\Precondition\Probe\WordPressMetadataPreconditionFactsProvider;
@@ -447,6 +448,7 @@ final class Plugin {
 		$migrationCoordinator->register( new CreateDefinitionTablesMigration( $database ) );
 		$migrationCoordinator->register( new CreateDefinitionRevisionsMigration( $database ) );
 		$migrationCoordinator->register( new CreateAuditEventsTableMigration( $database ) );
+		$migrationCoordinator->register( new CreateCustomCodeTablesMigration( $database ) );
 		if ( self::proCustomTablesMigrationsAllowed() ) {
 			$migrationCoordinator->register( new CreateMigrationRunStoreMigration( $database ) );
 			$migrationCoordinator->register( new CreateMigrationExecutionConfirmationStoreMigration( $database ) );
