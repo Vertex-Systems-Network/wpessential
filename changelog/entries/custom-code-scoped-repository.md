@@ -9,3 +9,5 @@
 - Reformat repository code to satisfy WordPress coding standards and separate SQL, validation and transaction responsibilities.
 
 - Preserve the distinction between absent legacy payloads and empty targeting arrays on repository reads.
+
+- Align WordPress coding-standard assignments and quote static SQL fragments with single-quoted PHP strings.
