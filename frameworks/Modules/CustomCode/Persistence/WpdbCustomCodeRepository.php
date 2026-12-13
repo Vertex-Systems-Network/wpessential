@@ -474,7 +474,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			 hook_location, display_rules_json, breakpoint_ids_json, shortcode_key, author_id, revision_no,
 			 created_at, updated_at, activated_at, legacy_record_json)
 			VALUES (%d, %d, %s, %s, %s, %s, %s, %d, %s, %d, %s, %s, %s, %s, NULLIF(%d, 0), %d, %s, %s,
-			 NULLIF(%s, \'\'), NULLIF(%s, \'\'))
+			 NULLIF(%s, ''), NULLIF(%s, ''))
 			ON DUPLICATE KEY UPDATE
 				name = VALUES(name),
 				description = VALUES(description),
