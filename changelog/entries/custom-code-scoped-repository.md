@@ -7,3 +7,5 @@
 - Save each snippet snapshot and its numbered revision atomically, with rollback on either write failure.
 
 - Reformat repository code to satisfy WordPress coding standards and separate SQL, validation and transaction responsibilities.
+
+- Preserve the distinction between absent legacy payloads and empty targeting arrays on repository reads.
