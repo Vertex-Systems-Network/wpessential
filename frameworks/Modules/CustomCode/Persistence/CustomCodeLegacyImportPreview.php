@@ -116,7 +116,7 @@ final class CustomCodeLegacyImportPreview {
 			'source_count'         => count( $rows ),
 			'source_digest'        => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
 			'serialization_safe'   => $serializationSafe,
-			'import_ready'         => $serializationSafe && $counts['malformed_rows'] === 0 && $counts['invalid_supported'] === 0,
+			'import_ready'         => $serializationSafe && $counts['malformed_rows'] === 0,
 			'supported_rows'       => $counts['supported_rows'],
 			'inert_php_or_unknown' => $counts['inert_php_or_unknown'],
 			'malformed_rows'       => $counts['malformed_rows'],
