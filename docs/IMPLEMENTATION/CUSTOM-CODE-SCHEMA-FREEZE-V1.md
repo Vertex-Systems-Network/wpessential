@@ -1,7 +1,7 @@
 # Custom Code table schema freeze V1
 
-**Decision state:** CC-B schema proposal frozen against current Free/Pro migration sources; implementation has not started.  
-**Base:** main at `224721b7e1dde30f8c1695156c459337634cda09`.  
+**Decision state:** CC-B schema proposal frozen against current Free/Pro migration sources; implementation has not started.
+**Base:** main at `224721b7e1dde30f8c1695156c459337634cda09`.
 **Storage owner:** Free Custom Code; fixed internal WordPress tables via the existing Free Platform migration runner. This is separate from the Pro Custom Tables Builder.
 
 ## Source-grounded constraints
