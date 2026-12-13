@@ -15,6 +15,7 @@ use WPEssential\Modules\SiteKit\SiteKitAdmin;
 use WPEssential\Modules\SiteKit\SiteKitAjaxHandler;
 use WPEssential\Modules\SiteKit\SiteKitSnippets;
 use WPEssential\Modules\SiteKit\SiteKitStore;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
 use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
