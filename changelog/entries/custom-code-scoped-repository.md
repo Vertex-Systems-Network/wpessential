@@ -15,3 +15,5 @@
 - Normalize assignment and array-key alignment after the initial formatting cleanup.
 
 - Accept stable legacy-length IDs in their derived shortcode keys so migration can preserve existing identifiers.
+
+- Preserve valid SQL empty-string literals in the interpolated snippet upsert query.
