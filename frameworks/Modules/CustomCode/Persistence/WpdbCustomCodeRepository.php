@@ -358,7 +358,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		string $shortcode,
 	): void {
 		if (
-			$name = == ''
+			$name === ''
 			|| strlen( $name ) > 120
 			|| ! in_array( $language, self::LANGUAGES, true )
 			|| ! in_array( $status, self::STATUSES, true )
