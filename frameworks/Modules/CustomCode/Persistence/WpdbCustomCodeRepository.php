@@ -67,16 +67,16 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	 * @return list<array<string, mixed>>
 	 */
 	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array {
-		$limit   = max( 1, min( 100, $limit ) );
+		$limit  = max( 1, min( 100, $limit ) );
 		$offset = max( 0, $offset );
-		$where   = $this->where( $filters );
+		$where  = $this->where( $filters );
 
 		$sql = "SELECT * FROM `{$this->tables->snippets}` "
 			. "WHERE {$where['sql']} "
 			. "ORDER BY {$this->orderBy( $filters )} "
 			. "LIMIT {$limit} OFFSET {$offset}";
 		$prepared = $this->database->prepare( $sql, ...$where['args'] );
-		$rows         = $this->database->getResults( $prepared );
+		$rows     = $this->database->getResults( $prepared );
 
 		return array_map(
 			fn ( array $row ): array => $this->hydrate( $row ),
@@ -113,33 +113,33 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 
 		$existing    = $this->find( $id );
 		$language    = strtolower( trim( (string) ( $record['language'] ?? 'css' ) ) );
-		$status        = (string) ( $record['status'] ?? 'draft' );
+		$status      = (string) ( $record['status'] ?? 'draft' );
 		$location    = (string) ( $record['hook_location'] ?? 'header_before' );
-		$name            = is_scalar( $record['name'] ?? null ) ? trim( (string) $record['name'] ) : '';
-		$name            = wp_strip_all_tags( $name );
+		$name        = is_scalar( $record['name'] ?? null ) ? trim( (string) $record['name'] ) : '';
+		$name        = wp_strip_all_tags( $name );
 		$description = is_scalar( $record['description'] ?? null )
 			? wp_strip_all_tags( (string) $record['description'] )
 			: '';
-		$sourceCode  = is_string( $record['source_code'] ?? null ) ? $record['source_code'] : '';
-		$priority      = is_numeric( $record['priority'] ?? null ) ? (int) $record['priority'] : 10;
-		$locked          = ! empty( $record['is_locked'] );
-		$shortcode    = $existing['shortcode_key'] ?? (string) ( $record['shortcode_key'] ?? 'wpecc_' . $id );
-		$revisionNo  = max( 1, (int) ( $record['revision_no'] ?? ( (int) ( $existing['revision_no'] ?? 0 ) + 1 ) ) );
+		$sourceCode = is_string( $record['source_code'] ?? null ) ? $record['source_code'] : '';
+		$priority   = is_numeric( $record['priority'] ?? null ) ? (int) $record['priority'] : 10;
+		$locked     = ! empty( $record['is_locked'] );
+		$shortcode  = $existing['shortcode_key'] ?? (string) ( $record['shortcode_key'] ?? 'wpecc_' . $id );
+		$revisionNo = max( 1, (int) ( $record['revision_no'] ?? ( (int) ( $existing['revision_no'] ?? 0 ) + 1 ) ) );
 		if ( $existing !== null ) {
 			$revisionNo = max( $revisionNo, (int) $existing['revision_no'] + 1 );
 		}
 
 		$this->assertValidRecord( $name, $language, $status, $location, $priority, $sourceCode, $shortcode );
 
-		$displayRules   = $record['display_rules'] ?? [];
+		$displayRules  = $record['display_rules'] ?? [];
 		$breakpointIds = $record['breakpoint_ids'] ?? [];
 		if ( ! is_array( $displayRules ) || ! is_array( $breakpointIds ) ) {
 			throw new RuntimeException( 'Custom Code targeting data is invalid.' );
 		}
 		$this->assertValidBreakpointIds( $breakpointIds );
 
-		$now                 = gmdate( 'Y-m-d H:i:s' );
-		$createdAt     = $existing['created_at'] ?? $now;
+		$now         = gmdate( 'Y-m-d H:i:s' );
+		$createdAt   = $existing['created_at'] ?? $now;
 		$activatedAt = $existing['activated_at'] ?? null;
 		if ( $status === 'active' && ( $existing === null || $existing['status'] !== 'active' ) ) {
 			$activatedAt = $now;
@@ -150,31 +150,31 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			throw new RuntimeException( 'Custom Code legacy record is invalid.' );
 		}
 
-		$breakpointIds      = array_values( array_unique( $breakpointIds ) );
+		$breakpointIds    = array_values( array_unique( $breakpointIds ) );
 		$displayRulesJson = $this->encode( $displayRules );
-		$breakpointJson    = $this->encode( $breakpointIds );
-		$legacyJson            = $legacyRecord === null ? null : $this->encode( $legacyRecord );
+		$breakpointJson   = $this->encode( $breakpointIds );
+		$legacyJson       = $legacyRecord === null ? null : $this->encode( $legacyRecord );
 		$snapshot         = [
-			'schema_version'                => 1,
-			'id'                             => $id,
-			'name'                           => $name,
-			'description'                    => $description,
-			'language'                       => $language,
-			'source_code'                    => $sourceCode,
-			'priority'                       => $priority,
-			'status'                         => $status,
-			'is_locked'                      => $locked,
-			'hook_location'                  => $location,
-			'display_rules'                  => $displayRules,
-			'breakpoint_ids'                 => $breakpointIds,
-			'shortcode_key'                  => $shortcode,
-			'author_id'                      => $authorId,
-			'activated_at'                   => $activatedAt,
-			'legacy_record'                  => $legacyRecord,
+			'schema_version' => 1,
+			'id'             => $id,
+			'name'           => $name,
+			'description'    => $description,
+			'language'       => $language,
+			'source_code'    => $sourceCode,
+			'priority'       => $priority,
+			'status'         => $status,
+			'is_locked'      => $locked,
+			'hook_location'  => $location,
+			'display_rules'  => $displayRules,
+			'breakpoint_ids' => $breakpointIds,
+			'shortcode_key'  => $shortcode,
+			'author_id'      => $authorId,
+			'activated_at'   => $activatedAt,
+			'legacy_record'  => $legacyRecord,
 		];
 		$snapshotJson = $this->encode( $snapshot );
-		$checksum         = hash( 'sha256', $snapshotJson );
-		$reason             = in_array( $record['revision_reason'] ?? '', [ 'create', 'edit', 'import', 'restore' ], true )
+		$checksum     = hash( 'sha256', $snapshotJson );
+		$reason       = in_array( $record['revision_reason'] ?? '', [ 'create', 'edit', 'import', 'restore' ], true )
 			? (string) $record['revision_reason']
 			: ( $existing === null ? 'create' : 'edit' );
 
@@ -208,7 +208,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	/** @param array<string, mixed> $filters */
 	public function count( array $filters = [] ): int {
 		$where = $this->where( $filters );
-		$sql     = "SELECT COUNT(*) FROM `{$this->tables->snippets}` WHERE {$where['sql']}";
+		$sql   = "SELECT COUNT(*) FROM `{$this->tables->snippets}` WHERE {$where['sql']}";
 		$count = $this->database->getVar( $this->database->prepare( $sql, ...$where['args'] ) );
 
 		return max( 0, (int) $count );
@@ -220,7 +220,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	 */
 	private function where( array $filters ): array {
 		$clauses = [ 'network_id = %d', 'site_id = %d' ];
-		$args       = [ $this->networkId, $this->siteId ];
+		$args    = [ $this->networkId, $this->siteId ];
 
 		if ( isset( $filters['status'] ) ) {
 			$statuses = is_array( $filters['status'] ) ? $filters['status'] : [ $filters['status'] ];
@@ -242,15 +242,15 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		}
 
 		$filterValues = [
-			'language'                    => self::LANGUAGES,
-			'hook_location'               => self::HOOK_LOCATIONS,
+			'language'      => self::LANGUAGES,
+			'hook_location' => self::HOOK_LOCATIONS,
 		];
 		foreach ( $filterValues as $key => $allowed ) {
 			if ( isset( $filters[ $key ] ) && is_string( $filters[ $key ] ) ) {
 				if ( ! in_array( $filters[ $key ], $allowed, true ) ) {
 					$clauses[] = '1 = 0';
 				} else {
-					$column    = $key === 'hook_location' ? 'hook_location' : 'language';
+					$column = $key === 'hook_location' ? 'hook_location' : 'language';
 					$clauses[] = $column . ' = %s';
 					$args[]    = $filters[ $key ];
 				}
@@ -271,13 +271,13 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		}
 
 		$dateFilters = [
-			'activated_from'                => '>=',
-			'activated_to'                  => '<=',
+			'activated_from' => '>=',
+			'activated_to'   => '<=',
 		];
 		foreach ( $dateFilters as $key => $operator ) {
 			$value = $filters[ $key ] ?? null;
 			if ( is_string( $value ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) === 1 ) {
-				$time      = $operator === '>=' ? ' 00:00:00' : ' 23:59:59';
+				$time = $operator === '>=' ? ' 00:00:00' : ' 23:59:59';
 				$clauses[] = 'activated_at ' . $operator . ' %s';
 				$args[]    = $value . $time;
 			}
@@ -285,27 +285,27 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 
 		$search = $filters['search'] ?? null;
 		if ( is_string( $search ) && trim( $search ) !== '' ) {
-			$like      = '%' . addcslashes( trim( $search ), '\\%_' ) . '%';
+			$like = '%' . addcslashes( trim( $search ), '\\%_' ) . '%';
 			$clauses[] = '(name LIKE %s OR description LIKE %s OR shortcode_key LIKE %s)';
 			array_push( $args, $like, $like, $like );
 		}
 
 		return [
-			'sql'       => implode( ' AND ', $clauses ),
-			'args'      => $args,
+			'sql'  => implode( ' AND ', $clauses ),
+			'args' => $args,
 		];
 	}
 
 	/** @param array<string, mixed> $filters */
 	private function orderBy( array $filters ): string {
 		$columns = [
-			'priority'                  => 'priority',
-			'updated_at'                => 'updated_at',
-			'name'                      => 'name',
-			'activated_at'              => 'activated_at',
+			'priority'     => 'priority',
+			'updated_at'   => 'updated_at',
+			'name'         => 'name',
+			'activated_at' => 'activated_at',
 		];
 		$requestedColumn = $filters['order_by'] ?? null;
-		$column                   = is_string( $requestedColumn ) && isset( $columns[ $requestedColumn ] )
+		$column          = is_string( $requestedColumn ) && isset( $columns[ $requestedColumn ] )
 			? $columns[ $requestedColumn ]
 			: 'priority';
 		$direction = strtoupper( (string) ( $filters['order'] ?? 'ASC' ) ) === 'DESC' ? 'DESC' : 'ASC';
@@ -319,9 +319,9 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	 */
 	private function hydrate( array $row ): array {
 		$jsonColumns = [
-			'display_rules_json'                      => 'display_rules',
-			'breakpoint_ids_json'                     => 'breakpoint_ids',
-			'legacy_record_json'                      => 'legacy_record',
+			'display_rules_json'  => 'display_rules',
+			'breakpoint_ids_json' => 'breakpoint_ids',
+			'legacy_record_json'  => 'legacy_record',
 		];
 		foreach ( $jsonColumns as $source => $target ) {
 			$value = $row[ $source ] ?? null;
@@ -358,7 +358,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		string $shortcode,
 	): void {
 		if (
-			$name === ''
+			$name = == ''
 			|| strlen( $name ) > 120
 			|| ! in_array( $language, self::LANGUAGES, true )
 			|| ! in_array( $status, self::STATUSES, true )
