@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+// phpcs:disable WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Migration exceptions are internal diagnostics and are not rendered directly.
+
 namespace WPEssential\Modules\CustomCode\Persistence\Migrations;
 
 if ( ! defined( 'ABSPATH' ) ) {
