@@ -143,8 +143,8 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.locator('#wpessential-taxonomy-capability-manage-terms-custom')).toHaveValue('manage_library_genres');
   await expect(page.locator('#wpessential-taxonomy-capability-edit-terms-custom')).toHaveValue('edit_library_genres');
-  await expect(page.getByLabel('Delete terms capability')).toHaveValue('delete_library_genres');
-  await expect(page.getByLabel('Assign terms capability')).toHaveValue('assign_library_genres');
+  await expect(page.locator('#wpessential-taxonomy-capability-delete-terms-custom')).toHaveValue('delete_library_genres');
+  await expect(page.locator('#wpessential-taxonomy-capability-assign-terms-custom')).toHaveValue('assign_library_genres');
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
   await page.getByRole('radio', { name: 'Expert', exact: true }).click();
