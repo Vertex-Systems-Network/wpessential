@@ -16,3 +16,4 @@
 - Follow-up: reveal shared row actions on row hover/focus so actions remain clickable when a WordPress screen places them outside the name cell.
 - Follow-up: restore the builder stylesheet as valid UTF-8 after the row-action selector update.
 - Follow-up: update packaged browser assertions to match the Elements screen's current empty state and target custom capability inputs by their IDs.
+- Follow-up: remove the broken Microsoft apt source from the ephemeral Ubuntu runner before Playwright dependency installation, then rerun the packaged browser gate.
