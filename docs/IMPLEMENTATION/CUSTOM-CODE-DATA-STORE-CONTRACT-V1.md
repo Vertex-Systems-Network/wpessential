@@ -1,7 +1,7 @@
 # Custom Code storage contract V1
 
-**Status:** CC-A decision record; implementation is not included.  
-**Owner:** Free Custom Code module.  
+**Status:** CC-A decision record; implementation is not included.
+**Owner:** Free Custom Code module.
 **Decision:** Use the existing Free Platform fixed-migration lifecycle to create and own a fixed, plugin-internal snippet table. Do not depend on the Pro Custom Tables Builder.
 
 ## Why this is the compatible boundary
