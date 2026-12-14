@@ -573,7 +573,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
       const legacyDetails = page.locator('.wpe-custom-code-legacy');
-      await legacyDetails.locator('> summary').click();
+      await legacyDetails.locator(':scope > summary').click();
       await expect(legacyDetails).toHaveAttribute('open', '');
       await expect(panel()).toBeVisible();
       const importer = page.locator('[data-wpe-legacy-import]');
@@ -738,7 +738,7 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
   if (!wasOn) await setModule(page, 'custom-code', true);
   await openAdmin(page, 'wpessential-custom-code');
   const legacyDetails = page.locator('.wpe-custom-code-legacy');
-  await legacyDetails.locator('> summary').click();
+  await legacyDetails.locator(':scope > summary').click();
   await expect(legacyDetails).toHaveAttribute('open', '');
   await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
