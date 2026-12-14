@@ -14,7 +14,7 @@ use InvalidArgumentException;
 final readonly class CustomCodeListReadModel {
 
 	private const STATUSES      = [ 'active', 'inactive', 'draft', 'trash' ];
-	private const LANGUAGES      = [
+	private const LANGUAGES     = [
 		'php',
 		'css',
 		'javascript',
@@ -39,7 +39,7 @@ final readonly class CustomCodeListReadModel {
 		'content_before',
 		'content_after',
 	];
-	private const ORDER_BY       = [ 'name', 'priority', 'updated_at', 'activated_at' ];
+	private const ORDER_BY      = [ 'name', 'priority', 'updated_at', 'activated_at' ];
 
 	public function __construct( private CustomCodeRepositoryInterface $repository ) {}
 
@@ -118,7 +118,7 @@ final readonly class CustomCodeListReadModel {
 			if ( ! is_string( $value ) ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is invalid.' );
 			}
-			$value = trim( sanitize_text_field( $value ) );
+			$value = $this->sanitizeFilterText( $value );
 			if ( strlen( $value ) > $maxLength ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is too long.' );
 			}
@@ -190,6 +190,14 @@ final readonly class CustomCodeListReadModel {
 			'breakpoint_count' => is_array( $row['breakpoint_ids'] ?? null ) ? count( $row['breakpoint_ids'] ) : 0,
 			'target_count'     => is_array( $row['display_rules'] ?? null ) ? count( $row['display_rules'] ) : 0,
 		];
+	}
+
+	private function sanitizeFilterText( string $value ): string {
+		if ( function_exists( 'sanitize_text_field' ) ) {
+			return trim( sanitize_text_field( $value ) );
+		}
+
+		return trim( strip_tags( $value ) );
 	}
 
 	private function boundedInteger( mixed $value, int $minimum, int $maximum, string $field ): int {

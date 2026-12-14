@@ -7,3 +7,5 @@
 - Continue to leave the legacy option as the active authoring and rendering source; no production data import or runtime cutover.
 
 - Apply WordPress Coding Standards array layout and alignment to the read model after the first hosted PHPCS run.
+
+- Keep list filter sanitization testable outside WordPress by falling back to PHP tag stripping when the WordPress sanitizer is unavailable.
