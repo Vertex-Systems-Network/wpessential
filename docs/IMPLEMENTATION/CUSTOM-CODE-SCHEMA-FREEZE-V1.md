@@ -1,7 +1,7 @@
 # Custom Code table schema freeze V1
 
-**Decision state:** CC-B schema is frozen against current Free/Pro migration sources. The empty-table DDL in PR #1696 and scoped repository in PR #1697 are merged. A read-only legacy import preview is now being added; apply, verification and cutover remain separate gates.
-**Base:** main at `224721b7e1dde30f8c1695156c459337634cda09`.
+**Decision state:** CC-B schema is frozen against current Free/Pro migration sources. Empty-table DDL (#1696), scoped repository (#1697), read-only preflight (#1698) and owner requirements (#1699) are merged. A resumable import/verification backend is under implementation; visible progress controls and runtime cutover/rollback remain separate gates.
+**Base:** main at `5f7e0a55d805c22be3689de2e76b01904edce0fc`.
 **Storage owner:** Free Custom Code; fixed internal WordPress tables via the existing Free Platform migration runner. This is separate from the Pro Custom Tables Builder.
 
 ## Source-grounded constraints
@@ -84,7 +84,7 @@ Any partial schema creation can be retried. Import interruption resumes from the
 ## CC-B implementation gates
 
 - Confirm sequence 120 and migration registration against the exact main and compatible Pro head.
-- The migration, table-name value object, repository interface/adapter and read-only dry-run preflight are implemented in merged PRs #1696/#1697 and the current import-preview branch. The resumable write importer remains separate.
+- The migration, table-name value object, repository interface/adapter and read-only dry-run preflight are implemented in merged PRs #1696/#1697/#1698. The resumable importer/verification backend is on `implementation/custom-code-resumable-importer-1659`; hosted exact-head checks remain required. Progress UI, runtime cutover and rollback remain separate.
 - Add CI/runtime coverage for DDL partial failure/retry, site/network scoping, duplicate/malformed legacy IDs, preservation of unknown rows, interrupted batches, digest mismatch, cutover single-source output, and rollback.
 - Keep schema migration non-destructive. Do not include the importer in plugin bootstrap.
 - No table runtime or UI claim until exact-head checks, package upgrade compatibility and WordPress persistence evidence pass.

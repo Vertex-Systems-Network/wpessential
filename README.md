@@ -2,13 +2,13 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `ae3fd7b2de8979db09b089798ca3b8c961501411` (2026-12-14).
+- **Main anchor:** `5f7e0a55d805c22be3689de2e76b01904edce0fc` (2026-12-14).
 - **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696 and scoped repository #1697 are merged; read-only legacy import preflight is in progress.
-- **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. Four empty tables and a site/network-scoped repository with revision writes are merged. Shared CPT list/New/Edit reuse, the resumable import/verification/cutover, hook/runtime expansion, tags UI, language capability matrix, curated code library and approval-gated AI abilities remain planned.
-- **State:** A read-only import preview reports counts and a stable digest without returning code or mutating options/tables. Legacy option remains the sole read/write and render source. No import, cutover, new UI/runtime or additional code execution is claimed.
-- **Latest evidence:** PR #1697 merged at `ae3fd7b` after 8/8 workflows passed. Current branch adds preflight only.
-- **Next gate:** Complete permission-protected, nonce-checked resumable batches and verification; keep rendering on the legacy option until separately verified cutover and rollback.
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698 and requirements #1699 are merged.
+- **Milestone:** CC-A and the four-table CC-B storage foundation are merged. This branch implements a bounded, nonce-protected legacy copy/import and verification service; shared CPT list/New/Edit reuse, import progress UI, verified runtime cutover/rollback, targeting/runtime expansion, tags, language capability matrix and curated library remain future gates.
+- **State:** Import is an explicit admin AJAX operation requiring `unfiltered_html`; it copies in batches, retains the original row payload, locks PHP/unknown rows inactive, and binds batches to a source digest. The legacy option remains the only authoring/rendering source. No production-data import, runtime cutover or new execution is claimed.
+- **Latest evidence:** Main is `5f7e0a5` (PR #1699). Importer implementation and focused tests are local on `implementation/custom-code-resumable-importer-1659`; PHP/Composer are unavailable in this shell, so hosted exact-head CI remains required.
+- **Next gate:** Finish repo-state/changelog reconciliation, publish the implementation PR and pass exact-head PHP, WordPress persistence/security, package, architecture and governance checks. Keep user-facing import progress UI and cutover/rollback separate.
 
 
 

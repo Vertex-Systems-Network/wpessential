@@ -32,7 +32,15 @@ final class CustomCodeLegacyImportPreview {
 			return $this->unavailable();
 		}
 
-		$rows = get_option( SiteKitSnippets::OPTION, [] );
+		return $this->previewRows( get_option( SiteKitSnippets::OPTION, [] ) );
+	}
+
+	/**
+	 * Assess a source value without mutating it or returning snippet source.
+	 *
+	 * @return array<string, int|string|bool>
+	 */
+	public function previewRows( mixed $rows ): array {
 		if ( ! is_array( $rows ) ) {
 			return [
 				'available'          => true,
@@ -68,10 +76,8 @@ final class CustomCodeLegacyImportPreview {
 			}
 
 			$rawId = $row['id'] ?? null;
-			$id    = is_scalar( $rawId )
-				? substr( strtolower( (string) preg_replace( '/[^a-z0-9]/i', '', (string) $rawId ) ), 0, 32 )
-				: '';
-			if ( $id === '' ) {
+			$id    = is_scalar( $rawId ) ? (string) $rawId : '';
+			if ( preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 ) {
 				++$counts['remapped_ids'];
 			} elseif ( isset( $seenIds[ $id ] ) ) {
 				++$counts['duplicate_ids'];
@@ -116,7 +122,8 @@ final class CustomCodeLegacyImportPreview {
 			'source_count'         => count( $rows ),
 			'source_digest'        => hash( 'sha256', serialize( $this->canonicalize( $rows ) ) ),
 			'serialization_safe'   => $serializationSafe,
-			'import_ready'         => $serializationSafe && $counts['malformed_rows'] === 0,
+			'import_ready'         => $serializationSafe && array_is_list( $rows ) && $counts['malformed_rows'] === 0,
+			'list_source'          => array_is_list( $rows ),
 			'supported_rows'       => $counts['supported_rows'],
 			'inert_php_or_unknown' => $counts['inert_php_or_unknown'],
 			'malformed_rows'       => $counts['malformed_rows'],
@@ -126,6 +133,16 @@ final class CustomCodeLegacyImportPreview {
 			'empty_rows'           => $counts['empty_rows'],
 			'code_bytes'           => $counts['code_bytes'],
 		];
+	}
+
+	/** Stable digest used by the importer to bind every batch to one source snapshot. */
+	public function sourceDigest( mixed $rows ): string {
+		return hash( 'sha256', serialize( $this->canonicalize( $rows ) ) );
+	}
+
+	/** Compare source values using the same key-order-insensitive canonical form as the snapshot digest. */
+	public function sameSourceValue( mixed $left, mixed $right ): bool {
+		return hash_equals( $this->sourceDigest( $left ), $this->sourceDigest( $right ) );
 	}
 
 	/** @return array<string, int|string|bool> */

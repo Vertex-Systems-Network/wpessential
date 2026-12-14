@@ -36,6 +36,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		'cpp',
 		'dotnet',
 		'go',
+		'legacy_unknown',
 	];
 
 	private const HOOK_LOCATIONS = [

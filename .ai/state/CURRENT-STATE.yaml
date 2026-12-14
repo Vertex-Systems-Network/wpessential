@@ -1,19 +1,19 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: VERIFYING
-observed_main_sha: a25fee7d4ca46993cfe339ef7ee448e6172d5960
-observed_main_source: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960."
-active_issue: "#1688"
-active_work_item: "WPEssential 3.3.4 candidate with activation account gate / #1687 stacked on #1688"
-active_pr: "#1688"
-active_branch: feature/activation-account-gate
-current_milestone: "Stacked WPEssential 3.3.4 release candidate"
+state_status: IN_PROGRESS
+observed_main_sha: 5f7e0a55d805c22be3689de2e76b01904edce0fc
+observed_main_source: "Current origin/main verified at 5f7e0a55d805c22be3689de2e76b01904edce0fc; PR #1699 merged. PR #1688 merged as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5 and issue closed."
+active_issue: "#1659"
+active_work_item: "CCB-LEGACY-IMPORT-1659 — resumable legacy copy and verification backend"
+active_pr: null
+active_branch: implementation/custom-code-resumable-importer-1659
+current_milestone: "Custom Code CC-B resumable legacy import backend"
 milestone_status: IN_PROGRESS
-last_completed_milestone: "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; RB-0155 PASS."
-next_safe_action: "Run all required workflows on the stacked PR #1687 head, then advance PR #1688 with the qualified activation gate and rerun the exact-head release matrix; keep release unpublished."
-waiting_external: "PR #1687 is stacked on the WPEssential 3.3.4 / PR #1688 candidate. Combined exact-head CI is pending; release remains unpublished."
-next_planned_slot: taxonomy-new-edit-ux-1688
+last_completed_milestone: "PR #1699 canonicalized owner Custom Code requirements; main at 5f7e0a55d805c22be3689de2e76b01904edce0fc. PR #1688 merged and issue closed."
+next_safe_action: "Review importer source/tests, finish shared truth, commit and publish PR; run RB-0157 exact-head CI. Keep import progress UI, source cutover, rollback and any production import out of this milestone."
+waiting_external: "PHP and Composer are unavailable locally; hosted exact-head GitHub Actions are required after PR publication."
+next_planned_slot: custom-code-resumable-importer-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0155
+    - RB-0157
   terminal_pass:
+    - RB-0156
     - RB-0155
     - RB-0154
     - RB-0153
