@@ -30,6 +30,32 @@ final class CustomCodeLegacyImportBatchService {
 	}
 
 	/**
+	 * Read-only workspace state for an administrator resuming an explicit import.
+	 * No source code or legacy row payload is returned.
+	 *
+	 * @return array<string,int|string|bool>
+	 */
+	public function status(): array {
+		$assessment = $this->preview->previewRows( $this->source->read() );
+		$checkpoint = $this->checkpoints->read();
+		$digest     = (string) ( $assessment['source_digest'] ?? '' );
+		$storedHash = (string) ( $checkpoint['source_digest'] ?? '' );
+		$isReady    = ! empty( $assessment['import_ready'] );
+		$matches    = $checkpoint !== null && $isReady && $digest !== '' && hash_equals( $storedHash, $digest );
+		$phase      = (string) ( $checkpoint['phase'] ?? '' );
+		$offset     = (int) ( $checkpoint['next_offset'] ?? 0 );
+		$count      = (int) ( $assessment['source_count'] ?? 0 );
+
+		return $assessment + [
+			'checkpoint_phase'   => $phase,
+			'checkpoint_offset'  => $offset,
+			'checkpoint_matches' => $matches,
+			'can_resume'        => $matches && in_array( $phase, [ 'importing', 'source_changed' ], true ),
+			'can_verify'        => $matches && $phase === 'ready_to_verify' && $offset >= $count,
+		];
+	}
+
+	/**
 	 * Copies one bounded batch or verifies a fully copied snapshot.
 	 *
 	 * @return array<string,int|string|bool>

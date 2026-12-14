@@ -13,6 +13,7 @@ use WPEssential\Platform\WordPress\Ajax\AjaxHandlerInterface;
 
 /** Nonce and capability enforcement is supplied by the shared AjaxDispatcher route. */
 final readonly class CustomCodeLegacyImportAjaxHandler implements AjaxHandlerInterface {
+	public const TYPE = 'custom-code.legacy-import';
 
 	public function __construct( private CustomCodeLegacyImportBatchService $importer ) {}
 
@@ -23,6 +24,9 @@ final readonly class CustomCodeLegacyImportAjaxHandler implements AjaxHandlerInt
 		$operation = is_string( $payload['operation'] ?? null ) ? $payload['operation'] : '';
 		if ( $operation === 'preview' ) {
 			return $this->importer->preview();
+		}
+		if ( $operation === 'status' ) {
+			return $this->importer->status();
 		}
 
 		$digest = is_string( $payload['source_digest'] ?? null ) ? strtolower( $payload['source_digest'] ) : '';

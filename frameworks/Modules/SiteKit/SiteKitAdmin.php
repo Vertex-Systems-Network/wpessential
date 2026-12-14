@@ -8,6 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
 use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
@@ -33,7 +35,11 @@ final class SiteKitAdmin {
 	public const STATUS_ACTION   = 'wpessential_site_kit_status';
 	public const LEGACY_ACTION   = 'wpessential_site_kit_palette_handoff';
 
-	public function __construct( private readonly SiteKitStore $store, private readonly SiteKitSnippets $snippets ) {}
+	public function __construct(
+		private readonly SiteKitStore $store,
+		private readonly SiteKitSnippets $snippets,
+		private readonly ?CustomCodeLegacyImportBatchService $legacyImporter = null,
+	) {}
 
 	public function register(): void {
 		add_action( 'admin_menu', [ $this, 'menu' ], 20 );
@@ -93,11 +99,41 @@ final class SiteKitAdmin {
 			wp_die( esc_html__( 'You are not allowed to manage custom code.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
 		}
 		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'CSS, SCSS-lite, HTML and JavaScript snippets for your site.', 'wpessential' ) );
+		$html .= $this->legacyImportPanel();
 		$html .= '<div class="wpe-ui-sitekit wpe-ui-sitekit--standalone"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
 		$html .= self::controlsConfig();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only saved notice.
 		$saved = isset( $_GET['wpe-notice'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) === 'saved';
 		Screen::render( self::CODE_PAGE_SLUG, $html, $saved ? Notice::render( 'success', __( 'Snippets saved.', 'wpessential' ) ) : '', 'site-kit' );
+	}
+
+	/** Explicit, read-only preview followed by bounded resume controls; never imports automatically. */
+	private function legacyImportPanel(): string {
+		if ( $this->legacyImporter === null || ! current_user_can( 'unfiltered_html' ) ) {
+			return '';
+		}
+
+		$html  = '<section class="wpe-ui-panel wpe-custom-code-import" data-wpe-legacy-import data-wpe-legacy-import-route="' . esc_attr( CustomCodeLegacyImportAjaxHandler::TYPE ) . '" aria-labelledby="wpe-legacy-import-title">';
+		$html .= '<div class="wpe-ui-panel__head"><div><h2 id="wpe-legacy-import-title">' . esc_html__( 'Legacy snippet import', 'wpessential' ) . '</h2>';
+		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'Preview existing Site Tools Kit snippets, then copy them to Custom Code in resumable batches.', 'wpessential' ) . '</p></div></div>';
+		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'Preview does not write data. Imported rows remain in the legacy source and continue using the current runtime until a separate migration is reviewed.', 'wpessential' ) . '</p>';
+		$html .= '<button type="button" class="button" data-wpe-legacy-import-preview>' . esc_html__( 'Preview legacy snippets', 'wpessential' ) . '</button>';
+		$html .= '<p class="wpe-custom-code-import__status" data-wpe-legacy-import-status role="status" aria-live="polite"></p>';
+		$html .= '<div class="wpe-custom-code-import__summary" data-wpe-legacy-import-summary hidden>';
+		$html .= '<dl><div><dt>' . esc_html__( 'Source rows', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-count></dd></div>';
+		$html .= '<div><dt>' . esc_html__( 'Supported rows', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-supported></dd></div>';
+		$html .= '<div><dt>' . esc_html__( 'PHP or unsupported rows kept inactive', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-inert></dd></div></dl>';
+		$html .= '<progress data-wpe-legacy-import-progress max="1" value="0" aria-label="' . esc_attr__( 'Legacy import progress', 'wpessential' ) . '"></progress>';
+		$html .= '<span data-wpe-legacy-import-progress-label></span>';
+		$html .= '<div class="wpe-custom-code-import__actions">';
+		$html .= '<button type="button" class="button button-primary" data-wpe-legacy-import-start hidden>' . esc_html__( 'Start import', 'wpessential' ) . '</button>';
+		$html .= '<button type="button" class="button button-primary" data-wpe-legacy-import-resume hidden>' . esc_html__( 'Resume import', 'wpessential' ) . '</button>';
+		$html .= '<button type="button" class="button" data-wpe-legacy-import-restart hidden>' . esc_html__( 'Restart with current source', 'wpessential' ) . '</button>';
+		$html .= '<button type="button" class="button" data-wpe-legacy-import-verify hidden>' . esc_html__( 'Verify copied rows', 'wpessential' ) . '</button>';
+		$html .= '<button type="button" class="button" data-wpe-legacy-import-pause hidden>' . esc_html__( 'Pause after current batch', 'wpessential' ) . '</button>';
+		$html .= '</div></div></section>';
+
+		return $html;
 	}
 
 	/** Current canonical revision for an open Kit or Customizer screen. */

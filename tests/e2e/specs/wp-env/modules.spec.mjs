@@ -492,6 +492,11 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
       await openAdmin(page, 'wpessential-custom-code');
       await expect(panel()).toBeVisible();
+      const importer = page.locator('[data-wpe-legacy-import]');
+      await expect(importer).toBeVisible();
+      await importer.getByRole('button', { name: 'Preview legacy snippets', exact: true }).click();
+      await expect(importer.locator('[data-wpe-legacy-import-status]')).toHaveText('No legacy snippets were found.');
+      await expect(importer.getByRole('button', { name: 'Start import', exact: true })).toBeHidden();
       const widths = await page.evaluate(() => ({
         content: document.querySelector('.wpe-ui.wrap')?.getBoundingClientRect().width || 0,
         snippets: document.querySelector('#wpe-sk-snippets')?.getBoundingClientRect().width || 0,

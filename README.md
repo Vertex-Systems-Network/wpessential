@@ -2,13 +2,13 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `5f7e0a55d805c22be3689de2e76b01904edce0fc` (2026-12-14).
+- **Main anchor:** `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67` (2026-12-14).
 - **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
 - **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698 and requirements #1699 are merged.
-- **Milestone:** CC-A and the four-table CC-B storage foundation are merged. This branch implements a bounded, nonce-protected legacy copy/import and verification service; shared CPT list/New/Edit reuse, import progress UI, verified runtime cutover/rollback, targeting/runtime expansion, tags, language capability matrix and curated library remain future gates.
-- **State:** Import is an explicit admin AJAX operation requiring `unfiltered_html`; it copies in batches, retains the original row payload, locks PHP/unknown rows inactive, and binds batches to a source digest. The legacy option remains the only authoring/rendering source. No production-data import, runtime cutover or new execution is claimed.
-- **Latest evidence:** PR [#1700](https://github.com/Vertex-Systems-Network/wpessential/pull/1700) is open. On the latest hosted run, PHPCS and PHPStan passed; PHPUnit exposed two fixture failures because test IDs contained hyphens outside the repository ID contract. Fixtures now use valid IDs; a fresh exact-head workflow run is pending. PHP/Composer are unavailable locally.
-- **Next gate:** Publish the corrected valid-ID fixtures and pass hosted PHP Quality/PHPUnit, WordPress persistence/security, package, architecture and governance checks on the current PR head; merge only the expected green head. Keep user-facing import progress UI and cutover/rollback separate.
+- **Milestone:** CC-A and the four-table CC-B storage foundation plus resumable legacy importer are merged. The current increment adds a preview/progress/resume/verify panel to the existing Custom Code screen. Shared CPT list/New/Edit reuse, runtime cutover/rollback, targeting expansion, tags, broader language capabilities and curated library remain future gates.
+- **State:** Import remains an explicit admin AJAX operation requiring `unfiltered_html`; it copies at most ten rows per request, keeps PHP/unknown rows locked and inactive, and verifies the source snapshot. The panel's preview is read-only; existing runtime continues using the legacy option. No production-data import, runtime cutover or new code execution is included.
+- **Latest evidence:** PR [#1700](https://github.com/Vertex-Systems-Network/wpessential/pull/1700) merged as `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67` after all eight required exact-head workflows passed, including PHPUnit (392 tests; 13,012 assertions; one skipped) and WordPress E2E.
+- **Next gate:** Complete and pass exact-head UI, security, PHP, WordPress E2E, package, architecture, compatibility, governance and changelog checks for the import progress panel; then continue to the shared Custom Code workspace milestone. Keep runtime cutover and production import separately gated.
 
 
 

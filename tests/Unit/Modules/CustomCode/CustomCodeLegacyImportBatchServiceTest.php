@@ -123,6 +123,34 @@ final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
 		self::assertFalse( $associative['list_source'] );
 	}
 
+	public function testStatusReportsResumableCheckpointWithoutReturningCodeOrMutatingSource(): void {
+		$rows = [
+			$this->row( 'statusrow', 'body{color:red}' ),
+			$this->row( 'statusrowtwo', 'body{color:blue}' ),
+		];
+		$source = new FakeLegacySource( $rows );
+		$state = new FakeCheckpointStore();
+		$repository = new FakeCustomCodeRepository();
+		$service = new CustomCodeLegacyImportBatchService( $source, new CustomCodeLegacyImportPreview( 1, 1 ), $state, $repository );
+		$before = $service->status();
+
+		self::assertSame( 2, $before['source_count'] );
+		self::assertFalse( $before['checkpoint_matches'] );
+		self::assertNull( $state->value );
+		self::assertSame( [], $repository->records );
+		self::assertArrayNotHasKey( 'code', $before );
+
+		$digest = (string) $before['source_digest'];
+		$service->run( 'batch', $digest, 0, 1 );
+		$after = $service->status();
+
+		self::assertSame( 'importing', $after['checkpoint_phase'] );
+		self::assertSame( 1, $after['checkpoint_offset'] );
+		self::assertTrue( $after['checkpoint_matches'] );
+		self::assertTrue( $after['can_resume'] );
+		self::assertFalse( $after['can_verify'] );
+	}
+
 	public function testLegacyIdCollisionDoesNotOverwriteExistingManagedRecord(): void {
 		$row = $this->row( 'stable', 'body{color:red}' );
 		$source = new FakeLegacySource( [ $row ] );
