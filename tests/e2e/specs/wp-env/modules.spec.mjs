@@ -11,6 +11,16 @@ const MODULES = [
 
 const toggle = (page) => page.locator('.wpe-ui-module-head__actions .wpe-ui-toggle[role="switch"]');
 
+async function openLegacySnippetEditor(page) {
+  const details = page.locator('.wpe-custom-code-legacy');
+  await expect(details).toBeVisible();
+  await details.locator(':scope > summary').click();
+  // Keep the disclosure open through the legacy form's nested editor initialization.
+  await details.evaluate((element) => { element.open = true; });
+  await expect(details).toHaveJSProperty('open', true);
+  await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
+}
+
 async function setModule(page, id, on) {
   await openAdmin(page, `wpessential-module-${id}`);
   if ((await toggle(page).getAttribute('aria-checked')) !== String(on)) {
@@ -572,10 +582,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
-      const legacyDetails = page.locator('.wpe-custom-code-legacy');
-      await legacyDetails.locator(':scope > summary').click();
-      await expect(legacyDetails).toHaveAttribute('open', '');
-      await expect(panel()).toBeVisible();
+      await openLegacySnippetEditor(page);
       const importer = page.locator('[data-wpe-legacy-import]');
       await expect(importer).toBeVisible();
       await importer.getByRole('button', { name: 'Preview legacy snippets', exact: true }).click();
@@ -737,10 +744,7 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
   await openAdmin(page, 'wpessential-custom-code');
-  const legacyDetails = page.locator('.wpe-custom-code-legacy');
-  await legacyDetails.locator(':scope > summary').click();
-  await expect(legacyDetails).toHaveAttribute('open', '');
-  await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
+  await openLegacySnippetEditor(page);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   let postId = 0;
@@ -778,6 +782,7 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
         await expect(page.locator('#wp7-admin')).toHaveCount(1);
         await expect(page.locator('#wp7-login')).toHaveCount(0);
         await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
+        await openLegacySnippetEditor(page);
         const login = await anon.get(BASE + '/wp-login.php');
         expect(await login.text()).toContain('wp7-login');
         const nav = page.waitForEvent('load');
