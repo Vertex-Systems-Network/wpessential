@@ -13,16 +13,33 @@ use InvalidArgumentException;
 /** Read-only, bounded list projection for the Custom Code workspace. */
 final readonly class CustomCodeListReadModel {
 
-	private const STATUSES = [ 'active', 'inactive', 'draft', 'trash' ];
-	private const LANGUAGES = [
-		'php', 'css', 'javascript', 'less', 'scss', 'xml', 'html', 'python',
-		'csharp', 'cpp', 'dotnet', 'go', 'legacy_unknown',
+	private const STATUSES      = [ 'active', 'inactive', 'draft', 'trash' ];
+	private const LANGUAGES      = [
+		'php',
+		'css',
+		'javascript',
+		'less',
+		'scss',
+		'xml',
+		'html',
+		'python',
+		'csharp',
+		'cpp',
+		'dotnet',
+		'go',
+		'legacy_unknown',
 	];
 	private const HOOK_LOCATIONS = [
-		'header_before', 'header_after', 'footer_before', 'footer_after',
-		'body_before', 'body_after', 'content_before', 'content_after',
+		'header_before',
+		'header_after',
+		'footer_before',
+		'footer_after',
+		'body_before',
+		'body_after',
+		'content_before',
+		'content_after',
 	];
-	private const ORDER_BY = [ 'name', 'priority', 'updated_at', 'activated_at' ];
+	private const ORDER_BY       = [ 'name', 'priority', 'updated_at', 'activated_at' ];
 
 	public function __construct( private CustomCodeRepositoryInterface $repository ) {}
 
@@ -63,8 +80,8 @@ final readonly class CustomCodeListReadModel {
 		}
 		$viewFilters['order_by'] = $orderBy;
 		$viewFilters['order']    = $order;
-		$total                  = $this->repository->count( $viewFilters );
-		$rows                   = $this->repository->query( $viewFilters, $perPage, ( $page - 1 ) * $perPage );
+		$total = $this->repository->count( $viewFilters );
+		$rows  = $this->repository->query( $viewFilters, $perPage, ( $page - 1 ) * $perPage );
 
 		$views = [
 			'all'      => $this->repository->count( $filters ),
@@ -90,7 +107,13 @@ final readonly class CustomCodeListReadModel {
 	 */
 	private function filters( array $request ): array {
 		$filters = [];
-		foreach ( [ 'search' => 120, 'language' => 32, 'hook_location' => 32 ] as $key => $maxLength ) {
+		foreach (
+			[
+				'search'        => 120,
+				'language'      => 32,
+				'hook_location' => 32,
+			] as $key => $maxLength
+		) {
 			$value = $request[ $key ] ?? '';
 			if ( ! is_string( $value ) ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is invalid.' );
@@ -150,22 +173,22 @@ final readonly class CustomCodeListReadModel {
 	 */
 	private function project( array $row ): array {
 		return [
-			'id'             => (string) ( $row['id'] ?? '' ),
-			'name'           => (string) ( $row['name'] ?? '' ),
-			'description'    => (string) ( $row['description'] ?? '' ),
-			'language'       => (string) ( $row['language'] ?? '' ),
-			'priority'       => (int) ( $row['priority'] ?? 0 ),
-			'hook_location'  => (string) ( $row['hook_location'] ?? '' ),
-			'shortcode_key'  => (string) ( $row['shortcode_key'] ?? '' ),
-			'author_id'      => isset( $row['author_id'] ) ? (int) $row['author_id'] : null,
-			'revision_no'    => (int) ( $row['revision_no'] ?? 0 ),
-			'status'         => (string) ( $row['status'] ?? '' ),
-			'is_locked'      => ! empty( $row['is_locked'] ),
-			'created_at'     => (string) ( $row['created_at'] ?? '' ),
-			'updated_at'     => (string) ( $row['updated_at'] ?? '' ),
-			'activated_at'   => isset( $row['activated_at'] ) ? (string) $row['activated_at'] : null,
+			'id'               => (string) ( $row['id'] ?? '' ),
+			'name'             => (string) ( $row['name'] ?? '' ),
+			'description'      => (string) ( $row['description'] ?? '' ),
+			'language'         => (string) ( $row['language'] ?? '' ),
+			'priority'         => (int) ( $row['priority'] ?? 0 ),
+			'hook_location'    => (string) ( $row['hook_location'] ?? '' ),
+			'shortcode_key'    => (string) ( $row['shortcode_key'] ?? '' ),
+			'author_id'        => isset( $row['author_id'] ) ? (int) $row['author_id'] : null,
+			'revision_no'      => (int) ( $row['revision_no'] ?? 0 ),
+			'status'           => (string) ( $row['status'] ?? '' ),
+			'is_locked'        => ! empty( $row['is_locked'] ),
+			'created_at'       => (string) ( $row['created_at'] ?? '' ),
+			'updated_at'       => (string) ( $row['updated_at'] ?? '' ),
+			'activated_at'     => isset( $row['activated_at'] ) ? (string) $row['activated_at'] : null,
 			'breakpoint_count' => is_array( $row['breakpoint_ids'] ?? null ) ? count( $row['breakpoint_ids'] ) : 0,
-			'target_count'   => is_array( $row['display_rules'] ?? null ) ? count( $row['display_rules'] ) : 0,
+			'target_count'     => is_array( $row['display_rules'] ?? null ) ? count( $row['display_rules'] ) : 0,
 		];
 	}
 
