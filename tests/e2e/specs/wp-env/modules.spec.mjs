@@ -573,7 +573,8 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
       const legacyDetails = page.locator('.wpe-custom-code-legacy');
-      await legacyDetails.getByText('Legacy Site Tools snippets and editor', { exact: true }).click();
+      await legacyDetails.locator('> summary').click();
+      await expect(legacyDetails).toHaveAttribute('open', '');
       await expect(panel()).toBeVisible();
       const importer = page.locator('[data-wpe-legacy-import]');
       await expect(importer).toBeVisible();
@@ -735,8 +736,10 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
   await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
+  await openAdmin(page, 'wpessential-custom-code');
   const legacyDetails = page.locator('.wpe-custom-code-legacy');
-  await legacyDetails.getByText('Legacy Site Tools snippets and editor', { exact: true }).click();
+  await legacyDetails.locator('> summary').click();
+  await expect(legacyDetails).toHaveAttribute('open', '');
   await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
