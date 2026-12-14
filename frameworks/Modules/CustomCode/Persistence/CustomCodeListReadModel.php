@@ -118,7 +118,7 @@ final readonly class CustomCodeListReadModel {
 			if ( ! is_string( $value ) ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is invalid.' );
 			}
-			$value = trim( sanitize_text_field( $value ) );
+			$value = trim( $value );
 			if ( strlen( $value ) > $maxLength ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is too long.' );
 			}

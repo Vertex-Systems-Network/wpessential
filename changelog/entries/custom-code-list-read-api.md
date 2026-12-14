@@ -11,3 +11,5 @@
 - Keep list filter sanitization testable outside WordPress by falling back to PHP tag stripping when the WordPress sanitizer is unavailable.
 
 - Remove redundant list text sanitization because search values are bounded and SQL-wildcard escaped; use generic integer validation errors to keep diagnostics out of output.
+
+- Resolve the isolated PHPUnit WordPress-helper dependency; search is length-bounded and repository SQL escaping protects the query.
