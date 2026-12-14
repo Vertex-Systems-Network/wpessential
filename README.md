@@ -7,8 +7,8 @@
 - **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698 and requirements #1699 are merged.
 - **Milestone:** CC-A and the four-table CC-B storage foundation are merged. This branch implements a bounded, nonce-protected legacy copy/import and verification service; shared CPT list/New/Edit reuse, import progress UI, verified runtime cutover/rollback, targeting/runtime expansion, tags, language capability matrix and curated library remain future gates.
 - **State:** Import is an explicit admin AJAX operation requiring `unfiltered_html`; it copies in batches, retains the original row payload, locks PHP/unknown rows inactive, and binds batches to a source digest. The legacy option remains the only authoring/rendering source. No production-data import, runtime cutover or new execution is claimed.
-- **Latest evidence:** PR [#1700](https://github.com/Vertex-Systems-Network/wpessential/pull/1700) is open. Changelog passed on its initial source head; a shared-state reconciliation commit has since updated the PR head, so the full exact-head gate must pass again. PHP/Composer are unavailable locally.
-- **Next gate:** Complete hosted exact-head PHP, WordPress persistence/security, package, architecture and governance checks on the current PR head, repair any failures and merge only the expected green head. Keep user-facing import progress UI and cutover/rollback separate.
+- **Latest evidence:** PR [#1700](https://github.com/Vertex-Systems-Network/wpessential/pull/1700) is open. Hosted PHP Quality caught seven PHPCS array-layout errors; PHPStan/PHPUnit were skipped. The formatting fix is staged and all required gates must rerun on the repaired head. PHP/Composer are unavailable locally.
+- **Next gate:** Publish the PHPCS correction and pass hosted PHP Quality/PHPUnit, WordPress persistence/security, package, architecture and governance checks on the current PR head; merge only the expected green head. Keep user-facing import progress UI and cutover/rollback separate.
 
 
 

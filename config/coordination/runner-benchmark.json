@@ -4706,7 +4706,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation. Initial PR #1700 source head 6849dfabf4015daa092a48be573a2a9ef60b83ae Changelog run 49188024695 passed; a shared-state reconciliation commit updated the branch afterward, so all required workflows must pass on the current PR head.",
-        "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included."
+        "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included.",
+        "PHP Quality run 49188539404 failed PHPCS on array declaration spacing; PHPStan/PHPUnit skipped. Seven importer return arrays and one checkpoint lock array were reformatted; run the full matrix on the corrected current head."
       ]
     }
   ],

@@ -61,17 +61,28 @@ final class CustomCodeLegacyImportBatchService {
 		$rows     = $this->source->read();
 		$assessment = $this->preview->previewRows( $rows );
 		if ( empty( $assessment['import_ready'] ) || ! is_array( $rows ) || ! array_is_list( $rows ) ) {
-			return [ 'phase' => 'blocked', 'import_ready' => false ] + $this->safeAssessment( $assessment );
+			return [
+				'phase'       => 'blocked',
+				'import_ready' => false,
+			] + $this->safeAssessment( $assessment );
 		}
 
 		$digest = (string) $assessment['source_digest'];
 		if ( ! hash_equals( $digest, $expectedDigest ) ) {
-			return [ 'phase' => 'source_changed', 'source_digest' => $digest, 'next_offset' => 0 ];
+			return [
+				'phase'         => 'source_changed',
+				'source_digest' => $digest,
+				'next_offset'   => 0,
+			];
 		}
 
 		$state = $this->checkpoints->read();
 		if ( $state === null && $operation === 'verify' ) {
-			return [ 'phase' => 'not_started', 'verified' => false, 'next_offset' => 0 ];
+			return [
+				'phase'       => 'not_started',
+				'verified'    => false,
+				'next_offset' => 0,
+			];
 		}
 		if ( $restart || $state === null ) {
 			$state = $this->newCheckpoint( $digest, count( $rows ) );
@@ -127,7 +138,11 @@ final class CustomCodeLegacyImportBatchService {
 			$state['observed_digest'] = (string) ( $latestAssessment['source_digest'] ?? '' );
 			$state['updated_at']    = time();
 			$this->checkpoints->write( $state );
-			return [ 'phase' => 'source_changed', 'source_digest' => $state['observed_digest'], 'next_offset' => $offset ];
+			return [
+				'phase'         => 'source_changed',
+				'source_digest' => $state['observed_digest'],
+				'next_offset'   => $offset,
+			];
 		}
 
 		$state['next_offset']   = $offset + count( $batch );
@@ -145,7 +160,11 @@ final class CustomCodeLegacyImportBatchService {
 	 */
 	private function verify( array $rows, string $digest, array $state ): array {
 		if ( ! hash_equals( $digest, (string) ( $state['source_digest'] ?? '' ) ) ) {
-			return [ 'phase' => 'source_changed', 'source_digest' => $digest, 'next_offset' => (int) ( $state['next_offset'] ?? 0 ) ];
+			return [
+				'phase'         => 'source_changed',
+				'source_digest' => $digest,
+				'next_offset'   => (int) ( $state['next_offset'] ?? 0 ),
+			];
 		}
 		if ( (int) ( $state['next_offset'] ?? 0 ) < count( $rows ) ) {
 			return $this->publicState( $state ) + [ 'verified' => false ];
@@ -156,13 +175,21 @@ final class CustomCodeLegacyImportBatchService {
 		foreach ( $rows as $index => $legacyRow ) {
 			$stored = $this->repository->find( $ids[ $index ] );
 			if ( $stored === null || ! $this->preview->sameSourceValue( $stored['legacy_record'] ?? null, $legacyRow ) ) {
-				return [ 'phase' => 'verification_failed', 'verified' => false, 'verified_count' => count( $roundTrip ) ];
+				return [
+					'phase'          => 'verification_failed',
+					'verified'       => false,
+					'verified_count' => count( $roundTrip ),
+				];
 			}
 			$roundTrip[] = $stored['legacy_record'];
 		}
 
 		if ( ! hash_equals( $digest, $this->preview->sourceDigest( $roundTrip ) ) ) {
-			return [ 'phase' => 'verification_failed', 'verified' => false, 'verified_count' => count( $roundTrip ) ];
+			return [
+				'phase'          => 'verification_failed',
+				'verified'       => false,
+				'verified_count' => count( $roundTrip ),
+			];
 		}
 
 		$state['phase']      = 'verified';

@@ -70,7 +70,17 @@ final class WordPressCustomCodeLegacyImportCheckpointStore implements CustomCode
 		}
 
 		$token = bin2hex( random_bytes( 16 ) );
-		if ( ! add_option( self::LOCK_OPTION, [ 'token' => $token, 'expires_at' => $now + self::LOCK_TTL ], '', false ) ) {
+		if (
+			! add_option(
+				self::LOCK_OPTION,
+				[
+					'token'      => $token,
+					'expires_at' => $now + self::LOCK_TTL,
+				],
+				'',
+				false
+			)
+		) {
 			throw new RuntimeException( 'A Custom Code import batch is already running.' );
 		}
 
