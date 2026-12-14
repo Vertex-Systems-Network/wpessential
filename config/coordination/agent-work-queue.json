@@ -1,7 +1,7 @@
 {
   "schema_version": 228,
   "snapshot_date": "2026-12-14",
-  "queue_anchor_main_sha": "a2e9ff476c936102a8393f4944e32f1660a1a0b1",
+  "queue_anchor_main_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9637,7 +9637,7 @@
       "slot_id": "custom-code-list-read-api-1659",
       "title": "Issue #1659 Custom Code scoped table list read API",
       "role": "SUPERVISOR",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_LIST_READ_API",
       "source": "Owner Custom Code requirements and continuation / Issue #1659",
       "work_id": "CCC-LIST-READ-1659",
@@ -9664,7 +9664,47 @@
         "RB-0159"
       ],
       "close_condition": "Exact-head PHP/PHPCS/PHPStan/PHPUnit, AJAX authorization, WordPress E2E, architecture, compatibility, package, governance and changelog PASS; merge expected head. Keep list UI and all runtime/production-data changes as separate gates.",
-      "claim_pr": "#1702"
+      "claim_pr": "#1702",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1702 exact source head 5b332ddc61b75bde255cf2711511506ef3b0530b passed all 9 required workflows: Governance Gate 49282592918; Changelog 49282592907; PHP Quality Toolchain 49282592935 (395 tests, 13,045 assertions, 1 skipped); Architecture Guards 49282592909; Platform Compatibility Matrix 49282592965; Distributable Package 49282592948; CI Complete 49282592938; WordPress E2E Audit 49282592937; Browser E2E Accessibility 49282592925. Merged as a1baeb088b4256a6f97aca36f14d9a256e7a2b11. Read-only safe projection; no code or raw targeting returned.",
+      "terminal_merge_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11"
+    },
+    {
+      "priority": 1240,
+      "slot_id": "custom-code-server-list-ui-1659",
+      "title": "Issue #1659 Custom Code server-backed shared list UI",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CUSTOM_CODE_SERVER_LIST_UI",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCC-LIST-UI-1659",
+      "dependencies": [
+        "PR #1702 merged at a1baeb088b4256a6f97aca36f14d9a256e7a2b11"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "Extend the shared list-table toolkit with generic remote data source support while preserving existing local-table behavior",
+        "Read-only Custom Code list rendering, columns/preferences, status counts, search, pagination, whitelisted sort and currently supported filters",
+        "WordPress and browser tests plus required shared truth and changelog"
+      ],
+      "forbidden_scope": [
+        "Snippet source output",
+        "Snippet CRUD or bulk writes",
+        "Arbitrary PHP or external-language execution",
+        "Runtime cutover, rollback activation, production data import/deletion or release",
+        "Claiming unsupported device/target/tag/author/shortcode/revision affordances complete"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; bounded read-only UI integration",
+      "claim_branch": "implementation/custom-code-server-list-ui-1659",
+      "claim_pr": "#1703",
+      "runner_benchmark": [
+        "RB-0160"
+      ],
+      "close_condition": "Exact-head TypeScript/admin build and lint, PHP quality, shared-table regression, WordPress E2E, Browser E2E, architecture, compatibility, package, governance and changelog all pass; merge only expected head. Keep full #1659 roadmap open.",
+      "note": "Read-only list UI increment; no source code in response or DOM."
     }
   ],
   "historical_closeout": {

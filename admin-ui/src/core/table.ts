@@ -13,7 +13,7 @@ export interface TableOptions {
 	/** Column (0-based) whose values become the status views above the table. */
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
-	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean } >;
+	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean; values?: Array< string | { value: string; label: string } > } >;
 	/** A specific date and optional date range for the same date column. */
 	dateFilter?: { column: number; label: string; visible?: boolean };
 	dateRange?: { column: number; label: string; visible?: boolean };
@@ -22,6 +22,7 @@ export interface TableOptions {
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
 	itemsLabel: string;
 	perPage?: number;
+	remote?: RemoteTableSource;
 	columns?: Array<{ key: string; label: string; visible: boolean }>;
 	settingsButton?: HTMLElement | null;
 	settingsPanel?: HTMLElement | null;
@@ -44,6 +45,34 @@ export interface TableOptions {
 }
 
 type Direction = 'ascending' | 'descending';
+
+export interface RemoteTableRequest {
+	query: string;
+	view: string;
+	filters: Record< number, string >;
+	date: string;
+	dateFrom: string;
+	dateTo: string;
+	page: number;
+	perPage: number;
+	sort: null | { column: number; direction: Direction; numeric: boolean };
+}
+
+export interface RemoteTableResult {
+	items: Array< Record< string, unknown > >;
+	total: number;
+	page: number;
+	perPage: number;
+	totalPages: number;
+	views: Record< string, number >;
+}
+
+export interface RemoteTableSource {
+	load: ( request: RemoteTableRequest ) => Promise< RemoteTableResult >;
+	renderRow: ( item: Record< string, unknown > ) => HTMLTableRowElement;
+	maxPerPage?: number;
+	maxSearchLength?: number;
+}
 
 function cellText( row: HTMLTableRowElement, column: number, offset = 0 ): string {
 	return ( row.cells[ column + offset ]?.textContent ?? '' ).replace( /\s+/g, ' ' ).trim();
@@ -115,6 +144,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	try {
 		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
+		if ( options.remote ) state.mode = 'pagination';
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
 		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
 		Object.assign(columnPrefs, saved.columns ?? {});
@@ -163,7 +193,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		for ( const filter of options.filters ?? [] ) addFilterSetting( `column:${ filter.column }`, filter.label );
 		if ( options.dateFilter ) addFilterSetting( 'date', options.dateFilter.label );
 		if ( options.dateRange ) addFilterSetting( 'dateRange', options.dateRange.label );
-		settingsPanel.append(el('h4',{},'Loading'));
+		if ( ! options.remote ) settingsPanel.append(el('h4',{},'Loading'));
 		const mode=el('select',{class:'wpe-ui-select','aria-label':'Loading type'});
 		mode.append(el('option',{value:'pagination'},'Pagination'),el('option',{value:'infinite'},'Infinite Load More')); mode.value=state.mode;
 		const perPageLabel=el('div',{class:'wpe-ui-table-settings__per-page'});
@@ -171,7 +201,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const perPage=el('select',{class:'wpe-ui-select','aria-labelledby':`${id}-per-page-label`});
 		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
 		perPage.append(el('option',{value:'custom'},'Custom…'));
-		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:'500',step:'1',inputmode:'numeric'});
+		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:String(options.remote?.maxPerPage ?? 500),step:'1',inputmode:'numeric'});
 		customPerPage.value=String(state.size);
 		const presets=[10,20,50,100];
 		perPage.value=presets.includes(state.size)?String(state.size):'custom';
@@ -186,10 +216,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		});
 		customPerPage.addEventListener('change',()=>{
 			const size=Number(customPerPage.value);
-			if(!Number.isInteger(size)||size<1||size>500){customPerPage.setAttribute('aria-invalid','true');return;}
+			if(!Number.isInteger(size)||size<1||size>(options.remote?.maxPerPage ?? 500)){customPerPage.setAttribute('aria-invalid','true');return;}
 			customPerPage.removeAttribute('aria-invalid');state.size=size;state.page=1;state.shown=state.size;saveSettings();apply();
 		});
-		settingsPanel.append(mode,perPageLabel);
+		if ( ! options.remote ) settingsPanel.append(mode);
+		settingsPanel.append(perPageLabel);
 		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
 	}
 	defaultRowsToggle?.addEventListener( 'change', () => {
@@ -207,6 +238,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	const searchForm = el( 'form', { class: 'wpe-ui-tablesearch', role: 'search' } );
 	const searchLabel = `Search ${ options.itemsLabel }`;
 	const search = el( 'input', { type: 'search', id: `${ id }-search`, class: 'wpe-ui-input', 'aria-label': searchLabel } );
+	if ( options.remote?.maxSearchLength ) search.maxLength = options.remote.maxSearchLength;
 	const searchButton = el( 'button', { type: 'submit', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, searchLabel );
 	searchForm.append( search, searchButton );
 	top.append( views, searchForm );
@@ -431,6 +463,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	table.after(loadMore);
 
 	let observer: MutationObserver | null = null;
+	let remoteViewCounts: Record< string, number > = {};
+	let remoteRequestVersion = 0;
 	const rows = (): HTMLTableRowElement[] => Array.from( body.querySelectorAll< HTMLTableRowElement >( options.rowSelector ) );
 
 	const viewMatches = ( row: HTMLTableRowElement ): boolean => {
@@ -447,7 +481,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 		views.replaceChildren(
 			...list
-				.map( ( view ) => ( { view, n: all.filter( view.match ).length } ) )
+				.map( ( view ) => ( { view, n: options.remote ? ( remoteViewCounts[ view.key ] ?? 0 ) : all.filter( view.match ).length } ) )
 				// Keep every view visible with its count, including views with zero rows.
 				.map( ( { view, n } ) => {
 					const current = state.view === view.key;
@@ -538,16 +572,98 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	function renderFilterOptions( all: HTMLTableRowElement[] ): void {
 		for ( const { column, label, split, select } of selects ) {
 			const current = select.value;
-			const values = Array.from( new Set( all.flatMap( ( row ) => cellValues( row, column, split ) ).filter( Boolean ) ) ).sort();
-			select.replaceChildren( el( 'option', { value: '' }, `All ${ label.toLowerCase() }` ), ...values.map( ( value ) => el( 'option', { value }, value ) ) );
-			select.value = values.includes( current ) ? current : '';
-			if ( ! values.includes( state.filters.get( column ) ?? '' ) ) {
+			const configured = options.filters?.find( ( filter ) => filter.column === column )?.values;
+			const choices = configured
+				? configured.map( ( choice ) => typeof choice === 'string' ? [ choice, choice ] as const : [ choice.value, choice.label ] as const )
+				: Array.from( new Set( all.flatMap( ( row ) => cellValues( row, column, split ) ).filter( Boolean ) ) )
+					.sort()
+					.map( ( value ) => [ value, value ] as const );
+			select.replaceChildren(
+				el( 'option', { value: '' }, `All ${ label.toLowerCase() }` ),
+				...choices.map( ( [ value, choiceLabel ] ) => el( 'option', { value }, choiceLabel ) ),
+			);
+			select.value = choices.some( ( [ value ] ) => value === current ) ? current : '';
+			if ( ! choices.some( ( [ value ] ) => value === ( state.filters.get( column ) ?? '' ) ) ) {
 				state.filters.set( column, '' );
 			}
 		}
 	}
 
+	async function applyRemote(): Promise<void> {
+		const source = options.remote;
+		if ( ! source ) return;
+		const version = ++remoteRequestVersion;
+		const filters: Record< number, string > = {};
+		for ( const [ column, value ] of state.filters ) {
+			if ( value !== '' ) filters[ column ] = value;
+		}
+		const request: RemoteTableRequest = {
+			query: state.query,
+			view: state.view || options.views?.[ 0 ]?.key || 'all',
+			filters,
+			date: state.date,
+			dateFrom: state.dateFrom,
+			dateTo: state.dateTo,
+			page: state.page,
+			perPage: state.size,
+			sort: state.sort,
+		};
+		table.setAttribute( 'aria-busy', 'true' );
+		empty.cells[ 0 ]!.textContent = `No ${ options.itemsLabel.toLowerCase() } found.`;
+		try {
+			const result = await source.load( request );
+			if ( version !== remoteRequestVersion ) return;
+			const pages = Math.max( 1, result.totalPages );
+			if ( result.total > 0 && state.page > pages ) {
+				state.page = pages;
+				await applyRemote();
+				return;
+			}
+			const renderedRows = result.items.map( ( item ) => source.renderRow( item ) );
+			body.replaceChildren( ...renderedRows, empty );
+			remoteViewCounts = result.views;
+			renderBulk( renderedRows );
+			renderViews( renderedRows );
+			renderFilterOptions( renderedRows );
+			const hasResults = result.total > 0;
+			empty.hidden = hasResults;
+			for ( const row of renderedRows ) row.hidden = false;
+			top.hidden = false;
+			nav.hidden = false;
+			bottomNav.hidden = ! hasResults;
+			if ( table.tFoot ) table.tFoot.hidden = ! hasResults;
+			applyColumnVisibility();
+			topPager.wrap.hidden = ! hasResults;
+			bottomPager.wrap.hidden = ! hasResults;
+			loadMore.hidden = true;
+			topPager.update( result.total, state.page, pages );
+			bottomPager.update( result.total, state.page, pages );
+		} catch {
+			if ( version !== remoteRequestVersion ) return;
+			remoteViewCounts = {};
+			body.replaceChildren( empty );
+			empty.cells[ 0 ]!.textContent = `Could not load ${ options.itemsLabel.toLowerCase() }. Use Search or Filter to retry.`;
+			empty.hidden = false;
+			renderViews( [] );
+			top.hidden = false;
+			nav.hidden = false;
+			bottomNav.hidden = true;
+			if ( table.tFoot ) table.tFoot.hidden = true;
+			topPager.wrap.hidden = true;
+			bottomPager.wrap.hidden = true;
+			loadMore.hidden = true;
+			topPager.update( 0, 1, 1 );
+			bottomPager.update( 0, 1, 1 );
+		} finally {
+			if ( version === remoteRequestVersion ) table.removeAttribute( 'aria-busy' );
+		}
+	}
+
 	function apply(): void {
+		if ( options.remote ) {
+			void applyRemote();
+			return;
+		}
 		observer?.disconnect();
 		const allRows = rows();
 		const all = allRows.filter( ( row ) => showDefaults || row.dataset.wpeExisting !== '1' );
@@ -727,6 +843,6 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	bottomBulkApply.addEventListener( 'click', applyBulk );
 
 	// Rows are re-rendered by the page script on refresh and status changes.
-	observer = new MutationObserver( apply );
+	observer = options.remote ? null : new MutationObserver( apply );
 	apply();
 }

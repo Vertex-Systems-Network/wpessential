@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1659",
-  "anchor_main_sha": "a2e9ff476c936102a8393f4944e32f1660a1a0b1",
+  "anchor_main_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4754,11 +4754,36 @@
       "expected_minutes": 35,
       "dedup_key": "custom-code|1659|list-read-api|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "CPT and Taxonomy list screens reuse PHP-rendered rows with the shared client-side table toolkit. This endpoint is bounded and database-backed so global status counts and pagination are correct beyond a single in-memory page.",
         "The list projection omits source code, raw legacy source and raw targeting conditions. The route uses the shared nonce and Custom Code management capability.",
-        "No snippet mutations, runtime cutover, production import or code execution are included."
+        "No snippet mutations, runtime cutover, production import or code execution are included.",
+        "Exact source head 5b332ddc61b75bde255cf2711511506ef3b0530b passed 9/9: Governance Gate 49282592918, Changelog 49282592907, PHP Quality Toolchain 49282592935 (395 tests, 13,045 assertions, 1 skipped), Architecture Guards 49282592909, Platform Compatibility Matrix 49282592965, Distributable Package 49282592948, CI Complete 49282592938, WordPress E2E Audit 49282592937 and Browser E2E Accessibility 49282592925. Merged as a1baeb088b4256a6f97aca36f14d9a256e7a2b11."
+      ]
+    },
+    {
+      "id": "RB-0160",
+      "source": "Issue #1659 / custom-code-server-list-ui-1659",
+      "category": "CUSTOM_CODE_SHARED_REMOTE_LIST_UI_AND_REGRESSION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Run exact-head TypeScript typecheck/admin build and JS/CSS lint; PHP quality; shared table regression coverage; Custom Code WordPress E2E and Browser E2E; Architecture Guards; Platform Compatibility Matrix; Distributable Package; Governance Gate; Changelog; CI Complete. Verify the route is read-only, server pagination/counts/search/filter/sort payloads are bounded, status tabs and default columns/filters match requirements, and existing local CPT/Taxonomy list tables still behave unchanged.",
+      "environment": "Disposable WordPress/PHP and browser CI with synthetic Custom Code fixtures only; no production data or code execution.",
+      "dependencies": [
+        "PR #1702 merged at a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
+        "CC-C2 shared remote data-source adapter, Custom Code list UI, E2E assertions and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; bounded read-only UI integration.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 40,
+      "dedup_key": "custom-code|1659|shared-server-list-ui|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Generic remote mode is opt-in; existing in-DOM table behavior remains default.",
+        "Custom Code row rendering uses textContent and the list projection excludes source code and raw targeting.",
+        "No snippet writes, runtime cutover, production import or code execution are included."
       ]
     }
   ],
@@ -4774,9 +4799,10 @@
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
   },
   "immediate_pending": [
-    "RB-0159"
+    "RB-0160"
   ],
   "terminal_pass": [
+    "RB-0159",
     "RB-0158",
     "RB-0157",
     "RB-0156",

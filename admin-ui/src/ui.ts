@@ -5,6 +5,7 @@ import { initClickLoaders } from './core/skeleton';
 import { initDropdowns } from './core/dropdown';
 import { initSiteKit, initSiteKitCustomizer } from './core/sitekit';
 import { enhanceTable } from './core/table';
+import { initCustomCodeList } from './core/custom-code-list';
 import { BULK_ACTIONS, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 
@@ -125,6 +126,7 @@ function initModeToggle(): void {
 function initScreen(): void {
 	initModeToggle();
 	initSiteKit();
+	initCustomCodeList();
 	initDropdowns();
 	const root = document.querySelector< HTMLElement >( '[data-wpessential-surface="core"]' );
 	if ( root ) {

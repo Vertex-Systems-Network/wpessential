@@ -202,10 +202,23 @@ Proposed typed abilities (names remain subject to the canonical Ability registry
 
 PR #1697 added the scoped repository and immutable revision writes; #1698 added read-only preflight; #1699 recorded the owner requirements; and #1700 added bounded, resumable legacy copy with source-drift detection and exact-row/digest verification. PR #1701 then added the read-only status panel with explicit start/resume/restart/pause/verify controls. It merged as `a2e9ff476c936102a8393f4944e32f1660a1a0b1` after all nine exact-head workflows passed, including WordPress E2E Audit (58/58 on retry) and Browser E2E. The legacy option remains the active authoring and rendering source. No production import, runtime cutover, deletion or code execution has occurred.
 
-## CC-C1 — table-backed list read API (active)
+## CC-C1 — table-backed list read API (complete)
 
-Architecture discovery confirmed that CPT and Taxonomy render their rows in PHP and then enhance the table through the shared `admin-ui/src/core/table.ts` toolkit, exported for other screens by `admin-ui/src/ui.ts`. That toolkit currently filters the rows present in the DOM; it does not fetch server pages or global status counts. Custom Code has a scoped repository with bounded SQL pagination and counts, so this increment supplies a capability/nonce-protected read endpoint and a strict list projection first. A later UI increment can connect the same shared table toolkit without giving it source code or raw targeting payloads.
+Architecture discovery confirmed that CPT and Taxonomy render their rows in PHP and then enhance the table through the shared `admin-ui/src/core/table.ts` toolkit, exported for other screens by `admin-ui/src/ui.ts`. That toolkit currently filters the rows present in the DOM; it does not fetch server pages or global status counts. Custom Code has a scoped repository with bounded SQL pagination and counts, so this increment supplies a capability/nonce-protected read endpoint and a strict list projection first. PR #1702 completed this API at merge commit `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` (exact source head `5b332ddc61b75bde255cf2711511506ef3b0530b`). All nine required exact-head workflows passed. The response contains bounded, scoped row metadata and counts only; it does not include source code, legacy payload or raw targeting rules.
 
 The endpoint supports bounded page size, All/Active/Inactive/Draft/Locked/Trash views, search, language, hook location, priority/date range and whitelisted sorting. It returns list metadata and true repository counts; snippet source, raw legacy records and raw targeting rules are excluded. This endpoint does not alter the current legacy authoring/rendering path and has no write operations.
 
-**Next gate:** exact-head PHP/PHPCS/PHPStan/PHPUnit, shared AJAX capability/nonce, WordPress E2E, architecture, compatibility, package, governance and changelog. Then build the server-paged list UI and its columns/settings through the shared CPT table toolkit. No runtime cutover or production data import is included.
+**Completed gate:** exact-head PHP/PHPCS/PHPStan/PHPUnit, shared AJAX capability/nonce, WordPress E2E, architecture, compatibility, package, governance and changelog passed for PR #1702. The API remains read-only and does not change the legacy authoring/rendering path.
+
+
+## CC-C2 — server-backed shared list UI (active, read-only)
+
+The Custom Code admin screen now has a managed-snippets table rendered in the shared CPT list-table style. The shared toolkit accepts a generic remote data source and delegates page, search, status view, sort and filter requests to the bounded list API. It retains the existing client-side behavior for all current CPT, Taxonomy and builder tables.
+
+The default visible columns are Name, Description, Language, Priority, Hook Location, Shortcode, By and Date. Devices, Display On, Tags, Revisions, Status and Created At are available as hidden columns. Saved column preferences, status tabs with API-provided counts, server pagination, search and whitelisted sorting are supported. Language, Hook Location, bounded priority presets, Date and Date Range controls are wired to the read API; Date, Hook Location and Language start enabled. List text is inserted through DOM text nodes.
+
+The existing legacy editor and import panel remain available below the managed list inside a disclosure. This increment does not add row actions, bulk mutations, new/edit authoring, source display, execution, import cutover or production-data changes.
+
+**Known gaps for follow-up:** the Priority UI currently offers common exact values rather than an arbitrary min/max range; device and Display On filters need structured server query contracts; Tags have no repository relationship in the list response; By currently shows an author ID because the safe projection does not resolve display names; Shortcode shows the stable shortcode key without a copy action; Revisions and targeting summaries are metadata only. These are partial list affordances, not completion of those module requirements.
+
+**Validation gate:** exact-head TypeScript/admin build and lint, PHP quality, shared table regressions, WordPress E2E, Browser E2E, architecture, compatibility, package, governance and changelog must pass before merge. The broader Custom Code roadmap remains open.
