@@ -3,7 +3,7 @@
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
   "source_issue": "#1659",
-  "anchor_main_sha": "5f7e0a55d805c22be3689de2e76b01904edce0fc",
+  "anchor_main_sha": "cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -4703,11 +4703,37 @@
       "expected_minutes": 30,
       "dedup_key": "custom-code|1659|resumable-import|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "IN_PROGRESS",
+      "status": "PASS",
       "evidence": [
         "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation. Initial PR #1700 source head 6849dfabf4015daa092a48be573a2a9ef60b83ae Changelog run 49188024695 passed; a shared-state reconciliation commit updated the branch afterward, so all required workflows must pass on the current PR head.",
         "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included.",
-        "PHP Quality run 49188539404 failed PHPCS on array declaration spacing; PHPStan/PHPUnit skipped. Seven importer return arrays and one checkpoint lock array were reformatted; run the full matrix on the corrected current head."
+        "PHP Quality run 49188539404 failed PHPCS on array declaration spacing; PHPStan/PHPUnit skipped. Seven importer return arrays and one checkpoint lock array were reformatted; run the full matrix on the corrected current head.",
+        "2026-12-14: PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after all eight required workflows passed on exact source head 705f6c35c995e50e7bae15317356251708a01540; PHP Quality reported 392 tests, 13,012 assertions and one skipped."
+      ]
+    },
+    {
+      "id": "RB-0158",
+      "source": "Issue #1659 / custom-code-import-progress-ui-1659",
+      "category": "CUSTOM_CODE_IMPORT_PROGRESS_UI_SECURITY_AND_RECOVERY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality/PHPUnit, TypeScript/admin build, Custom Code WordPress E2E, AJAX authorization, Architecture Guards, Platform Compatibility, Distributable Package, Governance Gate, Changelog and CI Complete. Confirm status is counts-only/read-only; bounded batches; pause/resume; source drift/restart; verification; no runtime cutover.",
+      "environment": "Disposable WordPress and PHP CI with synthetic legacy fixtures only; no production data.",
+      "dependencies": [
+        "PR #1700 importer backend merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
+        "Import progress UI source/tests and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; no production import authorized or performed.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 40,
+      "dedup_key": "custom-code|1659|import-progress-ui|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Panel is gated to unfiltered_html and uses the existing Custom Code screen and shared nonce-protected AJAX route.",
+        "Preview/status returns counts and checkpoint metadata only; no code reaches the browser. Batch requests are bounded to ten rows and require explicit user action.",
+        "No production data, source cutover, rollback activation or executable PHP is in scope.",
+        "PR #1701 opened at candidate head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Initial exact-head Architecture Guards identified CURRENT-STATE active_pr must contain a concrete PR number; follow-up sets #1701 and reruns the full matrix."
       ]
     }
   ],
@@ -4723,9 +4749,10 @@
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
   },
   "immediate_pending": [
-    "RB-0157"
+    "RB-0158"
   ],
   "terminal_pass": [
+    "RB-0157",
     "RB-0156",
     "RB-0155",
     "RB-0154",

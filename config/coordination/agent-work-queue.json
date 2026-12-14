@@ -1,7 +1,7 @@
 {
-  "schema_version": 226,
+  "schema_version": 227,
   "snapshot_date": "2026-12-14",
-  "queue_anchor_main_sha": "5f7e0a55d805c22be3689de2e76b01904edce0fc",
+  "queue_anchor_main_sha": "cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9558,7 +9558,7 @@
       "slot_id": "custom-code-resumable-importer-1659",
       "title": "Issue #1659 Custom Code resumable legacy importer and verification backend",
       "role": "SUPERVISOR",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_LEGACY_IMPORT",
       "source": "Owner Custom Code requirements and continuation / Issue #1659",
       "work_id": "CCB-LEGACY-IMPORT-1659",
@@ -9588,8 +9588,46 @@
       "runner_benchmark": [
         "RB-0157"
       ],
-      "close_condition": "Focused importer tests and full exact-head PHP/WordPress persistence/security, architecture, package, governance, changelog and aggregate CI PASS; expected-head merge. Keep import UI and runtime cutover separate.",
-      "claim_pr": "#1700"
+      "close_condition": "Completed: PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after all eight required exact-head workflows passed.",
+      "claim_pr": "#1700 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
+      "terminal_evidence": "PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after PHP Quality/PHPUnit (392 tests, 13,012 assertions, one skipped), WordPress E2E Audit, Architecture Guards, Distributable Package, Compatibility, Governance, Changelog and CI Complete all passed on exact source head 705f6c35c995e50e7bae15317356251708a01540."
+    },
+    {
+      "priority": 1238,
+      "slot_id": "custom-code-import-progress-ui-1659",
+      "title": "Issue #1659 Custom Code explicit import progress and resume UI",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CUSTOM_CODE_LEGACY_IMPORT_PROGRESS_UI",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCB-IMPORT-UI-1659",
+      "dependencies": [
+        "PR #1700 merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Read-only import status and preview on existing Custom Code admin screen",
+        "Explicit bounded batch start/resume, source-drift restart, pause-after-current-batch and verification controls",
+        "No source code returned to the browser; retain legacy option as active authoring/rendering source",
+        "Focused unit and WordPress E2E tests, changelog and progress state"
+      ],
+      "forbidden_scope": [
+        "Runtime source cutover, rollback activation, destructive cleanup or production data import",
+        "PHP/eval or external-language execution",
+        "CPT-wide UI refactor or unrelated module changes"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-import-progress-ui-1659",
+      "runner_benchmark": [
+        "RB-0158"
+      ],
+      "close_condition": "Exact-head PHP/TypeScript, WordPress E2E, security, package, architecture, compatibility, governance, changelog and aggregate CI PASS; merge expected head. Keep runtime cutover and production import separate.",
+      "claim_pr": "#1701"
     }
   ],
   "historical_closeout": {

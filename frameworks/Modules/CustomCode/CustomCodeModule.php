@@ -10,21 +10,21 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Contracts\ModuleInterface;
 use WPEssential\Contracts\ServiceRegistryInterface;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportCheckpointStoreInterface;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportMapper;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInterface;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
+use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
+use WPEssential\Modules\CustomCode\Persistence\WordPressCustomCodeLegacyImportCheckpointStore;
+use WPEssential\Modules\CustomCode\Persistence\WordPressCustomCodeLegacyImportSource;
 use WPEssential\Modules\SiteKit\SiteKitAbilities;
 use WPEssential\Modules\SiteKit\SiteKitAdmin;
 use WPEssential\Modules\SiteKit\SiteKitAjaxHandler;
 use WPEssential\Modules\SiteKit\SiteKitSnippets;
 use WPEssential\Modules\SiteKit\SiteKitStore;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportCheckpointStoreInterface;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportMapper;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInterface;
-use WPEssential\Modules\CustomCode\Persistence\WordPressCustomCodeLegacyImportCheckpointStore;
-use WPEssential\Modules\CustomCode\Persistence\WordPressCustomCodeLegacyImportSource;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
-use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
 use WPEssential\Platform\Database\DatabaseAdapterInterface;
 use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Modules\ModuleManifest;
@@ -35,7 +35,7 @@ use WPEssential\Platform\WordPress\Security\NonceOperation;
 /** Independent Custom Code module, retaining the existing snippet storage and safeguards. */
 final class CustomCodeModule implements ModuleInterface {
 	public const ID = 'custom-code';
-	public const AJAX_LEGACY_IMPORT = 'custom-code.legacy-import';
+	public const AJAX_LEGACY_IMPORT = CustomCodeLegacyImportAjaxHandler::TYPE;
 
 	public function manifest(): ModuleManifest {
 		return new ModuleManifest( id: self::ID, name: 'Custom Code', version: '0.1.0', edition: 'free' );
@@ -47,6 +47,8 @@ final class CustomCodeModule implements ModuleInterface {
 		$services->set( 'custom-code.legacy-import-preview', new CustomCodeLegacyImportPreview( $networkId, $siteId ) );
 		$source      = new WordPressCustomCodeLegacyImportSource();
 		$checkpoints = new WordPressCustomCodeLegacyImportCheckpointStore();
+		$importer    = null;
+		$uiImporter  = null;
 		$services->set( CustomCodeLegacyImportSourceInterface::class, $source );
 		$services->set( CustomCodeLegacyImportCheckpointStoreInterface::class, $checkpoints );
 		$database = $services->has( 'platform.database' ) ? $services->get( 'platform.database' ) : null;
@@ -73,6 +75,7 @@ final class CustomCodeModule implements ModuleInterface {
 					)
 				);
 				CoreAjaxRoutes::expose( self::AJAX_LEGACY_IMPORT );
+				$uiImporter = $importer;
 			}
 		}
 		$snippets = new SiteKitSnippets();
@@ -82,7 +85,7 @@ final class CustomCodeModule implements ModuleInterface {
 		}
 		if ( function_exists( 'add_action' ) && function_exists( 'add_filter' ) ) {
 			$snippets->register();
-			( new SiteKitAdmin( new SiteKitStore(), $snippets ) )->registerCustomCode();
+			( new SiteKitAdmin( new SiteKitStore(), $snippets, $uiImporter ) )->registerCustomCode();
 		}
 	}
 

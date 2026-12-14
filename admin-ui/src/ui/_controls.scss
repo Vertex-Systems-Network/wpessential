@@ -1170,6 +1170,47 @@
 	}
 }
 
+.wpe-custom-code-import {
+	&__summary {
+		margin-top: var(--wpe-space-4);
+	}
+
+	dl {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+		gap: var(--wpe-space-3);
+		margin: 0 0 var(--wpe-space-4);
+	}
+
+	dt {
+		color: var(--wpe-muted);
+		font-size: 12px;
+	}
+
+	dd {
+		margin: 4px 0 0;
+		font-size: 18px;
+		font-weight: 600;
+	}
+
+	progress {
+		display: block;
+		width: min(100%, 32rem);
+		margin: 0 0 var(--wpe-space-2);
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: var(--wpe-space-2);
+		margin-top: var(--wpe-space-3);
+	}
+
+	&__status {
+		min-height: 1.5em;
+	}
+}
+
 .wpe-sitekit-sync-notice {
 	position: fixed;
 	z-index: 2147483647;

@@ -5,6 +5,186 @@ import { configure, create, h, observeDevice, setDevice, updateBreakpoints, type
 import { toast } from './toast';
 import { refreshSavedKitRevision, savedKitRevision, startKitSync } from './sitekit-sync';
 
+type LegacyImportStatus = {
+	import_ready: boolean;
+	source_count: number;
+	supported_rows: number;
+	inert_php_or_unknown: number;
+	source_digest: string;
+	checkpoint_phase: string;
+	checkpoint_offset: number;
+	checkpoint_matches: boolean;
+	can_resume: boolean;
+	can_verify: boolean;
+};
+
+type LegacyImportResult = {
+	phase: string;
+	source_digest?: string;
+	source_count?: number;
+	next_offset?: number;
+	verified?: boolean;
+	stale_cursor?: boolean;
+	import_ready?: boolean;
+};
+
+/** Preview is read-only. Every copy, restart and verify requires an explicit button press. */
+function bindLegacyImportPanel( root: HTMLElement | null ): void {
+	if ( ! root ) {
+		return;
+	}
+	const route = root.dataset.wpeLegacyImportRoute ?? '';
+	const preview = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-preview]' );
+	const start = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-start]' );
+	const resume = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-resume]' );
+	const restart = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-restart]' );
+	const verify = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-verify]' );
+	const pause = root.querySelector< HTMLButtonElement >( '[data-wpe-legacy-import-pause]' );
+	const statusText = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-status]' );
+	const summary = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-summary]' );
+	const progress = root.querySelector< HTMLProgressElement >( '[data-wpe-legacy-import-progress]' );
+	const progressLabel = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-progress-label]' );
+	const sourceCount = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-count]' );
+	const supportedCount = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-supported]' );
+	const inertCount = root.querySelector< HTMLElement >( '[data-wpe-legacy-import-inert]' );
+	if ( ! route || ! preview || ! start || ! resume || ! restart || ! verify || ! pause || ! statusText || ! summary || ! progress || ! progressLabel || ! sourceCount || ! supportedCount || ! inertCount ) {
+		return;
+	}
+
+	let current: LegacyImportStatus | null = null;
+	let pauseRequested = false;
+	const count = ( value: number | undefined ): number => typeof value === 'number' && Number.isSafeInteger( value ) && value >= 0 ? value : 0;
+	const setBusy = ( busy: boolean ): void => {
+		preview.disabled = busy;
+		start.disabled = busy;
+		resume.disabled = busy;
+		restart.disabled = busy;
+		verify.disabled = busy;
+		pause.hidden = ! busy;
+		pause.disabled = ! busy;
+		if ( ! busy ) pause.textContent = 'Pause after current batch';
+	};
+	const updateProgress = ( completed: number, total: number ): void => {
+		progress.max = Math.max( 1, total );
+		progress.value = Math.min( completed, total );
+		progressLabel.textContent = String( Math.min( completed, total ) ) + ' / ' + String( total );
+	};
+	const showStatus = ( data: LegacyImportStatus ): void => {
+		current = data;
+		summary.hidden = false;
+		sourceCount.textContent = String( count( data.source_count ) );
+		supportedCount.textContent = String( count( data.supported_rows ) );
+		inertCount.textContent = String( count( data.inert_php_or_unknown ) );
+		const offset = count( data.checkpoint_offset );
+		const total = count( data.source_count );
+		updateProgress( offset, total );
+		start.hidden = true;
+		resume.hidden = true;
+		restart.hidden = true;
+		verify.hidden = true;
+		if ( ! data.import_ready ) {
+			statusText.textContent = 'This legacy source is malformed or cannot be safely imported. No rows were copied.';
+		} else if ( total === 0 ) {
+			statusText.textContent = 'No legacy snippets were found.';
+		} else if ( data.can_resume ) {
+			resume.hidden = false;
+			statusText.textContent = 'An import is in progress. Resume continues from the saved checkpoint.';
+		} else if ( data.can_verify ) {
+			verify.hidden = false;
+			statusText.textContent = 'All source rows were copied. Verify the mapped rows before considering the migration complete.';
+		} else if ( data.checkpoint_matches && data.checkpoint_phase === 'verified' ) {
+			statusText.textContent = 'This source snapshot has already been copied and verified.';
+		} else if ( data.checkpoint_phase && ! data.checkpoint_matches ) {
+			restart.hidden = false;
+			statusText.textContent = 'The legacy source changed after the saved checkpoint. Restarting creates a new snapshot; already copied rows remain preserved.';
+		} else {
+			start.hidden = false;
+			statusText.textContent = 'Preview complete. No data has been copied yet.';
+		}
+	};
+	const refreshStatus = async (): Promise<LegacyImportStatus> => {
+		const result = await ajax< LegacyImportStatus >( route, { operation: 'status' } );
+		showStatus( result );
+		return result;
+	};
+	const setError = ( error: unknown ): void => {
+		statusText.textContent = error instanceof AjaxError ? error.message : 'The import request failed. Preview again to check the saved checkpoint.';
+	};
+	const runBatches = async ( offset: number, restartSnapshot: boolean ): Promise<void> => {
+		if ( ! current ) return;
+		const snapshot = current;
+		pauseRequested = false;
+		setBusy( true );
+		let cursor = offset;
+		let restartSource = restartSnapshot;
+		try {
+			while ( ! pauseRequested ) {
+				const result = await ajax< LegacyImportResult >( route, {
+					operation: 'batch',
+					source_digest: snapshot.source_digest,
+					offset: cursor,
+					batch_size: 10,
+					restart: restartSource,
+				} );
+				restartSource = false;
+				cursor = count( result.next_offset );
+				updateProgress( cursor, count( result.source_count ?? snapshot.source_count ) );
+				if ( result.phase === 'ready_to_verify' ) {
+					statusText.textContent = 'Rows copied. Run verification to confirm the complete source snapshot.';
+					pauseRequested = false;
+					await refreshStatus();
+					break;
+				}
+				if ( result.phase === 'source_changed' || result.phase === 'blocked' || result.stale_cursor ) {
+					await refreshStatus();
+					break;
+				}
+			}
+			if ( pauseRequested ) {
+				statusText.textContent = 'Paused after the current batch. The saved checkpoint is ready to resume.';
+				await refreshStatus();
+			}
+		} catch ( error ) {
+			setError( error );
+		} finally {
+			setBusy( false );
+		}
+	};
+
+	preview.addEventListener( 'click', async () => {
+		setBusy( true );
+		statusText.textContent = 'Checking the legacy source and saved checkpoint…';
+		try {
+			await refreshStatus();
+		} catch ( error ) {
+			setError( error );
+		} finally {
+			setBusy( false );
+		}
+	} );
+	start.addEventListener( 'click', () => void runBatches( 0, false ) );
+	resume.addEventListener( 'click', () => void runBatches( count( current?.checkpoint_offset ), false ) );
+	restart.addEventListener( 'click', () => void runBatches( 0, true ) );
+	verify.addEventListener( 'click', async () => {
+		if ( ! current ) return;
+		setBusy( true );
+		try {
+			const result = await ajax< LegacyImportResult >( route, { operation: 'verify', source_digest: current.source_digest } );
+			if ( result.verified ) statusText.textContent = 'The copied rows match the complete legacy source snapshot.';
+			await refreshStatus();
+		} catch ( error ) {
+			setError( error );
+		} finally {
+			setBusy( false );
+		}
+	} );
+	pause.addEventListener( 'click', () => {
+		pauseRequested = true;
+		pause.textContent = 'Pausing after current batch…';
+		pause.disabled = true;
+	} );
+}
+
 function bindField( root: HTMLElement ): void {
 	const input = root.querySelector< HTMLInputElement >( '.wpec__value' );
 	const head = root.querySelector< HTMLElement >( '.wpec__head' );
@@ -489,6 +669,7 @@ function bindSnippetRemoveActions( root: ParentNode ): void {
 }
 
 export function initSiteKit(): void {
+	bindLegacyImportPanel( document.querySelector< HTMLElement >( '[data-wpe-legacy-import]' ) );
 	const root = document.querySelector< HTMLElement >( '.wpe-ui-sitekit' );
 	if ( ! root ) {
 		return;
