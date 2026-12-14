@@ -2,6 +2,8 @@
 
 Status: active migration; feature expansion planned. Owner direction: 2026-12-02.
 
+**Canonical requirements:** [Custom Code owner requirements V1](CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md). The owner requirements define functional expectations; this plan and accepted architecture decisions define implementation sequencing and technical boundaries.
+
 Custom Code is an independent Free module and admin screen. Site Tools Kit owns global design settings only. Existing `wpessential_site_kit_snippets` data stays in place so the move does not discard saved code. The first migration retains the existing CSS, SCSS-lite, HTML and JavaScript editor, locations, conditions, priority, safe mode, capability checks and non-executable PHP boundary.
 
 This new module sits outside the historical 56-surface option-contract registry. Its own schema/AI ability contract is a future milestone; no placeholder registry surface is added.

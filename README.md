@@ -3,6 +3,7 @@
 ## Current AI-Native Development Progress
 
 - **Main anchor:** `ae3fd7b2de8979db09b089798ca3b8c961501411` (2026-12-14).
+- **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
 - **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696 and scoped repository #1697 are merged; read-only legacy import preflight is in progress.
 - **Milestone:** CC-A storage boundary and CC-B four-table schema are frozen. Four empty tables and a site/network-scoped repository with revision writes are merged. Shared CPT list/New/Edit reuse, the resumable import/verification/cutover, hook/runtime expansion, tags UI, language capability matrix, curated code library and approval-gated AI abilities remain planned.
 - **State:** A read-only import preview reports counts and a stable digest without returning code or mutating options/tables. Legacy option remains the sole read/write and render source. No import, cutover, new UI/runtime or additional code execution is claimed.
