@@ -9,3 +9,5 @@
 - Apply WordPress Coding Standards array layout and alignment to the read model after the first hosted PHPCS run.
 
 - Keep list filter sanitization testable outside WordPress by falling back to PHP tag stripping when the WordPress sanitizer is unavailable.
+
+- Remove redundant list text sanitization because search values are bounded and SQL-wildcard escaped; use generic integer validation errors to keep diagnostics out of output.

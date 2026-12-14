@@ -55,8 +55,8 @@ final readonly class CustomCodeListReadModel {
 	 * }
 	 */
 	public function list( array $request ): array {
-		$page    = $this->boundedInteger( $request['page'] ?? 1, 1, 100000, 'page' );
-		$perPage = $this->boundedInteger( $request['per_page'] ?? 20, 1, 100, 'per_page' );
+		$page    = $this->boundedInteger( $request['page'] ?? 1, 1, 100000 );
+		$perPage = $this->boundedInteger( $request['per_page'] ?? 20, 1, 100 );
 		$filters = $this->filters( $request );
 		$view    = is_string( $request['view'] ?? null ) ? $request['view'] : 'all';
 		if ( ! in_array( $view, [ 'all', 'active', 'inactive', 'draft', 'locked', 'trash' ], true ) ) {
@@ -118,7 +118,7 @@ final readonly class CustomCodeListReadModel {
 			if ( ! is_string( $value ) ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is invalid.' );
 			}
-			$value = $this->sanitizeFilterText( $value );
+			$value = trim( sanitize_text_field( $value ) );
 			if ( strlen( $value ) > $maxLength ) {
 				throw new InvalidArgumentException( 'Custom Code list filter is too long.' );
 			}
@@ -135,7 +135,7 @@ final readonly class CustomCodeListReadModel {
 
 		foreach ( [ 'priority_min', 'priority_max' ] as $key ) {
 			if ( isset( $request[ $key ] ) && $request[ $key ] !== '' ) {
-				$filters[ $key ] = $this->boundedInteger( $request[ $key ], 0, 1000, $key );
+				$filters[ $key ] = $this->boundedInteger( $request[ $key ], 0, 1000 );
 			}
 		}
 		if (
@@ -192,21 +192,13 @@ final readonly class CustomCodeListReadModel {
 		];
 	}
 
-	private function sanitizeFilterText( string $value ): string {
-		if ( function_exists( 'sanitize_text_field' ) ) {
-			return trim( sanitize_text_field( $value ) );
-		}
-
-		return trim( strip_tags( $value ) );
-	}
-
-	private function boundedInteger( mixed $value, int $minimum, int $maximum, string $field ): int {
+	private function boundedInteger( mixed $value, int $minimum, int $maximum ): int {
 		if ( ! is_int( $value ) && ( ! is_string( $value ) || preg_match( '/^\d+$/D', $value ) !== 1 ) ) {
-			throw new InvalidArgumentException( 'Custom Code ' . $field . ' is invalid.' );
+			throw new InvalidArgumentException( 'Custom Code integer filter is invalid.' );
 		}
 		$integer = (int) $value;
 		if ( $integer < $minimum || $integer > $maximum ) {
-			throw new InvalidArgumentException( 'Custom Code ' . $field . ' is outside the allowed range.' );
+			throw new InvalidArgumentException( 'Custom Code integer filter is outside the allowed range.' );
 		}
 		return $integer;
 	}
