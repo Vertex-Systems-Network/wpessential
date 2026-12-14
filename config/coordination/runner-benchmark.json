@@ -4705,7 +4705,7 @@
       "disposition": "IMMEDIATE_REQUIRED",
       "status": "IN_PROGRESS",
       "evidence": [
-        "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation; exact head 6849dfabf4015daa092a48be573a2a9ef60b83ae is running under PR #1700. Changelog run 49188024695 passed; PHP Quality, package, architecture, governance, compatibility and WordPress E2E remain in progress/queued.",
+        "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation. Initial PR #1700 source head 6849dfabf4015daa092a48be573a2a9ef60b83ae Changelog run 49188024695 passed; a shared-state reconciliation commit updated the branch afterward, so all required workflows must pass on the current PR head.",
         "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included."
       ]
     }
