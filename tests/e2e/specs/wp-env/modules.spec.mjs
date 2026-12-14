@@ -489,6 +489,8 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
     const nav = page.waitForEvent('load');
     await panel().getByRole('button', { name: 'Save snippets', exact: true }).click();
     await nav;
+    // Native disclosure state is not persisted across the admin-post redirect.
+    await openLegacySnippetEditor(page);
     await expect(panel()).toBeVisible();
   };
   const marker = '--wpe-wp7-audit: 123';
