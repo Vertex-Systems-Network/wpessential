@@ -143,8 +143,8 @@ final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
 
 	public function testPhpAndUnknownLegacyLanguagesArePreservedButInactive(): void {
 		$source = new FakeLegacySource( [
-			$this->row( 'php-row', 'return 1;', 'php' ),
-			$this->row( 'future-row', 'opaque', 'future-language' ),
+			$this->row( 'phprow', 'return 1;', 'php' ),
+			$this->row( 'futurelang', 'opaque', 'future-language' ),
 		] );
 		$state = new FakeCheckpointStore();
 		$repository = new FakeCustomCodeRepository();
@@ -152,19 +152,19 @@ final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
 		$digest = (string) $service->preview()['source_digest'];
 		$service->run( 'batch', $digest, 0, 10 );
 
-		self::assertSame( 'php', $repository->records['php-row']['language'] );
-		self::assertSame( 'legacy_unknown', $repository->records['future-row']['language'] );
-		self::assertSame( 'inactive', $repository->records['php-row']['status'] );
-		self::assertSame( 'inactive', $repository->records['future-row']['status'] );
-		self::assertTrue( $repository->records['php-row']['is_locked'] );
-		self::assertTrue( $repository->records['future-row']['is_locked'] );
-		self::assertSame( $source->value[1], $repository->records['future-row']['legacy_record'] );
+		self::assertSame( 'php', $repository->records['phprow']['language'] );
+		self::assertSame( 'legacy_unknown', $repository->records['futurelang']['language'] );
+		self::assertSame( 'inactive', $repository->records['phprow']['status'] );
+		self::assertSame( 'inactive', $repository->records['futurelang']['status'] );
+		self::assertTrue( $repository->records['phprow']['is_locked'] );
+		self::assertTrue( $repository->records['futurelang']['is_locked'] );
+		self::assertSame( $source->value[1], $repository->records['futurelang']['legacy_record'] );
 	}
 
 	public function testAdminAndLoginRowsRetainLegacyContextForLaterTargeting(): void {
 		$source = new FakeLegacySource( [
-			array_replace( $this->row( 'admin-css', 'body{color:red}' ), [ 'location' => 'admin' ] ),
-			array_replace( $this->row( 'login-js', 'console.log(1)', 'js' ), [ 'location' => 'login' ] ),
+			array_replace( $this->row( 'admincss', 'body{color:red}' ), [ 'location' => 'admin' ] ),
+			array_replace( $this->row( 'loginjs', 'console.log(1)', 'js' ), [ 'location' => 'login' ] ),
 		] );
 		$state = new FakeCheckpointStore();
 		$repository = new FakeCustomCodeRepository();
@@ -172,10 +172,10 @@ final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
 		$digest = (string) $service->preview()['source_digest'];
 		$service->run( 'batch', $digest, 0, 10 );
 
-		self::assertSame( 'active', $repository->records['admin-css']['status'] );
-		self::assertSame( 'admin', $repository->records['admin-css']['display_rules']['legacy_context'] );
-		self::assertSame( 'active', $repository->records['login-js']['status'] );
-		self::assertSame( 'login', $repository->records['login-js']['display_rules']['legacy_context'] );
+		self::assertSame( 'active', $repository->records['admincss']['status'] );
+		self::assertSame( 'admin', $repository->records['admincss']['display_rules']['legacy_context'] );
+		self::assertSame( 'active', $repository->records['loginjs']['status'] );
+		self::assertSame( 'login', $repository->records['loginjs']['display_rules']['legacy_context'] );
 	}
 
 	public function testDuplicateAndMalformedIdsMapDeterministicallyWithoutOverwriting(): void {

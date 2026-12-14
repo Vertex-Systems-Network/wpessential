@@ -11,8 +11,8 @@ active_branch: implementation/custom-code-resumable-importer-1659
 current_milestone: "Custom Code CC-B resumable legacy import backend"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1699 canonicalized owner Custom Code requirements; main at 5f7e0a55d805c22be3689de2e76b01904edce0fc. PR #1688 merged and issue closed."
-next_safe_action: "Publish the PHPCS array-layout correction, then pass RB-0157 PHP Quality/PHPUnit and all remaining exact-head workflows on PR #1700. Merge only that expected head when green. Keep import progress UI, source cutover, rollback and production import out of this milestone."
-waiting_external: "PR #1700 PHP Quality failed PHPCS on seven inline associative return arrays and one inline lock-option array; PHPStan/PHPUnit were skipped. The fix is local and requires a fresh exact-head matrix."
+next_safe_action: "Publish corrected valid-ID test fixtures, then pass RB-0157 PHP Quality/PHPUnit and all remaining exact-head workflows on PR #1700. Merge only that expected head when green. Keep import progress UI, source cutover, rollback and production import out of this milestone."
+waiting_external: "Latest PR #1700 PHP Quality run passed PHPCS and PHPStan; PHPUnit exposed two tests that indexed hyphenated IDs even though valid repository IDs are lowercase alphanumeric and malformed IDs are remapped. Fixtures now use valid IDs; fresh exact-head matrix required."
 next_planned_slot: custom-code-resumable-importer-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
