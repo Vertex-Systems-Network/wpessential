@@ -1,7 +1,7 @@
 {
-  "schema_version": 225,
-  "snapshot_date": "2026-12-07",
-  "queue_anchor_main_sha": "a25fee7d4ca46993cfe339ef7ee448e6172d5960",
+  "schema_version": 226,
+  "snapshot_date": "2026-12-14",
+  "queue_anchor_main_sha": "5f7e0a55d805c22be3689de2e76b01904edce0fc",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9519,7 +9519,7 @@
       "slot_id": "taxonomy-new-edit-ux-1688",
       "title": "Issue #1688 Taxonomy New/Edit visibility, associations and Wizard UI",
       "role": "SUPERVISOR",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "TAXONOMY_EDITOR_WORKSPACE_UX",
       "source": "Direct owner request / Issue #1688",
       "work_id": "TAXONOMY-NEW-EDIT-1688",
@@ -9547,8 +9547,49 @@
       "runner_benchmark": [
         "RB-0156"
       ],
-      "close_condition": "Paired Taxonomy/CPT Description and field-placement checks; searchable multi-select and save/import round-trip; shared visibility-level behavior; matching Taxonomy Wizard header/sidebar/next-previous completion UX; exact-head required CI PASS; merge and close #1688.",
-      "claim_pr": "#1688"
+      "close_condition": "Completed: PR #1688 merged and issue #1688 closed; verified against current main.",
+      "claim_pr": "#1688 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5",
+      "terminal_evidence": "PR #1688 merged as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5 after exact-head acceptance; issue #1688 closed. Main now includes the merged shared CPT/Taxonomy editor changes."
+    },
+    {
+      "priority": 1237,
+      "slot_id": "custom-code-resumable-importer-1659",
+      "title": "Issue #1659 Custom Code resumable legacy importer and verification backend",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CUSTOM_CODE_LEGACY_IMPORT",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCB-LEGACY-IMPORT-1659",
+      "dependencies": [
+        "PR #1696 schema migration merged",
+        "PR #1697 scoped repository merged",
+        "PR #1698 read-only preflight merged",
+        "PR #1699 canonical owner requirements merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Permission/nonce-protected explicit bounded importer service and checkpoint metadata",
+        "Deterministic legacy-ID mapping, row preservation, safe retry, source-drift detection and exact-row verification",
+        "Focused unit and WordPress persistence/security tests plus incremental changelog and progress state"
+      ],
+      "forbidden_scope": [
+        "Automatic import during plugin bootstrap or migration execution",
+        "Runtime source cutover, rollback activation, destructive cleanup or live production data import",
+        "PHP/eval or external-language execution",
+        "Owner-facing import progress UI in this source milestone; track separately after importer gate"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-resumable-importer-1659",
+      "runner_benchmark": [
+        "RB-0157"
+      ],
+      "close_condition": "Focused importer tests and full exact-head PHP/WordPress persistence/security, architecture, package, governance, changelog and aggregate CI PASS; expected-head merge. Keep import UI and runtime cutover separate.",
+      "claim_pr": "#1700"
     }
   ],
   "historical_closeout": {
