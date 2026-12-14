@@ -4703,9 +4703,9 @@
       "expected_minutes": 30,
       "dedup_key": "custom-code|1659|resumable-import|exact-head",
       "disposition": "IMMEDIATE_REQUIRED",
-      "status": "CAPTURED",
+      "status": "IN_PROGRESS",
       "evidence": [
-        "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation; hosted execution pending because PHP/Composer are unavailable locally.",
+        "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation; exact head 6849dfabf4015daa092a48be573a2a9ef60b83ae is running under PR #1700. Changelog run 49188024695 passed; PHP Quality, package, architecture, governance, compatibility and WordPress E2E remain in progress/queued.",
         "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included."
       ]
     }

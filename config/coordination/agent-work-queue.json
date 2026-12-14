@@ -9589,7 +9589,7 @@
         "RB-0157"
       ],
       "close_condition": "Focused importer tests and full exact-head PHP/WordPress persistence/security, architecture, package, governance, changelog and aggregate CI PASS; expected-head merge. Keep import UI and runtime cutover separate.",
-      "claim_pr": null
+      "claim_pr": "#1700"
     }
   ],
   "historical_closeout": {

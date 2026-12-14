@@ -3,16 +3,16 @@ repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: IN_PROGRESS
 observed_main_sha: 5f7e0a55d805c22be3689de2e76b01904edce0fc
-observed_main_source: "Current origin/main verified at 5f7e0a55d805c22be3689de2e76b01904edce0fc; PR #1699 merged. PR #1688 merged as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5 and issue closed."
+observed_main_source: "Current origin/main and local HEAD verified at 5f7e0a55d805c22be3689de2e76b01904edce0fc; PR #1699 merged. PR #1688 merged as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5 and issue closed."
 active_issue: "#1659"
 active_work_item: "CCB-LEGACY-IMPORT-1659 — resumable legacy copy and verification backend"
-active_pr: null
+active_pr: "#1700"
 active_branch: implementation/custom-code-resumable-importer-1659
 current_milestone: "Custom Code CC-B resumable legacy import backend"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1699 canonicalized owner Custom Code requirements; main at 5f7e0a55d805c22be3689de2e76b01904edce0fc. PR #1688 merged and issue closed."
-next_safe_action: "Review importer source/tests, finish shared truth, commit and publish PR; run RB-0157 exact-head CI. Keep import progress UI, source cutover, rollback and any production import out of this milestone."
-waiting_external: "PHP and Composer are unavailable locally; hosted exact-head GitHub Actions are required after PR publication."
+next_safe_action: "Observe and repair RB-0157 exact-head workflows on PR #1700; merge only the expected head after all required checks pass. Keep import progress UI, source cutover, rollback and any production import out of this milestone."
+waiting_external: "PR #1700 head 6849dfabf4015daa092a48be573a2a9ef60b83ae: Changelog passed; PHP Quality, package, architecture, compatibility, governance and WordPress E2E are running."
 next_planned_slot: custom-code-resumable-importer-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
