@@ -4732,7 +4732,8 @@
       "evidence": [
         "Panel is gated to unfiltered_html and uses the existing Custom Code screen and shared nonce-protected AJAX route.",
         "Preview/status returns counts and checkpoint metadata only; no code reaches the browser. Batch requests are bounded to ten rows and require explicit user action.",
-        "No production data, source cutover, rollback activation or executable PHP is in scope."
+        "No production data, source cutover, rollback activation or executable PHP is in scope.",
+        "PR #1701 opened at candidate head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Initial exact-head Architecture Guards identified CURRENT-STATE active_pr must contain a concrete PR number; follow-up sets #1701 and reruns the full matrix."
       ]
     }
   ],

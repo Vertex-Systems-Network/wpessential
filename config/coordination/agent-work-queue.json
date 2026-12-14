@@ -9626,7 +9626,8 @@
       "runner_benchmark": [
         "RB-0158"
       ],
-      "close_condition": "Exact-head PHP/TypeScript, WordPress E2E, security, package, architecture, compatibility, governance, changelog and aggregate CI PASS; merge expected head. Keep runtime cutover and production import separate."
+      "close_condition": "Exact-head PHP/TypeScript, WordPress E2E, security, package, architecture, compatibility, governance, changelog and aggregate CI PASS; merge expected head. Keep runtime cutover and production import separate.",
+      "claim_pr": "#1701"
     }
   ],
   "historical_closeout": {

@@ -6,13 +6,13 @@ observed_main_sha: cc977f3678ef7c4ed6bda6cd83324aa1556b9d67
 observed_main_source: "Current origin/main verified at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67; PR #1700 merged after all eight required exact-head workflows passed. PR #1688 is merged and issue closed."
 active_issue: "#1659"
 active_work_item: "CCB-IMPORT-UI-1659 — explicit legacy preview, progress, resume and verification UI"
-active_pr: "PENDING"
+active_pr: "#1701"
 active_branch: implementation/custom-code-import-progress-ui-1659
 current_milestone: "Custom Code CC-B legacy import progress/resume UI"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1700 resumable importer merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67; PHP Quality, WordPress E2E, Architecture, Package, Compatibility, Governance, Changelog and CI Complete passed on expected head 705f6c35c995e50e7bae15317356251708a01540."
-next_safe_action: "Finish the read-only status and explicit import progress/resume UI on the existing Custom Code screen; validate source drift, pause/retry, exact verification and no-runtime-cutover behavior. Open the focused PR and require all exact-head gates before merge."
-waiting_external: "Candidate import progress/resume UI is under development; hosted exact-head validation will run after the implementation is published."
+next_safe_action: "Finish the read-only status and explicit import progress/resume UI on the existing Custom Code screen; validate source drift, pause/retry, exact verification and no-runtime-cutover behavior. Run the complete exact-head validation on PR #1701 and merge only after every required workflow passes."
+waiting_external: "PR #1701 exact-head CI is running. The first Architecture Guards run caught a required active_pr contract; it is corrected to #1701 and a complete rerun is required."
 next_planned_slot: custom-code-import-progress-ui-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
