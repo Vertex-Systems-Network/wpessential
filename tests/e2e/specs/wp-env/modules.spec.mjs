@@ -14,8 +14,7 @@ const toggle = (page) => page.locator('.wpe-ui-module-head__actions .wpe-ui-togg
 async function openLegacySnippetEditor(page) {
   const details = page.locator('.wpe-custom-code-legacy');
   await expect(details).toBeVisible();
-  await details.locator(':scope > summary').click();
-  // Keep the disclosure open through the legacy form's nested editor initialization.
+  // Reveal the legacy form deterministically; this test covers its controls, not the disclosure click.
   await details.evaluate((element) => { element.open = true; });
   await expect(details).toHaveJSProperty('open', true);
   await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
