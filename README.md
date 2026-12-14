@@ -2,13 +2,14 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67` (2026-12-14).
+- **Main anchor:** `a2e9ff476c936102a8393f4944e32f1660a1a0b1` (2026-12-14).
 - **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698 and requirements #1699 are merged.
-- **Milestone:** CC-A and the four-table CC-B storage foundation plus resumable legacy importer are merged. The current increment adds a preview/progress/resume/verify panel to the existing Custom Code screen. Shared CPT list/New/Edit reuse, runtime cutover/rollback, targeting expansion, tags, broader language capabilities and curated library remain future gates.
-- **State:** Import remains an explicit admin AJAX operation requiring `unfiltered_html`; it copies at most ten rows per request, keeps PHP/unknown rows locked and inactive, and verifies the source snapshot. The panel's preview is read-only; existing runtime continues using the legacy option. No production-data import, runtime cutover or new code execution is included.
-- **Latest evidence:** PR [#1700](https://github.com/Vertex-Systems-Network/wpessential/pull/1700) merged as `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67` after all eight required exact-head workflows passed, including PHPUnit (392 tests; 13,012 assertions; one skipped) and WordPress E2E.
-- **Next gate:** Complete and pass exact-head UI, security, PHP, WordPress E2E, package, architecture, compatibility, governance and changelog checks for the import progress panel; then continue to the shared Custom Code workspace milestone. Keep runtime cutover and production import separately gated.
+- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698, requirements #1699, importer #1700 and import progress UI #1701 are merged.
+- **Milestone:** CC-A and CC-B storage/import foundations are complete. CC-C is beginning with a bounded, permission-protected table-list read API over the scoped repository. The shared CPT list toolkit exists, while its current client-side filtering assumes rows are already in the DOM; server pagination and globally correct status counts must come from the repository.
+- **State:** PR #1701 added explicit legacy preview, ten-row import progress/resume/restart and verification; it did not import production data, switch runtime storage or execute code. The new list API returns only list-safe metadata, paginates/counts in the database, and omits source code, raw legacy payload and raw targeting data.
+- **Latest evidence:** PR [#1701](https://github.com/Vertex-Systems-Network/wpessential/pull/1701) merged as `a2e9ff476c936102a8393f4944e32f1660a1a0b1` after all nine exact-head workflows passed, including WordPress E2E Audit (58/58 on the successful retry), Browser E2E, Architecture and CI Complete.
+- **Next gate:** Pass exact-head PHP/PHPStan/PHPUnit, AJAX authorization, WordPress persistence/E2E, architecture, compatibility, package, governance and changelog checks for the Custom Code list read API. Then connect the server-paged response to the shared CPT table toolkit. Runtime cutover and production import remain separately gated.
+
 
 
 

@@ -1,7 +1,7 @@
 {
-  "schema_version": 227,
+  "schema_version": 228,
   "snapshot_date": "2026-12-14",
-  "queue_anchor_main_sha": "cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
+  "queue_anchor_main_sha": "a2e9ff476c936102a8393f4944e32f1660a1a0b1",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
   "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
@@ -9599,7 +9599,7 @@
       "slot_id": "custom-code-import-progress-ui-1659",
       "title": "Issue #1659 Custom Code explicit import progress and resume UI",
       "role": "SUPERVISOR",
-      "status": "IN_PROGRESS",
+      "status": "COMPLETE",
       "work_mode": "CUSTOM_CODE_LEGACY_IMPORT_PROGRESS_UI",
       "source": "Owner Custom Code requirements and continuation / Issue #1659",
       "work_id": "CCB-IMPORT-UI-1659",
@@ -9626,8 +9626,45 @@
       "runner_benchmark": [
         "RB-0158"
       ],
-      "close_condition": "Exact-head PHP/TypeScript, WordPress E2E, security, package, architecture, compatibility, governance, changelog and aggregate CI PASS; merge expected head. Keep runtime cutover and production import separate.",
-      "claim_pr": "#1701"
+      "close_condition": "Completed: PR #1701 merged as a2e9ff476c936102a8393f4944e32f1660a1a0b1 after all nine exact-head workflows passed.",
+      "claim_pr": "#1701 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "a2e9ff476c936102a8393f4944e32f1660a1a0b1",
+      "terminal_evidence": "PR #1701 merged as a2e9ff476c936102a8393f4944e32f1660a1a0b1. PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete passed on exact source head 4001bcf99086afb9beada307fbf73f5087c0730e."
+    },
+    {
+      "priority": 1239,
+      "slot_id": "custom-code-list-read-api-1659",
+      "title": "Issue #1659 Custom Code scoped table list read API",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CUSTOM_CODE_LIST_READ_API",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCC-LIST-READ-1659",
+      "dependencies": [
+        "PR #1701 merged at a2e9ff476c936102a8393f4944e32f1660a1a0b1"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Read-only scoped repository list projection and bounded page/search/filter/sort queries",
+        "Global All/Active/Inactive/Draft/Locked/Trash counts using repository count operations",
+        "Nonce/capability-protected shared AJAX route returning only safe list metadata"
+      ],
+      "forbidden_scope": [
+        "Source code, raw legacy records or unvalidated targeting payload in list responses",
+        "Snippet write actions, runtime source cutover, rollback activation, production data import or code execution",
+        "Unrelated shared CPT list or module refactors"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-list-read-api-1659",
+      "runner_benchmark": [
+        "RB-0159"
+      ],
+      "close_condition": "Exact-head PHP/PHPCS/PHPStan/PHPUnit, AJAX authorization, WordPress E2E, architecture, compatibility, package, governance and changelog PASS; merge expected head. Keep list UI and all runtime/production-data changes as separate gates.",
+      "claim_pr": "#1702"
     }
   ],
   "historical_closeout": {

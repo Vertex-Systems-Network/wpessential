@@ -497,6 +497,24 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await importer.getByRole('button', { name: 'Preview legacy snippets', exact: true }).click();
       await expect(importer.locator('[data-wpe-legacy-import-status]')).toHaveText('No legacy snippets were found.');
       await expect(importer.getByRole('button', { name: 'Start import', exact: true })).toBeHidden();
+      const listResult = await page.evaluate(async () => {
+        const bootstrap = JSON.parse(document.getElementById('wpe-ui-ajax')?.textContent || '{}');
+        const response = await fetch(bootstrap.url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: new URLSearchParams({
+            action: bootstrap.action,
+            type: 'custom-code.list',
+            nonce: bootstrap.nonces?.['custom-code.list'] || '',
+            payload_json: JSON.stringify({ page: 1, per_page: 20, view: 'all' }),
+          }),
+        });
+        return response.json();
+      });
+      expect(listResult.success).toBe(true);
+      expect(listResult.data).toMatchObject({ page: 1, per_page: 20, total: 0, total_pages: 0 });
+      expect(listResult.data.views).toEqual({ all: 0, active: 0, inactive: 0, draft: 0, locked: 0, trash: 0 });
+      expect(listResult.data.items).toEqual([]);
       const widths = await page.evaluate(() => ({
         content: document.querySelector('.wpe-ui.wrap')?.getBoundingClientRect().width || 0,
         snippets: document.querySelector('#wpe-sk-snippets')?.getBoundingClientRect().width || 0,

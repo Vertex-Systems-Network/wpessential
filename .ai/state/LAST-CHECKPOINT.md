@@ -52,3 +52,10 @@ Exact-head checkpoint (2026-12-12): PR #1688 candidate c16a13645744ce351f8e23676
 PR #1700 merged at `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. Its exact source head `705f6c35c995e50e7bae15317356251708a01540` passed all eight required workflows: PHP Quality (PHPCS/PHPStan/PHPUnit, 392 tests, 13,012 assertions, 1 skipped), WordPress E2E, Architecture, Package, Compatibility, Governance, Changelog and CI Complete. The importer remains explicit, bounded and inert for PHP/unknown rows; no production data was imported and runtime still reads the legacy option.
 
 Active branch: `implementation/custom-code-import-progress-ui-1659`, based on main `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. The follow-up adds a read-only status endpoint and a capability-gated screen panel for preview, ten-row batches, pause/resume, source-drift restart and verification. Tests cover resumable status and preview-only browser state. PR #1701 opened at source head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Governance and Changelog passed; Architecture Guards found active_pr must be a concrete #PR value. The metadata is corrected to #1701 and all exact-head checks must be rerun before merge. No runtime cutover, production import, cleanup or code execution.
+
+
+## 2026-12-14 — CC-B UI merged; CC-C1 list API active
+
+PR #1701 merged at `a2e9ff476c936102a8393f4944e32f1660a1a0b1`. Exact source head `4001bcf99086afb9beada307fbf73f5087c0730e` passed PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete. Import remains user-triggered and runtime still reads the legacy option.
+
+CC-C1 now adds a bounded, read-only list API over the scoped custom-code repository. It projects safe metadata only, supports status counts and pagination, and is nonce/capability protected. UI integration with the shared CPT table toolkit remains the next increment. No production import, source cutover or code execution.

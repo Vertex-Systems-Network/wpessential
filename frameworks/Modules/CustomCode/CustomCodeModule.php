@@ -16,6 +16,8 @@ use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportCheckpointS
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportMapper;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInterface;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeListAjaxHandler;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
 use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
 use WPEssential\Modules\CustomCode\Persistence\WordPressCustomCodeLegacyImportCheckpointStore;
@@ -56,6 +58,8 @@ final class CustomCodeModule implements ModuleInterface {
 			$repository = new WpdbCustomCodeRepository( $database, $networkId, $siteId );
 			$services->set( 'custom-code.repository', $repository );
 			$services->set( CustomCodeRepositoryInterface::class, $repository );
+			$list = new CustomCodeListReadModel( $repository );
+			$services->set( 'custom-code.list', $list );
 			$importer = new CustomCodeLegacyImportBatchService(
 				$source,
 				new CustomCodeLegacyImportPreview( $networkId, $siteId ),
@@ -66,6 +70,15 @@ final class CustomCodeModule implements ModuleInterface {
 			$services->set( 'custom-code.legacy-import', $importer );
 			$routes = $services->has( 'platform.ajax.routes' ) ? $services->get( 'platform.ajax.routes' ) : null;
 			if ( $routes instanceof AjaxRouteRegistry ) {
+				$routes->register(
+					new AjaxRoute(
+						CustomCodeListAjaxHandler::TYPE,
+						new CustomCodeListAjaxHandler( $list ),
+						NonceOperation::Apply,
+						SiteKitAbilities::CAPABILITY,
+					)
+				);
+				CoreAjaxRoutes::expose( CustomCodeListAjaxHandler::TYPE );
 				$routes->register(
 					new AjaxRoute(
 						self::AJAX_LEGACY_IMPORT,
