@@ -688,6 +688,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       const keyboardSave = page.waitForEvent('load');
       await code.press('Control+s');
       await keyboardSave;
+      await openLegacySnippetEditor(page);
       await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
       await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { ' + marker + '; } /* focused edit */');
       await expect(other.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { --wpe-wp7-second: 456; }');
