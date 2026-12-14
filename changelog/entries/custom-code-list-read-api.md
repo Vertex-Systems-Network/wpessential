@@ -1,0 +1,7 @@
+# Custom Code table list read API
+
+- Add a capability and nonce protected, read-only list route over the scoped Custom Code repository.
+- Bound pagination and validate status views, search, language, hook, priority/date filters and sort fields.
+- Return list-safe columns and global status counts without source code, legacy payloads or raw targeting data.
+- Add unit coverage for pagination, count views, validation and source-code exclusion.
+- Continue to leave the legacy option as the active authoring and rendering source; no production data import or runtime cutover.

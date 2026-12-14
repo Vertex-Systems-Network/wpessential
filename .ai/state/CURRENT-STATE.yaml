@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: IN_PROGRESS
-observed_main_sha: cc977f3678ef7c4ed6bda6cd83324aa1556b9d67
-observed_main_source: "Current origin/main verified at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67; PR #1700 merged after all eight required exact-head workflows passed. PR #1688 is merged and issue closed."
+observed_main_sha: a2e9ff476c936102a8393f4944e32f1660a1a0b1
+observed_main_source: "Current main at a2e9ff476c936102a8393f4944e32f1660a1a0b1; PR #1701 merged after nine required exact-head workflows passed."
 active_issue: "#1659"
-active_work_item: "CCB-IMPORT-UI-1659 — explicit legacy preview, progress, resume and verification UI"
-active_pr: "#1701"
-active_branch: implementation/custom-code-import-progress-ui-1659
-current_milestone: "Custom Code CC-B legacy import progress/resume UI"
+active_work_item: "CCC-LIST-READ-1659 — scoped table list read API"
+active_pr: "#1702"
+active_branch: implementation/custom-code-list-read-api-1659
+current_milestone: "Custom Code CC-C1 table-backed list read API"
 milestone_status: IN_PROGRESS
-last_completed_milestone: "PR #1700 resumable importer merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67; PHP Quality, WordPress E2E, Architecture, Package, Compatibility, Governance, Changelog and CI Complete passed on expected head 705f6c35c995e50e7bae15317356251708a01540."
-next_safe_action: "Finish the read-only status and explicit import progress/resume UI on the existing Custom Code screen; validate source drift, pause/retry, exact verification and no-runtime-cutover behavior. Run the complete exact-head validation on PR #1701 and merge only after every required workflow passes."
-waiting_external: "PR #1701 exact-head CI is running. The first Architecture Guards run caught a required active_pr contract; it is corrected to #1701 and a complete rerun is required."
-next_planned_slot: custom-code-import-progress-ui-1659
+last_completed_milestone: "PR #1701 import progress/resume UI merged at a2e9ff476c936102a8393f4944e32f1660a1a0b1 after all nine exact-head gates passed, including WordPress E2E Audit 58/58 on retry and Browser E2E."
+next_safe_action: "Complete and validate PR #1702 read-only list projection, database pagination/counts, filter validation and AJAX capability/nonce; then connect server pages to shared CPT table UI."
+waiting_external: "PR #1702 exact-head PHP, WordPress E2E, security, architecture, package, compatibility, governance and changelog checks will run after publication."
+next_planned_slot: custom-code-list-read-api-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,7 +21,7 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0158
+    - RB-0159
   terminal_pass:
     - RB-0157
     - RB-0156
