@@ -46,7 +46,7 @@ final readonly class CustomCodeListReadModel {
 	/**
 	 * @param array<string,mixed> $request
 	 * @return array{
-	 *     items:list<array<string,int|string|bool|null>>,
+	 *     items:list<array<string,mixed>>,
 	 *     page:int,
 	 *     per_page:int,
 	 *     total:int,
@@ -82,6 +82,9 @@ final readonly class CustomCodeListReadModel {
 		$viewFilters['order']    = $order;
 		$total = $this->repository->count( $viewFilters );
 		$rows  = $this->repository->query( $viewFilters, $perPage, ( $page - 1 ) * $perPage );
+		$tagsBySnippet = $this->repository->tagsForSnippets(
+			array_map( static fn ( array $row ): string => (string) ( $row['id'] ?? '' ), $rows ),
+		);
 
 		$views = [
 			'all'      => $this->repository->count( $filters ),
@@ -93,7 +96,10 @@ final readonly class CustomCodeListReadModel {
 		];
 
 		return [
-			'items'       => array_map( fn ( array $row ): array => $this->project( $row ), $rows ),
+			'items'       => array_map(
+				fn ( array $row ): array => $this->project( $row, $tagsBySnippet[ (string) ( $row['id'] ?? '' ) ] ?? [] ),
+				$rows,
+			),
 			'page'        => $page,
 			'per_page'    => $perPage,
 			'total'       => $total,
@@ -171,7 +177,7 @@ final readonly class CustomCodeListReadModel {
 	/** @param array<string,mixed> $row
 	 * @return array<string,int|string|bool|null>
 	 */
-	private function project( array $row ): array {
+	private function project( array $row, array $tags = [] ): array {
 		return [
 			'id'               => (string) ( $row['id'] ?? '' ),
 			'name'             => (string) ( $row['name'] ?? '' ),
@@ -189,6 +195,7 @@ final readonly class CustomCodeListReadModel {
 			'activated_at'     => isset( $row['activated_at'] ) ? (string) $row['activated_at'] : null,
 			'breakpoint_count' => is_array( $row['breakpoint_ids'] ?? null ) ? count( $row['breakpoint_ids'] ) : 0,
 			'target_count'     => is_array( $row['display_rules'] ?? null ) ? count( $row['display_rules'] ) : 0,
+			'tags'             => array_values( array_filter( $tags, 'is_string' ) ),
 		];
 	}
 
