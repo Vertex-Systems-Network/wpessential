@@ -11,8 +11,8 @@ active_branch: implementation/custom-code-priority-range-1659
 current_milestone: "Custom Code CC-C2.1 shared numeric Priority range filter"
 milestone_status: IN_PROGRESS
 last_completed_milestone: "PR #1703 shared read-only Custom Code list merged at fe91f78a4f249035acf5d14467161e8a37ca7144 after 9/9 exact-head workflows passed."
-next_safe_action: "Finish the shared-table numeric range enhancement, verify Custom Code priority_min/priority_max requests and existing local tables, then open the exact-head PR and fix any failing CI before merge."
-waiting_external: "PR #1704 branch consolidated after the Changelog gate required a changelog path on every PR commit; fresh exact-head checks are required on the consolidated commit."
+next_safe_action: "Compact durable checkpoint, record exact-head CI repairs in PR #1704 changelog, rerun required checks, merge only after every exact-head gate passes, then continue the dependency-ready Admin Columns milestone."
+waiting_external: "Fresh PR #1704 exact-head checks are required after checkpoint compaction and changelog update."
 next_planned_slot: custom-code-priority-range-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
