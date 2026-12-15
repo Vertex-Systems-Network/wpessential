@@ -2,16 +2,14 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `a2e9ff476c936102a8393f4944e32f1660a1a0b1` (2026-12-14).
+- **Main anchor:** `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` (2026-12-14).
 - **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
-- **Active work:** Issue [#1659 — Custom Code Free](https://github.com/Vertex-Systems-Network/wpessential/issues/1659); storage contract #1693, schema #1695, DDL #1696, scoped repository #1697, import preflight #1698, requirements #1699, importer #1700 and import progress UI #1701 are merged.
-- **Milestone:** CC-A and CC-B storage/import foundations are complete. CC-C is beginning with a bounded, permission-protected table-list read API over the scoped repository. The shared CPT list toolkit exists, while its current client-side filtering assumes rows are already in the DOM; server pagination and globally correct status counts must come from the repository.
-- **State:** PR #1701 added explicit legacy preview, ten-row import progress/resume/restart and verification; it did not import production data, switch runtime storage or execute code. The new list API returns only list-safe metadata, paginates/counts in the database, and omits source code, raw legacy payload and raw targeting data.
-- **Latest evidence:** PR [#1701](https://github.com/Vertex-Systems-Network/wpessential/pull/1701) merged as `a2e9ff476c936102a8393f4944e32f1660a1a0b1` after all nine exact-head workflows passed, including WordPress E2E Audit (58/58 on the successful retry), Browser E2E, Architecture and CI Complete.
-- **Next gate:** Pass exact-head PHP/PHPStan/PHPUnit, AJAX authorization, WordPress persistence/E2E, architecture, compatibility, package, governance and changelog checks for the Custom Code list read API. Then connect the server-paged response to the shared CPT table toolkit. Runtime cutover and production import remain separately gated.
-
-
-
+- **Active work:** CC-C2 server-backed shared list UI follows merged CC-C1 API in PR [#1702](https://github.com/Vertex-Systems-Network/wpessential/pull/1702). The previous storage/import foundation PRs #1696–#1701 remain merged.
+- **Milestone:** CC-A and CC-B storage/import foundations and CC-C1 scoped list API are complete. CC-C2 connects database-backed pages and global status counts to the existing shared CPT table toolkit.
+- **State:** CC-C2 is read-only. It uses the shared table component for columns, saved visibility, status views/counts, search, pagination, sort, and currently supported filters. The existing legacy editor/import controls remain reachable below the table in a disclosure. No snippet source is returned by the list API.
+- **Latest evidence:** PR #1702 merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` from exact head `5b332ddc61b75bde255cf2711511506ef3b0530b`; all nine required workflows passed. PHP Quality passed PHPCS, PHPStan and PHPUnit (395 tests, 13,045 assertions, 1 skipped); WordPress E2E Audit and Browser E2E also passed.
+- **Next gate:** exact-head TypeScript/admin build, PHP quality, WordPress/browser E2E, architecture, compatibility, distributable package, governance and changelog checks for the CC-C2 PR.
+- **Still pending:** New/Edit shared CPT screen, row/bulk writes, device and Display On filters, full priority ranges, tag/author display, shortcode copy behavior, code library, revisions UI, and all runtime expansion/cutover. PHP remains inert until a separate accepted security ADR.
 
 **2026-12-12 — PR #1688 / WPEssential 3.3.4 candidate:** The shared configuration-driven CPT/Taxonomy editor, taxonomy search, Supports/Labels controls and section-width follow-ups are staged with version/readme/package metadata. Exact-head Browser E2E `c16a136` passed 48 tests and found one stale Diagnostics disclosure locator (`Explicit overrides`); the shared helper correction is staged for the next exact-head run. PR #1687 account activation/gating has Browser E2E and WordPress Audit passing; integration is pending. Release readiness remains unverified.
 

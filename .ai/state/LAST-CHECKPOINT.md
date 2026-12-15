@@ -59,3 +59,12 @@ Active branch: `implementation/custom-code-import-progress-ui-1659`, based on ma
 PR #1701 merged at `a2e9ff476c936102a8393f4944e32f1660a1a0b1`. Exact source head `4001bcf99086afb9beada307fbf73f5087c0730e` passed PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete. Import remains user-triggered and runtime still reads the legacy option.
 
 CC-C1 now adds a bounded, read-only list API over the scoped custom-code repository. It projects safe metadata only, supports status counts and pagination, and is nonce/capability protected. UI integration with the shared CPT table toolkit remains the next increment. No production import, source cutover or code execution.
+
+
+# 2026-12-14 — Custom Code CC-C2 server-backed list
+
+PR #1702 completed CC-C1 and merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` from exact source head `5b332ddc61b75bde255cf2711511506ef3b0530b`. Verified nine required workflows: Governance Gate 49282592918; Changelog 49282592907; PHP Quality Toolchain 49282592935; Architecture Guards 49282592909; Platform Compatibility Matrix 49282592965; Distributable Package 49282592948; CI Complete 49282592938; WordPress E2E Audit 49282592937; Browser E2E Accessibility 49282592925. PHP Quality passed 395 tests, 13,045 assertions, one skipped test. The read projection omits code, legacy source payload and raw targeting data.
+
+CC-C2 connects the shared CPT table toolkit to that endpoint through a generic remote source, with saved column/filter preferences, global status counts, server paging, search, whitelisted sorting and read-only safe row rendering. Default columns and default filter visibility follow the owner requirements. The old editor/import remains reachable below the table. Pending in later increments: row/bulk actions, shared New/Edit screen, arbitrary priority range, device/Display On query filters, tag and author display data, shortcode copy action, revisions and broader code library. No runtime execution, cutover or production import.
+
+Exact-head validation for the CC-C2 PR remains the merge gate. Continue from the server-backed shared list branch; do not describe the full module as complete.

@@ -11,6 +11,15 @@ const MODULES = [
 
 const toggle = (page) => page.locator('.wpe-ui-module-head__actions .wpe-ui-toggle[role="switch"]');
 
+async function openLegacySnippetEditor(page) {
+  const details = page.locator('.wpe-custom-code-legacy');
+  await expect(details).toBeVisible();
+  // Reveal the legacy form deterministically; this test covers its controls, not the disclosure click.
+  await details.evaluate((element) => { element.open = true; });
+  await expect(details).toHaveJSProperty('open', true);
+  await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
+}
+
 async function setModule(page, id, on) {
   await openAdmin(page, `wpessential-module-${id}`);
   if ((await toggle(page).getAttribute('aria-checked')) !== String(on)) {
@@ -480,6 +489,8 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
     const nav = page.waitForEvent('load');
     await panel().getByRole('button', { name: 'Save snippets', exact: true }).click();
     await nav;
+    // Native disclosure state is not persisted across the admin-post redirect.
+    await openLegacySnippetEditor(page);
     await expect(panel()).toBeVisible();
   };
   const marker = '--wpe-wp7-audit: 123';
@@ -490,8 +501,89 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(page).toHaveURL(/page=wpessential-custom-code/);
       await openAdmin(page, 'wpessential-site-kit');
       await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
+      const listRequests = [];
+      await page.route('**/wp-admin/admin-ajax.php', async (route) => {
+        const params = new URLSearchParams(route.request().postData() || '');
+        if (params.get('type') !== 'custom-code.list') {
+          await route.continue();
+          return;
+        }
+        const payload = JSON.parse(params.get('payload_json') || '{}');
+        listRequests.push(payload);
+        const hasSearch = Boolean(payload.search);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            data: {
+              items: hasSearch ? [] : [{
+                id: 'listitem1',
+                name: 'Remote sample',
+                description: 'Synthetic test row',
+                language: 'css',
+                priority: 20,
+                hook_location: 'header_before',
+                shortcode_key: 'wpecc_listitem1',
+                author_id: 3,
+                revision_no: 2,
+                status: 'draft',
+                is_locked: false,
+                created_at: '2026-12-14 10:00:00',
+                updated_at: '2026-12-14 11:00:00',
+                activated_at: '2026-12-14 11:00:00',
+                breakpoint_count: 1,
+                target_count: 2,
+              }],
+              page: 1,
+              per_page: 20,
+              total: hasSearch ? 0 : 21,
+              total_pages: hasSearch ? 0 : 2,
+              views: hasSearch
+                ? { all: 0, active: 0, inactive: 0, draft: 0, locked: 0, trash: 0 }
+                : { all: 21, active: 0, inactive: 0, draft: 21, locked: 0, trash: 0 },
+            },
+          }),
+        });
+      });
       await openAdmin(page, 'wpessential-custom-code');
-      await expect(panel()).toBeVisible();
+      const managedPanel = page.locator('[data-wpe-custom-code-list-panel]');
+      const managedTable = page.locator('[data-wpe-custom-code-list]');
+      await expect(managedPanel).toBeVisible();
+      const sampleRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]');
+      await expect(sampleRow).toContainText('Remote sample');
+      await expect(sampleRow).toContainText('CSS');
+      await expect(sampleRow).toContainText('Header — Before');
+      await expect(sampleRow).toContainText('1 selected');
+      await expect(sampleRow).toContainText('2 conditions');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('All21');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('Active0');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('Draft21');
+      await managedPanel.getByRole('button', { name: 'Next page' }).first().click();
+      expect(listRequests.at(-1)).toMatchObject({ page: 2, per_page: 20 });
+      await managedPanel.locator('[data-wpe-view="draft"]').click();
+      expect(listRequests.at(-1)).toMatchObject({ view: 'draft', page: 1 });
+      await managedPanel.locator('[data-wpe-view="all"]').click();
+      await managedPanel.getByRole('combobox', { name: 'Filter by language' }).selectOption('css');
+      await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
+      expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
+      const listSearch = managedPanel.getByRole('searchbox', { name: 'Search Custom Code snippets' });
+      await listSearch.fill('nothing matches');
+      await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
+      await expect(sampleRow).toHaveCount(0);
+      expect(listRequests.at(-1)).toMatchObject({ search: 'nothing matches', view: 'all', page: 1, per_page: 20 });
+      await expect(managedTable.locator('tbody')).toContainText('No custom code snippets found.');
+      await page.unroute('**/wp-admin/admin-ajax.php');
+      await expect(managedTable.locator('thead [data-wpe-column="name"]')).toBeVisible();
+      await expect(managedTable.locator('thead [data-wpe-column="devices"]')).toBeHidden();
+      await managedPanel.locator('[data-wpe-table-settings-button]').click();
+      const settings = page.locator('[data-wpe-table-settings-panel]');
+      await expect(settings).toBeVisible();
+      await expect(settings).toContainText('Columns');
+      await settings.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(settings).toBeHidden();
+      await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
+      await openLegacySnippetEditor(page);
       const importer = page.locator('[data-wpe-legacy-import]');
       await expect(importer).toBeVisible();
       await importer.getByRole('button', { name: 'Preview legacy snippets', exact: true }).click();
@@ -596,6 +688,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       const keyboardSave = page.waitForEvent('load');
       await code.press('Control+s');
       await keyboardSave;
+      await openLegacySnippetEditor(page);
       await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
       await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { ' + marker + '; } /* focused edit */');
       await expect(other.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { --wpe-wp7-second: 456; }');
@@ -652,6 +745,8 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
   await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
+  await openAdmin(page, 'wpessential-custom-code');
+  await openLegacySnippetEditor(page);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   let postId = 0;
@@ -689,6 +784,7 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
         await expect(page.locator('#wp7-admin')).toHaveCount(1);
         await expect(page.locator('#wp7-login')).toHaveCount(0);
         await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
+        await openLegacySnippetEditor(page);
         const login = await anon.get(BASE + '/wp-login.php');
         expect(await login.text()).toContain('wp7-login');
         const nav = page.waitForEvent('load');

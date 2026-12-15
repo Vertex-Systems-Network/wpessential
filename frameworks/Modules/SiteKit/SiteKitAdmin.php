@@ -98,13 +98,51 @@ final class SiteKitAdmin {
 		if ( ! current_user_can( SiteKitAbilities::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You are not allowed to manage custom code.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
 		}
-		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'CSS, SCSS-lite, HTML and JavaScript snippets for your site.', 'wpessential' ) );
+		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'Browse managed snippets in the shared list table. The legacy editor remains available below.', 'wpessential' ) );
+		$html .= $this->customCodeListTable();
+		$html .= '<details class="wpe-ui-panel wpe-custom-code-legacy"><summary>' . esc_html__( 'Legacy Site Tools snippets and editor', 'wpessential' ) . '</summary>';
+		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'These snippets still use the existing legacy storage and runtime. They are kept separate until a reviewed, verified cutover is available.', 'wpessential' ) . '</p>';
 		$html .= $this->legacyImportPanel();
 		$html .= '<div class="wpe-ui-sitekit wpe-ui-sitekit--standalone"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
 		$html .= self::controlsConfig();
+		$html .= '</details>';
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only saved notice.
 		$saved = isset( $_GET['wpe-notice'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) === 'saved';
 		Screen::render( self::CODE_PAGE_SLUG, $html, $saved ? Notice::render( 'success', __( 'Snippets saved.', 'wpessential' ) ) : '', 'site-kit' );
+	}
+
+	/** Render the database-backed Custom Code rows through the shared admin table toolkit. */
+	private function customCodeListTable(): string {
+		$columns = [
+			'name'             => __( 'Name', 'wpessential' ),
+			'description'      => __( 'Description', 'wpessential' ),
+			'language'         => __( 'Language', 'wpessential' ),
+			'priority'         => __( 'Priority', 'wpessential' ),
+			'devices'          => __( 'Devices', 'wpessential' ),
+			'hook_location'    => __( 'Hook Location', 'wpessential' ),
+			'display_on'       => __( 'Display On', 'wpessential' ),
+			'shortcode_key'    => __( 'Shortcode', 'wpessential' ),
+			'tags'             => __( 'Tags', 'wpessential' ),
+			'by'               => __( 'By', 'wpessential' ),
+			'revision_no'      => __( 'Revisions', 'wpessential' ),
+			'status'           => __( 'Status', 'wpessential' ),
+			'date'             => __( 'Date', 'wpessential' ),
+			'created_at'       => __( 'Created At', 'wpessential' ),
+		];
+
+		$html  = '<section class="wpe-ui-panel wpe-custom-code-list" data-wpe-custom-code-list-panel aria-labelledby="wpe-custom-code-list-title">';
+		$html .= '<div class="wpe-ui-panel__head"><div><h2 id="wpe-custom-code-list-title">' . esc_html__( 'Managed snippets', 'wpessential' ) . '</h2>';
+		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'This table reads managed Custom Code records. It does not expose snippet source or change execution state.', 'wpessential' ) . '</p></div>';
+		$html .= '<button type="button" class="button" data-wpe-table-settings-button aria-expanded="false">' . esc_html__( 'Screen options', 'wpessential' ) . '</button></div>';
+		$html .= '<div class="wpe-ui-builder__list"><table id="wpe-custom-code-list" class="wpe-ui-table widefat" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
+		$html .= '<thead><tr>';
+		foreach ( $columns as $key => $label ) {
+			$html .= '<th scope="col" data-wpe-column="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</th>';
+		}
+		$html .= '</tr></thead><tbody><tr data-wpessential-cpt-empty><td colspan="' . count( $columns ) . '">' . esc_html__( 'Enable JavaScript to load managed snippets.', 'wpessential' ) . '</td></tr></tbody>';
+		$html .= '</table></div><div data-wpe-table-settings-panel hidden></div></section>';
+
+		return $html;
 	}
 
 	/** Explicit, read-only preview followed by bounded resume controls; never imports automatically. */
