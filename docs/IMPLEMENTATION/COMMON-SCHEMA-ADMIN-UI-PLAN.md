@@ -34,3 +34,7 @@ Report repository/branch/PR/commit/checks/merge status, component reuse and test
 {"schemaVersion":1,"id":"custom-code","type":"listing","columns":[{"key":"name","type":"title","label":"Name","required":true},{"key":"language","type":"badge","label":"Language","visible":true}],"filters":[{"key":"language","type":"select","label":"Language","options":{"source":"supportedLanguages"}}],"rowActions":[{"action":"trash","label":"Move to Trash","variant":"danger","permission":"delete","confirmation":true}],"dataSource":{"id":"custom-code.list"}}
 ```
 This example defines the intended contract; registry availability and runtime integration must be verified before use. It is not evidence that the framework is implemented.
+
+## Implemented first extension: required listing columns
+
+The existing `TableOptions.columns` contract accepts `required?: boolean`. Required columns remain visible even when older saved preferences hide them and have no visibility toggle. The legacy `name` column remains required for compatibility. Example: `{ key: 'target', label: 'Target', visible: true, required: true }`. This extends the existing table renderer without a new layout or CSS. Runtime and visual verification remain pending on this PR.

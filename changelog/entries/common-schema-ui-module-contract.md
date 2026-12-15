@@ -1,4 +1,5 @@
 # Common admin UI module contract
 
-- Record mandatory shared schema-driven UI, visual preservation, registry, persistence and testing requirements for all new and updated Free/Pro modules.
-- Link the contract from AI instructions and the product master plan; framework implementation and visual acceptance remain pending.
+- Record mandatory shared schema-driven UI and visual-preservation requirements in AI instructions and product planning.
+- Extend existing table column configuration with optional required columns; override saved hidden preferences while preserving the legacy Name requirement and existing layout.
+- Document the required-column contract; CI and visual verification remain pending.
