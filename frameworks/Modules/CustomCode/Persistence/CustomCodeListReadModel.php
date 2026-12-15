@@ -175,7 +175,7 @@ final readonly class CustomCodeListReadModel {
 	}
 
 	/** @param array<string,mixed> $row
-	 * @return array<string,int|string|bool|null>
+	 * @return array<string,int|string|bool|list<string>|null>
 	 */
 	private function project( array $row, array $tags = [] ): array {
 		return [
