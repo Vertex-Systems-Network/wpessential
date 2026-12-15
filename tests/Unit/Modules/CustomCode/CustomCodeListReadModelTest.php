@@ -45,6 +45,7 @@ final class CustomCodeListReadModelTest extends TestCase {
 		self::assertArrayNotHasKey( 'display_rules', $result['items'][0] );
 		self::assertSame( 2, $result['items'][0]['breakpoint_count'] );
 		self::assertSame( 1, $result['items'][0]['target_count'] );
+		self::assertSame( [ 'Campaign', 'Homepage' ], $result['items'][0]['tags'] );
 	}
 
 	public function testReadRejectsInvalidViewFiltersAndSortFields(): void {
@@ -93,6 +94,10 @@ final class ListReadFakeRepository implements CustomCodeRepositoryInterface {
 				'source_code' => 'should never leave repository', 'legacy_record' => [ 'code' => 'private' ],
 			],
 		];
+	}
+
+	public function tagsForSnippets( array $snippetIds ): array {
+		return [ 'row01' => [ 'Campaign', 'Homepage' ] ];
 	}
 
 	public function find( string $id ): ?array {
