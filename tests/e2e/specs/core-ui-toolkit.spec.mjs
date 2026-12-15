@@ -219,3 +219,36 @@ test('Dashboard, Modules, Demo Library and Elements switch with React Router, wi
   const results = await new AxeBuilder({ page }).include('[data-wpessential-surface="core"]').analyze();
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
 });
+
+test('shared required columns override hidden preferences without resetting optional columns', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    localStorage.setItem('wpe-list-settings:required-column-fixture', JSON.stringify({
+      columns: { target: false, description: false }
+    }));
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.innerHTML = '<button id="required-settings">Settings</button><aside id="required-panel" hidden></aside><table id="required-column-fixture"><thead><tr><th>Target</th><th>Description</th></tr></thead><tbody><tr><td data-wpe-column="target">Posts</td><td data-wpe-column="description">Optional</td></tr></tbody></table>';
+    document.body.append(host);
+    window.wpessentialUi.enhanceTable(host.querySelector('table'), {
+      rowSelector: 'tbody > tr', itemsLabel: 'Fixtures',
+      columns: [
+        { key: 'target', label: 'Target', visible: true, required: true },
+        { key: 'description', label: 'Description', visible: true }
+      ],
+      settingsButton: host.querySelector('button'),
+      settingsPanel: host.querySelector('aside')
+    });
+  });
+  await expect(page.locator('#required-column-fixture [data-wpe-column="target"]')).toBeVisible();
+  await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeHidden();
+  await page.locator('#required-settings').click();
+  await expect(page.locator('#required-panel').getByRole('checkbox', { name: 'Target', exact: true })).toHaveCount(0);
+  const optional = page.locator('#required-panel').getByRole('checkbox', { name: 'Description', exact: true });
+  await expect(optional).not.toBeChecked();
+  await optional.check();
+  await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('wpe-list-settings:required-column-fixture')));
+  expect(saved.columns.target).toBe(true);
+  expect(saved.columns.description).toBe(true);
+});
