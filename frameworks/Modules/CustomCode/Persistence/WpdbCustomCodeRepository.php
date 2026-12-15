@@ -85,6 +85,43 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		);
 	}
 
+	/**
+	 * @param list<string> $snippetIds
+	 * @return array<string,list<string>>
+	 */
+	public function tagsForSnippets( array $snippetIds ): array {
+		$ids = [];
+		foreach ( $snippetIds as $snippetId ) {
+			if ( is_string( $snippetId ) && preg_match( '/^[a-z0-9]{1,32}$/D', $snippetId ) === 1 ) {
+				$ids[ $snippetId ] = true;
+			}
+		}
+		$ids = array_keys( $ids );
+		$labelsBySnippet = array_fill_keys( $ids, [] );
+		if ( $ids === [] ) {
+			return $labelsBySnippet;
+		}
+
+		$placeholders = implode( ', ', array_fill( 0, count( $ids ), '%s' ) );
+		$sql = "SELECT relation.snippet_id, tag.label FROM `{$this->tables->tagRelations}` AS relation "
+			. "INNER JOIN `{$this->tables->tags}` AS tag "
+			. 'ON tag.network_id = relation.network_id AND tag.site_id = relation.site_id AND tag.id = relation.tag_id '
+			. "WHERE relation.network_id = %d AND relation.site_id = %d AND relation.snippet_id IN ({$placeholders}) "
+			. 'ORDER BY tag.normalized_label ASC';
+		$rows = $this->database->getResults(
+			$this->database->prepare( $sql, $this->networkId, $this->siteId, ...$ids ),
+		);
+		foreach ( $rows as $row ) {
+			$snippetId = $row['snippet_id'] ?? null;
+			$label = $row['label'] ?? null;
+			if ( is_string( $snippetId ) && isset( $labelsBySnippet[ $snippetId ] ) && is_string( $label ) ) {
+				$labelsBySnippet[ $snippetId ][] = $label;
+			}
+		}
+
+		return $labelsBySnippet;
+	}
+
 	/** @return array<string, mixed>|null */
 	public function find( string $id ): ?array {
 		$id = $this->cleanId( $id );

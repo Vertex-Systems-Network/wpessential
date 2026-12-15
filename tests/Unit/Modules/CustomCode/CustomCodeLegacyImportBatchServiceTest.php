@@ -276,6 +276,10 @@ final class FakeCustomCodeRepository implements CustomCodeRepositoryInterface {
 		return [];
 	}
 
+	public function tagsForSnippets( array $snippetIds ): array {
+		return [];
+	}
+
 	public function find( string $id ): ?array {
 		return $this->records[ $id ] ?? null;
 	}
