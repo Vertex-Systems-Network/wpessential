@@ -1,0 +1,4 @@
+# Custom Code list tag labels
+
+- Include the reusable tag labels associated with each snippet in the bounded list response.
+- Display labels in the hidden-by-default Tags column using text-only DOM insertion; source code and raw tag identifiers remain excluded.
