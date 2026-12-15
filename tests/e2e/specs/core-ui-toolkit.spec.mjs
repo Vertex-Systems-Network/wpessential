@@ -229,7 +229,7 @@ test('shared required columns override hidden preferences without resetting opti
     const host = document.createElement('section');
     host.className = 'wpe-ui';
     host.innerHTML = '<button id="required-settings">Settings</button><aside id="required-panel" hidden></aside><table id="required-column-fixture"><thead><tr><th>Target</th><th>Description</th></tr></thead><tbody><tr><td data-wpe-column="target">Posts</td><td data-wpe-column="description">Optional</td></tr></tbody></table>';
-    document.body.append(host);
+    document.querySelector('[data-wpessential-surface="core"]').append(host);
     window.wpessentialUi.enhanceTable(host.querySelector('table'), {
       rowSelector: 'tbody > tr', itemsLabel: 'Fixtures',
       columns: [
