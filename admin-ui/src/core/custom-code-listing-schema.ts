@@ -1,6 +1,6 @@
-import type { ListingSchema } from './listing-schema';
+import { parseListingSchema, type ListingSchema } from './listing-schema';
 
-export const customCodeListingSchema: ListingSchema = {
+export const customCodeListingSchema: ListingSchema = parseListingSchema( {
 	schemaVersion: 1,
 	id: 'custom-code',
 	type: 'listing',
@@ -22,4 +22,4 @@ export const customCodeListingSchema: ListingSchema = {
 	{ key: 'date', label: 'Date', visible: true },
 	{ key: 'created_at', label: 'Created At', visible: false },
 	],
-};
+} );

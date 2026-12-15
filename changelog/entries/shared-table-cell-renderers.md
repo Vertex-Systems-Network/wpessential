@@ -6,3 +6,5 @@
 
 - Expose trusted renderer registration/rendering through the existing Free/Pro UI toolkit.
 - Add browser coverage for text injection safety, unknown-type fallback, duplicate IDs, trusted extension rendering, empty values and clipboard success/failure. Verification pending.
+
+- Combine the registry exports and browser tests with merged schema validation; preserve both public APIs and rerun integration checks.
