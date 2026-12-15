@@ -1,3 +1,4 @@
+import { renderTableCell } from './table-cell';
 import { customCodeListingSchema } from './custom-code-listing-schema';
 import { ajax } from './ajax';
 import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
@@ -62,35 +63,11 @@ function displayDate( input: string ): string {
 }
 
 function addCell( row: HTMLTableRowElement, key: string, content: string ): void {
-	const cell = document.createElement( 'td' );
-	cell.dataset.wpeColumn = key;
-	cell.textContent = content || '—';
-	row.append( cell );
+	row.append( renderTableCell( { key, type: 'text' }, content ) );
 }
 
 function addShortcodeCell( row: HTMLTableRowElement, shortcode: string ): void {
-	const cell = document.createElement( 'td' );
-	cell.dataset.wpeColumn = 'shortcode_key';
-	cell.append( document.createTextNode( shortcode || '—' ) );
-	if ( shortcode !== '' ) {
-		const copy = document.createElement( 'button' );
-		copy.type = 'button';
-		copy.className = 'button button-link';
-		copy.textContent = 'Copy';
-		copy.setAttribute( 'aria-label', `Copy shortcode key ${ shortcode }` );
-		copy.addEventListener( 'click', async () => {
-			try {
-				await navigator.clipboard.writeText( shortcode );
-				copy.textContent = 'Copied';
-				copy.setAttribute( 'aria-label', `Copied shortcode key ${ shortcode }` );
-			} catch {
-				copy.textContent = 'Copy failed';
-				copy.setAttribute( 'aria-label', `Could not copy shortcode key ${ shortcode }` );
-			}
-		} );
-		cell.append( document.createTextNode( ' ' ), copy );
-	}
-	row.append( cell );
+	row.append( renderTableCell( { key: 'shortcode_key', type: 'copyable', copyLabel: 'shortcode key' }, shortcode ) );
 }
 
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
