@@ -1,3 +1,4 @@
+import { customCodeListingSchema } from './custom-code-listing-schema';
 import { ajax } from './ajax';
 import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
 
@@ -49,22 +50,7 @@ const statusLabels: Record< string, string > = {
 	locked: 'Locked',
 };
 
-const columns = [
-	{ key: 'name', label: 'Name', visible: true },
-	{ key: 'description', label: 'Description', visible: true },
-	{ key: 'language', label: 'Language', visible: true },
-	{ key: 'priority', label: 'Priority', visible: true },
-	{ key: 'devices', label: 'Devices', visible: false },
-	{ key: 'hook_location', label: 'Hook Location', visible: true },
-	{ key: 'display_on', label: 'Display On', visible: false },
-	{ key: 'shortcode_key', label: 'Shortcode', visible: true },
-	{ key: 'tags', label: 'Tags', visible: false },
-	{ key: 'by', label: 'By', visible: true },
-	{ key: 'revision_no', label: 'Revisions', visible: false },
-	{ key: 'status', label: 'Status', visible: false },
-	{ key: 'date', label: 'Date', visible: true },
-	{ key: 'created_at', label: 'Created At', visible: false },
-];
+
 
 function value( item: CustomCodeListItem, key: string ): string {
 	const raw = item[ key ];
@@ -190,9 +176,9 @@ export function initCustomCodeList(): void {
 		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
 		enhanceTable( table, {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
-			itemsLabel: 'Custom Code snippets',
-			perPage: 20,
-			columns,
+			itemsLabel: customCodeListingSchema.itemsLabel,
+			perPage: customCodeListingSchema.perPage,
+			columns: customCodeListingSchema.columns,
 			settingsButton,
 			settingsPanel,
 			views: [
