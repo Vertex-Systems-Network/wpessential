@@ -119,11 +119,9 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	if ( request.query !== '' ) payload.search = request.query;
 	if ( request.filters[ 2 ] ) payload.language = request.filters[ 2 ];
 	if ( request.filters[ 5 ] ) payload.hook_location = request.filters[ 5 ];
-	if ( request.filters[ 3 ] ) {
-		const priority = Number( request.filters[ 3 ] );
-		payload.priority_min = priority;
-		payload.priority_max = priority;
-	}
+	const priorityRange = request.ranges.priority;
+	if ( priorityRange?.min !== undefined && priorityRange.min !== '' ) payload.priority_min = Number( priorityRange.min );
+	if ( priorityRange?.max !== undefined && priorityRange.max !== '' ) payload.priority_max = Number( priorityRange.max );
 	if ( request.date !== '' ) {
 		payload.activated_from = request.date;
 		payload.activated_to = request.date;
@@ -187,18 +185,13 @@ export function initCustomCodeList(): void {
 					values: Object.entries( languages ).map( ( [ filterValue, label ] ) => ( { value: filterValue, label } ) ),
 				},
 				{
-					column: 3,
-					label: 'Priority',
-					visible: false,
-					values: [ 0, 1, 5, 10, 20, 50, 100, 500, 1000 ].map( ( priority ) => ( { value: String( priority ), label: String( priority ) } ) ),
-				},
-				{
 					column: 5,
 					label: 'Hook Location',
 					visible: true,
 					values: Object.entries( hooks ).map( ( [ filterValue, label ] ) => ( { value: filterValue, label } ) ),
 				},
 			],
+			ranges: [ { key: 'priority', label: 'Priority range', min: 0, max: 1000, visible: false } ],
 			dateFilter: { column: 12, label: 'Date', visible: true },
 			dateRange: { column: 12, label: 'Date range', visible: false },
 			sortable: [

@@ -4785,6 +4785,29 @@
         "Custom Code row rendering uses textContent and the list projection excludes source code and raw targeting.",
         "No snippet writes, runtime cutover, production import or code execution are included."
       ]
+    },
+    {
+      "id": "RB-0161",
+      "source": "Issue #1659 / Custom Code CC-C2.1 shared numeric filter",
+      "category": "CUSTOM_CODE_SHARED_TABLE_NUMERIC_RANGE_FILTER",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head TypeScript typecheck/admin build and JS/CSS lint; PHP quality; Custom Code WordPress E2E and Browser E2E; shared list-table regression; Architecture Guards; Platform Compatibility Matrix; Distributable Package; Governance Gate; Changelog; CI Complete.",
+      "environment": "Disposable WordPress/PHP and browser CI with synthetic list fixtures only; no production data or code execution.",
+      "dependencies": [
+        "PR #1703 merged at fe91f78a4f249035acf5d14467161e8a37ca7144",
+        "Shared numeric range filter and Custom Code priority API mapping implemented on exact branch head."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / explicit Custom Code development instruction; bounded shared UI and read-only API filter integration.",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 45,
+      "dedup_key": "custom-code-priority-range|shared-table|wp-env-browser|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "CAPTURED",
+      "evidence": [
+        "The initial Changelog run failed because the state-only second commit did not modify a changelog path; consolidate branch to a single change commit, then rerun exact-head CI."
+      ],
+      "note": "Verify the arbitrary numeric bounds are clamped/validated by the existing read API and no unconfigured tables change behavior."
     }
   ],
   "last_reconciled_issue": "#1659",

@@ -2,18 +2,18 @@ schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
 state_status: IN_PROGRESS
-observed_main_sha: a1baeb088b4256a6f97aca36f14d9a256e7a2b11
-observed_main_source: "Current main at a1baeb088b4256a6f97aca36f14d9a256e7a2b11; PR #1702 merged after all nine required exact-head workflows passed."
+observed_main_sha: fe91f78a4f249035acf5d14467161e8a37ca7144
+observed_main_source: "Current main at fe91f78a4f249035acf5d14467161e8a37ca7144; Custom Code PR #1703 merged after all nine required exact-head workflows passed."
 active_issue: "#1659"
-active_work_item: "CCC-LIST-UI-1659 — server-backed shared list workspace"
-active_pr: "#1703"
-active_branch: implementation/custom-code-server-list-ui-1659
-current_milestone: "Custom Code CC-C2 server-backed shared list UI"
+active_work_item: "CCC-LIST-RANGE-1659 — shared numeric Priority range filter"
+active_pr: "#1704"
+active_branch: implementation/custom-code-priority-range-1659
+current_milestone: "Custom Code CC-C2.1 shared numeric Priority range filter"
 milestone_status: IN_PROGRESS
-last_completed_milestone: "PR #1702 scoped, read-only list API merged at a1baeb088b4256a6f97aca36f14d9a256e7a2b11 from exact head 5b332ddc61b75bde255cf2711511506ef3b0530b after 9/9 workflows passed; PHP Quality 395 tests, 13,045 assertions, 1 skipped."
-next_safe_action: "Finish CC-C2 shared remote table UI, verify no regressions to existing client-side tables, run all exact-head checks and merge only the verified head."
-waiting_external: "PR #1703 exact-head TypeScript/admin build, PHP, WordPress/browser E2E, architecture, compatibility, package, governance and changelog checks."
-next_planned_slot: custom-code-server-list-ui-1659
+last_completed_milestone: "PR #1703 shared read-only Custom Code list merged at fe91f78a4f249035acf5d14467161e8a37ca7144 after 9/9 exact-head workflows passed."
+next_safe_action: "Compact durable checkpoint, record exact-head CI repairs in PR #1704 changelog, rerun required checks, merge only after every exact-head gate passes, then continue the dependency-ready Admin Columns milestone."
+waiting_external: "Fresh PR #1704 exact-head checks are required after checkpoint compaction and changelog update."
+next_planned_slot: custom-code-priority-range-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
@@ -21,8 +21,9 @@ readme_progress_contract:
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
   immediate_pending:
-    - RB-0160
+    - RB-0161
   terminal_pass:
+    - RB-0160
     - RB-0159
     - RB-0157
     - RB-0156
