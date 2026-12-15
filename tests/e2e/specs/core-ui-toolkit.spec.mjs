@@ -252,3 +252,24 @@ test('shared required columns override hidden preferences without resetting opti
   expect(saved.columns.target).toBe(true);
   expect(saved.columns.description).toBe(true);
 });
+
+test('listing schema validates JSON data and rejects unsupported configuration', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const results = await page.evaluate(() => {
+    const valid = { schemaVersion: 1, id: 'fixture', type: 'listing', itemsLabel: 'Items', perPage: 20, columns: [{key: 'name', label: 'Name', visible: true}] };
+    const parse = window.wpessentialUi.parseListingSchema;
+    const parsed = parse(JSON.parse(JSON.stringify(valid)));
+    const detached = parsed !== valid && parsed.columns !== valid.columns;
+    const invalid = [
+      {...valid, schemaVersion: 2}, {...valid, perPage: 0}, {...valid, perPage: 101},
+      {...valid, columns: []}, {...valid, columns: [...valid.columns, ...valid.columns]},
+      {...valid, columns: [{key: 'constructor', label: 'Unsafe', visible: true}]},
+      {...valid, columns: [{key: 'name', label: '', visible: true}]},
+      {...valid, action: () => true}, {...valid, columns: [{...valid.columns[0], required: 'yes'}]}
+    ];
+    return {detached, valid: parsed, rejected: invalid.map(value => {try {parse(value); return false;} catch {return true;}})};
+  });
+  expect(results.detached).toBe(true);
+  expect(results.valid.id).toBe('fixture');
+  expect(results.rejected.every(Boolean)).toBe(true);
+});
