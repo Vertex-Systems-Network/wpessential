@@ -82,6 +82,31 @@ function addCell( row: HTMLTableRowElement, key: string, content: string ): void
 	row.append( cell );
 }
 
+function addShortcodeCell( row: HTMLTableRowElement, shortcode: string ): void {
+	const cell = document.createElement( 'td' );
+	cell.dataset.wpeColumn = 'shortcode_key';
+	cell.append( document.createTextNode( shortcode || '—' ) );
+	if ( shortcode !== '' ) {
+		const copy = document.createElement( 'button' );
+		copy.type = 'button';
+		copy.className = 'button button-link';
+		copy.textContent = 'Copy';
+		copy.setAttribute( 'aria-label', `Copy shortcode key ${ shortcode }` );
+		copy.addEventListener( 'click', async () => {
+			try {
+				await navigator.clipboard.writeText( shortcode );
+				copy.textContent = 'Copied';
+				copy.setAttribute( 'aria-label', `Copied shortcode key ${ shortcode }` );
+			} catch {
+				copy.textContent = 'Copy failed';
+				copy.setAttribute( 'aria-label', `Could not copy shortcode key ${ shortcode }` );
+			}
+		} );
+		cell.append( document.createTextNode( ' ' ), copy );
+	}
+	row.append( cell );
+}
+
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 	const row = document.createElement( 'tr' );
 	row.dataset.wpeCustomCodeRow = '1';
@@ -100,7 +125,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 	addCell( row, 'devices', breakpoints > 0 ? `${ breakpoints } selected` : '—' );
 	addCell( row, 'hook_location', hooks[ hook ] ?? hook );
 	addCell( row, 'display_on', targets > 0 ? `${ targets } conditions` : '—' );
-	addCell( row, 'shortcode_key', value( item, 'shortcode_key' ) );
+	addShortcodeCell( row, value( item, 'shortcode_key' ) );
 	addCell( row, 'tags', '—' );
 	addCell( row, 'by', authorId !== '' ? `User #${ authorId }` : '—' );
 	addCell( row, 'revision_no', value( item, 'revision_no' ) );
