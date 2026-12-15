@@ -17,6 +17,14 @@ interface CustomCodeRepositoryInterface {
 	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array;
 
 	/** @return array<string, mixed>|null */
+	/**
+	 * Returns display labels keyed by snippet ID, without exposing tag identifiers.
+	 *
+	 * @param list<string> $snippetIds
+	 * @return array<string,list<string>>
+	 */
+	public function tagsForSnippets( array $snippetIds ): array;
+
 	public function find( string $id ): ?array;
 
 	/**
