@@ -92,7 +92,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	public function tagsForSnippets( array $snippetIds ): array {
 		$ids = [];
 		foreach ( $snippetIds as $snippetId ) {
-			if ( is_string( $snippetId ) && preg_match( '/^[a-f0-9]{32}$/D', $snippetId ) === 1 ) {
+			if ( is_string( $snippetId ) && preg_match( '/^[a-z0-9]{1,32}$/D', $snippetId ) === 1 ) {
 				$ids[ $snippetId ] = true;
 			}
 		}
