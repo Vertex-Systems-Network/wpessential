@@ -410,3 +410,8 @@ Production feature coding may start only when:
 - first implementation milestone and Definition of Done are checkpointed
 
 Until then the project remains **PARTIALLY COMPLETE — planning only**.
+
+
+## Mandatory admin UI implementation policy
+
+Every new or updated Free/Pro module must follow [the common schema-driven UI plan](IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md). This is an owner-required architecture and visual-preservation gate, not a claim of completed migration.

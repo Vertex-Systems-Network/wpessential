@@ -25,7 +25,7 @@ export interface TableOptions {
 	itemsLabel: string;
 	perPage?: number;
 	remote?: RemoteTableSource;
-	columns?: Array<{ key: string; label: string; visible: boolean }>;
+	columns?: Array<{ key: string; label: string; visible: boolean; required?: boolean }>;
 	settingsButton?: HTMLElement | null;
 	settingsPanel?: HTMLElement | null;
 	/** Toggles registered WordPress/theme/plugin rows while keeping custom definitions visible. */
@@ -156,12 +156,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		Object.assign(filterPrefs, saved.filters ?? {});
 	} catch {}
 	if ( defaultRowsToggle ) defaultRowsToggle.checked = showDefaults;
-	columnPrefs.name = true;
+	// Preserve legacy Name behavior while allowing every module to declare required columns.
+	const requiredColumn = ( col: { key: string; required?: boolean } ): boolean => col.required === true || col.key === 'name';
+	for ( const col of options.columns ?? [] ) if ( requiredColumn( col ) ) columnPrefs[ col.key ] = true;
 	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,columns:columnPrefs,filters:filterPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
-			const visible = col.key === 'name' || columnPrefs[col.key] !== false;
+			const visible = requiredColumn( col ) || columnPrefs[col.key] !== false;
 			if (visible) visibleCount++;
 			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
 		}
@@ -180,7 +182,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
 		settingsPanel.append(heading,close,el('h4',{},'Columns'));
 		for(const col of options.columns) {
-			if (col.key === 'name') continue;
+			if ( requiredColumn( col ) ) continue;
 			const label=el('label',{class:'wpe-ui-table-settings__row'});
 			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});

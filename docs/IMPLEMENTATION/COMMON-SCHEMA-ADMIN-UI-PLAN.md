@@ -1,0 +1,40 @@
+# Common schema-driven admin UI — mandatory module contract
+
+Status: OWNER REQUIRED / implementation pending. Applies to every new module and every update to an existing Free or Pro module.
+
+## Required engineering sequence
+Audit the existing Free/Pro implementation before changing UI: shared components, CPT/Taxonomy listing and editor, forms, tables, filters, search, pagination, dialogs/drawers, tokens, API/Abilities/Policy, storage/revisions, validation, state, preferences and distribution dependencies. Document reusable seams and duplicates with file references. Extend existing components before introducing another abstraction. Never rewrite blindly.
+
+## Visual contract
+Approved CPT UI is the visual baseline, including listing, settings drawer and CPT UI JSON import modal. Preserve DOM contracts and approved colors, typography, spacing, controls, row actions, headers/footers, alignment, responsive behavior and light/dark modes. This is architecture work, not redesign. Capture controlled before/after screenshots and run meaningful visual regression checks; record fixture, viewport, theme and differences. Do not claim visual equivalence from compilation or unrelated E2E success.
+
+## Shared framework
+Free owns the reusable UI core; Pro registers extensions through compatible public contracts without copying core UI/CSS or moving paid business logic into Free. Extend existing CPT/Taxonomy Create/Edit and shared table/lifecycle toolkit.
+Use versioned, validated JSON-compatible schemas for listing, editor and settings. Resolve trusted component, cell, filter, action, validation, data-source and import/export adapter IDs through registries. Stored JSON must never contain callbacks, executable JavaScript or raw components.
+Schemas describe labels, descriptions, defaults, options, permissions, conditions, ordering and settings. Keep schemas, user preferences, module data and executable business logic distinct.
+One shared state/implementation must serve top/bottom search, filters, sorting, selection, bulk actions and pagination. Reject stale responses and retain confirmed state on failure.
+Generate drawer columns from columns and filters from filters; required columns cannot be hidden. Preserve user/module/site preferences across new schema entries and provide Reset to Default.
+Centralize field and cell formatting, approved date/time output, empty values, badges, links, tooltips and copy feedback. Implement only component types required by real module behavior.
+Reuse common modal, drawer, confirmation, feedback, validation, revision and import/export UI, with module adapters for formats and behavior.
+
+## Every module or option lifecycle
+Before a new field/filter/cell/action: locate existing functionality, configure or extend it, then register reusable additions centrally and document their contracts.
+Complete Render → Edit → Validate → Save → Retrieve → Display → Execute applicable behavior → Reset/Delete, including backend permission checks, sanitization, storage, defaults, revisions, cache invalidation and backward compatibility. No placeholders or nonfunctional options.
+Unique functionality uses documented extension points. Existing module capabilities and stored records must remain intact. No unnecessary tables or destructive migrations.
+Snippet saving/import must not activate executable code; execution requires independent server authorization and safeguards.
+
+## Delivery order and acceptance
+Audit and standardize existing contracts/registries → shared listing/editor → CPT/Taxonomy preservation and integration → Custom Code → Admin Columns → Fields/Groups and remaining modules. Custom Code has priority among active new modules.
+While one lane's CLI/CI runs, continue independent work. Investigate and repair failures before promotion. Merge only after required checks/reviews/policies; never bypass protection.
+Each milestone includes focused GitHub commits, incremental changelog, practical schema/component docs, relevant unit/integration/E2E and visual/compatibility evidence, safe migration notes, durable checkpoint and truthful README progress.
+Report repository/branch/PR/commit/checks/merge status, component reuse and test status, module capability matrix, database changes, removed duplication, visual results, errors, pending tasks and next priority. Unverified work remains unverified.
+
+## Initial configuration example
+```json
+{"schemaVersion":1,"id":"custom-code","type":"listing","columns":[{"key":"name","type":"title","label":"Name","required":true},{"key":"language","type":"badge","label":"Language","visible":true}],"filters":[{"key":"language","type":"select","label":"Language","options":{"source":"supportedLanguages"}}],"rowActions":[{"action":"trash","label":"Move to Trash","variant":"danger","permission":"delete","confirmation":true}],"dataSource":{"id":"custom-code.list"}}
+```
+This example defines the intended contract; registry availability and runtime integration must be verified before use. It is not evidence that the framework is implemented.
+
+## Implemented first extension: required listing columns
+
+The existing `TableOptions.columns` contract accepts `required?: boolean`. Required columns remain visible even when older saved preferences hide them and have no visibility toggle. The legacy `name` column remains required for compatibility. Example: `{ key: 'target', label: 'Target', visible: true, required: true }`. This extends the existing table renderer without a new layout or CSS. Runtime and visual verification remain pending on this PR.

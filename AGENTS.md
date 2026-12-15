@@ -696,3 +696,8 @@ Applies identically to Claude, ChatGPT/Codex, Gemini and any other agent working
 ## Mandatory incremental changelog policy
 
 Every change, however small, must be recorded in a PR-owned Markdown entry under `changelog/entries/` in the same commit as the change. This includes UI adjustments, copy, configuration, documentation, tests, CI corrections, security fixes, refactors and compatibility changes. Create the entry on the first commit; append a specific bullet for each subsequent change while the PR is open. Never rely on the first entry, a PR description, commit message, or a later release note as a substitute. Before merge, reconcile the complete PR diff and incremental fixes against the entry; never edit entries already merged/released merely to record a new change. No exception for tiny or non-user-facing changes. Preserve truthful test/acceptance status.
+
+
+## Mandatory common admin UI contract for every module
+
+Before creating or updating any Free/Pro module UI, read and apply [Common Schema-Driven Admin UI Plan](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md). Reuse and extend the existing CPT/Taxonomy editor and shared listing toolkit; preserve approved CPT visuals; use versioned JSON-compatible schemas and trusted registries; complete backend persistence, permissions and validation for each option. Register reusable additions centrally, preserve saved data/preferences, and provide functional, compatibility and before/after visual evidence. This applies to updates as well as new modules. A separate module-specific clone is not an acceptable shortcut.
