@@ -68,3 +68,10 @@ PR #1702 completed CC-C1 and merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11
 CC-C2 connects the shared CPT table toolkit to that endpoint through a generic remote source, with saved column/filter preferences, global status counts, server paging, search, whitelisted sorting and read-only safe row rendering. Default columns and default filter visibility follow the owner requirements. The old editor/import remains reachable below the table. Pending in later increments: row/bulk actions, shared New/Edit screen, arbitrary priority range, device/Display On query filters, tag and author display data, shortcode copy action, revisions and broader code library. No runtime execution, cutover or production import.
 
 Exact-head validation for the CC-C2 PR remains the merge gate. Continue from the server-backed shared list branch; do not describe the full module as complete.
+
+
+## 2026-12-15 — Custom Code shared priority range follow-up
+
+Main was refreshed at `fe91f78a4f249035acf5d14467161e8a37ca7144`; PR #1703 merged after all nine required exact-head workflows passed. A clean branch `implementation/custom-code-crud-shared-ui` now extends the existing shared list toolkit with opt-in bounded numeric-range inputs and maps Custom Code Priority to the already-supported `priority_min` / `priority_max` API parameters. Existing exact dropdown is removed; the filter remains optional in Screen Options. A WordPress browser assertion covers lower/upper bounds. No data writes, runtime changes, cutover or PHP execution. RB-0161 tracks immediate exact-head CI and cross-table regression. Next action: local typecheck/lint/build and focused E2E syntax, then PR, fix any CI errors and merge only green exact head.
+
+PR #1704 initially opened with the shared numeric filter and exact-head workflow batch. The Changelog workflow failed because the repository requires a changelog path on every PR commit; the metadata reconciliation commit did not touch that path. The candidate is being consolidated into one commit that includes the existing changelog entry. All gates must rerun on the consolidated exact head; earlier run results do not count toward merge.

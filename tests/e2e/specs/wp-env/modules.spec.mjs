@@ -567,6 +567,14 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await managedPanel.getByRole('combobox', { name: 'Filter by language' }).selectOption('css');
       await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
       expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
+      await managedPanel.locator('[data-wpe-table-settings-button]').click();
+      const settings = page.locator('[data-wpe-table-settings-panel]');
+      await settings.getByLabel('Priority range').check();
+      await settings.getByRole('button', { name: 'Close', exact: true }).click();
+      await managedPanel.getByRole('spinbutton', { name: 'Priority range minimum' }).fill('10');
+      await managedPanel.getByRole('spinbutton', { name: 'Priority range maximum' }).fill('30');
+      await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
+      expect(listRequests.at(-1)).toMatchObject({ language: 'css', priority_min: 10, priority_max: 30, page: 1 });
       const listSearch = managedPanel.getByRole('searchbox', { name: 'Search Custom Code snippets' });
       await listSearch.fill('nothing matches');
       await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
@@ -577,7 +585,6 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(managedTable.locator('thead [data-wpe-column="name"]')).toBeVisible();
       await expect(managedTable.locator('thead [data-wpe-column="devices"]')).toBeHidden();
       await managedPanel.locator('[data-wpe-table-settings-button]').click();
-      const settings = page.locator('[data-wpe-table-settings-panel]');
       await expect(settings).toBeVisible();
       await expect(settings).toContainText('Columns');
       await settings.getByRole('button', { name: 'Close', exact: true }).click();

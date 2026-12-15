@@ -482,6 +482,18 @@
 	min-width: 0;
 }
 
+.wpe-ui-tablenav__number-range {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.wpe-ui-tablenav__number-range .wpe-ui-input {
+	width: 92px;
+	min-height: 40px;
+	box-sizing: border-box;
+}
+
 .wpe-ui-tablenav__date-filter {
 	display: inline-flex;
 	align-items: center;

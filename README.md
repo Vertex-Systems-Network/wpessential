@@ -2,14 +2,13 @@
 
 ## Current AI-Native Development Progress
 
-- **Main anchor:** `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` (2026-12-14).
+- **Main anchor:** `fe91f78a4f249035acf5d14467161e8a37ca7144` (2026-12-15).
 - **Custom Code requirements:** [Owner requirements V1](docs/IMPLEMENTATION/CUSTOM-CODE-OWNER-REQUIREMENTS-V1.md); implementation stages and current status are tracked in the linked AI-Native plan and issue #1659.
-- **Active work:** CC-C2 server-backed shared list UI follows merged CC-C1 API in PR [#1702](https://github.com/Vertex-Systems-Network/wpessential/pull/1702). The previous storage/import foundation PRs #1696–#1701 remain merged.
-- **Milestone:** CC-A and CC-B storage/import foundations and CC-C1 scoped list API are complete. CC-C2 connects database-backed pages and global status counts to the existing shared CPT table toolkit.
-- **State:** CC-C2 is read-only. It uses the shared table component for columns, saved visibility, status views/counts, search, pagination, sort, and currently supported filters. The existing legacy editor/import controls remain reachable below the table in a disclosure. No snippet source is returned by the list API.
-- **Latest evidence:** PR #1702 merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` from exact head `5b332ddc61b75bde255cf2711511506ef3b0530b`; all nine required workflows passed. PHP Quality passed PHPCS, PHPStan and PHPUnit (395 tests, 13,045 assertions, 1 skipped); WordPress E2E Audit and Browser E2E also passed.
-- **Next gate:** exact-head TypeScript/admin build, PHP quality, WordPress/browser E2E, architecture, compatibility, distributable package, governance and changelog checks for the CC-C2 PR.
-- **Still pending:** New/Edit shared CPT screen, row/bulk writes, device and Display On filters, full priority ranges, tag/author display, shortcode copy behavior, code library, revisions UI, and all runtime expansion/cutover. PHP remains inert until a separate accepted security ADR.
+- **Active work:** CC-C2 shared list UI is merged in PR [#1703](https://github.com/Vertex-Systems-Network/wpessential/pull/1703). PR [#1704](https://github.com/Vertex-Systems-Network/wpessential/pull/1704) adds a reusable numeric-range filter to the shared list toolkit and wires Custom Code priority bounds to it; exact-head CI will rerun on the consolidated commit.
+- **Milestone:** CC-A/CC-B foundations and CC-C1/C2 read-only list are merged. CC-B import verification is complete, while runtime cutover/rollback remain gated. Custom Code stays on the shared CPT table; no forked table UI.
+- **Latest evidence:** PR #1703 merged at `fe91f78a4f249035acf5d14467161e8a37ca7144` from exact head `94b55877db20af65b6570f276b0b720d2f349500`; all nine required workflows passed, including PHP, WordPress E2E and Browser E2E.
+- **Next gate:** exact-head TypeScript/admin build, PHP quality, WordPress/browser E2E, architecture, compatibility, distributable package, governance and changelog for the shared priority-range follow-up.
+- **Still pending:** verified runtime cutover and rollback, shared New/Edit editor, row/bulk lifecycle actions, device and Display On filters, tag/author display, shortcode copy, revisions, library and AI proposal workflow. PHP remains inert until a separate accepted security ADR.
 
 **2026-12-12 — PR #1688 / WPEssential 3.3.4 candidate:** The shared configuration-driven CPT/Taxonomy editor, taxonomy search, Supports/Labels controls and section-width follow-ups are staged with version/readme/package metadata. Exact-head Browser E2E `c16a136` passed 48 tests and found one stale Diagnostics disclosure locator (`Explicit overrides`); the shared helper correction is staged for the next exact-head run. PR #1687 account activation/gating has Browser E2E and WordPress Audit passing; integration is pending. Release readiness remains unverified.
 
