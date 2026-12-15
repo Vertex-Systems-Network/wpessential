@@ -126,7 +126,8 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 	addCell( row, 'hook_location', hooks[ hook ] ?? hook );
 	addCell( row, 'display_on', targets > 0 ? `${ targets } conditions` : '—' );
 	addShortcodeCell( row, value( item, 'shortcode_key' ) );
-	addCell( row, 'tags', '—' );
+	const tags = Array.isArray( item.tags ) ? item.tags.filter( ( tag ): tag is string => typeof tag === 'string' ) : [];
+	addCell( row, 'tags', tags.join( ', ' ) );
 	addCell( row, 'by', authorId !== '' ? `User #${ authorId }` : '—' );
 	addCell( row, 'revision_no', value( item, 'revision_no' ) );
 	addCell( row, 'status', statusLabels[ status ] ?? status );
