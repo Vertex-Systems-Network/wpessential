@@ -32,6 +32,28 @@ final class CustomCodeLifecycleServiceTest extends TestCase {
 		}
 	}
 
+	public function testInvalidActionsAndStatesCannotWrite(): void {
+		foreach ( [
+			[ 'row01', 1, 'publish', 'draft', false ],
+			[ 'missing', 1, 'trash', 'draft', false ],
+			[ 'row01', 1, 'restore', 'draft', false ],
+			[ 'row01', 1, 'unlock', 'draft', false ],
+			[ 'row01', 1, 'lock', 'trash', false ],
+			[ 'row01', 1, 'restore', 'trash', true ],
+		] as [ $id, $revision, $action, $status, $locked ] ) {
+			$repository = new LifecycleRepository();
+			$repository->row['status'] = $status;
+			$repository->row['is_locked'] = $locked;
+			$before = $repository->row;
+			try {
+				( new CustomCodeLifecycleService( $repository ) )->apply( $id, $revision, $action );
+				self::fail( 'Invalid lifecycle transition was accepted.' );
+			} catch ( \InvalidArgumentException | RuntimeException ) {
+				self::assertSame( $before, $repository->row );
+			}
+		}
+	}
+
 	public function testConcurrentWriteRejectsWithoutReturningSuccess(): void {
 		$repository = new LifecycleRepository();
 		$repository->conflict = true;

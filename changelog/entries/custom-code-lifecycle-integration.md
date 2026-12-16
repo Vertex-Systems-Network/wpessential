@@ -11,3 +11,7 @@
 
 - Connect managed lock/unlock/trash/restore to existing shared row actions, selection/bulk controls and confirmation runner; suppress unsupported edit/activation/delete actions.
 - Add in-flight guard, accessible action feedback, revision-response validation and shared remote refresh event after success/failure to recover partial bulk outcomes. UI warns that execution remains legacy. Full E2E verification pending.
+
+- Add local negative transition coverage for unsupported activation, missing records, invalid restore/unlock, trashed locking and locked restore; all must preserve the record without writes. PHP execution pending environment support.
+
+- Owner requested GitHub-only development with interim CLI/CI deferred until the integrated milestone is final. Interim commits use skip-ci; final acceptance requires fresh normal required workflows. Local browser run was blocked fetching api.wordpress.org; typecheck, JS lint and build passed before this test-only update.
