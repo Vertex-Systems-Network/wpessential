@@ -148,6 +148,7 @@ export function initCustomCodeList(): void {
 					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
 				const changed = await runLifecycle( action as LifecycleAction, selected, {
 					noun: { one: 'managed snippet', many: 'managed snippets' },
+					confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft. Legacy snippet execution is unaffected.' },
 					send: async ( operation, record ) => {
 						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
 							id: record.id, expected_revision: record.revision, operation,
