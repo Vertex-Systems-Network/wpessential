@@ -17,6 +17,8 @@ use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportMapper;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInterface;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeListAjaxHandler;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
 use WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository;
@@ -58,6 +60,8 @@ final class CustomCodeModule implements ModuleInterface {
 			$repository = new WpdbCustomCodeRepository( $database, $networkId, $siteId );
 			$services->set( 'custom-code.repository', $repository );
 			$services->set( CustomCodeRepositoryInterface::class, $repository );
+			$lifecycle = new CustomCodeLifecycleService( $repository );
+			$services->set( 'custom-code.lifecycle', $lifecycle );
 			$list = new CustomCodeListReadModel( $repository );
 			$services->set( 'custom-code.list', $list );
 			$importer = new CustomCodeLegacyImportBatchService(
@@ -79,6 +83,17 @@ final class CustomCodeModule implements ModuleInterface {
 					)
 				);
 				CoreAjaxRoutes::expose( CustomCodeListAjaxHandler::TYPE );
+				$routes->register(
+					new AjaxRoute(
+						CustomCodeLifecycleAjaxHandler::TYPE,
+						new CustomCodeLifecycleAjaxHandler( $lifecycle ),
+						NonceOperation::Update,
+						'unfiltered_html',
+					)
+				);
+				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
+					CoreAjaxRoutes::expose( CustomCodeLifecycleAjaxHandler::TYPE );
+				}
 				$routes->register(
 					new AjaxRoute(
 						self::AJAX_LEGACY_IMPORT,

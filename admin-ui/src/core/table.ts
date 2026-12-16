@@ -888,6 +888,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	bottomBulkApply.addEventListener( 'click', applyBulk );
 
 	// Rows are re-rendered by the page script on refresh and status changes.
+	table.addEventListener( 'wpe-table-refresh', () => { apply(); } );
 	observer = options.remote ? null : new MutationObserver( apply );
 	apply();
 }

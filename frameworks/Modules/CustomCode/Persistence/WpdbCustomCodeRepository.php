@@ -149,7 +149,14 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			$id = bin2hex( random_bytes( 16 ) );
 		}
 
+		$expectedRevision = $record['expected_revision'] ?? null;
+		if ( $expectedRevision !== null && ( ! is_int( $expectedRevision ) || $expectedRevision < 1 ) ) {
+			throw new RuntimeException( 'Custom Code expected revision is invalid.' );
+		}
 		$existing    = $this->find( $id );
+		if ( $expectedRevision !== null && ( $existing === null || (int) $existing['revision_no'] !== $expectedRevision ) ) {
+			throw new RuntimeException( 'Custom Code revision conflict.' );
+		}
 		$language    = strtolower( trim( (string) ( $record['language'] ?? 'css' ) ) );
 		$status      = (string) ( $record['status'] ?? 'draft' );
 		$location    = (string) ( $record['hook_location'] ?? 'header_before' );
@@ -238,6 +245,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			$snapshotJson,
 			$checksum,
 			$reason,
+			$expectedRevision,
 		);
 
 		return $id;
@@ -448,9 +456,23 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		string $snapshotJson,
 		string $checksum,
 		string $reason,
+		?int $expectedRevision,
 	): void {
 		$this->database->beginTransaction();
 		try {
+			if ( $expectedRevision !== null ) {
+				$current = $this->database->getRow(
+					$this->database->prepare(
+						"SELECT revision_no FROM `{$this->tables->snippets}` WHERE network_id = %d AND site_id = %d AND id = %s FOR UPDATE",
+						$this->networkId,
+						$this->siteId,
+						$id,
+					),
+				);
+				if ( $current === null || (int) $current['revision_no'] !== $expectedRevision ) {
+					throw new RuntimeException( 'Custom Code revision conflict.' );
+				}
+			}
 			$this->saveSnippetRow(
 				$id,
 				$name,
