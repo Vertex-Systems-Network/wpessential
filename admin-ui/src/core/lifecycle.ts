@@ -18,6 +18,8 @@ export interface LifecycleContext< T extends LifecycleDefinition = LifecycleDefi
 	/** Sends one action for one definition through the page's AJAX routes. */
 	send: ( action: LifecycleAction, definition: T ) => Promise< void >;
 	duplicate?: ( definition: T ) => Promise< void >;
+	/** Module-specific confirmation text for destructive actions. */
+	confirmationMessage?: Partial< Record< 'trash' | 'delete', string > >;
 }
 
 export const isLocked = ( definition: LifecycleDefinition ): boolean => definition.payload.locked === true;
@@ -112,7 +114,8 @@ export async function runLifecycle< T extends LifecycleDefinition >( action: Lif
 	}
 	const prompt = CONFIRM[ action ]?.( applicable.length, ctx );
 	if ( prompt ) {
-		const ok = await confirmDialog( { title: prompt.title, message: prompt.message, confirmLabel: prompt.confirm, tone: 'danger' } );
+		const message = ( action === 'trash' || action === 'delete' ? ctx.confirmationMessage?.[ action ] : undefined ) ?? prompt.message;
+		const ok = await confirmDialog( { title: prompt.title, message, confirmLabel: prompt.confirm, tone: 'danger' } );
 		if ( ! ok ) {
 			return 0;
 		}
