@@ -38,3 +38,11 @@ This example defines the intended contract; registry availability and runtime in
 ## Implemented first extension: required listing columns
 
 The existing `TableOptions.columns` contract accepts `required?: boolean`. Required columns remain visible even when older saved preferences hide them and have no visibility toggle. The legacy `name` column remains required for compatibility. Example: `{ key: 'target', label: 'Target', visible: true, required: true }`. This extends the existing table renderer without a new layout or CSS. Runtime and visual verification remain pending on this PR.
+
+## Active execution order and completion evidence
+
+1. Close Custom Code first: use the shared CPT listing and BuilderEditorScreen configuration; finish each required field's render/edit/validate/save/read/display/delete lifecycle, execution safeguards and revisions. Capture before/after CPT comparison for list, editor, modal/drawer, responsive and dark mode states.
+2. Only after the Custom Code acceptance evidence is recorded, migrate Admin Columns form and listing through existing Free shared components. Preserve Pro ownership, saved-view revisions, preview and permissions.
+3. Continue to Fields/Groups and other modules in dependency order. Do not label a partial adapter as a finished module.
+
+While CLI/CI runs, continue independent code work; on failure repair that head and rerun. Missing local tooling is an environment recovery task; keep preparing verified changes and do not ask the owner for routine choices. Before any code push run the required local gate in a capable checkout. Report exact tests and visual evidence; do not infer visual parity from compilation.
