@@ -14,7 +14,7 @@ export const customCodeListingSchema: ListingSchema = parseListingSchema( {
 	{ key: 'devices', label: 'Devices', visible: false },
 	{ key: 'hook_location', label: 'Hook Location', visible: true },
 	{ key: 'display_on', label: 'Display On', visible: false },
-	{ key: 'shortcode_key', label: 'Shortcode', visible: true },
+	{ key: 'shortcode_key', label: 'Shortcode', visible: true, type: 'copyable', copyLabel: 'shortcode key' },
 	{ key: 'tags', label: 'Tags', visible: false },
 	{ key: 'by', label: 'By', visible: true },
 	{ key: 'revision_no', label: 'Revisions', visible: false },

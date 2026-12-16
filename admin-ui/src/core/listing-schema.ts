@@ -13,6 +13,8 @@ export interface ListingSchema {
 		label: string;
 		visible: boolean;
 		required?: boolean;
+		type?: string;
+		copyLabel?: string;
 	}>;
 }
 
@@ -45,15 +47,19 @@ export function parseListingSchema( input: unknown ): ListingSchema {
 	const seen = new Set<string>();
 	const columns: ListingSchema['columns'] = [];
 	for ( const column of input.columns ) {
-		if ( !record( column ) || !keys( column, [ 'key', 'label', 'visible', 'required' ] )
+		if ( !record( column ) || !keys( column, [ 'key', 'label', 'visible', 'required', 'type', 'copyLabel' ] )
 			|| !identifier( column.key ) || seen.has( column.key ) || !label( column.label )
 			|| typeof column.visible !== 'boolean'
+			|| ( column.type !== undefined && !identifier( column.type ) )
+			|| ( column.copyLabel !== undefined && !label( column.copyLabel ) )
 			|| ( column.required !== undefined && typeof column.required !== 'boolean' ) ) {
 			throw new Error( 'Invalid listing column.' );
 		}
 		seen.add( column.key );
 		columns.push( { key: column.key, label: column.label, visible: column.visible,
-			...( column.required === undefined ? {} : { required: column.required } ) } );
+			...( column.required === undefined ? {} : { required: column.required } ),
+			...( column.type === undefined ? {} : { type: column.type } ),
+			...( column.copyLabel === undefined ? {} : { copyLabel: column.copyLabel } ) } );
 	}
 	return { schemaVersion: 1, id: input.id, type: 'listing', itemsLabel: input.itemsLabel, perPage: input.perPage, columns };
 }

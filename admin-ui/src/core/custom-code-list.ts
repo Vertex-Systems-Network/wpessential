@@ -63,11 +63,8 @@ function displayDate( input: string ): string {
 }
 
 function addCell( row: HTMLTableRowElement, key: string, content: string ): void {
-	row.append( renderTableCell( { key, type: 'text' }, content ) );
-}
-
-function addShortcodeCell( row: HTMLTableRowElement, shortcode: string ): void {
-	row.append( renderTableCell( { key: 'shortcode_key', type: 'copyable', copyLabel: 'shortcode key' }, shortcode ) );
+	const column = customCodeListingSchema.columns.find( ( entry ) => entry.key === key );
+	row.append( renderTableCell( { key, type: column?.type ?? 'text', copyLabel: column?.copyLabel }, content ) );
 }
 
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
@@ -88,7 +85,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 	addCell( row, 'devices', breakpoints > 0 ? `${ breakpoints } selected` : '—' );
 	addCell( row, 'hook_location', hooks[ hook ] ?? hook );
 	addCell( row, 'display_on', targets > 0 ? `${ targets } conditions` : '—' );
-	addShortcodeCell( row, value( item, 'shortcode_key' ) );
+	addCell( row, 'shortcode_key', value( item, 'shortcode_key' ) );
 	const tags = Array.isArray( item.tags ) ? item.tags.filter( ( tag ): tag is string => typeof tag === 'string' ) : [];
 	addCell( row, 'tags', tags.join( ', ' ) );
 	addCell( row, 'by', authorId !== '' ? `User #${ authorId }` : '—' );
