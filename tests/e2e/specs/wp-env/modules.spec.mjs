@@ -583,6 +583,7 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
         priority: 10, hook_location: 'header_before',
       } });
       expect(editorRequests.at(-1).record).not.toHaveProperty('status');
+      await sampleRow.hover();
       await sampleRow.getByRole('button', { name: 'Edit', exact: true }).click();
       await expect(managedEditor).toBeVisible();
       await expect(managedEditor.getByLabel('Name')).toHaveValue('Remote sample');

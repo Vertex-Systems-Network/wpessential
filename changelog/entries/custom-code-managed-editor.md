@@ -4,3 +4,4 @@
 - Preserve existing targeting, status and legacy runtime on edit; new managed rows remain drafts and do not execute.
 - Normalize managed edit response types and keep status feedback visible after saves.
 - Consolidate the milestone in a single reviewable source commit; the follow-up records exact-head CI acceptance.
+- Exercise row hover before opening the shared editor in the WordPress browser audit.
