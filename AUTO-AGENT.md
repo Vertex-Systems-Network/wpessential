@@ -10,7 +10,7 @@ For every new module or update, inspect and reuse the approved Free common schem
 
 ## Active Custom Code closeout lane
 
-Prioritize Custom Code until its listing and New/Edit UI use the approved CPT common components and pass visual, lifecycle, permission and persistence checks. Then work on Admin Columns, then the next dependency-ready module. A missing local runtime triggers toolchain recovery and continued safe source work; it is not a reason to repeatedly stop with a plan or ask the owner for routine decisions. Do not push code without the required pre-push gate, and do not equate green CI with visual acceptance.
+Complete Common UI and verify CPT/Taxonomy parity first. Then prioritize Custom Code until its listing and New/Edit UI use the approved CPT common components and pass visual, lifecycle, permission and persistence checks. Then work on Admin Columns, then the next dependency-ready module. A missing local runtime triggers toolchain recovery and continued safe source work; it is not a reason to repeatedly stop with a plan or ask the owner for routine decisions. Do not push code without the required pre-push gate, and do not equate green CI with visual acceptance.
 
 ## Continuous execution directive
 
