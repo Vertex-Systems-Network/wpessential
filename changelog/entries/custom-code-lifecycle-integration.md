@@ -22,3 +22,5 @@
 
 - Restrict lifecycle nonce exposure to principals with unfiltered_html while preserving independent dispatcher authorization. Add malformed-payload tests proving invalid requests cannot access the repository.
 - Finalize the bounded managed lock/unlock/trash/restore integration for required CLI/CI validation. Runtime cutover, full editor, activation and visual certification are outside this bounded acceptance and remain pending.
+
+- Bind action state to currently rendered rows. Discarded list responses can no longer clear the action state of the visible page.

@@ -126,7 +126,7 @@ export function initCustomCodeList(): void {
 		const panel = table.closest< HTMLElement >( '[data-wpe-custom-code-list-panel]' );
 		const settingsButton = panel?.querySelector< HTMLButtonElement >( '[data-wpe-table-settings-button]' ) ?? null;
 		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
-		const records = new Map<string, LifecycleDefinition>();
+		const records = new WeakMap<HTMLTableRowElement, LifecycleDefinition>();
 		const feedback = document.createElement( 'p' );
 		feedback.setAttribute( 'role', 'status' );
 		feedback.textContent = 'Managed records only. Runtime execution still uses the legacy editor.';
@@ -141,7 +141,11 @@ export function initCustomCodeList(): void {
 			busy = true;
 			table.setAttribute( 'aria-busy', 'true' );
 			try {
-				const selected = ids.map( ( id ) => records.get( id ) ).filter( ( record ): record is LifecycleDefinition => !!record && allowed( action, record ) );
+				const selectedIds = new Set( ids );
+				const selected = Array.from( table.querySelectorAll<HTMLTableRowElement>( 'tbody > tr[data-wpe-custom-code-row]' ) )
+					.filter( ( row ) => ! row.hidden )
+					.map( ( row ) => records.get( row ) )
+					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
 				const changed = await runLifecycle( action as LifecycleAction, selected, {
 					noun: { one: 'managed snippet', many: 'managed snippets' },
 					send: async ( operation, record ) => {
@@ -193,17 +197,12 @@ export function initCustomCodeList(): void {
 				run: execute,
 				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
 				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {
-					const record = records.get( row.dataset.wpeId ?? '' );
+					const record = records.get( row );
 					return !!record && allowed( action, record );
 				},
 			} } : {} ),
 			remote: {
-				load: async ( request ) => {
-					const result = await loadPage( request );
-					const currentIds = new Set( result.items.map( ( item ) => value( item, 'id' ) ) );
-					for ( const id of records.keys() ) if ( !currentIds.has( id ) ) records.delete( id );
-					return result;
-				},
+				load: loadPage,
 				renderRow: ( item ) => {
 					const row = renderRow( item );
 					const definition: LifecycleDefinition = {
@@ -211,7 +210,7 @@ export function initCustomCodeList(): void {
 						status: value( item, 'status' ),
 						payload: { locked: item.is_locked === true, trashed: item.status === 'trash' },
 					};
-					records.set( definition.id, definition );
+					records.set( row, definition );
 					if ( canMutate ) {
 						const actions = rowActions( definition );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
