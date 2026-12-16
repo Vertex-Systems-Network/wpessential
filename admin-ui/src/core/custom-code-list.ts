@@ -1,3 +1,5 @@
+import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
+import { ajaxConfig } from './ajax';
 import { renderTableCell } from './table-cell';
 import { customCodeListingSchema, languages, hooks, customCodeListControls } from './custom-code-listing-schema';
 import { ajax } from './ajax';
@@ -122,6 +124,45 @@ export function initCustomCodeList(): void {
 		const panel = table.closest< HTMLElement >( '[data-wpe-custom-code-list-panel]' );
 		const settingsButton = panel?.querySelector< HTMLButtonElement >( '[data-wpe-table-settings-button]' ) ?? null;
 		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
+		const records = new Map<string, LifecycleDefinition>();
+		const feedback = document.createElement( 'p' );
+		feedback.setAttribute( 'role', 'status' );
+		feedback.textContent = 'Managed records only. Runtime execution still uses the legacy editor.';
+		table.before( feedback );
+		let busy = false;
+		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
+			action === 'unlock' ? definition.payload.locked === true :
+			action === 'restore' ? definition.payload.trashed === true && definition.payload.locked !== true :
+			( action === 'lock' || action === 'trash' ) && definition.payload.trashed !== true && definition.payload.locked !== true;
+		const execute = async ( action: string, ids: string[] ): Promise<void> => {
+			if ( busy || ![ 'lock', 'unlock', 'trash', 'restore' ].includes( action ) ) return;
+			busy = true;
+			table.setAttribute( 'aria-busy', 'true' );
+			try {
+				const selected = ids.map( ( id ) => records.get( id ) ).filter( ( record ): record is LifecycleDefinition => !!record && allowed( action, record ) );
+				const changed = await runLifecycle( action as LifecycleAction, selected, {
+					noun: { one: 'managed snippet', many: 'managed snippets' },
+					send: async ( operation, record ) => {
+						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
+							id: record.id, expected_revision: record.revision, operation,
+						} );
+						if ( result.id !== record.id || result.revision !== record.revision + 1 ) throw new Error( 'Invalid lifecycle response. Refresh and retry.' );
+					},
+				} );
+				feedback.textContent = changed > 0 ? `${ changed } managed records updated.` : 'No records changed.';
+			} catch ( error ) {
+				feedback.textContent = error instanceof Error ? error.message : 'Action failed. Refresh and retry.';
+			} finally {
+				busy = false;
+				table.removeAttribute( 'aria-busy' );
+				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+			}
+		};
+		table.addEventListener( 'click', ( event ) => {
+			const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>( '[data-wpe-row-action]' ) : null;
+			if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
+		} );
+		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
 		enhanceTable( table, {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
 			itemsLabel: customCodeListingSchema.itemsLabel,
@@ -137,9 +178,35 @@ export function initCustomCodeList(): void {
 			dateFilter: { column: columnIndex( customCodeListControls.date.key ), label: customCodeListControls.date.label, visible: customCodeListControls.date.visible },
 			dateRange: { column: columnIndex( customCodeListControls.dateRange.key ), label: customCodeListControls.dateRange.label, visible: customCodeListControls.dateRange.visible },
 			sortable: customCodeListControls.sortable.map( ( sort ) => ( { column: columnIndex( sort.key ), numeric: sort.numeric } ) ),
+			...( canMutate ? { bulk: {
+				actions: ( view: string ): Array<[string,string]> => view === 'trash' ? [['restore','Restore']] : [['lock','Lock'],['unlock','Unlock'],['trash','Move to Trash']],
+				run: execute,
+				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
+				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {
+					const record = records.get( row.dataset.wpeId ?? '' );
+					return !!record && allowed( action, record );
+				},
+			} } : {} ),
 			remote: {
 				load: loadPage,
-				renderRow,
+				renderRow: ( item ) => {
+					const row = renderRow( item );
+					const definition: LifecycleDefinition = {
+						id: value( item, 'id' ), revision: Number( item.revision_no ),
+						status: value( item, 'status' ),
+						payload: { locked: item.is_locked === true, trashed: item.status === 'trash' },
+					};
+					records.set( definition.id, definition );
+					if ( canMutate ) {
+						const actions = rowActions( definition );
+						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
+							if ( !allowed( button.dataset.wpeRowAction ?? '', definition ) ) button.remove();
+						} );
+						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();
+						row.querySelector( '[data-wpe-column="name"]' )?.append( actions );
+					}
+					return row;
+				},
 				maxPerPage: 100,
 				maxSearchLength: 120,
 			},

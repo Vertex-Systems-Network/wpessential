@@ -8,3 +8,6 @@
 
 - Integrate managed lock/unlock/trash/restore/deactivate/draft service and typed AJAX route through existing nonce/capability dispatcher. Preserve source and use expected revisions; no legacy execution writes or activation.
 - Add lifecycle lock/trash/restore, source preservation, stale revision and concurrent-write failure coverage. Shared row/bulk UI and full integration acceptance remain pending.
+
+- Connect managed lock/unlock/trash/restore to existing shared row actions, selection/bulk controls and confirmation runner; suppress unsupported edit/activation/delete actions.
+- Add in-flight guard, accessible action feedback, revision-response validation and shared remote refresh event after success/failure to recover partial bulk outcomes. UI warns that execution remains legacy. Full E2E verification pending.
