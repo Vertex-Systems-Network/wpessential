@@ -273,3 +273,56 @@ test('listing schema validates JSON data and rejects unsupported configuration',
   expect(results.valid.id).toBe('fixture');
   expect(results.rejected.every(Boolean)).toBe(true);
 });
+
+test('shared cell registry renders untrusted values as text and guards extension IDs', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const result = await page.evaluate(() => {
+    const ui = window.wpessentialUi;
+    const unsafe = '<img src=x onerror=alert(1)>';
+    const text = ui.renderTableCell({key: 'name', type: 'text'}, unsafe);
+    const fallback = ui.renderTableCell({key: 'name', type: 'unknown'}, unsafe);
+    const empty = ui.renderTableCell({key: 'name', type: 'copyable'}, '');
+    let duplicate = false;
+    try { ui.registerCellRenderer('text', () => document.createElement('td')); } catch { duplicate = true; }
+    ui.registerCellRenderer('fixture-cell', (config, value) => {
+      const td = document.createElement('td');
+      td.textContent = 'Extension: ' + value;
+      return td;
+    });
+    return {
+      text: text.textContent, fallback: fallback.textContent,
+      images: text.querySelectorAll('img').length + fallback.querySelectorAll('img').length,
+      empty: empty.textContent, emptyButtons: empty.querySelectorAll('button').length,
+      duplicate, extension: ui.renderTableCell({key:'name',type:'fixture-cell'},'ok').textContent
+    };
+  });
+  expect(result).toEqual({
+    text: '<img src=x onerror=alert(1)>', fallback: '<img src=x onerror=alert(1)>',
+    images: 0, empty: '—', emptyButtons: 0, duplicate: true, extension: 'Extension: ok'
+  });
+});
+
+test('shared copyable cell reports clipboard success and failure', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  for (const fails of [false, true]) {
+    await page.evaluate((fails) => {
+      Object.defineProperty(navigator, 'clipboard', {configurable:true, value:{
+        writeText: async (value) => {
+          if (fails) throw new Error('Clipboard unavailable');
+          window.fixtureCopied = value;
+        }
+      }});
+      document.querySelector('#copy-fixture')?.remove();
+      const cell = window.wpessentialUi.renderTableCell({key:'shortcode_key',type:'copyable',copyLabel:'shortcode key'}, 'wpecc_fixture');
+      const table = document.createElement('table');
+      table.id = 'copy-fixture';
+      table.createTBody().insertRow().append(cell);
+      document.querySelector('[data-wpessential-surface="core"]').append(table);
+    }, fails);
+    const button = page.locator('#copy-fixture button');
+    await button.click();
+    await expect(button).toHaveText(fails ? 'Copy failed' : 'Copied');
+    await expect(button).toHaveAttribute('aria-label', fails ? 'Could not copy shortcode key wpecc_fixture' : 'Copied shortcode key wpecc_fixture');
+    if (!fails) expect(await page.evaluate(() => window.fixtureCopied)).toBe('wpecc_fixture');
+  }
+});

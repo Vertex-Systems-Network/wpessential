@@ -1,3 +1,4 @@
+import { registerCellRenderer, renderTableCell } from './core/table-cell';
 import { parseListingSchema } from './core/listing-schema';
 import './ui.scss';
 import { initAjaxForms } from './core/forms';
@@ -11,7 +12,7 @@ import { BULK_ACTIONS, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from
 import { statusCell } from './core/status-pill';
 
 // The list-table toolkit for Pro builder screens, so their lists look and behave like the CPT list.
-( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, LIFECYCLE_VIEWS };
+( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { registerCellRenderer, renderTableCell, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, LIFECYCLE_VIEWS };
 
 function matches( element: HTMLElement, query: string ): boolean {
 	return query === '' || ( element.dataset.search ?? '' ).includes( query );
