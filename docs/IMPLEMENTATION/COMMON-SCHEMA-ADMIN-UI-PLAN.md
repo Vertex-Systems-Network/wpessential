@@ -41,8 +41,18 @@ The existing `TableOptions.columns` contract accepts `required?: boolean`. Requi
 
 ## Active execution order and completion evidence
 
-1. Close Custom Code first: use the shared CPT listing and BuilderEditorScreen configuration; finish each required field's render/edit/validate/save/read/display/delete lifecycle, execution safeguards and revisions. Capture before/after CPT comparison for list, editor, modal/drawer, responsive and dark mode states.
+1. Complete Common UI first, including CPT and Taxonomy functional and visual regression evidence. Then close Custom Code: use the shared CPT listing and BuilderEditorScreen configuration; finish each required field's render/edit/validate/save/read/display/delete lifecycle, execution safeguards and revisions. Capture before/after CPT comparison for list, editor, modal/drawer, responsive and dark mode states.
 2. Only after the Custom Code acceptance evidence is recorded, migrate Admin Columns form and listing through existing Free shared components. Preserve Pro ownership, saved-view revisions, preview and permissions.
 3. Continue to Fields/Groups and other modules in dependency order. Do not label a partial adapter as a finished module.
 
 While CLI/CI runs, continue independent code work; on failure repair that head and rerun. Missing local tooling is an environment recovery task; keep preparing verified changes and do not ask the owner for routine choices. Before any code push run the required local gate in a capable checkout. Report exact tests and visual evidence; do not infer visual parity from compilation.
+
+## Listing controls v1
+
+Call wpessentialUi.listingOptions with a validated listing object and supply rowSelector and trusted lifecycle adapters separately to enhanceTable. Example input:
+
+```json
+{"schemaVersion":1,"id":"books","type":"listing","itemsLabel":"Books","perPage":20,"columns":[{"key":"count","label":"Count","visible":true,"sort":"number"}],"filters":[{"key":"count","type":"select","label":"Count","visible":false}]}
+```
+
+Sort accepts text or number. Filters reference column keys and support select (optional split), date and dateRange. Each date control is unique. The existing drawer consumes visibility defaults. Keep persisted column positions stable for legacy index preferences. Run node tests/listing-options.mjs on Node 24.

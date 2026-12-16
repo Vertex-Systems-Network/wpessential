@@ -433,7 +433,7 @@ Pre-push coding standards for every new or updated module and shared component:
 - fix standards, syntax, validation and test failures before pushing; no CI-based formatting or trial-and-error checkpoint pushes. A missing local toolchain is a blocker to the mandatory local gate, not permission to skip it.
 
 Active module lane and toolchain recovery (owner priority):
-- Finish Custom Code to verified CPT visual and functional parity before starting Admin Columns; then migrate Admin Columns, then select the next dependency-ready module. A partial shared component or green build is not module completion.
+- Complete the shared UI and verify CPT/Taxonomy parity first. Then finish Custom Code to verified CPT visual and functional parity before starting Admin Columns; then migrate Admin Columns, then select the next dependency-ready module. A partial shared component or green build is not module completion.
 - Keep implementation, schema, backend lifecycle, docs and visual regression in one reviewable milestone. Run useful independent audit/code work while checks run; return to a failed head immediately.
 - If PHP/Composer or a repository checkout is missing, discover a capable available executor, provision the toolchain where permitted, or continue preparing and validating source changes without pushing unverified code. Record the exact missing command. Do not ask the owner for a routine environment or implementation decision and do not end with a repeated status-only report while safe work remains.
 - Treat CI success as evidence of that exact head, not as proof that a pre-push local gate ran. Never claim 100% UI parity until before/after browser evidence and behavior tests pass.
