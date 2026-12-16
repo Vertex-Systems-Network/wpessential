@@ -261,6 +261,8 @@ test('listing schema validates JSON data and rejects unsupported configuration',
     const parsed = parse(JSON.parse(JSON.stringify(valid)));
     const detached = parsed !== valid && parsed.columns !== valid.columns;
     const invalid = [
+      {...valid, columns: [{...valid.columns[0], type: () => true}]},
+      {...valid, columns: [{...valid.columns[0], copyLabel: 123}]},
       {...valid, schemaVersion: 2}, {...valid, perPage: 0}, {...valid, perPage: 101},
       {...valid, columns: []}, {...valid, columns: [...valid.columns, ...valid.columns]},
       {...valid, columns: [{key: 'constructor', label: 'Unsafe', visible: true}]},
@@ -325,4 +327,14 @@ test('shared copyable cell reports clipboard success and failure', async ({ page
     await expect(button).toHaveAttribute('aria-label', fails ? 'Could not copy shortcode key wpecc_fixture' : 'Copied shortcode key wpecc_fixture');
     if (!fails) expect(await page.evaluate(() => window.fixtureCopied)).toBe('wpecc_fixture');
   }
+});
+
+test('listing schemas preserve registered renderer IDs and copy labels', async ({page}) => {
+  await visitCore(page, 'wpessential');
+  const column = await page.evaluate(() => window.wpessentialUi.parseListingSchema({
+    schemaVersion:1,id:'fixture',type:'listing',itemsLabel:'Items',perPage:20,
+    columns:[{key:'shortcode',label:'Shortcode',visible:true,type:'copyable',copyLabel:'shortcode key'}]
+  }).columns[0]);
+  expect(column.type).toBe('copyable');
+  expect(column.copyLabel).toBe('shortcode key');
 });
