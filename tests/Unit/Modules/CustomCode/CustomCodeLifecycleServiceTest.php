@@ -1,0 +1,59 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WPEssential\Tests\Unit\Modules\CustomCode;
+
+use PHPUnit\Framework\TestCase;
+use RuntimeException;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
+
+final class CustomCodeLifecycleServiceTest extends TestCase {
+	public function testLifecyclePreservesSourceAndRequiresCurrentRevision(): void {
+		$repository = new LifecycleRepository();
+		$service = new CustomCodeLifecycleService( $repository );
+		self::assertTrue( $service->apply( 'row01', 1, 'lock' )['is_locked'] );
+		try {
+			$service->apply( 'row01', 2, 'trash' );
+			self::fail( 'Locked row was mutated.' );
+		} catch ( RuntimeException ) {
+			self::assertSame( 2, $repository->row['revision_no'] );
+		}
+		$service->apply( 'row01', 2, 'unlock' );
+		self::assertSame( 'trash', $service->apply( 'row01', 3, 'trash' )['status'] );
+		self::assertSame( 'draft', $service->apply( 'row01', 4, 'restore' )['status'] );
+		self::assertSame( 'private-source', $repository->row['source_code'] );
+		try {
+			$service->apply( 'row01', 1, 'disable' );
+			self::fail( 'Stale revision was accepted.' );
+		} catch ( RuntimeException ) {
+			self::assertSame( 5, $repository->row['revision_no'] );
+		}
+	}
+
+	public function testConcurrentWriteRejectsWithoutReturningSuccess(): void {
+		$repository = new LifecycleRepository();
+		$repository->conflict = true;
+		$this->expectException( RuntimeException::class );
+		( new CustomCodeLifecycleService( $repository ) )->apply( 'row01', 1, 'trash' );
+	}
+}
+
+final class LifecycleRepository implements CustomCodeRepositoryInterface {
+	/** @var array<string,mixed> */
+	public array $row = [ 'id' => 'row01', 'revision_no' => 1, 'status' => 'draft', 'is_locked' => false, 'source_code' => 'private-source' ];
+	public bool $conflict = false;
+	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array { return []; }
+	public function tagsForSnippets( array $snippetIds ): array { return []; }
+	public function find( string $id ): ?array { return $id === 'row01' ? $this->row : null; }
+	public function count( array $filters = [] ): int { return 1; }
+	public function save( array $record ): string {
+		if ( $this->conflict || $record['expected_revision'] !== $this->row['revision_no'] ) {
+			throw new RuntimeException( 'Concurrent write conflict.' );
+		}
+		$record['revision_no'] = $this->row['revision_no'] + 1;
+		$this->row = $record;
+		return 'row01';
+	}
+}
