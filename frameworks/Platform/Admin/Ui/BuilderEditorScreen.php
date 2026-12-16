@@ -9,7 +9,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 /**
- * Shared, configuration-driven New/Edit screen for post types and taxonomies.
+ * Shared, configuration-driven New/Edit screen for managed modules.
  * Surface-specific fields and option groups are supplied as data. No render callbacks.
  */
 final class BuilderEditorScreen {
@@ -18,7 +18,7 @@ final class BuilderEditorScreen {
 	 * Render an editor from a shared layout configuration.
 	 *
 	 * @param array{
-	 *     surface:'cpt'|'taxonomy',
+	 *     surface:'cpt'|'taxonomy'|'custom-code',
 	 *     title:string,
 	 *     icon:string,
 	 *     levelStatus:string,
@@ -51,7 +51,7 @@ final class BuilderEditorScreen {
 		return $html . self::finish();
 	}
 
-	/** @param list<array<string,mixed>> $fields @param 'cpt'|'taxonomy' $surface */
+	/** @param list<array<string,mixed>> $fields @param 'cpt'|'taxonomy'|'custom-code' $surface */
 	private static function renderFields( array $fields, string $surface ): string {
 		$html = '';
 		foreach ( $fields as $field ) {
@@ -114,7 +114,7 @@ final class BuilderEditorScreen {
 					}
 					$control .= '</select>';
 				} elseif ( $type === 'textarea' ) {
-					$control = '<textarea' . Attributes::render( $attributes + [ 'rows' => 3 ] ) . '></textarea>';
+					$control = '<textarea' . Attributes::render( $attributes + [ 'rows' => 3 ] ) . '>' . esc_html( (string) ( $field['value'] ?? '' ) ) . '</textarea>';
 				} else {
 					$control = '<input' . Attributes::render( $attributes + [ 'type' => $type ] ) . '>';
 				}
@@ -152,7 +152,7 @@ final class BuilderEditorScreen {
 		return $result;
 	}
 
-	/** @param array<string,mixed> $option @param 'cpt'|'taxonomy' $surface */
+	/** @param array<string,mixed> $option @param 'cpt'|'taxonomy'|'custom-code' $surface */
 	private static function renderFieldset( array $option, string $surface ): string {
 		$id        = is_string( $option['id'] ?? null ) ? $option['id'] : '';
 		$title     = is_string( $option['title'] ?? null ) ? $option['title'] : '';
@@ -193,7 +193,7 @@ final class BuilderEditorScreen {
 		return $html . '</div>';
 	}
 
-	/** @param 'cpt'|'taxonomy' $surface */
+	/** @param 'cpt'|'taxonomy'|'custom-code' $surface */
 	private static function start( string $surface, string $title, string $icon, string $levelStatus ): string {
 		$editorTitleId = 'wpessential-' . $surface . '-editor-title';
 		$html          = '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="'
@@ -218,7 +218,7 @@ final class BuilderEditorScreen {
 		return '</form></section>';
 	}
 
-	/** @param array<string,mixed> $config @param 'cpt'|'taxonomy' $surface */
+	/** @param array<string,mixed> $config @param 'cpt'|'taxonomy'|'custom-code' $surface */
 	private static function renderValidation( array $config, string $surface ): string {
 		$id    = 'wpessential-' . $surface . '-validation';
 		$html  = '<div id="' . esc_attr( $id ) . '" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="' . esc_attr( $id . '-title' ) . '" hidden>';

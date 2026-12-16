@@ -118,6 +118,136 @@ async function loadPage( request: RemoteTableRequest ): Promise< RemoteTableResu
 	};
 }
 
+
+type ManagedDraft = {
+	id: string;
+	name: string;
+	description: string;
+	language: string;
+	source_code: string;
+	priority: number | string;
+	hook_location: string;
+	status: string;
+	is_locked: boolean;
+	revision_no: number | string;
+};
+
+/** The existing shared editor owns the markup; this adapter owns managed draft transport. */
+function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null ): ( id: string ) => Promise<void> {
+	const wrapper = document.querySelector<HTMLElement>( '[data-wpe-managed-editor]' );
+	const form = wrapper?.querySelector<HTMLFormElement>( '#wpessential-custom-code-form' );
+	const add = panel?.querySelector<HTMLButtonElement>( '[data-wpe-managed-add]' );
+	const feedback = wrapper?.querySelector<HTMLElement>( '[data-wpe-managed-editor-feedback]' );
+	const title = wrapper?.querySelector<HTMLElement>( '#wpessential-custom-code-editor-title' );
+	const name = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-name' );
+	const description = form?.querySelector<HTMLTextAreaElement>( '#wpessential-custom-code-description' );
+	const language = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-language' );
+	const source = form?.querySelector<HTMLTextAreaElement>( '#wpessential-custom-code-source' );
+	const priority = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-priority' );
+	const hook = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-hook' );
+	const cancel = form?.querySelector<HTMLButtonElement>( '[data-wpe-managed-cancel]' );
+	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
+		return async () => {};
+	}
+	const native = window as unknown as {
+		wpeSnippetEditorSettings?: Record<string, Record<string, unknown>>;
+		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => { codemirror: { save: () => void; toTextArea: () => void } } } };
+	};
+	let editor: { save: () => void; toTextArea: () => void } | null = null;
+	let selected: ManagedDraft | null = null;
+	let pending = false;
+	let sequence = 0;
+	const announce = ( message: string ): void => {
+		table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: message } ) );
+	};
+	const closeCode = (): void => {
+		if ( editor ) {
+			editor.save();
+			editor.toTextArea();
+			editor = null;
+		}
+	};
+	const openCode = (): void => {
+		const key = language.value === 'javascript' ? 'js' : language.value;
+		const settings = native.wpeSnippetEditorSettings?.[ key ];
+		if ( settings && native.wp?.codeEditor ) editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
+	};
+	const show = ( record: ManagedDraft | null ): void => {
+		closeCode();
+		selected = record;
+		name.value = record?.name ?? '';
+		description.value = record?.description ?? '';
+		language.value = record?.language ?? 'css';
+		source.value = record?.source_code ?? '';
+		priority.value = String( record?.priority ?? 10 );
+		hook.value = record?.hook_location ?? 'header_before';
+		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
+		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
+		wrapper.hidden = false;
+		openCode();
+		name.focus();
+	};
+	add.addEventListener( 'click', () => { if ( !pending ) { sequence++; show( null ); } } );
+	cancel.addEventListener( 'click', () => { if ( !pending ) { sequence++; closeCode(); wrapper.hidden = true; } } );
+	language.addEventListener( 'change', () => { closeCode(); openCode(); } );
+	form.addEventListener( 'submit', ( event ) => {
+		event.preventDefault();
+		if ( pending ) return;
+		closeCode();
+		const numericPriority = Number( priority.value );
+		if ( !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
+			feedback.textContent = 'Priority must be a whole number between 0 and 1000.';
+			openCode();
+			return;
+		}
+		pending = true;
+		form.setAttribute( 'aria-busy', 'true' );
+		void ( async () => {
+			try {
+				const record: Record<string, unknown> = {
+					name: name.value, description: description.value, language: language.value,
+					source_code: source.value, priority: numericPriority, hook_location: hook.value,
+				};
+				if ( selected ) {
+					record.id = selected.id;
+					record.expected_revision = Number( selected.revision_no );
+				}
+				const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
+				if ( !saved || typeof saved.id !== 'string' || !Number.isInteger( Number( saved.revision_no ) )
+					|| saved.status === 'active' || saved.status === 'trash' ) throw new Error( 'Unexpected editor response. Refresh and retry.' );
+				selected = saved;
+				feedback.textContent = 'Managed draft saved.';
+				announce( 'Managed draft saved.' );
+				wrapper.hidden = true;
+				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+			} catch ( error ) {
+				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be saved.';
+				openCode();
+			} finally {
+				pending = false;
+				form.removeAttribute( 'aria-busy' );
+			}
+		} )();
+	} );
+	return async ( id: string ): Promise<void> => {
+		if ( pending || !/^[a-z0-9]{1,32}$/.test( id ) ) return;
+		const request = ++sequence;
+		feedback.textContent = 'Loading managed draft…';
+		announce( 'Loading managed draft…' );
+		try {
+			const record = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'read', id } );
+			if ( request !== sequence ) return;
+			if ( record.id !== id || record.is_locked || ![ 'draft', 'inactive' ].includes( record.status ) ) throw new Error( 'This managed draft is unavailable for editing.' );
+			show( record );
+		} catch ( error ) {
+			if ( request === sequence ) {
+				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be loaded.';
+				announce( feedback.textContent );
+			}
+		}
+	};
+}
+
 /** Connects Custom Code to the shared CPT list table with true database pagination. */
 export function initCustomCodeList(): void {
 	for ( const table of Array.from( document.querySelectorAll< HTMLTableElement >( '[data-wpe-custom-code-list]' ) ) ) {
@@ -127,7 +257,11 @@ export function initCustomCodeList(): void {
 		const settingsButton = panel?.querySelector< HTMLButtonElement >( '[data-wpe-table-settings-button]' ) ?? null;
 		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
 		const records = new WeakMap<HTMLTableRowElement, LifecycleDefinition>();
+		const openEditor = bindManagedEditor( table, panel );
 		const feedback = document.createElement( 'p' );
+		table.addEventListener( 'wpe-managed-editor-feedback', ( event ) => {
+			if ( event instanceof CustomEvent && typeof event.detail === 'string' ) feedback.textContent = event.detail;
+		} );
 		feedback.setAttribute( 'role', 'status' );
 		feedback.textContent = 'Managed records only. Runtime execution still uses the legacy editor.';
 		table.before( feedback );
@@ -175,7 +309,8 @@ export function initCustomCodeList(): void {
 		};
 		table.addEventListener( 'click', ( event ) => {
 			const target = event.target instanceof Element ? event.target.closest<HTMLButtonElement>( '[data-wpe-row-action]' ) : null;
-			if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
+			if ( target?.dataset.wpeRowAction === 'edit' ) void openEditor( target.dataset.wpeRowId ?? '' );
+			else if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
 		} );
 		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
 		enhanceTable( table, {
@@ -215,7 +350,8 @@ export function initCustomCodeList(): void {
 					if ( canMutate ) {
 						const actions = rowActions( definition );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
-							if ( !allowed( button.dataset.wpeRowAction ?? '', definition ) ) button.remove();
+							const action = button.dataset.wpeRowAction ?? '';
+							if ( !allowed( action, definition ) && !( action === 'edit' && !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) ) ) button.remove();
 						} );
 						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();
 						row.querySelector( '[data-wpe-column="name"]' )?.append( actions );

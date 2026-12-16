@@ -18,6 +18,8 @@ use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportPreview;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInterface;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeListAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditorAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
@@ -62,6 +64,8 @@ final class CustomCodeModule implements ModuleInterface {
 			$services->set( CustomCodeRepositoryInterface::class, $repository );
 			$lifecycle = new CustomCodeLifecycleService( $repository );
 			$services->set( 'custom-code.lifecycle', $lifecycle );
+			$editor = new CustomCodeDraftEditor( $repository );
+			$services->set( 'custom-code.editor', $editor );
 			$list = new CustomCodeListReadModel( $repository );
 			$services->set( 'custom-code.list', $list );
 			$importer = new CustomCodeLegacyImportBatchService(
@@ -93,6 +97,17 @@ final class CustomCodeModule implements ModuleInterface {
 				);
 				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
 					CoreAjaxRoutes::expose( CustomCodeLifecycleAjaxHandler::TYPE );
+				}
+				$routes->register(
+					new AjaxRoute(
+						CustomCodeDraftEditorAjaxHandler::TYPE,
+						new CustomCodeDraftEditorAjaxHandler( $editor ),
+						NonceOperation::Update,
+						'unfiltered_html',
+					)
+				);
+				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
+					CoreAjaxRoutes::expose( CustomCodeDraftEditorAjaxHandler::TYPE );
 				}
 				$routes->register(
 					new AjaxRoute(

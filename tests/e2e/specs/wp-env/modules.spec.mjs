@@ -502,8 +502,24 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await openAdmin(page, 'wpessential-site-kit');
       await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
       const listRequests = [];
+      const editorRequests = [];
       await page.route('**/wp-admin/admin-ajax.php', async (route) => {
         const params = new URLSearchParams(route.request().postData() || '');
+        if (params.get('type') === 'custom-code.editor') {
+          const payload = JSON.parse(params.get('payload_json') || '{}');
+          editorRequests.push(payload);
+          const data = payload.operation === 'read'
+            ? { id: 'listitem1', name: 'Remote sample', description: 'Synthetic test row',
+                language: 'css', source_code: 'body { color: red; }', priority: 20,
+                hook_location: 'header_before', status: 'draft', revision_no: 2, is_locked: false }
+            : { id: 'managed1', name: payload.record.name, description: payload.record.description,
+                language: payload.record.language, source_code: payload.record.source_code,
+                priority: payload.record.priority, hook_location: payload.record.hook_location,
+                status: 'draft', revision_no: 1, is_locked: false };
+          await route.fulfill({ status: 200, contentType: 'application/json',
+            body: JSON.stringify({ success: true, data }) });
+          return;
+        }
         if (params.get('type') !== 'custom-code.list') {
           await route.continue();
           return;
@@ -552,6 +568,28 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(managedPanel).toBeVisible();
       const sampleRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]');
       await expect(sampleRow).toContainText('Remote sample');
+      await managedPanel.getByRole('button', { name: 'Add managed draft' }).click();
+      const managedEditor = page.locator('[data-wpe-managed-editor]');
+      await expect(managedEditor).toBeVisible();
+      await managedEditor.getByLabel('Name').fill('New managed draft');
+      await managedEditor.getByLabel('Description').fill('Draft only');
+      await managedEditor.getByLabel('Language').selectOption('php');
+      await managedEditor.getByLabel('Source code').fill('<?php echo "inert";');
+      await managedEditor.getByRole('button', { name: 'Save draft' }).click();
+      await expect(managedEditor).toBeHidden();
+      await expect(managedPanel).toContainText('Managed draft saved.');
+      expect(editorRequests.at(-1)).toMatchObject({ operation: 'save', record: {
+        name: 'New managed draft', language: 'php', source_code: '<?php echo "inert";',
+        priority: 10, hook_location: 'header_before',
+      } });
+      expect(editorRequests.at(-1).record).not.toHaveProperty('status');
+      await sampleRow.getByRole('button', { name: 'Edit', exact: true }).click();
+      await expect(managedEditor).toBeVisible();
+      await expect(managedEditor.getByLabel('Name')).toHaveValue('Remote sample');
+      expect(editorRequests.at(-1)).toEqual({ operation: 'read', id: 'listitem1' });
+      await managedEditor.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(managedEditor).toBeHidden();
+
       await expect(sampleRow).toContainText('CSS');
       await expect(sampleRow).toContainText('Header — Before');
       await expect(sampleRow).toContainText('1 selected');
