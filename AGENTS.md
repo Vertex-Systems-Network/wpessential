@@ -432,6 +432,12 @@ Pre-push coding standards for every new or updated module and shared component:
 - include schema documentation and a changelog entry in the same milestone; verify visual parity when admin UI changes, and record real test output rather than claiming an unavailable gate passed;
 - fix standards, syntax, validation and test failures before pushing; no CI-based formatting or trial-and-error checkpoint pushes. A missing local toolchain is a blocker to the mandatory local gate, not permission to skip it.
 
+Active module lane and toolchain recovery (owner priority):
+- Finish Custom Code to verified CPT visual and functional parity before starting Admin Columns; then migrate Admin Columns, then select the next dependency-ready module. A partial shared component or green build is not module completion.
+- Keep implementation, schema, backend lifecycle, docs and visual regression in one reviewable milestone. Run useful independent audit/code work while checks run; return to a failed head immediately.
+- If PHP/Composer or a repository checkout is missing, discover a capable available executor, provision the toolchain where permitted, or continue preparing and validating source changes without pushing unverified code. Record the exact missing command. Do not ask the owner for a routine environment or implementation decision and do not end with a repeated status-only report while safe work remains.
+- Treat CI success as evidence of that exact head, not as proof that a pre-push local gate ran. Never claim 100% UI parity until before/after browser evidence and behavior tests pass.
+
 Local-first delivery (owner directive, saves CI runner minutes):
 - develop, fix and commit locally; do not push intermediate or checkpoint-only commits;
 - before any push run `composer gate:local` (syntax, architecture, engineering, smoke, PHPCS, PHPStan, PHPUnit) on a clean tree; `composer hooks:install` enables the pre-push hook that refuses an un-gated HEAD;
