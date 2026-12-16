@@ -20,6 +20,8 @@ final class CustomCodeDraftEditorTest extends TestCase {
 			'source_code' => 'body { color: red; }',
 			'priority' => 10,
 			'hook_location' => 'header_before',
+			'breakpoint_ids' => [ 'mobile' ],
+			'display_rules' => [ 'condition' => 'all', 'page_ids' => [], 'scope' => 'all' ],
 		];
 	}
 
@@ -68,6 +70,33 @@ final class CustomCodeDraftEditorTest extends TestCase {
 		$lockedRepo->expects( self::never() )->method( 'save' );
 		$this->expectException( RuntimeException::class );
 		( new CustomCodeDraftEditor( $lockedRepo ) )->save( $this->values() + [ 'id' => 'abc123', 'expected_revision' => 4 ], 17 );
+	}
+
+	public function testTargetingIsValidatedSavedAndReturned(): void {
+		$rules = [ 'condition' => 'pages', 'page_ids' => [ 12, 34 ], 'scope' => 'public' ];
+		$values = $this->values() + [ 'display_rules' => $rules, 'breakpoint_ids' => [ 'mobile', 'tablet' ] ];
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::once() )->method( 'save' )->with( self::callback( static fn ( array $record ): bool =>
+			$record['breakpoint_ids'] === [ 'mobile', 'tablet' ]
+			&& $record['display_rules']['condition'] === 'pages'
+			&& $record['display_rules']['page_ids'] === [ 12, 34 ]
+			&& $record['display_rules']['inert'] === true
+		) )->willReturn( 'abc123' );
+		$repo->expects( self::once() )->method( 'find' )->willReturn(
+			$values + [ 'id' => 'abc123', 'status' => 'draft', 'revision_no' => 1, 'is_locked' => false ],
+		);
+		$result = ( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
+		self::assertSame( [ 'mobile', 'tablet' ], $result['breakpoint_ids'] );
+		self::assertSame( $rules, array_intersect_key( $result['display_rules'], $rules ) );
+	}
+
+	public function testInvalidTargetingIsRejectedBeforeSave(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$this->expectException( InvalidArgumentException::class );
+		$values = $this->values();
+		$values['breakpoint_ids'] = [ '../admin' ];
+		( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
 	}
 
 	public function testClientCannotProvideStatusOrRevisionOnCreate(): void {

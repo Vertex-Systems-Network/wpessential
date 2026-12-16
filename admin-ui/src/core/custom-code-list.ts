@@ -130,6 +130,8 @@ type ManagedDraft = {
 	status: string;
 	is_locked: boolean;
 	revision_no: number | string;
+	breakpoint_ids: string[];
+	display_rules: { schema_version?: number; condition?: string; page_ids?: number[]; scope?: string; [key: string]: unknown };
 };
 
 /** The existing shared editor owns the markup; this adapter owns managed draft transport. */
@@ -145,8 +147,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const source = form?.querySelector<HTMLTextAreaElement>( '#wpessential-custom-code-source' );
 	const priority = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-priority' );
 	const hook = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-hook' );
+	const devices = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-devices' );
+	const displayCondition = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-display-condition' );
+	const displayScope = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-display-scope' );
+	const pageIds = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-page-ids' );
 	const cancel = form?.querySelector<HTMLButtonElement>( '[data-wpe-managed-cancel]' );
-	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
+	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !devices || !displayCondition || !displayScope || !pageIds || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
 		return async () => {};
 	}
 	const native = window as unknown as {
@@ -181,6 +187,14 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		source.value = record?.source_code ?? '';
 		priority.value = String( record?.priority ?? 10 );
 		hook.value = record?.hook_location ?? 'header_before';
+		const storedRules = record?.display_rules ?? {};
+		const storedCondition = storedRules.condition ?? 'all';
+		displayCondition.value = [ 'all', 'front', 'pages' ].includes( storedCondition ) ? storedCondition : 'all';
+		const storedScope = storedRules.scope ?? 'all';
+		displayScope.value = [ 'all', 'public', 'admin', 'login' ].includes( storedScope ) ? storedScope : 'all';
+		pageIds.value = Array.isArray( storedRules.page_ids ) ? storedRules.page_ids.join( ', ' ) : '';
+		const storedDevices = Array.isArray( record?.breakpoint_ids ) ? record.breakpoint_ids : [];
+		for ( const option of Array.from( devices.options ) ) option.selected = storedDevices.includes( option.value );
 		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
 		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
 		wrapper.hidden = false;
@@ -207,6 +221,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				const record: Record<string, unknown> = {
 					name: name.value, description: description.value, language: language.value,
 					source_code: source.value, priority: numericPriority, hook_location: hook.value,
+					breakpoint_ids: Array.from( devices.selectedOptions, ( option ) => option.value ),
+					display_rules: {
+						schema_version: 1, source: 'managed', condition: displayCondition.value,
+						page_ids: pageIds.value.split( ',' ).map( ( id ) => id.trim() ).filter( Boolean ).map( Number ),
+						scope: displayScope.value, inert: true,
+					},
 				};
 				if ( selected ) {
 					record.id = selected.id;
