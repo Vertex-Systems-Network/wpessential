@@ -64,7 +64,7 @@ function displayDate( input: string ): string {
 
 function addCell( row: HTMLTableRowElement, key: string, content: string ): void {
 	const column = customCodeListingSchema.columns.find( ( entry ) => entry.key === key );
-	row.append( renderTableCell( { key, type: column?.type ?? 'text', copyLabel: column?.copyLabel }, content ) );
+	row.append( renderTableCell( { key, type: column?.type ?? 'text', ...( column?.copyLabel === undefined ? {} : { copyLabel: column.copyLabel } ) }, content ) );
 }
 
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
