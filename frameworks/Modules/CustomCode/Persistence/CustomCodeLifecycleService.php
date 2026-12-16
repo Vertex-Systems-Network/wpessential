@@ -33,7 +33,9 @@ final readonly class CustomCodeLifecycleService {
 		if ( ( $status === 'trash' && $action !== 'restore' && $action !== 'unlock' )
 			|| ( $status !== 'trash' && $action === 'restore' )
 			|| ( $action === 'lock' && $locked )
-			|| ( $action === 'unlock' && ! $locked ) ) {
+			|| ( $action === 'unlock' && ! $locked )
+			|| ( $action === 'draft' && $status === 'draft' )
+			|| ( $action === 'disable' && $status === 'inactive' ) ) {
 			throw new RuntimeException( 'Custom Code action is unavailable in this state.' );
 		}
 		$record['expected_revision'] = $revision;

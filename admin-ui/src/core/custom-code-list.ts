@@ -121,6 +121,8 @@ async function loadPage( request: RemoteTableRequest ): Promise< RemoteTableResu
 /** Connects Custom Code to the shared CPT list table with true database pagination. */
 export function initCustomCodeList(): void {
 	for ( const table of Array.from( document.querySelectorAll< HTMLTableElement >( '[data-wpe-custom-code-list]' ) ) ) {
+		if ( table.dataset.wpeCustomCodeLifecycle === 'ready' ) continue;
+		table.dataset.wpeCustomCodeLifecycle = 'ready';
 		const panel = table.closest< HTMLElement >( '[data-wpe-custom-code-list-panel]' );
 		const settingsButton = panel?.querySelector< HTMLButtonElement >( '[data-wpe-table-settings-button]' ) ?? null;
 		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
@@ -146,7 +148,15 @@ export function initCustomCodeList(): void {
 						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
 							id: record.id, expected_revision: record.revision, operation,
 						} );
-						if ( result.id !== record.id || result.revision !== record.revision + 1 ) throw new Error( 'Invalid lifecycle response. Refresh and retry.' );
+						const expectedStatus = operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status;
+						const expectedLock = operation === 'lock' ? true : operation === 'unlock' ? false : record.payload.locked === true;
+						if ( !result || result.id !== record.id || !Number.isInteger( result.revision )
+							|| result.revision !== record.revision + 1 || result.status !== expectedStatus
+							|| result.is_locked !== expectedLock ) throw new Error( 'Invalid lifecycle response. Refresh and retry.' );
+						record.revision = result.revision;
+						record.status = result.status;
+						record.payload.locked = result.is_locked;
+						record.payload.trashed = result.status === 'trash';
 					},
 				} );
 				feedback.textContent = changed > 0 ? `${ changed } managed records updated.` : 'No records changed.';
@@ -188,7 +198,12 @@ export function initCustomCodeList(): void {
 				},
 			} } : {} ),
 			remote: {
-				load: loadPage,
+				load: async ( request ) => {
+					const result = await loadPage( request );
+					const currentIds = new Set( result.items.map( ( item ) => value( item, 'id' ) ) );
+					for ( const id of records.keys() ) if ( !currentIds.has( id ) ) records.delete( id );
+					return result;
+				},
 				renderRow: ( item ) => {
 					const row = renderRow( item );
 					const definition: LifecycleDefinition = {

@@ -15,3 +15,7 @@
 - Add local negative transition coverage for unsupported activation, missing records, invalid restore/unlock, trashed locking and locked restore; all must preserve the record without writes. PHP execution pending environment support.
 
 - Owner requested GitHub-only development with interim CLI/CI deferred until the integrated milestone is final. Interim commits use skip-ci; final acceptance requires fresh normal required workflows. Local browser run was blocked fetching api.wordpress.org; typecheck, JS lint and build passed before this test-only update.
+
+- Guard repeated lifecycle initialization, validate returned revision/status/lock state before client confirmation, and update confirmed client records to reject stale repeated requests.
+- Prune old-page record identities after successful list loads and reject backend no-op draft/deactivate requests without creating revisions; extend negative transition coverage.
+- Interim runners remain deferred by owner instruction; these changes are NOT EXECUTED acceptance evidence.

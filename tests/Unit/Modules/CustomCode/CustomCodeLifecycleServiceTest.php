@@ -35,6 +35,8 @@ final class CustomCodeLifecycleServiceTest extends TestCase {
 	public function testInvalidActionsAndStatesCannotWrite(): void {
 		foreach ( [
 			[ 'row01', 1, 'publish', 'draft', false ],
+			[ 'row01', 1, 'draft', 'draft', false ],
+			[ 'row01', 1, 'disable', 'inactive', false ],
 			[ 'missing', 1, 'trash', 'draft', false ],
 			[ 'row01', 1, 'restore', 'draft', false ],
 			[ 'row01', 1, 'unlock', 'draft', false ],
