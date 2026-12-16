@@ -85,6 +85,53 @@ final class CustomCodeEditorConfig {
 					],
 				],
 				[
+					'title'       => __( 'Targeting', 'wpessential' ),
+					'description' => __( 'Targeting is saved with the managed draft. It remains inert until a separately reviewed execution feature supports it.', 'wpessential' ),
+					'fields'      => [
+						[
+							'type'        => 'select',
+							'id'          => $prefix . 'devices',
+							'label'       => __( 'Devices', 'wpessential' ),
+							'description' => __( 'Choose registered breakpoint IDs. Leave empty for all devices.', 'wpessential' ),
+							'options'     => [
+								'' => __( 'All devices', 'wpessential' ),
+								'mobile' => __( 'Mobile', 'wpessential' ),
+								'tablet' => __( 'Tablet', 'wpessential' ),
+								'desktop' => __( 'Desktop', 'wpessential' ),
+							],
+							'attributes' => [ 'multiple' => true, 'size' => 4 ],
+						],
+						BuilderEditorSchema::select(
+							$prefix . 'display-condition',
+							__( 'Display On', 'wpessential' ),
+							[
+								'all' => __( 'All pages', 'wpessential' ),
+								'front' => __( 'Front page', 'wpessential' ),
+								'pages' => __( 'Selected pages', 'wpessential' ),
+							],
+							'all'
+						),
+						BuilderEditorSchema::select(
+							$prefix . 'display-scope',
+							__( 'Site Area', 'wpessential' ),
+							[
+								'all' => __( 'All areas', 'wpessential' ),
+								'public' => __( 'Public site', 'wpessential' ),
+								'admin' => __( 'Admin', 'wpessential' ),
+								'login' => __( 'Login', 'wpessential' ),
+							],
+							'all'
+						),
+						[
+							'type' => 'text',
+							'id' => $prefix . 'page-ids',
+							'label' => __( 'Page IDs', 'wpessential' ),
+							'placeholder' => '12, 34',
+							'description' => __( 'Used only when Display On is Selected pages. These rules are stored but not executed.', 'wpessential' ),
+						],
+					],
+				],
+				[
 					'title'  => __( 'Placement', 'wpessential' ),
 					'fields' => [
 						BuilderEditorSchema::select(
