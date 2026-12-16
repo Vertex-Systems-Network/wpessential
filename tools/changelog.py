@@ -42,7 +42,21 @@ def check_pr(base: str) -> None:
 def check_update(base: str, before: str, head: str) -> None:
     """Check each newly pushed, non-merge PR commit; exclude already integrated base commits."""
     owned = set(entries_changed(git("merge-base", base, head), head))
-    commits = git("rev-list", "--no-merges", head, "^" + base, "^" + before).splitlines()
+    # A force-with-lease rewrite may make the previous PR head unreachable or absent
+    # from this checkout. In that case validate every commit currently owned by the PR.
+    previous_is_ancestor = (
+        subprocess.run(
+            ["git", "merge-base", "--is-ancestor", before, head],
+            text=True,
+            capture_output=True,
+            check=False,
+        ).returncode
+        == 0
+    )
+    exclusions = ["^" + base]
+    if previous_is_ancestor:
+        exclusions.append("^" + before)
+    commits = git("rev-list", "--no-merges", head, *exclusions).splitlines()
     for commit in commits:
         paths = set(git("diff-tree", "--no-commit-id", "--name-only", "-r", commit).splitlines())
         if not paths:

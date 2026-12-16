@@ -4,6 +4,10 @@ This file is the entrypoint for autonomous multi-agent work on WPEssential.
 
 It does **not** replace `AGENTS.md`, `CONTRIBUTING.md`, `.ai/state/CURRENT-STATE.yaml`, `.ai/state/LAST-CHECKPOINT.md`, `docs/AI/TIMEOUT-RESILIENT-EXECUTION-POLICY.md`, historical `CHECKPOINT.md`, `docs/ENGINEERING-EXECUTION-GOVERNANCE.md`, approval/consent rules, ownership contracts, dependency contracts or quality gates. Those remain authoritative.
 
+## Standards before GitHub updates
+
+For every new module or update, inspect and reuse the approved Free common schema-driven admin UI and CPT visual reference. Apply repository formatting, static analysis, schema validation, targeted behavior/security tests, documentation and changelog before the milestone push. Complete the mandatory local gate in `AGENTS.md`; do not substitute green CI for missing local evidence or push partial checkpoints. Keep only the required exact-head PR checks for implementation branches; preserve main, release, manual and scheduled checks.
+
 ## Continuous execution directive
 
 Read and enforce the autonomous continuity/no-repeat-question policy in `AGENTS.md`. Continue across successive safe milestones in the active session when requested; resolve ordinary technical blockers without owner intervention, rotate to other ready safe work when externally gated, and keep evidence-backed README progress bars current at each meaningful Supervisor integration. Never bypass required authorization, review or CI, and never claim unattended execution beyond the active runtime.

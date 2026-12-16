@@ -15,22 +15,6 @@ on:
       - 'package-lock.json'
       - 'tools/release/**'
       - '.github/workflows/distributable-package.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/**'
-      - 'admin-ui/**'
-      - 'wpessential.php'
-      - 'readme.txt'
-      - 'wordpress-org/**'
-      - 'LICENSE'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tools/release/**'
-      - '.github/workflows/distributable-package.yml'
   workflow_dispatch:
 
 concurrency:

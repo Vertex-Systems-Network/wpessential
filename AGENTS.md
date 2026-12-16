@@ -426,6 +426,12 @@ PHP quality gates follow ADR-0223:
 - PHPCS errors and new PHPStan errors (outside `phpstan-baseline.neon`) block merge; shrink the baseline, never grow it;
 - a quality gate that cannot turn green by the chosen method within one milestone is a plan defect: stop, audit the method, record a decision, then continue — do not report `NO_VALID_WORK_SLOT` because of it.
 
+Pre-push coding standards for every new or updated module and shared component:
+- inspect neighboring implementations, approved CPT UI, schema contracts, repository style, WordPress/PHP compatibility and existing tests before writing code; reuse the common registry, listing and form systems;
+- apply repository formatting and static standards as code is written, including WPCS/PHPCS and PHPStan for PHP, and the repository lint, typecheck and build commands for touched JS/TS/CSS; run targeted behavioral and permission tests for changed paths;
+- include schema documentation and a changelog entry in the same milestone; verify visual parity when admin UI changes, and record real test output rather than claiming an unavailable gate passed;
+- fix standards, syntax, validation and test failures before pushing; no CI-based formatting or trial-and-error checkpoint pushes. A missing local toolchain is a blocker to the mandatory local gate, not permission to skip it.
+
 Local-first delivery (owner directive, saves CI runner minutes):
 - develop, fix and commit locally; do not push intermediate or checkpoint-only commits;
 - before any push run `composer gate:local` (syntax, architecture, engineering, smoke, PHPCS, PHPStan, PHPUnit) on a clean tree; `composer hooks:install` enables the pre-push hook that refuses an un-gated HEAD;

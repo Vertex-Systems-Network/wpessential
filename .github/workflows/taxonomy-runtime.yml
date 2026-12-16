@@ -15,22 +15,6 @@ on:
       - 'tests/Integration/wordpress-taxonomy-key-migration-preview.php'
       - 'tests/Integration/wordpress-taxonomy-runtime.php'
       - '.github/workflows/taxonomy-runtime.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/Bootstrap/Plugin.php'
-      - 'frameworks/Modules/Taxonomies/**'
-      - 'frameworks/Platform/Definitions/**'
-      - 'frameworks/Platform/Database/**'
-      - 'frameworks/Platform/WordPress/Registrations/**'
-      - 'tests/Unit/Modules/Taxonomies/**'
-      - 'tests/Integration/wordpress-taxonomy-validation.php'
-      - 'tests/Integration/wordpress-taxonomy-default-term.php'
-      - 'tests/Integration/wordpress-taxonomy-term-query.php'
-      - 'tests/Integration/wordpress-taxonomy-key-migration-preview.php'
-      - 'tests/Integration/wordpress-taxonomy-runtime.php'
-      - '.github/workflows/taxonomy-runtime.yml'
   workflow_dispatch:
 
 permissions:

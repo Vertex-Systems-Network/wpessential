@@ -27,34 +27,6 @@ on:
       - 'phpstan.neon.dist'
       - 'phpunit.xml.dist'
       - '.github/workflows/**'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - '.ai/**'
-      - 'AGENTS.md'
-      - 'AUTO-AGENT.md'
-      - 'docs/AI/**'
-      - 'docs/ENGINEERING-EXECUTION-GOVERNANCE.md'
-      - 'config/coordination/**'
-      - 'config/architecture/**'
-      - 'config/product/**'
-      - 'tools/architecture/**'
-      - 'frameworks/**'
-      - 'admin-ui/**'
-      - 'tests/Smoke/**'
-      - 'tests/Integration/**'
-      - 'tests/Unit/**'
-      - 'wpessential.php'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tsconfig.json'
-      - 'phpcs.xml.dist'
-      - 'phpstan.neon.dist'
-      - 'phpunit.xml.dist'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 concurrency:

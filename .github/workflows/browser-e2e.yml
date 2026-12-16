@@ -16,23 +16,6 @@ on:
       - 'tools/release/**'
       - 'tests/e2e/**'
       - '.github/workflows/browser-e2e.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/Platform/Admin/**'
-      - 'frameworks/Modules/Taxonomies/**'
-      - 'admin-ui/**'
-      - 'wpessential.php'
-      - 'readme.txt'
-      - 'LICENSE'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tools/release/**'
-      - 'tests/e2e/**'
-      - '.github/workflows/browser-e2e.yml'
   workflow_dispatch:
 
 concurrency:

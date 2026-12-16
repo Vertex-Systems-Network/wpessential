@@ -14,21 +14,6 @@ on:
       - 'tests/Integration/wordpress-cpt-validation.php'
       - 'tests/Integration/wordpress-permalink-runtime.php'
       - '.github/workflows/cpt-runtime.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/Bootstrap/Plugin.php'
-      - 'frameworks/Modules/CustomPostTypes/**'
-      - 'frameworks/Platform/Definitions/**'
-      - 'frameworks/Platform/Database/**'
-      - 'frameworks/Platform/WordPress/Registrations/**'
-      - 'tests/Unit/Modules/CustomPostTypes/**'
-      - 'tests/Unit/Platform/WordPress/Registrations/**'
-      - 'tests/Integration/wordpress-cpt-runtime.php'
-      - 'tests/Integration/wordpress-cpt-validation.php'
-      - 'tests/Integration/wordpress-permalink-runtime.php'
-      - '.github/workflows/cpt-runtime.yml'
   workflow_dispatch:
 
 permissions:
