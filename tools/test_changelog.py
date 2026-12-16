@@ -58,6 +58,33 @@ class ChangelogTest(unittest.TestCase):
         self.commit("documented fix")
         self.run_script("check-update", "--base", "v1.0.0", "--before", "before-update", "--head", "HEAD")
 
+    def test_rewritten_pr_head_validates_all_current_commits(self) -> None:
+        self.entry("old")
+        self.commit("old head")
+        old_head = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=self.root, text=True
+        ).strip()
+        self.git("reset", "--hard", "v1.0.0")
+        (self.root / "README.md").write_text("rewritten branch\n")
+        self.commit("undocumented rewritten head")
+        self.run_script(
+            "check-update",
+            "--base", "v1.0.0",
+            "--before", old_head,
+            "--head", "HEAD",
+            success=False,
+        )
+        self.git("reset", "--hard", "v1.0.0")
+        self.entry("rewritten")
+        (self.root / "README.md").write_text("rewritten branch\n")
+        self.commit("documented rewritten head")
+        self.run_script(
+            "check-update",
+            "--base", "v1.0.0",
+            "--before", old_head,
+            "--head", "HEAD",
+        )
+
     def test_release_includes_only_new_entries_and_is_idempotent(self) -> None:
         self.entry("first")
         self.commit("first")
