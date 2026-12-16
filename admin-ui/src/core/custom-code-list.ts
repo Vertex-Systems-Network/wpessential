@@ -1,5 +1,5 @@
 import { renderTableCell } from './table-cell';
-import { customCodeListingSchema } from './custom-code-listing-schema';
+import { customCodeListingSchema, languages, hooks, customCodeListControls } from './custom-code-listing-schema';
 import { ajax } from './ajax';
 import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
 
@@ -15,33 +15,6 @@ type CustomCodeListResponse = {
 };
 
 const route = 'custom-code.list';
-
-const languages: Record< string, string > = {
-	php: 'PHP',
-	css: 'CSS',
-	javascript: 'JavaScript',
-	less: 'LESS',
-	scss: 'SASS / SCSS',
-	xml: 'XML',
-	html: 'HTML',
-	python: 'Python',
-	csharp: 'C#',
-	cpp: 'C++',
-	dotnet: '.NET',
-	go: 'Go',
-	legacy_unknown: 'Unsupported legacy',
-};
-
-const hooks: Record< string, string > = {
-	header_before: 'Header — Before',
-	header_after: 'Header — After',
-	footer_before: 'Footer — Before',
-	footer_after: 'Footer — After',
-	body_before: 'Body — Before',
-	body_after: 'Body — After',
-	content_before: 'Content — Before',
-	content_after: 'Content — After',
-};
 
 const statusLabels: Record< string, string > = {
 	active: 'Active',
@@ -62,9 +35,10 @@ function displayDate( input: string ): string {
 	return input === '' ? '—' : input.replace( 'T', ' ' ).slice( 0, 16 );
 }
 
-function addCell( row: HTMLTableRowElement, key: string, content: string ): void {
-	const column = customCodeListingSchema.columns.find( ( entry ) => entry.key === key );
-	row.append( renderTableCell( { key, type: column?.type ?? 'text', ...( column?.copyLabel === undefined ? {} : { copyLabel: column.copyLabel } ) }, content ) );
+function columnIndex( key: string ): number {
+	const index = customCodeListingSchema.columns.findIndex( ( column ) => column.key === key );
+	if ( index < 0 ) throw new Error( 'Listing control references an unknown column.' );
+	return index;
 }
 
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
@@ -78,21 +52,23 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 	const breakpoints = Number( item.breakpoint_count ?? 0 );
 	const targets = Number( item.target_count ?? 0 );
 
-	addCell( row, 'name', value( item, 'name' ) );
-	addCell( row, 'description', value( item, 'description' ) );
-	addCell( row, 'language', languages[ language ] ?? language );
-	addCell( row, 'priority', value( item, 'priority' ) );
-	addCell( row, 'devices', breakpoints > 0 ? `${ breakpoints } selected` : '—' );
-	addCell( row, 'hook_location', hooks[ hook ] ?? hook );
-	addCell( row, 'display_on', targets > 0 ? `${ targets } conditions` : '—' );
-	addCell( row, 'shortcode_key', value( item, 'shortcode_key' ) );
 	const tags = Array.isArray( item.tags ) ? item.tags.filter( ( tag ): tag is string => typeof tag === 'string' ) : [];
-	addCell( row, 'tags', tags.join( ', ' ) );
-	addCell( row, 'by', authorId !== '' ? `User #${ authorId }` : '—' );
-	addCell( row, 'revision_no', value( item, 'revision_no' ) );
-	addCell( row, 'status', statusLabels[ status ] ?? status );
-	addCell( row, 'date', displayDate( value( item, 'activated_at' ) ) );
-	addCell( row, 'created_at', displayDate( value( item, 'created_at' ) ) );
+	const presentation: Record<string, string> = {
+		language: languages[ language ] ?? language,
+		devices: breakpoints > 0 ? `${ breakpoints } selected` : '—',
+		hook_location: hooks[ hook ] ?? hook,
+		display_on: targets > 0 ? `${ targets } conditions` : '—',
+		tags: tags.join( ', ' ),
+		by: authorId !== '' ? `User #${ authorId }` : '—',
+		status: statusLabels[ status ] ?? status,
+		date: displayDate( value( item, 'activated_at' ) ),
+		created_at: displayDate( value( item, 'created_at' ) ),
+	};
+	for ( const column of customCodeListingSchema.columns ) {
+		row.append( renderTableCell( { key: column.key, type: column.type ?? 'text',
+			...( column.copyLabel === undefined ? {} : { copyLabel: column.copyLabel } ) },
+			presentation[ column.key ] ?? value( item, column.key ) ) );
+	}
 	return row;
 }
 
@@ -103,8 +79,10 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 		view: request.view,
 	};
 	if ( request.query !== '' ) payload.search = request.query;
-	if ( request.filters[ 2 ] ) payload.language = request.filters[ 2 ];
-	if ( request.filters[ 5 ] ) payload.hook_location = request.filters[ 5 ];
+	for ( const filter of customCodeListControls.selects ) {
+		const selected = request.filters[ columnIndex( filter.key ) ];
+		if ( selected ) payload[ filter.key ] = selected;
+	}
 	const priorityRange = request.ranges.priority;
 	if ( priorityRange?.min !== undefined && priorityRange.min !== '' ) payload.priority_min = Number( priorityRange.min );
 	if ( priorityRange?.max !== undefined && priorityRange.max !== '' ) payload.priority_max = Number( priorityRange.max );
@@ -116,12 +94,8 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 		if ( request.dateTo !== '' ) payload.activated_to = request.dateTo;
 	}
 	if ( request.sort ) {
-		const sortFields: Record< number, string > = {
-			0: 'name',
-			3: 'priority',
-			12: 'activated_at',
-		};
-		const orderBy = sortFields[ request.sort.column ];
+		const key = customCodeListingSchema.columns[ request.sort.column ]?.key;
+		const orderBy = customCodeListControls.sortable.find( ( entry ) => entry.key === key )?.field;
 		if ( orderBy ) {
 			payload.order_by = orderBy;
 			payload.order = request.sort.direction === 'descending' ? 'DESC' : 'ASC';
@@ -155,36 +129,14 @@ export function initCustomCodeList(): void {
 			columns: customCodeListingSchema.columns,
 			settingsButton,
 			settingsPanel,
-			views: [
-				{ key: 'all', label: 'All', match: () => true },
-				{ key: 'active', label: 'Active', match: () => true },
-				{ key: 'inactive', label: 'Inactive', match: () => true },
-				{ key: 'draft', label: 'Draft', match: () => true },
-				{ key: 'locked', label: 'Locked', match: () => true },
-				{ key: 'trash', label: 'Trash', match: () => true },
-			],
-			filters: [
-				{
-					column: 2,
-					label: 'Language',
-					visible: true,
-					values: Object.entries( languages ).map( ( [ filterValue, label ] ) => ( { value: filterValue, label } ) ),
-				},
-				{
-					column: 5,
-					label: 'Hook Location',
-					visible: true,
-					values: Object.entries( hooks ).map( ( [ filterValue, label ] ) => ( { value: filterValue, label } ) ),
-				},
-			],
-			ranges: [ { key: 'priority', label: 'Priority range', min: 0, max: 1000, visible: false } ],
-			dateFilter: { column: 12, label: 'Date', visible: true },
-			dateRange: { column: 12, label: 'Date range', visible: false },
-			sortable: [
-				{ column: 0 },
-				{ column: 3, numeric: true },
-				{ column: 12 },
-			],
+			views: customCodeListControls.statuses.map( ( status ) => ( { ...status, match: () => true } ) ),
+			filters: customCodeListControls.selects.map( ( filter ) => ( {
+				column: columnIndex( filter.key ), label: filter.label, visible: filter.visible, values: filter.values,
+			} ) ),
+			ranges: customCodeListControls.ranges,
+			dateFilter: { column: columnIndex( customCodeListControls.date.key ), label: customCodeListControls.date.label, visible: customCodeListControls.date.visible },
+			dateRange: { column: columnIndex( customCodeListControls.dateRange.key ), label: customCodeListControls.dateRange.label, visible: customCodeListControls.dateRange.visible },
+			sortable: customCodeListControls.sortable.map( ( sort ) => ( { column: columnIndex( sort.key ), numeric: sort.numeric } ) ),
 			remote: {
 				load: loadPage,
 				renderRow,
