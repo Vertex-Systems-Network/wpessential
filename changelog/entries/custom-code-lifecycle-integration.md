@@ -19,3 +19,6 @@
 - Guard repeated lifecycle initialization, validate returned revision/status/lock state before client confirmation, and update confirmed client records to reject stale repeated requests.
 - Prune old-page record identities after successful list loads and reject backend no-op draft/deactivate requests without creating revisions; extend negative transition coverage.
 - Interim runners remain deferred by owner instruction; these changes are NOT EXECUTED acceptance evidence.
+
+- Restrict lifecycle nonce exposure to principals with unfiltered_html while preserving independent dispatcher authorization. Add malformed-payload tests proving invalid requests cannot access the repository.
+- Finalize the bounded managed lock/unlock/trash/restore integration for required CLI/CI validation. Runtime cutover, full editor, activation and visual certification are outside this bounded acceptance and remain pending.

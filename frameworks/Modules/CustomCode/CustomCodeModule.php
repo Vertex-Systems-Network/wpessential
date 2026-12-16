@@ -91,7 +91,9 @@ final class CustomCodeModule implements ModuleInterface {
 						'unfiltered_html',
 					)
 				);
-				CoreAjaxRoutes::expose( CustomCodeLifecycleAjaxHandler::TYPE );
+				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
+					CoreAjaxRoutes::expose( CustomCodeLifecycleAjaxHandler::TYPE );
+				}
 				$routes->register(
 					new AjaxRoute(
 						self::AJAX_LEGACY_IMPORT,
