@@ -8,12 +8,14 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Modules\CustomCode\CustomCodeEditorConfig;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
 use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Button;
+use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Icon;
 use WPEssential\Platform\Admin\Ui\Notice;
@@ -100,6 +102,9 @@ final class SiteKitAdmin {
 		}
 		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'Browse managed snippets in the shared list table. The legacy editor remains available below.', 'wpessential' ) );
 		$html .= $this->customCodeListTable();
+		if ( current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null ) {
+			$html .= '<div data-wpe-managed-editor hidden>' . BuilderEditorScreen::render( CustomCodeEditorConfig::make() ) . '<p data-wpe-managed-editor-feedback role="status" aria-live="polite"></p></div>';
+		}
 		$html .= '<details class="wpe-ui-panel wpe-custom-code-legacy"><summary>' . esc_html__( 'Legacy Site Tools snippets and editor', 'wpessential' ) . '</summary>';
 		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'These snippets still use the existing legacy storage and runtime. They are kept separate until a reviewed, verified cutover is available.', 'wpessential' ) . '</p>';
 		$html .= $this->legacyImportPanel();
@@ -133,6 +138,9 @@ final class SiteKitAdmin {
 		$html  = '<section class="wpe-ui-panel wpe-custom-code-list" data-wpe-custom-code-list-panel aria-labelledby="wpe-custom-code-list-title">';
 		$html .= '<div class="wpe-ui-panel__head"><div><h2 id="wpe-custom-code-list-title">' . esc_html__( 'Managed snippets', 'wpessential' ) . '</h2>';
 		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'This table reads managed Custom Code records. It does not expose snippet source or change execution state.', 'wpessential' ) . '</p></div>';
+		if ( current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null ) {
+			$html .= '<button type="button" class="button button-primary" data-wpe-managed-add>' . esc_html__( 'Add managed draft', 'wpessential' ) . '</button>';
+		}
 		$html .= '<button type="button" class="button" data-wpe-table-settings-button aria-expanded="false">' . esc_html__( 'Screen options', 'wpessential' ) . '</button></div>';
 		$html .= '<div class="wpe-ui-builder__list"><table id="wpe-custom-code-list" class="wpe-ui-table widefat" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
 		$html .= '<thead><tr>';

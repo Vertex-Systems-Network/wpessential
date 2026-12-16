@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WPEssential\Modules\CustomCode\Persistence;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use InvalidArgumentException;
+use RuntimeException;
+
+/** Draft-only authoring of managed snippets; never writes the legacy execution store. */
+final readonly class CustomCodeDraftEditor {
+	private const LANGUAGES = [ 'php', 'css', 'javascript', 'less', 'scss', 'xml', 'html', 'python', 'csharp', 'cpp', 'dotnet', 'go' ];
+	private const HOOKS = [ 'header_before', 'header_after', 'footer_before', 'footer_after', 'body_before', 'body_after', 'content_before', 'content_after' ];
+
+	public function __construct( private CustomCodeRepositoryInterface $repository ) {}
+
+	/** @return array<string,mixed> */
+	public function read( string $id ): array {
+		$record = $this->existing( $id );
+		return $this->view( $record );
+	}
+
+	/** @param array<string,mixed> $input @return array<string,mixed> */
+	public function save( array $input, int $authorId ): array {
+		$id = $input['id'] ?? null;
+		$create = $id === null;
+		if ( ! $create && ( ! is_string( $id ) || preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 ) ) {
+			throw new InvalidArgumentException( 'Invalid managed snippet identifier.' );
+		}
+		if ( $create && array_key_exists( 'expected_revision', $input ) ) {
+			throw new InvalidArgumentException( 'New managed snippets cannot specify a revision.' );
+		}
+		if ( ! $create && ( ! is_int( $input['expected_revision'] ?? null ) || $input['expected_revision'] < 1 ) ) {
+			throw new InvalidArgumentException( 'A valid expected revision is required.' );
+		}
+		$name = $input['name'] ?? null;
+		$description = $input['description'] ?? null;
+		$language = $input['language'] ?? null;
+		$source = $input['source_code'] ?? null;
+		$priority = $input['priority'] ?? null;
+		$hook = $input['hook_location'] ?? null;
+		if ( ! is_string( $name ) || trim( $name ) === '' || strlen( $name ) > 120
+			|| ! is_string( $description ) || strlen( $description ) > 4096
+			|| ! is_string( $language ) || ! in_array( $language, self::LANGUAGES, true )
+			|| ! is_string( $source ) || strlen( $source ) > 262144
+			|| ! is_int( $priority ) || $priority < 0 || $priority > 1000
+			|| ! is_string( $hook ) || ! in_array( $hook, self::HOOKS, true ) ) {
+			throw new InvalidArgumentException( 'Invalid managed snippet editor values.' );
+		}
+		$existing = $create ? null : $this->existing( $id );
+		if ( $existing !== null && ( (int) $existing['revision_no'] !== $input['expected_revision']
+			|| ! empty( $existing['is_locked'] ) || ! in_array( $existing['status'], [ 'draft', 'inactive' ], true ) ) ) {
+			throw new RuntimeException( 'Managed snippet is locked, unavailable or has changed. Reload before editing.' );
+		}
+		$record = $existing ?? [
+			'status' => 'draft',
+			'is_locked' => false,
+			'display_rules' => [],
+			'breakpoint_ids' => [],
+			'author_id' => $authorId,
+		];
+		$record['name'] = $name;
+		$record['description'] = $description;
+		$record['language'] = $language;
+		$record['source_code'] = $source;
+		$record['priority'] = $priority;
+		$record['hook_location'] = $hook;
+		if ( $existing !== null ) {
+			$record['expected_revision'] = $input['expected_revision'];
+		}
+		$savedId = $this->repository->save( $record );
+		return $this->read( $savedId );
+	}
+
+	/** @return array<string,mixed> */
+	private function existing( string $id ): array {
+		if ( preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 ) {
+			throw new InvalidArgumentException( 'Invalid managed snippet identifier.' );
+		}
+		$record = $this->repository->find( $id );
+		if ( $record === null ) {
+			throw new RuntimeException( 'Managed snippet was not found.' );
+		}
+		return $record;
+	}
+
+	/** @param array<string,mixed> $record @return array<string,mixed> */
+	private function view( array $record ): array {
+		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'shortcode_key' ];
+		$view = array_intersect_key( $record, array_fill_keys( $keys, true ) );
+		$view['is_locked'] = ! empty( $record['is_locked'] );
+		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );
+		$view['priority'] = (int) ( $record['priority'] ?? 10 );
+		return $view;
+	}
+}
