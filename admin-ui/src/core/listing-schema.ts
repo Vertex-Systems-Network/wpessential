@@ -6,10 +6,13 @@ import type { TableOptions } from './table';
 
 interface ListingFilter {
 	key: string;
-	type: 'select' | 'date' | 'dateRange';
+	type: 'select' | 'date' | 'dateRange' | 'numberRange';
 	label: string;
 	visible: boolean;
 	split?: boolean;
+	min?: number;
+	max?: number;
+	values?: Array<{ value: string; label: string }>;
 }
 
 export interface ListingSchema {
@@ -80,17 +83,39 @@ export function parseListingSchema( input: unknown ): ListingSchema {
 		if ( !Array.isArray( input.filters ) || input.filters.length > 102 ) throw new Error( 'Invalid listing filters.' );
 		const used = new Set<string>();
 		for ( const item of input.filters ) {
-			if ( !record( item ) || !keys( item, [ 'key', 'type', 'label', 'visible', 'split' ] )
+			if ( !record( item ) || !keys( item, [ 'key', 'type', 'label', 'visible', 'split', 'min', 'max', 'values' ] )
 				|| !identifier( item.key ) || !seen.has( item.key ) || !label( item.label )
 				|| typeof item.visible !== 'boolean'
-				|| ( item.type !== 'select' && item.type !== 'date' && item.type !== 'dateRange' )
+				|| ( item.type !== 'select' && item.type !== 'date' && item.type !== 'dateRange' && item.type !== 'numberRange' )
 				|| ( item.split !== undefined && ( item.type !== 'select' || typeof item.split !== 'boolean' ) ) ) {
 				throw new Error( 'Invalid listing filter.' );
 			}
-			const slot = item.type === 'select' ? 'select:' + item.key : item.type;
+			const slot = item.type === 'select' || item.type === 'numberRange' ? item.type + ':' + item.key : item.type;
 			if ( used.has( slot ) ) throw new Error( 'Duplicate listing filter.' );
 			used.add( slot );
+			if ( item.type === 'numberRange' ) {
+				if ( typeof item.min !== 'number' || typeof item.max !== 'number'
+					|| !Number.isSafeInteger( item.min ) || !Number.isSafeInteger( item.max )
+					|| item.min > item.max || item.values !== undefined ) throw new Error( 'Invalid listing range.' );
+				filters.push( { key: item.key, type: item.type, label: item.label, visible: item.visible, min: item.min, max: item.max } );
+				continue;
+			}
+			if ( item.min !== undefined || item.max !== undefined ) throw new Error( 'Unexpected listing bounds.' );
+			const values: Array<{ value: string; label: string }> = [];
+			if ( item.values !== undefined ) {
+				if ( item.type !== 'select' || !Array.isArray( item.values ) || !item.values.length || item.values.length > 500 ) {
+					throw new Error( 'Invalid listing choices.' );
+				}
+				const unique = new Set<string>();
+				for ( const choice of item.values ) {
+					if ( !record( choice ) || !keys( choice, [ 'value', 'label' ] ) || !label( choice.value )
+						|| !label( choice.label ) || unique.has( choice.value ) ) throw new Error( 'Invalid listing choice.' );
+					unique.add( choice.value );
+					values.push( { value: choice.value, label: choice.label } );
+				}
+			}
 			filters.push( { key: item.key, type: item.type, label: item.label, visible: item.visible,
+				...( values.length ? { values } : {} ),
 				...( item.split === undefined ? {} : { split: item.split } ) } );
 		}
 	}
@@ -108,7 +133,12 @@ export function listingOptions( input: unknown ): Omit<TableOptions, 'rowSelecto
 	for ( const filter of filters ?? [] ) {
 		const column = columns.findIndex( ( entry ) => entry.key === filter.key );
 		const control = { column, label: filter.label, visible: filter.visible };
-		if ( filter.type === 'select' ) options.filters?.push( { ...control, key: filter.key, split: filter.split === true } );
+		if ( filter.type === 'select' ) options.filters?.push( { ...control, key: filter.key, split: filter.split === true,
+			...( filter.values ? { values: filter.values } : {} ) } );
+		else if ( filter.type === 'numberRange' && filter.min !== undefined && filter.max !== undefined ) {
+			options.ranges ??= [];
+			options.ranges.push( { ...control, key: filter.key, min: filter.min, max: filter.max } );
+		}
 		else if ( filter.type === 'date' ) options.dateFilter = control;
 		else options.dateRange = control;
 	}

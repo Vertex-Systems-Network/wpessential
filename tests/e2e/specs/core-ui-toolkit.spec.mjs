@@ -356,3 +356,40 @@ test('listing schemas preserve registered renderer IDs and copy labels', async (
   expect(column.type).toBe('copyable');
   expect(column.copyLabel).toBe('shortcode key');
 });
+
+test('shared select and numeric bounds apply together only after validation', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.id = 'bounds-fixture';
+    host.innerHTML = '<table id="bounds-table"><thead><tr><th>Type</th><th>Count</th></tr></thead><tbody><tr><td>A</td><td>0</td></tr><tr><td>B</td><td>5</td></tr><tr><td>A</td><td>—</td></tr></tbody></table>';
+    document.querySelector('[data-wpessential-surface="core"]').append(host);
+    const options = window.wpessentialUi.listingOptions({
+      schemaVersion: 1, id: 'bounds', type: 'listing', itemsLabel: 'Items', perPage: 10,
+      columns: [{ key: 'type', label: 'Type', visible: true }, { key: 'count', label: 'Count', visible: true }],
+      filters: [
+        { key: 'type', type: 'select', label: 'Type', visible: true, values: [{ value: 'A', label: 'Alpha' }, { value: 'B', label: 'Beta' }] },
+        { key: 'count', type: 'numberRange', label: 'Count', visible: true, min: 0, max: 10 }
+      ]
+    });
+    window.wpessentialUi.enhanceTable(host.querySelector('table'), { ...options, rowSelector: 'tbody > tr' });
+  });
+  const host = page.locator('#bounds-fixture');
+  const rows = host.locator('tbody tr:visible');
+  const min = host.getByLabel('Count minimum');
+  const max = host.getByLabel('Count maximum');
+  const apply = host.getByRole('button', { name: 'Filter', exact: true });
+  await max.fill('0');
+  await apply.click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveText('A0');
+  await host.locator('select[aria-label="Filter by type"]').selectOption({ label: 'Beta' }, { force: true });
+  await min.fill('5');
+  await apply.click();
+  await expect(min).toHaveAttribute('aria-invalid', 'true');
+  await expect(rows).toHaveText('A0');
+  await max.fill('5');
+  await apply.click();
+  await expect(rows).toHaveText('B5');
+});

@@ -20,7 +20,7 @@ export interface TableOptions {
 	dateFilter?: { column: number; label: string; visible?: boolean };
 	dateRange?: { column: number; label: string; visible?: boolean };
 	/** A bounded numeric range, useful when exact-value dropdowns are too restrictive. */
-	ranges?: Array< { key: string; label: string; min: number; max: number; visible?: boolean } >;
+	ranges?: Array< { column?: number; key: string; label: string; min: number; max: number; visible?: boolean } >;
 	/** Columns (0-based) that can be sorted; numeric columns sort as numbers. */
 	sortable?: Array< { column: number; numeric?: boolean } >;
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
@@ -393,7 +393,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const max = el( 'input', { type: 'number', class: 'wpe-ui-input', min: String( range.min ), max: String( range.max ), step: '1', 'aria-label': `${ range.label } maximum`, placeholder: 'Max' } );
 		wrapper.append( label, min, max );
 		filterBox.append( wrapper );
-		return { key: range.key, label: range.label, min: range.min, max: range.max, minInput: min, maxInput: max, wrapper };
+		return { column: range.column, key: range.key, label: range.label, min: range.min, max: range.max, minInput: min, maxInput: max, wrapper };
 	} );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
@@ -433,6 +433,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( ! visible ) {
 				range.minInput.value = '';
 				range.maxInput.value = '';
+				range.minInput.removeAttribute( 'aria-invalid' );
+				range.maxInput.removeAttribute( 'aria-invalid' );
 				state.ranges.delete( range.key );
 			}
 		}
@@ -767,6 +769,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					return false;
 				}
 			}
+			for ( const range of ranges ) {
+				const bounds = state.ranges.get( range.key );
+				if ( !bounds || range.column === undefined ) continue;
+				const raw = text( row, range.column ).trim();
+				const value = Number( raw );
+				if ( !/^-?\d+$/.test( raw ) || !Number.isSafeInteger( value )
+					|| ( bounds.min !== '' && value < Number( bounds.min ) )
+					|| ( bounds.max !== '' && value > Number( bounds.max ) ) ) return false;
+			}
 			const dateAt = ( column: number ): string => {
 				const timestamp = Date.parse( text( row, column ) );
 				return Number.isNaN( timestamp ) ? '' : new Date( timestamp ).toISOString().slice( 0, 10 );
@@ -847,18 +858,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	} );
 	filterButton.addEventListener( 'click', () => {
-		for ( const { column, select } of selects ) {
-			state.filters.set( column, select.value );
-		}
-		state.date = dateFilter?.input.dataset.dateKey ?? '';
-		state.dateFrom = dateRangePicker?.fromValue() ?? '';
-		state.dateTo = dateRangePicker?.toValue() ?? '';
+		const pending = new Map<string, { min: string; max: string }>();
 		for ( const range of ranges ) {
 			const min = range.minInput.value.trim();
 			const max = range.maxInput.value.trim();
 			const minNumber = min === '' ? range.min : Number( min );
 			const maxNumber = max === '' ? range.max : Number( max );
-			const invalid = ( min !== '' && ( ! Number.isInteger( minNumber ) || minNumber < range.min || minNumber > range.max ) ) ||
+			const invalid = range.minInput.validity.badInput || range.maxInput.validity.badInput || ( min !== '' && ( ! Number.isInteger( minNumber ) || minNumber < range.min || minNumber > range.max ) ) ||
 				( max !== '' && ( ! Number.isInteger( maxNumber ) || maxNumber < range.min || maxNumber > range.max ) ) || minNumber > maxNumber;
 			for ( const input of [ range.minInput, range.maxInput ] ) {
 				if ( invalid ) input.setAttribute( 'aria-invalid', 'true' );
@@ -868,9 +874,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				range.minInput.focus();
 				return;
 			}
-			if ( min !== '' || max !== '' ) state.ranges.set( range.key, { min, max } );
-			else state.ranges.delete( range.key );
+			if ( min !== '' || max !== '' ) pending.set( range.key, { min, max } );
 		}
+		state.ranges = pending;
+		for ( const { column, select } of selects ) {
+			state.filters.set( column, select.value );
+		}
+		state.date = dateFilter?.input.dataset.dateKey ?? '';
+		state.dateFrom = dateRangePicker?.fromValue() ?? '';
+		state.dateTo = dateRangePicker?.toValue() ?? '';
 		state.page = 1;
 		state.shown = state.size;
 		apply();
