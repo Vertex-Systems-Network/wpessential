@@ -108,7 +108,7 @@ export function listingOptions( input: unknown ): Omit<TableOptions, 'rowSelecto
 	for ( const filter of filters ?? [] ) {
 		const column = columns.findIndex( ( entry ) => entry.key === filter.key );
 		const control = { column, label: filter.label, visible: filter.visible };
-		if ( filter.type === 'select' ) options.filters?.push( { ...control, split: filter.split === true } );
+		if ( filter.type === 'select' ) options.filters?.push( { ...control, key: filter.key, split: filter.split === true } );
 		else if ( filter.type === 'date' ) options.dateFilter = control;
 		else options.dateRange = control;
 	}

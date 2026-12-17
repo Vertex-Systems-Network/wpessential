@@ -16,6 +16,9 @@ const options = listingOptions( schema );
 schema.columns.reverse();
 assert.equal( options.dateRange.column, 0 );
 assert.equal( options.filters[0].column, 1 );
+assert.equal( options.filters[0].key, 'count' );
+assert.equal( listingOptions( schema ).filters[0].key, 'count' );
+assert.equal( listingOptions( schema ).filters[0].column, 0 );
 assert.deepEqual( listingOptions( schema ).sortable, [ { column: 0, numeric: true } ] );
 assert.equal( listingOptions( schema ).dateRange.column, 1 );
 for ( const invalid of [ { key: 'missing' }, { type: 'script' }, { visible: 1 }, { handler: 'x' } ] ) {
