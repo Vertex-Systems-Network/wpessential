@@ -13,7 +13,7 @@ export interface TableOptions {
 	/** Column (0-based) whose values become the status views above the table. */
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
-	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean; values?: Array< string | { value: string; label: string } > } >;
+	filters?: Array< { key?: string; column: number; label: string; split?: boolean; visible?: boolean; values?: Array< string | { value: string; label: string } > } >;
 	/** A specific date and optional date range for the same date column. */
 	dateFilter?: { column: number; label: string; visible?: boolean };
 	dateRange?: { column: number; label: string; visible?: boolean };
@@ -143,8 +143,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	let showDefaults = true;
 	const columnPrefs: Record<string, boolean> = {};
 	const filterPrefs: Record<string, boolean> = {};
+	const selectKeys = new Map<number, string>();
+	for ( const filter of options.filters ?? [] ) {
+		if ( filter.key ) selectKeys.set( filter.column, 'field:' + filter.key );
+	}
+	const selectKey = ( column: number ): string => selectKeys.get( column ) ?? `column:${ column }`;
 	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
-	for (const filter of options.filters ?? []) filterPrefs[ `column:${ filter.column }` ] = filter.visible ?? true;
+	for (const filter of options.filters ?? []) filterPrefs[ selectKey( filter.column ) ] = filter.visible ?? true;
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	for ( const range of options.ranges ?? [] ) filterPrefs[ `range:${ range.key }` ] = range.visible ?? true;
@@ -163,6 +168,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;
 		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
 		restoreFlags( columnPrefs, saved.columns );
+		// Read positional settings until the next save writes stable schema keys.
+		for ( const [ column, key ] of selectKeys ) {
+			const legacy = saved.filters?.[ `column:${ column }` ];
+			if ( typeof legacy === 'boolean' ) filterPrefs[ key ] = legacy;
+		}
 		restoreFlags( filterPrefs, saved.filters );
 	} catch {}
 	state.shown = state.size;
@@ -209,7 +219,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			label.append( check, document.createTextNode( labelText ) );
 			settingsPanel.append( label );
 		};
-		for ( const filter of options.filters ?? [] ) addFilterSetting( `column:${ filter.column }`, filter.label );
+		for ( const filter of options.filters ?? [] ) addFilterSetting( selectKey( filter.column ), filter.label );
 		if ( options.dateFilter ) addFilterSetting( 'date', options.dateFilter.label );
 		if ( options.dateRange ) addFilterSetting( 'dateRange', options.dateRange.label );
 		for ( const range of options.ranges ?? [] ) addFilterSetting( `range:${ range.key }`, range.label );
@@ -397,7 +407,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	}
 	const syncFilterVisibility = (): void => {
 		for ( const item of selects ) {
-			const visible = filterPrefs[ `column:${ item.column }` ] !== false;
+			const visible = filterPrefs[ selectKey( item.column ) ] !== false;
 			item.wrapper.hidden = ! visible;
 			if ( ! visible ) {
 				item.select.value = '';

@@ -232,7 +232,7 @@ test('shared required columns override hidden preferences without resetting opti
     document.querySelector('[data-wpessential-surface="core"]').append(host);
     window.wpessentialUi.enhanceTable(host.querySelector('table'), {
       rowSelector: 'tbody > tr', itemsLabel: 'Fixtures', perPage: 7,
-      filters: [{ column: 0, label: 'Target filter', visible: false }],
+      filters: [{ key: 'target', column: 0, label: 'Target filter', visible: false }],
       columns: [
         { key: 'target', label: 'Target', visible: true, required: true },
         { key: 'description', label: 'Description', visible: true }
@@ -252,6 +252,7 @@ test('shared required columns override hidden preferences without resetting opti
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('wpe-list-settings:required-column-fixture')));
   expect(saved.columns.target).toBe(true);
   expect(saved.columns.description).toBe(true);
+  expect(saved.filters).toEqual({ 'field:target': true });
   await optional.uncheck();
   const drawer = page.locator('#required-panel');
   await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).toBeChecked();
