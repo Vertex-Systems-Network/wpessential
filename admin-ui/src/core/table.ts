@@ -109,15 +109,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// The bulk checkbox column comes first; option columns count from the first data column.
 	const offset = options.bulk ? 1 : 0;
 	const text = ( row: HTMLTableRowElement, column: number ): string => cellText( row, column, offset );
+	const maxSize = options.remote?.maxPerPage ?? 500;
+	const defaultSize = Math.min( options.perPage ?? 20, maxSize );
 	const state = {
 		view: '',
 		query: '',
 		filters: new Map< number, string >(),
 		sort: null as null | { column: number; direction: Direction; numeric: boolean },
 		page: 1,
-		size: options.perPage ?? 20,
+		size: defaultSize,
 		mode: 'pagination' as 'pagination' | 'infinite',
-		shown: options.perPage ?? 20,
+		shown: defaultSize,
 		date: '',
 		dateFrom: '',
 		dateTo: '',
@@ -146,15 +148,24 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	for ( const range of options.ranges ?? [] ) filterPrefs[ `range:${ range.key }` ] = range.visible ?? true;
+	const columnDefaults = { ...columnPrefs };
+	const filterDefaults = { ...filterPrefs };
+	const restoreFlags = ( target: Record<string, boolean>, saved: unknown ): void => {
+		if ( !saved || typeof saved !== 'object' || Array.isArray( saved ) ) return;
+		for ( const [ key, value ] of Object.entries( saved ) ) {
+			if ( Object.prototype.hasOwnProperty.call( target, key ) && typeof value === 'boolean' ) target[ key ] = value;
+		}
+	};
 	try {
 		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if ( options.remote ) state.mode = 'pagination';
-		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
+		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;
 		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
-		Object.assign(columnPrefs, saved.columns ?? {});
-		Object.assign(filterPrefs, saved.filters ?? {});
+		restoreFlags( columnPrefs, saved.columns );
+		restoreFlags( filterPrefs, saved.filters );
 	} catch {}
+	state.shown = state.size;
 	if ( defaultRowsToggle ) defaultRowsToggle.checked = showDefaults;
 	// Preserve legacy Name behavior while allowing every module to declare required columns.
 	const requiredColumn = ( col: { key: string; required?: boolean } ): boolean => col.required === true || col.key === 'name';
@@ -185,6 +196,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( requiredColumn( col ) ) continue;
 			const label=el('label',{class:'wpe-ui-table-settings__row'});
 			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
+			check.dataset.wpeColumnSetting = col.key;
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
 			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
 		}
@@ -207,11 +219,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const perPageLabel=el('div',{class:'wpe-ui-table-settings__per-page'});
 		const perPageCaption=el('label',{id:`${id}-per-page-label`},'Items per page');
 		const perPage=el('select',{class:'wpe-ui-select','aria-labelledby':`${id}-per-page-label`});
-		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
+		const presets = [ 10, 20, 50, 100 ].filter( ( size ) => size <= maxSize );
+		for(const size of presets) perPage.append(el('option',{value:String(size)},String(size)));
 		perPage.append(el('option',{value:'custom'},'Custom…'));
 		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:String(options.remote?.maxPerPage ?? 500),step:'1',inputmode:'numeric'});
 		customPerPage.value=String(state.size);
-		const presets=[10,20,50,100];
+		perPageLabel.hidden = state.mode === 'infinite';
 		perPage.value=presets.includes(state.size)?String(state.size):'custom';
 		customPerPage.hidden=perPage.value!=='custom';
 		perPageLabel.append(perPageCaption,perPage,customPerPage);
@@ -228,7 +241,31 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			customPerPage.removeAttribute('aria-invalid');state.size=size;state.page=1;state.shown=state.size;saveSettings();apply();
 		});
 		if ( ! options.remote ) settingsPanel.append(mode);
-		settingsPanel.append(perPageLabel);
+		const reset = el( 'button', { type: 'button', class: 'button' }, 'Reset to Default' );
+		reset.addEventListener( 'click', () => {
+			Object.assign( columnPrefs, columnDefaults );
+			Object.assign( filterPrefs, filterDefaults );
+			for ( const column of options.columns ?? [] ) {
+				if ( requiredColumn( column ) ) columnPrefs[ column.key ] = true;
+			}
+			for ( const check of settingsPanel.querySelectorAll<HTMLInputElement>( '[data-wpe-column-setting], [data-wpe-filter-setting]' ) ) {
+				const key = check.dataset.wpeColumnSetting;
+				check.checked = key === undefined ? filterPrefs[ check.dataset.wpeFilterSetting ?? '' ] !== false : columnPrefs[ key ] !== false;
+			}
+			showDefaults = true;
+			if ( defaultRowsToggle ) defaultRowsToggle.checked = true;
+			mode.value = 'pagination';
+			state.size = defaultSize;
+			perPage.value = presets.includes( defaultSize ) ? String( defaultSize ) : 'custom';
+			customPerPage.value = String( defaultSize );
+			customPerPage.hidden = perPage.value !== 'custom';
+			customPerPage.removeAttribute( 'aria-invalid' );
+			applyColumnVisibility();
+			syncFilterVisibility();
+			sync();
+			try { window.localStorage.removeItem( settingsKey ); } catch {}
+		} );
+		settingsPanel.append( perPageLabel, reset );
 		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
 	}
 	defaultRowsToggle?.addEventListener( 'change', () => {

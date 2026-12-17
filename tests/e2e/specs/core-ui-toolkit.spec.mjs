@@ -224,14 +224,15 @@ test('shared required columns override hidden preferences without resetting opti
   await visitCore(page, 'wpessential');
   await page.evaluate(() => {
     localStorage.setItem('wpe-list-settings:required-column-fixture', JSON.stringify({
-      columns: { target: false, description: false }
+      size: 10, columns: { target: false, description: false }, filters: { "column:0": true }
     }));
     const host = document.createElement('section');
     host.className = 'wpe-ui';
     host.innerHTML = '<button id="required-settings">Settings</button><aside id="required-panel" hidden></aside><table id="required-column-fixture"><thead><tr><th>Target</th><th>Description</th></tr></thead><tbody><tr><td data-wpe-column="target">Posts</td><td data-wpe-column="description">Optional</td></tr></tbody></table>';
     document.querySelector('[data-wpessential-surface="core"]').append(host);
     window.wpessentialUi.enhanceTable(host.querySelector('table'), {
-      rowSelector: 'tbody > tr', itemsLabel: 'Fixtures',
+      rowSelector: 'tbody > tr', itemsLabel: 'Fixtures', perPage: 7,
+      filters: [{ column: 0, label: 'Target filter', visible: false }],
       columns: [
         { key: 'target', label: 'Target', visible: true, required: true },
         { key: 'description', label: 'Description', visible: true }
@@ -251,6 +252,15 @@ test('shared required columns override hidden preferences without resetting opti
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('wpe-list-settings:required-column-fixture')));
   expect(saved.columns.target).toBe(true);
   expect(saved.columns.description).toBe(true);
+  await optional.uncheck();
+  const drawer = page.locator('#required-panel');
+  await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).toBeChecked();
+  await drawer.getByRole('button', { name: 'Reset to Default' }).click();
+  await expect(optional).toBeChecked();
+  await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).not.toBeChecked();
+  await expect(drawer.getByLabel('Custom items per page')).toHaveValue('7');
+  await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('wpe-list-settings:required-column-fixture'))).toBeNull();
 });
 
 test('listing schema validates JSON data and rejects unsupported configuration', async ({ page }) => {
