@@ -223,6 +223,7 @@ test('Dashboard, Modules, Demo Library and Elements switch with React Router, wi
 test('shared required columns override hidden preferences without resetting optional columns', async ({ page }) => {
   await visitCore(page, 'wpessential');
   await page.evaluate(() => {
+    window.userSettings = { ...window.userSettings, uid: '42' };
     localStorage.setItem('wpe-list-settings:required-column-fixture', JSON.stringify({
       size: 10, columns: { target: false, description: false }, filters: { "column:0": true }
     }));
@@ -249,7 +250,12 @@ test('shared required columns override hidden preferences without resetting opti
   await expect(optional).not.toBeChecked();
   await optional.check();
   await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('wpe-list-settings:required-column-fixture')));
+  const key = await page.evaluate(() => {
+    const directory = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+    return 'wpe-list-settings-v2:' + encodeURIComponent(directory) + ':42:required-column-fixture';
+  });
+  expect(await page.evaluate(() => localStorage.getItem('wpe-list-settings:required-column-fixture'))).toBeNull();
+  const saved = await page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
   expect(saved.columns.target).toBe(true);
   expect(saved.columns.description).toBe(true);
   expect(saved.filters).toEqual({ 'field:target': true });
@@ -260,6 +266,7 @@ test('shared required columns override hidden preferences without resetting opti
   await expect(optional).toBeChecked();
   await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).not.toBeChecked();
   await expect(drawer.getByLabel('Custom items per page')).toHaveValue('7');
+  expect(await page.evaluate(name => localStorage.getItem(name), key)).toBeNull();
   await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('wpe-list-settings:required-column-fixture'))).toBeNull();
 });

@@ -7,6 +7,8 @@ import { icon } from './controls';
 import { createDateRangePicker } from './date-range-picker';
 import { createPagination } from './pagination';
 
+import { listingStorageKey, readListingSettings } from './listing-storage';
+
 export interface TableOptions {
 	/** Rows that are data (not the empty-state row). */
 	rowSelector: string;
@@ -125,7 +127,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		dateTo: '',
 		ranges: new Map< string, { min: string; max: string } >(),
 	};
-	const settingsKey = 'wpe-list-settings:' + id;
+	const { userSettings } = window as Window & { userSettings?: { uid?: unknown } };
+	const settingsKey = listingStorageKey( id, userSettings?.uid, window.location.pathname );
 	const defaultRowsToggle = options.defaultRowsToggle;
 	if ( defaultRowsToggle ) {
 		const label = defaultRowsToggle.closest( 'label' );
@@ -162,7 +165,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	};
 	try {
-		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		const saved = JSON.parse(readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if ( options.remote ) state.mode = 'pagination';
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;

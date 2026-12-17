@@ -2,7 +2,7 @@
 
 Pass columns and filters from listingOptions to enhanceTable with a unique table ID, settingsButton and settingsPanel. For example, perPage 7 and a select filter with visible false restore a custom page size of seven and a hidden filter.
 
-Reset to Default removes only wpe-list-settings:<table id> from browser storage, restores schema visibility, pagination, scope and size, and returns to page one. Hidden filters are cleared. Required columns stay visible. Remote adapters cap page size with maxPerPage. Existing keys remain browser-local and do not isolate accounts on a shared browser.
+Reset to Default removes only the active table preference key from browser storage, restores schema visibility, pagination, scope and size, and returns to page one. Hidden filters are cleared. Required columns stay visible. Remote adapters cap page size with maxPerPage. WordPress screens use the current admin directory, userSettings.uid and table ID to isolate preferences in localStorage. A legacy unscoped record has no owner metadata. The first account opening that table inherits it, and the old key is removed after a successful copy. Without a valid WordPress user ID, standalone tables continue using the legacy key. Preferences do not sync between browsers.
 
 ## Select filter identity
 
