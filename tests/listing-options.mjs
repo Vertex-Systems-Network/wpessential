@@ -25,3 +25,17 @@ for ( const invalid of [ { key: 'missing' }, { type: 'script' }, { visible: 1 },
 	assert.throws( () => listingOptions( { ...schema, filters: [ { ...schema.filters[0], ...invalid } ] } ) );
 }
 assert.throws( () => listingOptions( { ...schema, filters: schema.filters.concat( schema.filters ) } ) );
+
+const range = { key: 'count', type: 'numberRange', label: 'Count', visible: true, min: 0, max: 100 };
+const choice = { key: 'count', type: 'select', label: 'Count', visible: true, values: [ { value: '0', label: 'None' } ] };
+const configured = listingOptions( { ...schema, filters: [ range, choice ] } );
+choice.values[0].label = 'Changed';
+assert.equal( configured.filters[0].values[0].label, 'None' );
+assert.deepEqual( configured.ranges, [ { column: 0, key: 'count', label: 'Count', visible: true, min: 0, max: 100 } ] );
+for ( const filters of [
+	[ range, range ], [ { ...range, min: 101 } ], [ { ...range, max: 1.5 } ],
+	[ { ...range, min: null } ], [ { ...range, max: Infinity } ], [ { ...range, split: true } ],
+	[ { ...choice, min: 0 } ], [ { ...choice, values: [] } ], [ { ...choice, values: choice.values.concat( choice.values ) } ],
+	[ { ...choice, values: [ { value: '0', label: 'None', action: 'run' } ] } ],
+	[ { ...range, values: choice.values } ],
+] ) assert.throws( () => listingOptions( { ...schema, filters } ) );
