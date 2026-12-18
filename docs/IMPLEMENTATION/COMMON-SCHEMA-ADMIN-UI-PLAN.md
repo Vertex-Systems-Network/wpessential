@@ -131,3 +131,15 @@ window.wpessentialUi.showJsonExport(button, {
 ```
 
 The shared dialog validates an object or array and keeps the original source for preview, copy and download. Filename stems accept letters, digits, underscores and hyphens, starting with a letter or digit. The object URL is released on close. Modules must provide their own permission-checked export adapters and omit secrets. This helper does not serialize form state or add a new endpoint.
+
+## CPT and Taxonomy registration JSON v1
+
+Export JSON beside Export PHP code requests the last saved registration through the same nonce-protected, capability-checked export ability. The additional request property is `format: "json"`. Both formats use the same server projection, portability restrictions, revision comparison and warnings. Neither format saves or publishes a definition.
+
+Example document shape for a saved post type:
+
+```json
+{"schemaVersion":1,"kind":"post_type","key":"book","revision":3,"arguments":{"public":true},"warnings":[]}
+```
+
+Taxonomies use kind taxonomy and add objectTypes. This is a portable registration snapshot. It omits internal IDs, revision history and editor state. It is distinct from the third-party CPT UI import format. Consumers must review warnings before reuse.

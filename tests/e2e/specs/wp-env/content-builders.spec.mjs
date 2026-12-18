@@ -96,6 +96,21 @@ for (const builder of [
     });
 
     await audit(builder.module, 'export saved registration as PHP', async () => {
+      await page.getByRole('button', { name: 'Export JSON', exact: true }).click();
+      const jsonDialog = page.getByRole('dialog', { name: 'Export JSON' });
+      await expect(jsonDialog).toBeVisible();
+      const source = await jsonDialog.getByLabel('JSON preview').textContent();
+      const registration = JSON.parse(source);
+      expect(registration.schemaVersion).toBe(1);
+      expect(registration.key).toBe(builder.key);
+      expect(registration.kind).toBe(builder.cli === 'taxonomy' ? 'taxonomy' : 'post_type');
+      expect(registration.revision).toBeGreaterThan(0);
+      expect(registration.arguments).toBeTruthy();
+      expect(registration).not.toHaveProperty('code');
+      if (builder.cli === 'taxonomy') expect(Array.isArray(registration.objectTypes)).toBe(true);
+      const download = jsonDialog.getByRole('link', { name: 'Download JSON' });
+      expect(await download.evaluate(link => fetch(link.href).then(response => response.text()))).toBe(source);
+      await jsonDialog.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Export PHP code' }).click();
       const exported = page.getByRole('dialog', { name: 'Export PHP code' });
       await expect(exported).toBeVisible();
