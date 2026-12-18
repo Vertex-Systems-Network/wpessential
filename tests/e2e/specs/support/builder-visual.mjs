@@ -2,13 +2,21 @@ import { expect } from '@playwright/test';
 
 async function capture(page, testInfo, locator, name) {
   await expect(locator).toBeVisible();
-  await page.mouse.move(0, 0);
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => window.scrollTo({ top: 0, left: 0, behavior: 'instant' }));
   await page.evaluate(async () => {
     await document.fonts.ready;
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
   });
-  const image = await locator.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css' });
+  const options = { animations: 'disabled', caret: 'hide', scale: 'css' };
+  let image = await locator.screenshot(options);
+  await expect.poll(async () => {
+    const next = await locator.screenshot(options);
+    const stable = next.equals(image);
+    image = next;
+    return stable;
+  }, { timeout: 8000, intervals: [200, 300] }).toBe(true);
   await testInfo.attach(name, { body: image, contentType: 'image/png' });
   return image;
 }
@@ -21,6 +29,7 @@ async function setMode(page, mode) {
 }
 
 export async function compareBuilderStates(page, testInfo, surface, listing, editor) {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const [width, mode] of [[1440, 'light'], [390, 'dark']]) {
     await page.setViewportSize({ width, height: 900 });
     const prefix = surface + '-' + width + '-' + mode;
@@ -70,6 +79,7 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
     await toggle.check();
     await snapshot(form.locator('.wpe-ui-wizard').first(), 'wizard');
     await toggle.uncheck();
+    await expect(form.locator('.wpe-ui-wizard').first()).toBeHidden();
     const after = await snapshot(heading, 'editor-after');
     expect(after.equals(before), prefix + ' editor heading changed after leaving wizard mode').toBe(true);
   }
