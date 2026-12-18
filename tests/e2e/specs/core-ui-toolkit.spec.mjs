@@ -614,3 +614,41 @@ test('shared draft import rejects stale previews and invalidates formatted input
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toHaveCount(0);
 });
+
+test('shared JSON export preserves source, rejects unsafe filenames and releases its download', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const source = '{"name":"<b>Books</b>","id":9007199254740993}';
+  const rejected = await page.evaluate(text => {
+    const button = document.createElement('button');
+    button.id = 'export-fixture';
+    button.textContent = 'Export fixture';
+    document.querySelector('[data-wpessential-surface="core"]').append(button);
+    const config = { id: 'books-export', title: 'Books export', description: 'Saved records', filename: 'books.json' };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = url => {
+      window.exportRevoked = url;
+      revoke(url);
+    };
+    const show = window.wpessentialUi.showJsonExport;
+    let errors = 0;
+    for (const [filename, data] of [['../file.json', text], ['file.php', text], ['books.json', '{']]) {
+      try { show(button, { ...config, filename }, data); } catch { errors++; }
+    }
+    button.addEventListener('click', () => show(button, config, text));
+    button.click();
+    return errors;
+  }, source);
+  expect(rejected).toBe(3);
+  const dialog = page.getByRole('dialog', { name: 'Books export' });
+  await expect(dialog.locator('pre')).toHaveText(source);
+  await expect(dialog.locator('b')).toHaveCount(0);
+  const link = dialog.getByRole('link', { name: 'Download JSON' });
+  const url = await link.getAttribute('href');
+  expect(await page.evaluate(async href => (await fetch(href)).text(), url)).toBe(source);
+  const download = page.waitForEvent('download');
+  await link.click();
+  expect((await download).suggestedFilename()).toBe('books.json');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#export-fixture')).toBeFocused();
+  expect(await page.evaluate(() => window.exportRevoked)).toBe(url);
+});
