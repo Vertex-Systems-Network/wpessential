@@ -38,6 +38,9 @@ final class BuilderEditorSchema {
 		if ( isset( $field['visibility'] ) ) {
 			$field['attributes']['data-wpe-visibility'] = (string) wp_json_encode( $field['visibility'] );
 		}
+		if ( isset( $field['requiredWhen'] ) ) {
+			$field['attributes']['data-wpe-required-when'] = (string) wp_json_encode( $field['requiredWhen'] );
+		}
 		if ( isset( $field['fields'] ) ) {
 			$field['fields'] = self::fields( $field['fields'] );
 		}

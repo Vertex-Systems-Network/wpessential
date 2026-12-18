@@ -28,7 +28,6 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
 
 	bindBuilderLabels( form );
-	bindSchemaVisibility( form );
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
 	layout.className = 'wpe-ui-builder-workspace';
@@ -381,14 +380,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	bindBuilderHelp( form );
 	bindBuilderDescriptions( form, prefix );
 
-	for ( const control of form.querySelectorAll< HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement >( 'input[required], select[required], textarea[required]' ) ) {
-		const label = Array.from( control.labels ?? [] )[ 0 ];
-		if ( ! label || label.querySelector( '.wpe-ui-required-mark' ) ) continue;
-		const mark = document.createElement( 'span' );
-		mark.className = 'wpe-ui-required-mark';
-		mark.setAttribute( 'aria-hidden', 'true' );
-		label.append( mark );
-	}
+	bindSchemaVisibility( form );
 
 	const rank = (): number => {
 		const active = levels.querySelector( 'input:checked' )?.getAttribute( 'data-wpessential-' + prefix + '-tier' ) ?? 'essential';

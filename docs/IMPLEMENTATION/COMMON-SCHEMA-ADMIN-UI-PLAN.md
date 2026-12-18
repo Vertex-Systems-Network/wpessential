@@ -82,3 +82,13 @@ Use the existing BuilderEditorSchema visibility property on sections and fields.
 ```
 
 Field IDs resolve inside the form. Checkbox and radio IDs match checked booleans. Inputs and textareas match strings. A multi-select matches any selected option. Ancestor conditions must also match. Each rule allows 128 nodes and eight nesting levels below the root. Invalid branches hide the target even in an any group. Keep authorization, save validation and sanitization in the module. Hiding a field does not clear its value.
+
+## Conditional requirements
+
+Use `requiredWhen` on a builder input, select or textarea with the same JSON condition syntax as visibility. Example field configuration:
+
+```json
+{"id":"detail","label":"Detail","type":"textarea","requiredWhen":{"field":"enabled","values":[true]}}
+```
+
+BuilderEditorSchema emits data-wpe-required-when. The shared binder updates native required validation and the existing label marker on input, change and reset. A static required attribute takes precedence while visible. A schema-hidden field or section suspends required validation without erasing values. Rebind after programmatic changes. This is a client-side presentation rule. Enforce business requirements separately in server validation, including for AJAX saves.
