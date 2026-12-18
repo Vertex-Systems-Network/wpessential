@@ -52,6 +52,32 @@ export function schemaVisible( node: HTMLElement, form: HTMLElement ): boolean {
 	return true;
 }
 
+type EditorControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+const originalRequired = new WeakMap<EditorControl, boolean>();
+
+function refreshRequirements( form: HTMLFormElement ): void {
+	for ( const control of form.querySelectorAll<EditorControl>( 'input, select, textarea' ) ) {
+		const rule = control.dataset.wpeRequiredWhen;
+		const baseline = originalRequired.get( control ) ?? control.required;
+		if ( rule === undefined && ! baseline && ! originalRequired.has( control ) ) continue;
+		if ( rule !== undefined || control.closest( '[data-wpe-visibility]' ) || originalRequired.has( control ) ) {
+			originalRequired.set( control, baseline );
+			control.required = schemaVisible( control, form ) && ( baseline || ( rule !== undefined && matchesVisibility( rule, form ) ) );
+		}
+		const label = control.labels?.[ 0 ];
+		if ( ! label ) continue;
+		const mark = label.querySelector( '.wpe-ui-required-mark' );
+		if ( ! control.required ) {
+			mark?.remove();
+		} else if ( ! mark ) {
+			const indicator = document.createElement( 'span' );
+			indicator.className = 'wpe-ui-required-mark';
+			indicator.setAttribute( 'aria-hidden', 'true' );
+			label.append( indicator );
+		}
+	}
+}
+
 const bindings = new WeakMap<HTMLFormElement, () => void>();
 
 export function bindSchemaVisibility( form: HTMLFormElement ): void {
@@ -65,6 +91,7 @@ export function bindSchemaVisibility( form: HTMLFormElement ): void {
 			const target = node.matches( 'input, select, textarea' ) ? node.closest<HTMLElement>( '.wpe-ui-field, .wpe-ui-check' ) ?? node : node;
 			target.hidden = ! schemaVisible( node, form );
 		}
+		refreshRequirements( form );
 	};
 	bindings.set( form, refresh );
 	form.addEventListener( 'input', refresh );

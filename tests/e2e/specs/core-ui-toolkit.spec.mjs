@@ -478,3 +478,34 @@ test('shared editor conditions follow nested groups, multi-select, text and form
   await expect(field).toBeHidden();
   await expect(field).toHaveValue('Saved');
 });
+
+test('shared requirements follow schema visibility and restore on reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'requirements-fixture';
+    form.innerHTML = '<input type="checkbox" id="section-on" checked><input type="checkbox" id="must"><section><label for="detail">Detail</label><textarea id="detail"></textarea><label for="fixed">Fixed</label><input id="fixed" required></section>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    form.querySelector('section').dataset.wpeVisibility = JSON.stringify({ field: 'section-on', values: [true] });
+    form.querySelector('#detail').dataset.wpeRequiredWhen = JSON.stringify({ all: [{ field: 'must', values: [true] }] });
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#requirements-fixture');
+  const marks = form.locator('.wpe-ui-required-mark');
+  await expect(marks).toHaveCount(1);
+  await form.locator('#must').check();
+  await expect(marks).toHaveCount(2);
+  await expect(form.locator('#detail')).toHaveJSProperty('required', true);
+  await form.locator('#fixed').fill('kept');
+  expect(await form.evaluate(node => node.checkValidity())).toBe(false);
+  await form.locator('#section-on').uncheck();
+  await expect(marks).toHaveCount(0);
+  expect(await form.evaluate(node => node.checkValidity())).toBe(true);
+  await form.locator('#section-on').check();
+  await expect(form.locator('#fixed')).toHaveValue('kept');
+  await expect(marks).toHaveCount(2);
+  await form.evaluate(node => node.reset());
+  await expect(marks).toHaveCount(1);
+  await expect(form.locator('#fixed')).toHaveJSProperty('required', true);
+  await expect(form.locator('#detail')).toHaveJSProperty('required', false);
+});

@@ -82,6 +82,17 @@ final class BuilderEditorScreenTest extends TestCase
         self::assertSame(1, $xpath->query('//option[@value="test.available" and not(@disabled)]')->length);
     }
 
+    public function testConditionalRequirementReachesBothEditors(): void
+    {
+        $rule = ['field' => 'enabled', 'values' => [true]];
+        foreach ($this->configurations() as $config) {
+            $config['basics'][0]['requiredWhen'] = $rule;
+            $html = BuilderEditorScreen::render($config);
+            self::assertStringContainsString('data-wpe-required-when=', $html);
+            self::assertStringContainsString(json_encode($rule, JSON_THROW_ON_ERROR), html_entity_decode($html, ENT_QUOTES));
+        }
+    }
+
     public function testRendererEscapesConfiguredTitlesDescriptionsChoicesAndAttributes(): void
     {
         $config = $this->configurations()[1];
