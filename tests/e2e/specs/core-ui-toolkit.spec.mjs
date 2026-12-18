@@ -445,3 +445,36 @@ test('bulk controls share partial selection, eligibility and pending state', asy
   await expect(host.locator('.wpe-ui-tablenav__bulk-feedback')).toBeEmpty();
   await expect(inputs.last()).toBeDisabled();
 });
+
+test('shared editor conditions follow nested groups, multi-select, text and form reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'conditional-editor';
+    form.innerHTML = '<input id="allow" type="checkbox" checked><select multiple id="targets"><option selected>a</option><option>b</option></select><textarea id="note"></textarea><section><div class="wpe-ui-field"><input id="dependent" value="Saved"></div></section>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    form.querySelector('section').dataset.wpeVisibility = JSON.stringify({ field: 'allow', values: [true] });
+    form.querySelector('#dependent').dataset.wpeVisibility = JSON.stringify({
+      all: [{ field: 'targets', values: ['a'] }, { any: [
+        { field: 'targets', values: ['b'] }, { field: 'note', values: ['show'] }
+      ] }]
+    });
+    window.wpessentialUi.bindSchemaVisibility(form);
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#conditional-editor');
+  const field = form.locator('#dependent');
+  await expect(field).toBeHidden();
+  await form.locator('#targets').selectOption(['a', 'b']);
+  await expect(field).toBeVisible();
+  await form.locator('#allow').uncheck();
+  await expect(field).toBeHidden();
+  await form.locator('#allow').check();
+  await form.locator('#targets').selectOption(['a']);
+  await expect(field).toBeHidden();
+  await form.locator('#note').fill('show');
+  await expect(field).toBeVisible();
+  await form.evaluate(node => node.reset());
+  await expect(field).toBeHidden();
+  await expect(field).toHaveValue('Saved');
+});
