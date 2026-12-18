@@ -102,3 +102,9 @@ Use the same condition syntax for enabledWhen and disabledWhen on input, textare
 ```
 
 BuilderEditorSchema emits data-wpe-enabled-when and data-wpe-disabled-when. When both are present, enabling must match and disabling must not match. Malformed JSON disables the control. Initial disabled attributes and unmet hard dependencies take precedence. Soft dependencies only explain the relationship. Changes and resets reevaluate the rules without clearing values. Native FormData omits disabled controls. Module adapters must preserve omitted values as appropriate and enforce authorization independently.
+
+## Shared record actions
+
+Use `wpessentialUi.rowActions(record, ['edit', 'duplicate', 'trash'])` to limit the standard row menu to an approved set. Omit the second argument for the full CPT and Taxonomy menu. IDs are filtered in standard display order. Unknown IDs cannot add handlers.
+
+Use `canRunLifecycle(action, record)` for data and `lifecycleActionApplies(action, row)` after markRow. Both use the same state rules as runLifecycle. Supported mutation IDs are publish, disable, lock, unlock, trash, restore, delete and duplicate. Edit is navigation only. The duplicate button retains its dedicated event attribute. Pass trusted send and duplicate adapters and enforce module permissions on the server. A menu allowlist controls presentation only.
