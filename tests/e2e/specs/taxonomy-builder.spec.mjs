@@ -320,6 +320,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export JSON' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate']);
