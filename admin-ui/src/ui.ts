@@ -9,11 +9,11 @@ import { initDropdowns } from './core/dropdown';
 import { initSiteKit, initSiteKitCustomizer } from './core/sitekit';
 import { enhanceTable } from './core/table';
 import { initCustomCodeList } from './core/custom-code-list';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from './core/lifecycle';
+import { BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 
 // The list-table toolkit for Pro builder screens, so their lists look and behave like the CPT list.
-( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, LIFECYCLE_VIEWS };
+( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
 
 function matches( element: HTMLElement, query: string ): boolean {
 	return query === '' || ( element.dataset.search ?? '' ).includes( query );

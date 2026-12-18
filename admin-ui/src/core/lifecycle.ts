@@ -29,35 +29,78 @@ function button( label: string, variant: string, action: LifecycleAction | 'edit
 	const element = document.createElement( 'button' );
 	element.type = 'button';
 	element.className = 'wpe-ui-row-action';
-	element.dataset.variant = variant;
 	element.textContent = label;
+	if ( action === 'duplicate' ) {
+		element.dataset.wpeDuplicate = id;
+		return element;
+	}
+	element.dataset.variant = variant;
 	element.dataset.wpeRowAction = action;
 	element.dataset.wpeRowId = id;
 	return element;
 }
 
-/** The row's action buttons for its current state. */
-export function rowActions( definition: LifecycleDefinition ): HTMLElement {
+type RowAction = LifecycleAction | 'edit';
+interface ActionState {
+	status: string;
+	locked: boolean;
+	trashed: boolean;
+}
+
+interface ActionSpec {
+	label: string;
+	variant: string;
+	applies: ( state: ActionState ) => boolean;
+}
+
+// Trusted behavior stays in code. Schemas can only select registered IDs.
+const actions: Record<RowAction, ActionSpec> = {
+	edit: { label: 'Edit', variant: 'secondary', applies: ( state ) => ! state.trashed },
+	duplicate: { label: 'Duplicate', variant: 'secondary', applies: ( state ) => ! state.trashed },
+	publish: { label: 'Publish', variant: 'primary', applies: ( state ) => ! state.trashed && state.status !== 'published' },
+	disable: { label: 'Deactivate', variant: 'ghost', applies: ( state ) => ! state.trashed && state.status === 'published' },
+	lock: { label: 'Lock', variant: 'ghost', applies: ( state ) => ! state.trashed && ! state.locked },
+	unlock: { label: 'Unlock', variant: 'ghost', applies: ( state ) => state.locked },
+	trash: { label: 'Trash', variant: 'danger', applies: ( state ) => ! state.trashed && ! state.locked },
+	restore: { label: 'Restore', variant: 'secondary', applies: ( state ) => state.trashed },
+	delete: { label: 'Delete permanently', variant: 'danger', applies: ( state ) => state.trashed && ! state.locked },
+};
+
+function actionState( definition: LifecycleDefinition ): ActionState {
+	return { status: definition.status, locked: isLocked( definition ), trashed: isTrashed( definition ) };
+}
+
+function applicableAction( action: string, state: ActionState ): boolean {
+	return action !== 'edit' && Object.prototype.hasOwnProperty.call( actions, action )
+		&& actions[ action as LifecycleAction ].applies( state );
+}
+
+export function canRunLifecycle( action: string, definition: LifecycleDefinition ): boolean {
+	return applicableAction( action, actionState( definition ) );
+}
+
+export function rowActions( definition: LifecycleDefinition, allowed?: readonly RowAction[] ): HTMLElement {
 	const wrap = document.createElement( 'div' );
 	wrap.className = 'wpe-ui-row-actions';
 	wrap.setAttribute( 'aria-label', 'Row actions' );
-	const id = definition.id;
-	if ( isTrashed( definition ) ) {
-		wrap.append( button( 'Restore', 'secondary', 'restore', id ), document.createTextNode( ' | ' ), button( 'Delete permanently', 'danger', 'delete', id ) );
-		return wrap;
+	const state = actionState( definition );
+	const order: RowAction[] = state.trashed
+		? [ 'restore', 'delete' ]
+		: [ 'edit', 'duplicate', 'publish', 'disable', 'lock', 'unlock', 'trash' ];
+	for ( const action of order ) {
+		if ( allowed !== undefined && ( ! Array.isArray( allowed ) || ! allowed.includes( action ) ) ) continue;
+		const spec = actions[ action ];
+		const enabled = spec.applies( state );
+		if ( ! enabled && action !== 'trash' && action !== 'delete' ) continue;
+		const label = action === 'publish' && state.status !== 'draft' ? 'Activate' : spec.label;
+		const element = button( label, spec.variant, action, definition.id );
+		if ( ! enabled ) {
+			element.disabled = true;
+			element.title = action === 'trash' ? 'Locked: unlock it to move it to the Trash.' : 'Locked: unlock it to delete permanently.';
+		}
+		if ( wrap.childElementCount ) wrap.append( document.createTextNode( ' | ' ) );
+		wrap.append( element );
 	}
-	wrap.append( button( 'Edit', 'secondary', 'edit', id ), document.createTextNode( ' | ' ) );
-	const duplicate = document.createElement( 'button' );
-	duplicate.type = 'button'; duplicate.className = 'wpe-ui-row-action'; duplicate.textContent = 'Duplicate'; duplicate.dataset.wpeDuplicate = id;
-	wrap.append( duplicate, document.createTextNode( ' | ' ) );
-	wrap.append( definition.status === 'published' ? button( 'Deactivate', 'ghost', 'disable', id ) : button( definition.status === 'draft' ? 'Publish' : 'Activate', 'primary', 'publish', id ), document.createTextNode( ' | ' ) );
-	wrap.append( isLocked( definition ) ? button( 'Unlock', 'ghost', 'unlock', id ) : button( 'Lock', 'ghost', 'lock', id ), document.createTextNode( ' | ' ) );
-	const trash = button( 'Trash', 'danger', 'trash', id );
-	if ( isLocked( definition ) ) {
-		trash.disabled = true;
-		trash.title = 'Locked: unlock it to move it to the Trash.';
-	}
-	wrap.append( trash );
 	return wrap;
 }
 
@@ -88,26 +131,11 @@ const CONFIRM: Partial< Record< LifecycleAction, ( n: number, ctx: { noun: { one
  * Returns the number of items changed.
  */
 export async function runLifecycle< T extends LifecycleDefinition >( action: LifecycleAction, definitions: T[], ctx: LifecycleContext< T > ): Promise< number > {
+	const seen = new Set<string>();
 	const applicable = definitions.filter( ( definition ) => {
-		switch ( action ) {
-			case 'trash':
-				return ! isTrashed( definition ) && ! isLocked( definition );
-			case 'delete':
-				return isTrashed( definition ) && ! isLocked( definition );
-			case 'restore':
-				return isTrashed( definition );
-			case 'lock':
-				return ! isLocked( definition ) && ! isTrashed( definition );
-			case 'unlock':
-				return isLocked( definition );
-			case 'publish':
-				return definition.status !== 'published' && ! isTrashed( definition );
-			case 'disable':
-				return definition.status === 'published';
-			case 'duplicate':
-				return ! isTrashed( definition );
-		}
-		return false;
+		if ( ! definition.id || seen.has( definition.id ) || ! canRunLifecycle( action, definition ) ) return false;
+		seen.add( definition.id );
+		return true;
 	} );
 	if ( applicable.length === 0 ) {
 		return 0;
@@ -120,48 +148,42 @@ export async function runLifecycle< T extends LifecycleDefinition >( action: Lif
 			return 0;
 		}
 	}
+	let changed = 0;
 	for ( const definition of applicable ) {
+		if ( ! canRunLifecycle( action, definition ) ) continue;
 		if ( action === 'duplicate' ) {
 			if ( ctx.duplicate ) await ctx.duplicate( definition );
 			else throw new Error( 'Duplicate is unavailable.' );
 		} else {
 			await ctx.send( action, definition );
 		}
+		changed++;
 	}
-	return applicable.length;
+	return changed;
 }
 
 export const BULK_ACTIONS = ( view: string ): Array< [ LifecycleAction, string ] > =>
 	view === 'trash'
 		? [
-				[ 'restore', 'Restore' ],
-				[ 'delete', 'Delete permanently' ],
+				[ 'restore', actions.restore.label ],
+				[ 'delete', actions.delete.label ],
 		  ]
 		: [
-				[ 'duplicate', 'Duplicate' ],
+				[ 'duplicate', actions.duplicate.label ],
 				[ 'publish', view === 'draft' ? 'Publish' : view === 'disabled' ? 'Activate' : 'Publish / Activate' ],
-				[ 'disable', 'Deactivate' ],
-				[ 'lock', 'Lock' ],
-				[ 'unlock', 'Unlock' ],
+				[ 'disable', actions.disable.label ],
+				[ 'lock', actions.lock.label ],
+				[ 'unlock', actions.unlock.label ],
 				[ 'trash', 'Move to Trash' ],
 		  ];
 
 /** Keep bulk menus scoped to actions that can change at least one selected row. */
 export function lifecycleActionApplies( action: string, row: HTMLTableRowElement ): boolean {
-	const trashed = row.dataset.wpeTrashed === '1';
-	const locked = row.dataset.wpeLocked === '1';
-	const status = row.dataset.wpeStatus;
-	switch ( action as LifecycleAction ) {
-		case 'publish': return ! trashed && status !== 'published';
-		case 'disable': return ! trashed && status === 'published';
-		case 'lock': return ! trashed && ! locked;
-		case 'unlock': return locked;
-		case 'trash': return ! trashed && ! locked;
-		case 'restore': return trashed;
-		case 'delete': return trashed && ! locked;
-		case 'duplicate': return ! trashed;
-		default: return false;
-	}
+	return applicableAction( action, {
+		trashed: row.dataset.wpeTrashed === '1',
+		locked: row.dataset.wpeLocked === '1',
+		status: row.dataset.wpeStatus ?? '',
+	} );
 }
 
 /** List views: All (not trashed), Active, Draft, Inactive, Locked, Trash. */

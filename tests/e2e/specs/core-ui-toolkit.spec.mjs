@@ -542,3 +542,38 @@ test('editor availability combines rules and preserves disabled fields on reset'
   await expect(field).toBeDisabled();
   await expect(form.locator('#protected-field')).toBeDisabled();
 });
+
+test('shared row and bulk policies agree and reject stale or repeated operations', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const result = await page.evaluate(async () => {
+    const ui = window.wpessentialUi;
+    const record = { id: 'books', status: 'draft', revision: 1, payload: {} };
+    const labels = ui.rowActions(record).textContent;
+    const limited = ui.rowActions(record, ['edit', 'trash']).textContent;
+    const mismatches = [];
+    for (const status of ['published', 'draft', 'disabled']) {
+      for (const locked of [true, false]) {
+        for (const trashed of [true, false]) {
+          const item = { ...record, status, payload: { locked, trashed } };
+          const row = document.createElement('tr');
+          ui.markRow(row, item);
+          for (const action of ['disable', 'publish', 'lock', 'unlock', 'trash', 'delete', 'restore', 'duplicate']) {
+            if (ui.canRunLifecycle(action, item) !== ui.lifecycleActionApplies(action, row)) mismatches.push(action);
+          }
+        }
+      }
+    }
+    const sent = [];
+    const ctx = { noun: { one: 'item', many: 'items' }, send: async (action, item) => { sent.push([action, item.id]); } };
+    const changed = await ui.runLifecycle('publish', [record, { ...record }], ctx);
+    const trashed = { ...record, status: 'published', payload: { trashed: true, locked: true } };
+    const blocked = await ui.runLifecycle('disable', [trashed], ctx);
+    const disabled = ui.rowActions(trashed).querySelector('[data-wpe-row-action="delete"]').disabled;
+    const unknown = ['edit', 'constructor', '__proto__', 'missing'].some(id => ui.canRunLifecycle(id, record));
+    return { labels, limited, mismatches, sent, changed, blocked, disabled, unknown };
+  });
+  expect(result).toEqual({
+    labels: 'Edit | Duplicate | Publish | Lock | Trash', limited: 'Edit | Trash',
+    mismatches: [], sent: [['publish', 'books']], changed: 1, blocked: 0, disabled: true, unknown: false
+  });
+});
