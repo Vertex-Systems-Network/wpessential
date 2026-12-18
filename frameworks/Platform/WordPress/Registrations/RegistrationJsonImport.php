@@ -20,19 +20,44 @@ final class RegistrationJsonImport {
 	];
 
 	private const COMMON = [
-		'description', 'public', 'hierarchical', 'publicly_queryable', 'show_ui',
-		'show_in_menu', 'show_in_nav_menus', 'show_in_rest', 'rest_base',
-		'rest_namespace', 'rewrite', 'query_var', 'capabilities',
+		'description',
+		'public',
+		'hierarchical',
+		'publicly_queryable',
+		'show_ui',
+		'show_in_menu',
+		'show_in_nav_menus',
+		'show_in_rest',
+		'rest_base',
+		'rest_namespace',
+		'rewrite',
+		'query_var',
+		'capabilities',
 	];
 
 	private const POST_TYPE = [
-		'exclude_from_search', 'show_in_admin_bar', 'supports', 'menu_icon',
-		'menu_position', 'has_archive', 'taxonomies', 'capability_type', 'map_meta_cap',
-		'can_export', 'delete_with_user', 'late_route_registration', 'template_lock',
+		'exclude_from_search',
+		'show_in_admin_bar',
+		'supports',
+		'menu_icon',
+		'menu_position',
+		'has_archive',
+		'taxonomies',
+		'capability_type',
+		'map_meta_cap',
+		'can_export',
+		'delete_with_user',
+		'late_route_registration',
+		'template_lock',
 	];
 
 	private const TAXONOMY = [
-		'show_tagcloud', 'show_in_quick_edit', 'show_admin_column', 'sort', 'default_term', 'args',
+		'show_tagcloud',
+		'show_in_quick_edit',
+		'show_admin_column',
+		'sort',
+		'default_term',
+		'args',
 	];
 
 	/**
