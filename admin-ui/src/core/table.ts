@@ -602,11 +602,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	}
 
-	const checkedIds = (): string[] =>
-		rows()
-			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked && ! row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.disabled )
-			.map( ( row ) => options.bulk?.idOf( row ) ?? '' )
-			.filter( Boolean );
+	let bulkPending = false;
+	let remotePending = false;
+	const visibleBulkRows = (): HTMLTableRowElement[] => rows().filter( ( row ) => ! row.hidden );
+	const rowSelection = ( row: HTMLTableRowElement ): HTMLInputElement | null =>
+		row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' );
 
 	function renderViews( all: HTMLTableRowElement[] ): void {
 		if ( options.views ) {
@@ -671,6 +671,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const source = options.remote;
 		if ( ! source ) return;
 		const version = ++remoteRequestVersion;
+		remotePending = true;
+		syncBulkControls( visibleBulkRows() );
 		const filters: Record< number, string > = {};
 		for ( const [ column, value ] of state.filters ) {
 			if ( value !== '' ) filters[ column ] = value;
@@ -702,6 +704,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			body.replaceChildren( ...renderedRows, empty );
 			remoteViewCounts = result.views;
 			renderBulk( renderedRows );
+			remotePending = false;
+			syncBulkControls( renderedRows );
 			renderViews( renderedRows );
 			renderFilterOptions( renderedRows );
 			const hasResults = result.total > 0;
@@ -721,6 +725,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( version !== remoteRequestVersion ) return;
 			remoteViewCounts = {};
 			body.replaceChildren( empty );
+			remotePending = false;
+			syncBulkControls( [] );
 			empty.cells[ 0 ]!.textContent = `Could not load ${ options.itemsLabel.toLowerCase() }. Use Search or Filter to retry.`;
 			empty.hidden = false;
 			renderViews( [] );
@@ -899,52 +905,76 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					check.checked = box.checked;
 				}
 			}
-			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+			syncBulkControls( visibleBulkRows() );
 		} );
 	}
 	table.addEventListener( 'change', ( event ) => {
 		if ( ( event.target as HTMLElement | null )?.matches( '.wpe-ui-table__check input[type="checkbox"]' ) ) {
-			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+			syncBulkControls( visibleBulkRows() );
 		}
 	} );
 	function syncBulkControls( visibleRows: HTMLTableRowElement[] ): void {
 		if ( ! options.bulk ) return;
-		const eligibleRows = visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
-		const selected = visibleRows.filter( ( row ) => {
-			const checkbox = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
-			return Boolean( checkbox?.checked && ! checkbox.disabled );
+		const busy = bulkPending || remotePending;
+		const eligibleRows = visibleRows.filter( ( row ) => {
+			const check = rowSelection( row );
+			if ( ! check ) return false;
+			const eligible = options.bulk?.eligible?.( row ) ?? true;
+			check.disabled = busy || ! eligible;
+			if ( ! eligible ) check.checked = false;
+			return eligible;
 		} );
-		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const selected = eligibleRows.filter( ( row ) => rowSelection( row )?.checked );
+		const candidates = selected.length ? selected : eligibleRows;
 		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
 		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
 			const current = select.value;
 			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
 			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-			select.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
-			button.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
+			select.disabled = busy || ( actions.length === 0 && ! options.bulk.keepControlsEnabled );
+			button.disabled = busy || ( actions.length === 0 && ! options.bulk.keepControlsEnabled );
 		}
 		bulkFeedback.textContent = '';
 		for ( const box of selectAll ) {
-			box.disabled = eligibleRows.length === 0;
-			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
+			box.disabled = busy || eligibleRows.length === 0;
+			box.checked = eligibleRows.length > 0 && selected.length === eligibleRows.length;
+			box.indeterminate = selected.length > 0 && selected.length < eligibleRows.length;
 		}
 	}
 	const syncBulkSelection = ( source: HTMLSelectElement, target: HTMLSelectElement ): void => {
 		target.value = source.value;
-		syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+		syncBulkControls( visibleBulkRows() );
 	};
 	bulkSelect.addEventListener( 'change', () => syncBulkSelection( bulkSelect, bottomBulkSelect ) );
 	bottomBulkSelect.addEventListener( 'change', () => syncBulkSelection( bottomBulkSelect, bulkSelect ) );
-	const applyBulk = (): void => {
+	const applyBulk = async (): Promise<void> => {
+		const bulk = options.bulk;
+		if ( ! bulk || bulkPending || remotePending ) return;
 		const action = bulkSelect.value || bottomBulkSelect.value;
-		const ids = checkedIds();
-		if ( ! options.bulk ) {
+		if ( ! action || ! bulk.actions( state.view ).some( ( [ key ] ) => key === action ) ) {
+			bulkFeedback.textContent = 'Choose a bulk action first.';
 			return;
 		}
-		if ( action === '' ) { bulkFeedback.textContent = 'Choose a bulk action first.'; return; }
-		if ( ids.length === 0 ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
-		bulkFeedback.textContent = '';
-		void options.bulk.run( action, ids );
+		const ids = new Set<string>();
+		for ( const row of visibleBulkRows() ) {
+			const check = rowSelection( row );
+			if ( ! check?.checked || check.disabled || bulk.eligible?.( row ) === false || bulk.canApply?.( action, row ) === false ) continue;
+			const id = bulk.idOf( row );
+			if ( id ) ids.add( id );
+		}
+		if ( ! ids.size ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
+		bulkPending = true;
+		syncBulkControls( visibleBulkRows() );
+		let failed = false;
+		try {
+			await bulk.run( action, Array.from( ids ) );
+		} catch {
+			failed = true;
+		} finally {
+			bulkPending = false;
+			syncBulkControls( visibleBulkRows() );
+			if ( failed ) bulkFeedback.textContent = 'Bulk action failed. Refresh the list to check which changes were saved.';
+		}
 	};
 	bulkApply.addEventListener( 'click', applyBulk );
 	bottomBulkApply.addEventListener( 'click', applyBulk );

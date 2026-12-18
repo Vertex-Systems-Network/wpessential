@@ -56,3 +56,19 @@ Call wpessentialUi.listingOptions with a validated listing object and supply row
 ```
 
 Sort accepts text or number. Filters reference column keys and support select (optional split), date and dateRange. Each date control is unique. The existing drawer consumes visibility defaults. Keep persisted column positions stable for legacy index preferences. Run node tests/listing-options.mjs on Node 24.
+
+## Shared bulk action adapters
+
+Use the existing enhanceTable bulk adapter for local and remote tables. CPT and Taxonomy share builderListing. Keep executable handlers in trusted code outside the listing JSON.
+
+```ts
+bulk: {
+    actions: BULK_ACTIONS,
+    idOf: row => row.dataset.wpeRowId ?? '',
+    eligible: row => row.dataset.wpeExisting !== '1',
+    canApply: lifecycleActionApplies,
+    run: async (action, ids) => { await lifecycle(action, ids); }
+}
+```
+
+The header and footer reflect partial selection among visible eligible rows. The dispatcher checks the current menu and row eligibility again and sends distinct nonempty IDs. Return the full operation promise so both controls stay disabled until completion. Reject on failure to show the shared warning. Refresh authoritative rows after partial writes. Server-side authorization and validation remain mandatory.

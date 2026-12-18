@@ -393,3 +393,55 @@ test('shared select and numeric bounds apply together only after validation', as
   await apply.click();
   await expect(rows).toHaveText('B5');
 });
+
+test('bulk controls share partial selection, eligibility and pending state', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.id = 'bulk-fixture';
+    host.innerHTML = '<table id="bulk-example"><thead><tr><th>Name</th></tr></thead><tbody><tr data-id="one"><td>One</td></tr><tr data-id="two"><td>Two</td></tr><tr data-id="builtin"><td>Built-in</td></tr></tbody></table>';
+    document.querySelector('[data-wpessential-surface="core"]').append(host);
+    window.bulkCalls = [];
+    window.wpessentialUi.enhanceTable(host.querySelector('table'), {
+      rowSelector: 'tr[data-id]', itemsLabel: 'Records',
+      bulk: {
+        actions: () => [['publish', 'Publish']],
+        eligible: row => row.dataset.id !== 'builtin',
+        canApply: (action, row) => action === 'publish' && row.dataset.id === 'one',
+        idOf: row => row.dataset.id,
+        run: (action, ids) => {
+          window.bulkCalls.push([action, ids]);
+          return new Promise((resolve, reject) => {
+            window.finishBulk = success => success ? resolve() : reject(new Error('Failed'));
+          });
+        }
+      }
+    });
+  });
+  const host = page.locator('#bulk-fixture');
+  const all = host.locator('thead input, tfoot input');
+  const inputs = host.locator('tbody tr[data-id] input');
+  const apply = host.getByRole('button', { name: 'Apply', exact: true });
+  await expect(all).toHaveCount(2);
+  await expect(inputs.last()).toBeDisabled();
+  await inputs.first().check();
+  for (const box of [all.first(), all.last()]) await expect(box).toHaveJSProperty('indeterminate', true);
+  await inputs.nth(1).check();
+  await expect(all.last()).toBeChecked();
+  await host.locator('#bulk-example-bulk-bottom').selectOption('publish', { force: true });
+  await expect(host.locator('#bulk-example-bulk')).toHaveValue('publish');
+  await apply.last().click();
+  await expect(apply.first()).toBeDisabled();
+  await expect(all.last()).toBeDisabled();
+  await apply.first().dispatchEvent('click');
+  expect(await page.evaluate(() => window.bulkCalls)).toEqual([['publish', ['one']]]);
+  await page.evaluate(() => window.finishBulk(false));
+  await expect(host.locator('.wpe-ui-tablenav__bulk-feedback')).toContainText('Bulk action failed');
+  await expect(apply.last()).toBeEnabled();
+  await apply.first().click();
+  await page.evaluate(() => window.finishBulk(true));
+  await expect(apply.first()).toBeEnabled();
+  await expect(host.locator('.wpe-ui-tablenav__bulk-feedback')).toBeEmpty();
+  await expect(inputs.last()).toBeDisabled();
+});
