@@ -862,3 +862,24 @@ test('taxonomy assignments filter without losing selections and permission panel
     expect(Math.abs(gridBox.width - contentWidth)).toBeLessThanOrEqual(2);
   }
 });
+
+test('native post type preview uses the draft-only import dialog', async ({ page }) => {
+  await visitCpts(page, 'wpessential-post-types');
+  await page.locator('[data-wpe-cptui-import]').click();
+  const dialog = page.locator('dialog.wpe-ui-cptui-import');
+  const source = dialog.locator('textarea');
+  const record = {
+    schemaVersion: 1, kind: 'post_type', key: 'native_book', revision: 9, warnings: [],
+    arguments: { labels: { name: 'Books', singular_name: 'Book' }, public: true, supports: ['title'] }
+  };
+  await source.fill(JSON.stringify(record));
+  await dialog.getByRole('button', { name: 'Preview import' }).click();
+  const create = dialog.getByRole('button', { name: 'Create draft' });
+  await expect(create).toBeEnabled();
+  await expect(dialog.getByLabel('Import preview report')).toContainText('native_book');
+  await source.fill(JSON.stringify({ ...record, kind: 'taxonomy' }));
+  await expect(create).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Preview import' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Import blocked');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+});

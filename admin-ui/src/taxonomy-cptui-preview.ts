@@ -476,7 +476,7 @@ function ensureSection(): void {
 	section.setAttribute( 'aria-labelledby', `${ SECTION_ID }-title` );
 	section.innerHTML = `
 		<h4 id="${ SECTION_ID }-title">CPT UI import preview</h4>
-		<p class="description">Paste one CPT UI taxonomy export record as JSON. Preview maps and validates it server-side without creating or updating a Taxonomy Definition. Raw callback/class fields are rejected.</p>
+		<p class="description">Paste a WPEssential taxonomy registration JSON v1 or one CPT UI taxonomy export record. Preview maps and validates it server-side without creating or updating a Taxonomy Definition. Raw callback/class fields are rejected.</p>
 		<p><label for="${ SOURCE_ID }"><strong>CPT UI taxonomy JSON</strong></label><br><textarea id="${ SOURCE_ID }" class="large-text code" rows="10"></textarea></p>
 		<p><button type="button" class="button" id="${ PREVIEW_ID }">Preview mapping</button> <button type="button" class="button" id="${ APPLY_ID }" hidden>Apply preview to editor</button></p>
 		<p id="${ STATUS_ID }" class="description" role="status" aria-live="polite">Nothing has been imported or saved.</p>

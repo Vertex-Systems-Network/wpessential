@@ -21,6 +21,33 @@ use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 
 final class TaxonomyCptUiImportCommitTest extends TestCase
 {
+    public function testNativeTaxonomyUsesLocalRevisionAndRejectsCallbacks(): void
+    {
+        $repository = new InMemoryDefinitionRepository();
+        $handler = $this->handler($repository);
+        $context = new ExecutionContext(new Principal(1), 1);
+        $source = [
+            'schemaVersion' => 1, 'kind' => 'taxonomy', 'key' => 'book_genre', 'revision' => 19,
+            'objectTypes' => ['post'], 'warnings' => [],
+            'arguments' => [
+                'labels' => ['name' => 'Genres', 'singular_name' => 'Genre'],
+                'hierarchical' => true, 'public' => true, 'show_in_rest' => true,
+            ],
+        ];
+        $created = $handler->handle(['source' => $source], $context);
+        self::assertSame('draft', $created['definition']['status']);
+        self::assertSame(1, $created['definition']['revision']);
+        self::assertSame(['post'], $created['definition']['payload']['object_types']);
+        $source['arguments']['labels']['name'] = 'New Genres';
+        $request = ['id' => $created['definition']['id'], 'expected_revision' => 1];
+        $updated = $handler->handle(['source' => $source] + $request, $context);
+        self::assertSame(2, $updated['definition']['revision']);
+        self::assertSame('New Genres', $updated['definition']['payload']['name']);
+        $source['arguments']['update_count_callback'] = 'invalid';
+        $this->expectException(InvalidArgumentException::class);
+        $handler->handle(['source' => $source, 'id' => $request['id'], 'expected_revision' => 2], $context);
+    }
+
     public function testCreateAndRevisionSafeUpdateUseCanonicalSavePath(): void
     {
         $repository = new InMemoryDefinitionRepository();

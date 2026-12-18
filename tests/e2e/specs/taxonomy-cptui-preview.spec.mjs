@@ -78,6 +78,13 @@ test('CPT UI import preview maps safely and commits only after explicit valid pr
   await expect(updateImport).toBeHidden();
 
   const source = page.getByLabel('CPT UI taxonomy JSON');
+  await source.fill(JSON.stringify({
+    schemaVersion: 1, kind: 'taxonomy', key: 'native_genre', revision: 9, objectTypes: ['post'], warnings: [],
+    arguments: { labels: { name: 'Genres', singular_name: 'Genre' }, public: true, hierarchical: true }
+  }));
+  await page.getByRole('button', { name: 'Preview mapping' }).click();
+  await expect(page.locator('#wpessential-taxonomy-cptui-preview-payload')).toContainText('native_genre');
+  await expect(createImport).toBeVisible();
   await source.fill(
     JSON.stringify({
       name: 'book_genre',

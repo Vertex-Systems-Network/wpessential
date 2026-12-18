@@ -17,6 +17,42 @@ use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 
 final class CptUiImportTest extends TestCase
 {
+    public function testNativeRegistrationPreviewAndDraft(): void
+    {
+        $repository = new InMemoryDefinitionRepository();
+        $projector = new CustomPostTypeDefinitionProjector();
+        $validation = new CustomPostTypeValidationService($repository, $projector);
+        $save = new CustomPostTypeAbilityHandler($repository, $projector, $validation, CustomPostTypeAbilityHandler::SAVE);
+        $preview = new CustomPostTypeCptUiImportHandler($validation, $save);
+        $commit = new CustomPostTypeCptUiImportHandler($validation, $save, true);
+        $context = new ExecutionContext(new Principal(42), 1, ExecutionChannel::Ui);
+        $document = [
+            'schemaVersion' => 1, 'kind' => 'post_type', 'key' => 'native_book', 'revision' => 12, 'warnings' => [],
+            'arguments' => [
+                'labels' => ['name' => 'Books', 'singular_name' => 'Book'],
+                'supports' => ['title'], 'public' => true, 'show_in_rest' => true,
+                'rest_controller_class' => 'WP_REST_Posts_Controller',
+                'rewrite' => ['slug' => 'library', 'with_front' => false],
+            ],
+        ];
+        foreach ([
+            ['schemaVersion' => 2], ['kind' => 'taxonomy'], ['status' => 'published'],
+            ['warnings' => ['Missing provider']], ['arguments' => ['callback' => 'bad'] + $document['arguments']],
+        ] as $invalid) {
+            $bad = json_encode($invalid + $document, JSON_THROW_ON_ERROR);
+            self::assertFalse($preview->handle(['source' => $bad], $context)['valid']);
+        }
+        $source = json_encode($document, JSON_THROW_ON_ERROR);
+        $report = $preview->handle(['source' => $source], $context);
+        self::assertTrue($report['valid'], print_r($report['issues'], true));
+        self::assertSame([], $repository->byType('post_type'));
+        $saved = $commit->handle(['source' => $source, 'confirmed' => true, 'source_hash' => $report['source_hash']], $context);
+        self::assertSame('draft', $saved['definition']['status']);
+        self::assertSame(1, $saved['definition']['revision']);
+        self::assertSame('wordpress.posts', $saved['definition']['payload']['rest_controller']);
+        self::assertFalse($preview->handle(['source' => $source], $context)['valid']);
+    }
+
     public function testPreviewIsReadOnlyAndCommitCreatesOnlyCanonicalDraft(): void
     {
         $repository = new InMemoryDefinitionRepository();
