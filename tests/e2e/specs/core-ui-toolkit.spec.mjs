@@ -509,3 +509,36 @@ test('shared requirements follow schema visibility and restore on reset', async 
   await expect(form.locator('#fixed')).toHaveJSProperty('required', true);
   await expect(form.locator('#detail')).toHaveJSProperty('required', false);
 });
+
+test('editor availability combines rules and preserves disabled fields on reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'availability-fixture';
+    form.innerHTML = '<input type="checkbox" id="can-edit"><input type="checkbox" id="blocked"><textarea id="editable" name="detail" required></textarea><select id="protected-field" disabled><option>Fixed</option></select>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    for (const control of form.querySelectorAll('textarea, select')) {
+      control.dataset.wpeEnabledWhen = JSON.stringify({ all: [{ field: 'can-edit', values: [true] }] });
+      control.dataset.wpeDisabledWhen = JSON.stringify({ field: 'blocked', values: [true] });
+    }
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#availability-fixture');
+  const field = form.locator('#editable');
+  await expect(field).toBeDisabled();
+  expect(await form.evaluate(node => node.checkValidity())).toBe(true);
+  await form.locator('#can-edit').check();
+  await expect(field).toBeEnabled();
+  await expect(form.locator('#protected-field')).toBeDisabled();
+  expect(await form.evaluate(node => node.checkValidity())).toBe(false);
+  await field.fill('kept');
+  await form.locator('#blocked').check();
+  await expect(field).toBeDisabled();
+  expect(await form.evaluate(node => new FormData(node).has('detail'))).toBe(false);
+  await form.locator('#blocked').uncheck();
+  await expect(field).toHaveValue('kept');
+  expect(await form.evaluate(node => new FormData(node).get('detail'))).toBe('kept');
+  await form.evaluate(node => node.reset());
+  await expect(field).toBeDisabled();
+  await expect(form.locator('#protected-field')).toBeDisabled();
+});

@@ -86,8 +86,12 @@ final class BuilderEditorScreenTest extends TestCase
     {
         $rule = ['field' => 'enabled', 'values' => [true]];
         foreach ($this->configurations() as $config) {
+            $config['basics'][0]['enabledWhen'] = $rule;
+            $config['basics'][0]['disabledWhen'] = ['field' => 'locked', 'values' => [true]];
             $config['basics'][0]['requiredWhen'] = $rule;
             $html = BuilderEditorScreen::render($config);
+            self::assertStringContainsString('data-wpe-enabled-when=', $html);
+            self::assertStringContainsString('data-wpe-disabled-when=', $html);
             self::assertStringContainsString('data-wpe-required-when=', $html);
             self::assertStringContainsString(json_encode($rule, JSON_THROW_ON_ERROR), html_entity_decode($html, ENT_QUOTES));
         }

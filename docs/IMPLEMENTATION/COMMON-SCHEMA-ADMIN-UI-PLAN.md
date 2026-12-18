@@ -92,3 +92,13 @@ Use `requiredWhen` on a builder input, select or textarea with the same JSON con
 ```
 
 BuilderEditorSchema emits data-wpe-required-when. The shared binder updates native required validation and the existing label marker on input, change and reset. A static required attribute takes precedence while visible. A schema-hidden field or section suspends required validation without erasing values. Rebind after programmatic changes. This is a client-side presentation rule. Enforce business requirements separately in server validation, including for AJAX saves.
+
+## Field availability
+
+Use the same condition syntax for enabledWhen and disabledWhen on input, textarea and select controls.
+
+```json
+{"id":"detail","type":"textarea","label":"Detail","enabledWhen":{"field":"advanced","values":[true]},"disabledWhen":{"field":"locked","values":[true]}}
+```
+
+BuilderEditorSchema emits data-wpe-enabled-when and data-wpe-disabled-when. When both are present, enabling must match and disabling must not match. Malformed JSON disables the control. Initial disabled attributes and unmet hard dependencies take precedence. Soft dependencies only explain the relationship. Changes and resets reevaluate the rules without clearing values. Native FormData omits disabled controls. Module adapters must preserve omitted values as appropriate and enforce authorization independently.
