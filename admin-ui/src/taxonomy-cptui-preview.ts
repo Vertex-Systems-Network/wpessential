@@ -1,3 +1,5 @@
+import { importPreviewGuard } from './core/import-preview';
+
 type RecordValue = Record< string, unknown >;
 
 type RouteBootstrap = {
@@ -30,6 +32,8 @@ const STATUS_ID = 'wpessential-taxonomy-cptui-preview-status';
 const PAYLOAD_ID = 'wpessential-taxonomy-cptui-preview-payload';
 const ISSUES_ID = 'wpessential-taxonomy-cptui-preview-issues';
 
+let previewGuard: ReturnType<typeof importPreviewGuard> | undefined;
+let reviewed: (() => boolean) | undefined;
 let lastReport: PreviewReport | null = null;
 
 function isRecord( value: unknown ): value is RecordValue {
@@ -397,8 +401,12 @@ function hideApplyButton(): void {
 }
 
 function invalidatePreview(): void {
+	previewGuard?.invalidate();
+	reviewed = undefined;
 	lastReport = null;
 	hideApplyButton();
+	document.getElementById( PAYLOAD_ID )?.replaceChildren();
+	document.getElementById( ISSUES_ID )?.replaceChildren();
 }
 
 async function handlePreview(): Promise< void > {
@@ -406,19 +414,29 @@ async function handlePreview(): Promise< void > {
 	if ( ! source ) {
 		return;
 	}
+	invalidatePreview();
+	previewGuard ??= importPreviewGuard( source, () => JSON.stringify( [
+		textInput( 'wpessential-taxonomy-id' )?.value,
+		textInput( 'wpessential-taxonomy-revision' )?.value,
+	] ) );
+	const attempt = previewGuard.begin();
 	const status = previewStatus();
 	if ( status ) {
 		status.textContent = 'Validating CPT UI mapping…';
 	}
 	try {
-		const raw: unknown = JSON.parse( source.value );
+		const raw: unknown = JSON.parse( attempt.value );
 		if ( ! isRecord( raw ) ) {
 			throw new Error( 'CPT UI source must be one JSON object.' );
 		}
 		const definitionId =
 			textInput( 'wpessential-taxonomy-id' )?.value.trim() ?? '';
-		renderReport( await requestPreview( raw, definitionId ) );
+		const report = await requestPreview( raw, definitionId );
+		if ( ! attempt.current() ) return;
+		reviewed = attempt.current;
+		renderReport( report );
 	} catch ( error ) {
+		if ( ! attempt.current() ) return;
 		invalidatePreview();
 		if ( status ) {
 			status.textContent =
@@ -430,7 +448,8 @@ async function handlePreview(): Promise< void > {
 }
 
 function handleApply(): void {
-	if ( ! lastReport?.valid ) {
+	if ( ! reviewed?.() || ! lastReport?.valid ) {
+		invalidatePreview();
 		return;
 	}
 	applyPayload( lastReport.payload );
@@ -464,6 +483,18 @@ function ensureSection(): void {
 		<ul id="${ ISSUES_ID }"></ul>
 		<details><summary>Mapped canonical payload</summary><pre id="${ PAYLOAD_ID }"></pre></details>`;
 	advanced.append( section );
+	previewGuard = undefined;
+	invalidatePreview();
+	const source = previewSource();
+	if ( source ) {
+		Object.defineProperty( source, 'wpeImportReviewed', {
+			get: () => Boolean( lastReport?.valid && reviewed?.() ),
+		} );
+		source.form?.addEventListener( 'reset', invalidatePreview );
+	}
+	window.addEventListener( 'wpessential:taxonomy-editor-changed', () => {
+		if ( reviewed && ! reviewed() ) invalidatePreview();
+	} );
 
 	document.getElementById( PREVIEW_ID )?.addEventListener( 'click', () => {
 		void handlePreview();

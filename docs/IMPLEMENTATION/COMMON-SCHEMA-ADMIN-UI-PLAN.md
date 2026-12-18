@@ -108,3 +108,11 @@ BuilderEditorSchema emits data-wpe-enabled-when and data-wpe-disabled-when. When
 Use `wpessentialUi.rowActions(record, ['edit', 'duplicate', 'trash'])` to limit the standard row menu to an approved set. Omit the second argument for the full CPT and Taxonomy menu. IDs are filtered in standard display order. Unknown IDs cannot add handlers.
 
 Use `canRunLifecycle(action, record)` for data and `lifecycleActionApplies(action, row)` after markRow. Both use the same state rules as runLifecycle. Supported mutation IDs are publish, disable, lock, unlock, trash, restore, delete and duplicate. Edit is navigation only. The duplicate button retains its dedicated event attribute. Pass trusted send and duplicate adapters and enforce module permissions on the server. A menu allowlist controls presentation only.
+
+## Reviewed JSON draft imports
+
+Use the existing CPT adapter in admin-ui/src/cptui-import.ts as a working example. Call window.wpessentialUi.bindJsonDraftImport(trigger, config, request, openEditor). Supply a unique lowercase ID, title, description, sourceLabel, validMessage, readyMessage and formattedMessage as text. Keep both functions in trusted module code.
+
+The preview adapter receives false and a source string in the payload. Return a report such as `{"valid":true,"source_hash":"server-issued-hash"}`. On confirmation the adapter receives true and the reviewed source, source_hash and confirmed flag. Return a definition with a string ID and draft status. Reauthorize and revalidate on the server. No activation is performed by the dialog.
+
+Taxonomy retains its inline preview and revision-safe update controls. It shares the preview guard with the dialog. Source edits invalidate pending results, including edits that return to the original text. The taxonomy adapter also checks the target ID and revision.

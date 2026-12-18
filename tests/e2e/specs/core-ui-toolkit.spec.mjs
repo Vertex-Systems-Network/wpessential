@@ -577,3 +577,40 @@ test('shared row and bulk policies agree and reject stale or repeated operations
     mismatches: [], sent: [['publish', 'books']], changed: 1, blocked: 0, disabled: true, unknown: false
   });
 });
+
+test('shared draft import rejects stale previews and invalidates formatted input', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const trigger = document.createElement('button');
+    document.querySelector('[data-wpessential-surface="core"]').append(trigger);
+    window.wpessentialUi.bindJsonDraftImport(trigger, {
+      id: 'fixture-import', title: 'Import fixture', description: 'Review the draft',
+      sourceLabel: 'Fixture JSON', validMessage: 'Valid', readyMessage: 'Ready', formattedMessage: 'Formatted'
+    }, () => new Promise(resolve => { window.completePreview = resolve; }), () => {});
+    trigger.click();
+  });
+  const dialog = page.getByRole('dialog', { name: 'Import fixture' });
+  const source = dialog.getByLabel('Fixture JSON');
+  const preview = dialog.getByRole('button', { name: 'Preview import' });
+  const create = dialog.getByRole('button', { name: 'Create draft' });
+  await source.fill('{');
+  await expect(preview).toBeDisabled();
+  await source.fill('{"a":1}');
+  await preview.click();
+  await source.evaluate(node => {
+    for (const value of ['{}', '{"a":1}']) {
+      node.value = value;
+      node.dispatchEvent(new Event('input'));
+    }
+    window.completePreview({ valid: true, source_hash: 'old' });
+  });
+  await expect(preview).toBeEnabled();
+  await expect(create).toBeDisabled();
+  await preview.click();
+  await page.evaluate(() => window.completePreview({ valid: true, source_hash: 'fresh' }));
+  await expect(create).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Format JSON' }).click();
+  await expect(create).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+});
