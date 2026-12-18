@@ -81,6 +81,19 @@ try {
     assert.equal(schemaVisible(option, form), false);
     option.dataset.wpeVisibility = '{invalid';
     assert.equal(schemaVisible(option, form), false);
+    const off = { field: 'hierarchical', values: [false] };
+    const on = { field: 'hierarchical', values: [true] };
+    const matches = rule => {
+      option.dataset.wpeVisibility = JSON.stringify(rule);
+      return schemaVisible(option, form);
+    };
+    assert.equal(matches({ all: [off, { any: [on, off] }] }), true);
+    assert.equal(matches({ all: [on, off] }), false);
+    for (const invalid of [
+      { any: [off, { handler: 'run' }] }, { all: [] }, { any: [off], all: [off] },
+      { ...off, values: [false, null] }, { ...off, handler: 'run' },
+      { any: Array(128).fill(off) }, Array(9).fill(0).reduce(rule => ({ all: [rule] }), off)
+    ]) assert.equal(matches(invalid), false);
     if (templates === 'taxonomy') {
       form.controls['wpessential-taxonomy-automatic-labels'] = automatic;
       for (const input of form.labels) {

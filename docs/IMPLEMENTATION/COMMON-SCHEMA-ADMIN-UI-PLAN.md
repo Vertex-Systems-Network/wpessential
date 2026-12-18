@@ -72,3 +72,13 @@ bulk: {
 ```
 
 The header and footer reflect partial selection among visible eligible rows. The dispatcher checks the current menu and row eligibility again and sends distinct nonempty IDs. Return the full operation promise so both controls stay disabled until completion. Reject on failure to show the shared warning. Refresh authoritative rows after partial writes. Server-side authorization and validation remain mandatory.
+
+## Shared editor visibility
+
+Use the existing BuilderEditorSchema visibility property on sections and fields. The renderer encodes it as data-wpe-visibility. The same evaluator governs CPT and Taxonomy. Other editors can call window.wpessentialUi.bindSchemaVisibility(form) after mounting and again after inserting controls. Rebinding refreshes the current form without adding listeners.
+
+```json
+{"all":[{"field":"enabled","values":[true]},{"any":[{"field":"target","values":["post","page"]},{"field":"note","values":["show"]}]}]}
+```
+
+Field IDs resolve inside the form. Checkbox and radio IDs match checked booleans. Inputs and textareas match strings. A multi-select matches any selected option. Ancestor conditions must also match. Each rule allows 128 nodes and eight nesting levels below the root. Invalid branches hide the target even in an any group. Keep authorization, save validation and sanitization in the module. Hiding a field does not clear its value.
