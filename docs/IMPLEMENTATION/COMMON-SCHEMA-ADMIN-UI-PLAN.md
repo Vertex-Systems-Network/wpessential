@@ -143,3 +143,9 @@ Example document shape for a saved post type:
 ```
 
 Taxonomies use kind taxonomy and add objectTypes. This is a portable registration snapshot. It omits internal IDs, revision history and editor state. It is distinct from the third-party CPT UI import format. Consumers must review warnings before reuse.
+
+## Native registration re-import
+
+Paste a WPEssential registration v1 document into the existing CPT or Taxonomy import surface. The server checks the format, target kind and supported arguments before normal module validation. Preview is read-only. CPT requires confirmation of the exact source hash and creates drafts only. Taxonomy supports draft creation and same-key updates with the current local revision. The exported revision is metadata and never authorizes an overwrite.
+
+Use portable registrations with no warnings. Review nonportable provider settings on the source site before exporting. Callback fields, unrecognized arguments and incompatible formats block the import. Standard WordPress controller classes map to trusted provider IDs. This transfers registration settings, not content, local permissions, publishing status or history. Existing CPT UI imports retain their legacy mapper.

@@ -8,6 +8,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Platform\WordPress\Registrations\RegistrationJsonImport;
+use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
+
 final class TaxonomyCptUiImportMapper {
 
 	/** @var list<string> */
@@ -76,6 +79,24 @@ final class TaxonomyCptUiImportMapper {
 	 * }
 	 */
 	public function map( array $source ): array {
+		if ( array_key_exists( 'schemaVersion', $source ) ) {
+			try {
+				$native = RegistrationJsonImport::payload( $source, RegistrationKind::Taxonomy );
+				return [
+					'payload'            => $native,
+					'rejected_fields'    => [],
+					'unsupported_fields' => [],
+					'issues'             => [],
+				];
+			} catch ( \InvalidArgumentException $exception ) {
+				return [
+					'payload'            => [ 'automatic_labels' => false ],
+					'rejected_fields'    => [ 'source' ],
+					'unsupported_fields' => [],
+					'issues'             => [ $this->issue( 'registration_invalid', 'blocked', 'source', $exception->getMessage() ) ],
+				];
+			}
+		}
 		$issues  = [];
 		$payload = [ 'automatic_labels' => false ];
 
