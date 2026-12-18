@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { compareBuilderStates } from './support/builder-visual.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
@@ -882,4 +883,8 @@ test('native post type preview uses the draft-only import dialog', async ({ page
   await dialog.getByRole('button', { name: 'Preview import' }).click();
   await expect(dialog.getByRole('status')).toContainText('Import blocked');
   await dialog.getByRole('button', { name: 'Close' }).click();
+});
+
+test('cpt shared controls restore their appearance after interaction', async ({ page }, testInfo) => {
+  await compareBuilderStates(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
 });

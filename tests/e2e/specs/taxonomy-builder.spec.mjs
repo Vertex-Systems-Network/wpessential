@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { compareBuilderStates } from './support/builder-visual.mjs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -396,4 +397,8 @@ test('Taxonomy Wizard matches CPT navigation and places its mode switch in the e
   await expect(wizard.locator('.wpe-ui-wizard__title')).not.toHaveText('Basics');
   await toggle.uncheck();
   await expect(layout).toHaveCount(0);
+});
+
+test('taxonomy shared controls restore their appearance after interaction', async ({ page }, testInfo) => {
+  await compareBuilderStates(page, testInfo, 'taxonomy', () => visitTaxonomies(page, 'wpessential-taxonomies'), () => visitTaxonomies(page));
 });
