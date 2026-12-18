@@ -4,7 +4,7 @@ export type VisibilityRule =
 	| { all: VisibilityRule[] }
 	| { any: VisibilityRule[] };
 
-function matchesVisibility( raw: string, form: HTMLElement ): boolean {
+function matchesVisibility( raw: string, form: HTMLElement, invalid = false ): boolean {
 	let remaining = 128;
 	const evaluate = ( input: unknown, depth: number ): boolean => {
 		if ( depth > 8 || --remaining < 0 || ! input || typeof input !== 'object' || Array.isArray( input ) ) {
@@ -40,7 +40,7 @@ function matchesVisibility( raw: string, form: HTMLElement ): boolean {
 	try {
 		return evaluate( JSON.parse( raw ), 0 );
 	} catch {
-		return false;
+		return invalid;
 	}
 }
 
@@ -53,10 +53,26 @@ export function schemaVisible( node: HTMLElement, form: HTMLElement ): boolean {
 }
 
 type EditorControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+const availability = new WeakMap<EditorControl, { initial: boolean; dependency: boolean; schema: boolean }>();
+
+/** A rule may release its own restriction only. Keep server-rendered locks intact. */
+export function setEditorRestriction( control: EditorControl, source: 'dependency' | 'schema', blocked: boolean ): void {
+	const state = availability.get( control ) ?? { initial: control.disabled, dependency: false, schema: false };
+	state[ source ] = blocked;
+	availability.set( control, state );
+	control.disabled = state.initial || state.dependency || state.schema;
+}
+
 const originalRequired = new WeakMap<EditorControl, boolean>();
 
-function refreshRequirements( form: HTMLFormElement ): void {
+function refreshFieldState( form: HTMLFormElement ): void {
 	for ( const control of form.querySelectorAll<EditorControl>( 'input, select, textarea' ) ) {
+		const { wpeEnabledWhen, wpeDisabledWhen } = control.dataset;
+		if ( wpeEnabledWhen !== undefined || wpeDisabledWhen !== undefined || availability.get( control )?.schema ) {
+			const blocked = ( wpeEnabledWhen !== undefined && ! matchesVisibility( wpeEnabledWhen, form ) )
+				|| ( wpeDisabledWhen !== undefined && matchesVisibility( wpeDisabledWhen, form, true ) );
+			setEditorRestriction( control, 'schema', blocked );
+		}
 		const rule = control.dataset.wpeRequiredWhen;
 		const baseline = originalRequired.get( control ) ?? control.required;
 		if ( rule === undefined && ! baseline && ! originalRequired.has( control ) ) continue;
@@ -91,7 +107,7 @@ export function bindSchemaVisibility( form: HTMLFormElement ): void {
 			const target = node.matches( 'input, select, textarea' ) ? node.closest<HTMLElement>( '.wpe-ui-field, .wpe-ui-check' ) ?? node : node;
 			target.hidden = ! schemaVisible( node, form );
 		}
-		refreshRequirements( form );
+		refreshFieldState( form );
 	};
 	bindings.set( form, refresh );
 	form.addEventListener( 'input', refresh );

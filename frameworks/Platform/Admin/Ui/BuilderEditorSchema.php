@@ -38,6 +38,12 @@ final class BuilderEditorSchema {
 		if ( isset( $field['visibility'] ) ) {
 			$field['attributes']['data-wpe-visibility'] = (string) wp_json_encode( $field['visibility'] );
 		}
+		if ( isset( $field['enabledWhen'] ) ) {
+			$field['attributes']['data-wpe-enabled-when'] = (string) wp_json_encode( $field['enabledWhen'] );
+		}
+		if ( isset( $field['disabledWhen'] ) ) {
+			$field['attributes']['data-wpe-disabled-when'] = (string) wp_json_encode( $field['disabledWhen'] );
+		}
 		if ( isset( $field['requiredWhen'] ) ) {
 			$field['attributes']['data-wpe-required-when'] = (string) wp_json_encode( $field['requiredWhen'] );
 		}
