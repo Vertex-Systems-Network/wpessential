@@ -137,7 +137,8 @@ function setImportStatus( message: string ): void {
 
 function previewIsValid(): boolean {
 	const apply = button( APPLY_ID );
-	return apply instanceof HTMLButtonElement && ! apply.hidden;
+	const source = document.getElementById( SOURCE_ID ) as ( HTMLElement & { wpeImportReviewed?: boolean } ) | null;
+	return apply instanceof HTMLButtonElement && ! apply.hidden && source?.wpeImportReviewed === true;
 }
 
 function currentEditorTarget(): {
@@ -249,6 +250,18 @@ function announceCommitted( definition: TaxonomyDefinition ): void {
 			detail: { definition },
 		} )
 	);
+}
+
+let committing = false;
+
+async function runCommit( commit: () => Promise<void> ): Promise<void> {
+	if ( committing ) return;
+	committing = true;
+	try {
+		await commit();
+	} finally {
+		committing = false;
+	}
 }
 
 async function commitCreate(): Promise< void > {
@@ -388,10 +401,10 @@ function ensureCommitControls(): void {
 	}
 
 	create.addEventListener( 'click', () => {
-		void commitCreate();
+		void runCommit( commitCreate );
 	} );
 	update.addEventListener( 'click', () => {
-		void commitUpdate();
+		void runCommit( commitUpdate );
 	} );
 	apply.addEventListener( 'click', updateCommitControls );
 	new MutationObserver( updateCommitControls ).observe( apply, {

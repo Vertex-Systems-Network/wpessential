@@ -1,3 +1,4 @@
+import { bindJsonDraftImport } from './core/json-draft-import';
 import { registerCellRenderer, renderTableCell } from './core/table-cell';
 import { bindSchemaVisibility, schemaVisible } from './core/builder-schema';
 import { listingOptions, parseListingSchema } from './core/listing-schema';
@@ -13,7 +14,7 @@ import { BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS,
 import { statusCell } from './core/status-pill';
 
 // The list-table toolkit for Pro builder screens, so their lists look and behave like the CPT list.
-( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
+( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { bindJsonDraftImport, bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
 
 function matches( element: HTMLElement, query: string ): boolean {
 	return query === '' || ( element.dataset.search ?? '' ).includes( query );
