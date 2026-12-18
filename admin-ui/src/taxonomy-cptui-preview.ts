@@ -415,11 +415,11 @@ async function handlePreview(): Promise< void > {
 		return;
 	}
 	invalidatePreview();
-	const guard = previewGuard ??= importPreviewGuard( source, () => JSON.stringify( [
+	previewGuard ??= importPreviewGuard( source, () => JSON.stringify( [
 		textInput( 'wpessential-taxonomy-id' )?.value,
 		textInput( 'wpessential-taxonomy-revision' )?.value,
 	] ) );
-	const attempt = guard.begin();
+	const attempt = previewGuard.begin();
 	const status = previewStatus();
 	if ( status ) {
 		status.textContent = 'Validating CPT UI mapping…';
