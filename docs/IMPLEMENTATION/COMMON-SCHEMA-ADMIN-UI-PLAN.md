@@ -116,3 +116,18 @@ Use the existing CPT adapter in admin-ui/src/cptui-import.ts as a working exampl
 The preview adapter receives false and a source string in the payload. Return a report such as `{"valid":true,"source_hash":"server-issued-hash"}`. On confirmation the adapter receives true and the reviewed source, source_hash and confirmed flag. Return a definition with a string ID and draft status. Reauthorize and revalidate on the server. No activation is performed by the dialog.
 
 Taxonomy retains its inline preview and revision-safe update controls. It shares the preview guard with the dialog. Source edits invalidate pending results, including edits that return to the original text. The taxonomy adapter also checks the target ID and revision.
+
+## Shared export preview
+
+CPT and Taxonomy use showExportPreview for their saved PHP revisions. The adapter owns the authorized request, PHP highlighting and email action. Pending requests cannot be submitted twice. A response for a different editor ID or revision is ignored.
+
+For an authorized JSON export, pass the original server JSON string and a presentation config to the Free UI API.
+
+```js
+window.wpessentialUi.showJsonExport(button, {
+  id: 'books-export', title: 'Export books',
+  description: 'Saved definitions', filename: 'books.json'
+}, responseText);
+```
+
+The shared dialog validates an object or array and keeps the original source for preview, copy and download. Filename stems accept letters, digits, underscores and hyphens, starting with a letter or digit. The object URL is released on close. Modules must provide their own permission-checked export adapters and omit secrets. This helper does not serialize form state or add a new endpoint.
