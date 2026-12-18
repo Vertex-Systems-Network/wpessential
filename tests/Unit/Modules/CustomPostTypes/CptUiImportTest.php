@@ -50,6 +50,32 @@ final class CptUiImportTest extends TestCase
         self::assertSame('draft', $saved['definition']['status']);
         self::assertSame(1, $saved['definition']['revision']);
         self::assertSame('wordpress.posts', $saved['definition']['payload']['rest_controller']);
+        $stored = $repository->get($saved['definition']['id']);
+        self::assertNotNull($stored);
+        $registration = $projector->project(new \WPEssential\Platform\Definitions\Definition(
+            id: $stored->id,
+            slug: $stored->slug,
+            type: $stored->type,
+            schemaVersion: $stored->schemaVersion,
+            ownerSurfaceId: $stored->ownerSurfaceId,
+            status: \WPEssential\Platform\Definitions\DefinitionStatus::Published,
+            payload: $stored->payload,
+            revision: $stored->revision,
+            dependencies: $stored->dependencies,
+        ));
+        $export = \WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport::build($registration);
+        $portable = [
+            'schemaVersion' => 1, 'kind' => $registration->kind->value,
+            'key' => 'book_copy', 'revision' => $stored->revision,
+            'arguments' => $export['arguments'], 'warnings' => $export['warnings'],
+        ];
+        $copySource = json_encode($portable, JSON_THROW_ON_ERROR);
+        $copyReport = $preview->handle(['source' => $copySource], $context);
+        self::assertTrue($copyReport['valid'], print_r($copyReport['issues'], true));
+        $copy = $commit->handle(['source' => $copySource, 'confirmed' => true, 'source_hash' => $copyReport['source_hash']], $context);
+        self::assertSame('draft', $copy['definition']['status']);
+        self::assertSame($stored->payload['name'], $copy['definition']['payload']['name']);
+        self::assertNotSame($stored->id, $copy['definition']['id']);
         self::assertFalse($preview->handle(['source' => $source], $context)['valid']);
     }
 

@@ -38,6 +38,30 @@ final class TaxonomyCptUiImportCommitTest extends TestCase
         self::assertSame('draft', $created['definition']['status']);
         self::assertSame(1, $created['definition']['revision']);
         self::assertSame(['post'], $created['definition']['payload']['object_types']);
+        $stored = $repository->get($created['definition']['id']);
+        self::assertNotNull($stored);
+        $registration = (new TaxonomyDefinitionProjector())->project(new \WPEssential\Platform\Definitions\Definition(
+            id: $stored->id,
+            slug: $stored->slug,
+            type: $stored->type,
+            schemaVersion: $stored->schemaVersion,
+            ownerSurfaceId: $stored->ownerSurfaceId,
+            status: \WPEssential\Platform\Definitions\DefinitionStatus::Published,
+            payload: $stored->payload,
+            revision: $stored->revision,
+            dependencies: $stored->dependencies,
+        ));
+        $export = \WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport::build($registration);
+        $portable = [
+            'schemaVersion' => 1, 'kind' => $registration->kind->value,
+            'key' => 'genre_copy', 'revision' => $stored->revision,
+            'arguments' => $export['arguments'], 'warnings' => $export['warnings'],
+            'objectTypes' => $registration->payload['object_types'],
+        ];
+        $copy = $handler->handle(['source' => $portable], $context);
+        self::assertSame('draft', $copy['definition']['status']);
+        self::assertSame($stored->payload['name'], $copy['definition']['payload']['name']);
+        self::assertNotSame($stored->id, $copy['definition']['id']);
         $source['arguments']['labels']['name'] = 'New Genres';
         $request = ['id' => $created['definition']['id'], 'expected_revision' => 1];
         $updated = $handler->handle(['source' => $source] + $request, $context);
