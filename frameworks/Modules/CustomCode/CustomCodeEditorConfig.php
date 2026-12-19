@@ -94,12 +94,14 @@ final class CustomCodeEditorConfig {
 							'label'       => __( 'Devices', 'wpessential' ),
 							'description' => __( 'Choose registered breakpoint IDs. Leave empty for all devices.', 'wpessential' ),
 							'options'     => [
-								'' => __( 'All devices', 'wpessential' ),
 								'mobile' => __( 'Mobile', 'wpessential' ),
 								'tablet' => __( 'Tablet', 'wpessential' ),
 								'desktop' => __( 'Desktop', 'wpessential' ),
 							],
-							'attributes' => [ 'multiple' => true, 'size' => 4 ],
+							'attributes'  => [
+								'multiple' => true,
+								'size'     => 3,
+							],
 						],
 						BuilderEditorSchema::select(
 							$prefix . 'display-condition',
@@ -127,6 +129,10 @@ final class CustomCodeEditorConfig {
 							'id' => $prefix . 'page-ids',
 							'label' => __( 'Page IDs', 'wpessential' ),
 							'placeholder' => '12, 34',
+							'visibility'  => [
+								'field'  => $prefix . 'display-condition',
+								'values' => [ 'pages' ],
+							],
 							'description' => __( 'Used only when Display On is Selected pages. These rules are stored but not executed.', 'wpessential' ),
 						],
 					],

@@ -2,7 +2,13 @@
 
 The Custom Code screen now renders a managed draft form with the existing `BuilderEditorScreen` used by CPT and Taxonomy. Its fields come from `CustomCodeEditorConfig::make()`; the renderer owns field markup, labels and section layout. The Custom Code adapter owns request mapping and persistence.
 
-The authenticated `custom-code.editor` update route requires `unfiltered_html` and a scoped nonce. `read` returns only the editable record fields, including source, to authorized users. `save` accepts name, description, language, source code, priority and hook location. It creates drafts only; editing is restricted to unlocked draft/inactive records and requires the current revision. The repository records a new immutable revision and rechecks the expected revision under its transaction row lock. Targeting, tags, shortcode key, original author, imported legacy record and execution status are preserved on edit. Client-supplied status, author, id on create, lock and targeting data do not change these server-owned values.
+The authenticated `custom-code.editor` update route requires `unfiltered_html` and a scoped nonce. `read` returns only the editable record fields, including source, to authorized users. `save` accepts name, description, language, source code, priority and hook location. It creates drafts only; editing is restricted to unlocked draft/inactive records and requires the current revision. The repository records a new immutable revision and rechecks the expected revision under its transaction row lock. Tags, shortcode key, original author, imported legacy record and execution status are preserved on edit. Client-supplied status, author, id on create, and lock data do not change these server-owned values.
+
+## Draft targeting
+
+The editor saves optional device IDs in `breakpoint_ids` and page selection in `display_rules`. Omitting either property on update preserves its stored value. An empty device list means all devices. The editor offers mobile, tablet and desktop. Additional stored breakpoint IDs appear only while their draft is open and remain selected until explicitly removed. The server accepts up to 20 lowercase alphanumeric, underscore or hyphen identifiers of 1–64 characters.
+
+Conditions are `all`, `front` and `pages`. Only `pages` accepts page IDs and requires 1–500 positive integers within JavaScript’s safe integer range. Explicit null values are rejected instead of defaulting to all pages or areas. The editor accepts comma-separated decimal IDs and the server removes duplicates. Scopes are `all`, `public`, `admin` and `login`. The server sets schema version 1, source `managed` and `inert` to true. Saving never enables execution.
 
 The source textarea reuses WordPress's enqueued code editor settings where a compatible mode exists, otherwise remains a plain textarea. A failed save keeps the form open with a visible error. The managed table refreshes only after the save response is validated.
 

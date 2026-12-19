@@ -174,6 +174,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		const settings = native.wpeSnippetEditorSettings?.[ key ];
 		if ( settings && native.wp?.codeEditor ) editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
 	};
+	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
+	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
+	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value ] );
+	let originalRules = '';
+	let originalDevices = '';
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
@@ -192,7 +197,18 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		displayScope.value = [ 'all', 'public', 'admin', 'login' ].includes( storedScope ) ? storedScope : 'all';
 		pageIds.value = Array.isArray( storedRules.page_ids ) ? storedRules.page_ids.join( ', ' ) : '';
 		const storedDevices = Array.isArray( record?.breakpoint_ids ) ? record.breakpoint_ids : [];
-		for ( const option of Array.from( devices.options ) ) option.selected = storedDevices.includes( option.value );
+		// Imported drafts may reference site-specific breakpoints. Keep these selectable only on their own draft.
+		for ( const option of Array.from( devices.options ) ) {
+			if ( !defaultDevices.has( option.value ) ) option.remove();
+			else option.selected = storedDevices.includes( option.value );
+		}
+		for ( const id of new Set( storedDevices ) ) {
+			if ( typeof id === 'string' && id && !defaultDevices.has( id ) ) {
+				devices.add( new Option( id, id, false, true ) );
+			}
+		}
+		originalRules = ruleValues();
+		originalDevices = JSON.stringify( deviceValues() );
 		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
 		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
 		wrapper.hidden = false;
@@ -221,19 +237,33 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			openCode();
 			return;
 		}
+		const rulesChanged = !selected || originalRules !== ruleValues();
+		const ids = rulesChanged && displayCondition.value === 'pages' ? pageIds.value.split( ',' ).map( ( id ) => id.trim() ) : [];
+		if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
+			feedback.textContent = 'Enter up to 500 positive page IDs separated by commas.';
+			openCode();
+			pageIds.focus();
+			return;
+		}
 		setPending( true );
 		void ( async () => {
 			try {
 				const record: Record<string, unknown> = {
 					name: name.value, description: description.value, language: language.value,
 					source_code: source.value, priority: numericPriority, hook_location: hook.value,
-					breakpoint_ids: Array.from( devices.selectedOptions, ( option ) => option.value ),
-					display_rules: {
-						schema_version: 1, source: 'managed', condition: displayCondition.value,
-						page_ids: pageIds.value.split( ',' ).map( ( id ) => id.trim() ).filter( Boolean ).map( Number ),
-						scope: displayScope.value, inert: true,
-					},
 				};
+				// Leave imported targeting intact when only the snippet content changes.
+				const chosenDevices = deviceValues();
+				if ( !selected || originalDevices !== JSON.stringify( chosenDevices ) ) {
+					record.breakpoint_ids = chosenDevices;
+				}
+				if ( rulesChanged ) {
+					record.display_rules = {
+						condition: displayCondition.value,
+						page_ids: ids.map( Number ),
+						scope: displayScope.value,
+					};
+				}
 				if ( selected ) {
 					record.id = selected.id;
 					record.expected_revision = Number( selected.revision_no );

@@ -282,9 +282,12 @@ $draftRequest = static function (array $payload) use ($gateway, $nonces): array 
     ]);
 };
 $input = ['name' => 'Editor integration', 'description' => '', 'language' => 'css', 'source_code' => 'body {}', 'priority' => 10, 'hook_location' => 'header_before'];
+$input['breakpoint_ids'] = ['mobile', 'tablet'];
+$input['display_rules'] = ['condition' => 'pages', 'page_ids' => [12, 34], 'scope' => 'public', 'inert' => false];
 $created = $draftRequest(['operation' => 'save', 'record' => $input]);
 wpAjaxPolicyExpect(($created['data']['revision_no'] ?? null) === 1 && $created['data']['status'] === 'draft', 'Managed create must persist an inactive first revision');
 $input['id'] = $created['data']['id'];
+unset($input['breakpoint_ids'], $input['display_rules']);
 $input['expected_revision'] = 1;
 $input['description'] = 'Updated';
 $updated = $draftRequest(['operation' => 'save', 'record' => $input]);
@@ -293,6 +296,10 @@ $stale = $draftRequest(['operation' => 'save', 'record' => $input]);
 wpAjaxPolicyExpect(($stale['success'] ?? true) === false, 'Managed stale update must fail');
 $readDraft = ['operation' => 'read', 'id' => $input['id']];
 $loaded = $draftRequest($readDraft);
+wpAjaxPolicyExpect(($loaded['data']['breakpoint_ids'] ?? null) === ['mobile', 'tablet'], 'Content edits must retain devices');
+$rules = $loaded['data']['display_rules'] ?? [];
+wpAjaxPolicyExpect(($rules['page_ids'] ?? null) === [12, 34] && ($rules['scope'] ?? null) === 'public', 'Content edits must retain page targeting');
+wpAjaxPolicyExpect(($rules['inert'] ?? null) === true, 'A client cannot enable targeting execution');
 wpAjaxPolicyExpect(($loaded['data']['description'] ?? null) === 'Updated' && $loaded['data']['revision_no'] === 2, 'Managed reload must preserve the committed edit');
 
 wp_set_current_user((int) $subscriberId);

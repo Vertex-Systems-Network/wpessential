@@ -92,21 +92,21 @@ final readonly class CustomCodeDraftEditor {
 			if ( ! is_string( $id ) || preg_match( '/^[a-z0-9_-]{1,64}$/D', $id ) !== 1 ) {
 				throw new InvalidArgumentException( 'Invalid device targeting values.' );
 			}
-			$ids[ $id ] = true;
+			$ids[ $id ] = $id;
 		}
-		return array_keys( $ids );
+		return array_values( $ids );
 	}
 
 	/** @param mixed $value @return array<string,mixed> */
 	private static function displayRules( mixed $value ): array {
 		$allowedConditions = [ 'all', 'front', 'pages' ];
 		$allowedScopes = [ 'all', 'public', 'admin', 'login' ];
-		if ( ! is_array( $value ) || array_is_list( $value ) && $value !== [] ) {
+		if ( ! is_array( $value ) || ( array_is_list( $value ) && $value !== [] ) ) {
 			throw new InvalidArgumentException( 'Invalid display targeting rules.' );
 		}
-		$condition = $value['condition'] ?? 'all';
-		$scope = $value['scope'] ?? 'all';
-		$pageIds = $value['page_ids'] ?? [];
+		$condition = array_key_exists( 'condition', $value ) ? $value['condition'] : 'all';
+		$scope = array_key_exists( 'scope', $value ) ? $value['scope'] : 'all';
+		$pageIds = array_key_exists( 'page_ids', $value ) ? $value['page_ids'] : [];
 		if ( ! is_string( $condition ) || ! in_array( $condition, $allowedConditions, true )
 			|| ! is_string( $scope ) || ! in_array( $scope, $allowedScopes, true )
 			|| ! is_array( $pageIds ) || ! array_is_list( $pageIds ) || count( $pageIds ) > 500 ) {
@@ -114,10 +114,13 @@ final readonly class CustomCodeDraftEditor {
 		}
 		$normalizedIds = [];
 		foreach ( $pageIds as $pageId ) {
-			if ( ! is_int( $pageId ) || $pageId < 1 ) {
+			if ( ! is_int( $pageId ) || $pageId < 1 || $pageId > 9007199254740991 ) {
 				throw new InvalidArgumentException( 'Invalid display targeting rules.' );
 			}
 			$normalizedIds[ $pageId ] = $pageId;
+		}
+		if ( $condition === 'pages' && $normalizedIds === [] ) {
+			throw new InvalidArgumentException( 'Select at least one page.' );
 		}
 		if ( $condition !== 'pages' && $normalizedIds !== [] ) {
 			throw new InvalidArgumentException( 'Page targeting requires the pages condition.' );

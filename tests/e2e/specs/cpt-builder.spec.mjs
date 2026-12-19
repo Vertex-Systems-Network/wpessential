@@ -984,7 +984,11 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
     if (payload.operation === 'save') {
       expect(payload.record.expected_revision).toBe(draft?.revision_no);
       expect(payload.record.id).toBe(draft?.id);
-      draft = { ...payload.record, id: 'browser1', status: 'draft', revision_no: (draft?.revision_no ?? 0) + 1, is_locked: false };
+      if (draft) {
+        expect(payload.record).not.toHaveProperty('display_rules');
+        expect(payload.record).not.toHaveProperty('breakpoint_ids');
+      }
+      draft = { ...draft, ...payload.record, id: 'browser1', status: 'draft', revision_no: (draft?.revision_no ?? 0) + 1, is_locked: false };
     } else {
       expect(payload.id).toBe(draft.id);
     }
@@ -1010,6 +1014,22 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   const title = 'Managed browser draft ' + testInfo.retry;
   await field('name').fill(title);
   await field('description').fill('Initial revision');
+  await expect(field('page-ids')).toBeHidden();
+  await field('devices').selectOption(['mobile', 'tablet']);
+  await field('display-scope').selectOption('public');
+  await field('display-condition').selectOption('pages');
+  await field('page-ids').fill('12, 0');
+  await save.click();
+  await expect(field('page-ids')).toBeFocused();
+  expect(draft).toBeUndefined();
+  await field('page-ids').fill('12, 34');
+  const expectTargeting = async () => {
+    await expect(field('devices')).toHaveValues(['mobile', 'tablet']);
+    await expect(field('display-condition')).toHaveValue('pages');
+    await expect(field('display-scope')).toHaveValue('public');
+    await expect(field('page-ids')).toBeVisible();
+    await expect(field('page-ids')).toHaveValue('12, 34');
+  };
   await testInfo.attach('managed-create', { body: await form.screenshot(), contentType: 'image/png' });
   await save.click();
   await expect(form).toBeHidden();
@@ -1024,10 +1044,15 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(field('revision')).toHaveValue('1');
   const id = await field('id').inputValue();
   expect(id).toBeTruthy();
+  await expectTargeting();
+  await field('devices').selectOption(['desktop']);
+  await field('display-condition').selectOption('front');
+  await expect(field('page-ids')).toBeHidden();
   await field('name').fill('Uncommitted');
   await reset.click();
   await expect(field('name')).toHaveValue(title);
   await expect(field('description')).toHaveValue('Initial revision');
+  await expectTargeting();
   await field('description').fill('Second revision');
   await testInfo.attach('managed-edit', { body: await form.screenshot(), contentType: 'image/png' });
   await save.click();
@@ -1037,7 +1062,20 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await edit();
   await expect(field('id')).toHaveValue(id);
   await expect(field('revision')).toHaveValue('2');
+  await expectTargeting();
   await expect(field('description')).toHaveValue('Second revision');
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(add).toBeFocused();
+
+  draft.breakpoint_ids = ['mobile', 'wide-screen', 'wide-screen'];
+  await edit();
+  await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
+  await field('devices').selectOption(['tablet', 'wide-screen']);
+  await reset.click();
+  await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
+  await expect(field('devices').locator('option[value="wide-screen"]')).toHaveCount(1);
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await add.click();
+  await expect(field('devices').locator('option[value="wide-screen"]')).toHaveCount(0);
+  await expect(field('devices')).toHaveValues([]);
 });
