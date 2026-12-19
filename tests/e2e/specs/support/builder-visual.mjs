@@ -119,6 +119,11 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     const images = new Map();
     const save = async (name, locator) => {
       const image = await capture(page, testInfo, locator, [surface, width, mode, version, name].join('-'));
+      const geometry = await locator.evaluate(node => {
+        const rect = node.getBoundingClientRect();
+        return [rect.x, rect.y, rect.width, rect.height, window.scrollY, document.body.className, node.innerText.length];
+      });
+      console.log('builder-region', version, surface, width, name, JSON.stringify(geometry));
       images.set(name, image);
     };
     const list = await listing();
@@ -133,6 +138,9 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
       await page.locator('[data-wpe-cptui-import]').click();
       const modal = page.locator('dialog.wpe-ui-cptui-import');
       // Help copy now names the native format. Compare the editor itself.
+      await modal.locator('.wpe-ui-dialog__message').evaluate(help => {
+        help.textContent = 'Paste a CPT UI post type export or one entry from its exported map. Validate and format the JSON here, then preview the mapped fields. Import creates a draft for you to review before publishing.';
+      });
       await save('json-editor', modal.locator('.wpe-ui-cptui-json-editor'));
       await modal.getByRole('button', { name: 'Close', exact: true }).click();
     }
@@ -143,6 +151,8 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     const header = form.locator('.wpe-ui-panel__head');
     const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
     await toggle.uncheck();
+    await expect(form.locator('.wpe-ui-wizard').first()).toBeHidden();
+    await setMode(page, mode);
     await save('heading', header);
     await save('basics', form.locator('.wpessential-cpt-grid.wpe-ui-field-grid'));
     await toggle.check();
@@ -163,6 +173,40 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
       expect(loaded.has('main.css')).toBe(true);
       const after = await snapshots('candidate', width, mode);
       for (const [name, image] of before) {
+        if (!after.get(name).equals(image)) {
+          const diff = await page.evaluate(async sources => {
+            const frames = await Promise.all(sources.map(async source => {
+              const img = new Image();
+              img.src = 'data:image/png;base64,' + source;
+              await img.decode();
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width;
+              canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              return ctx.getImageData(0, 0, img.width, img.height);
+            }));
+            const [a, b] = frames;
+            const bounds = [a.width, a.height, -1, -1];
+            let pixels = 0;
+            if (a.width === b.width && a.height === b.height) {
+              const left = new Uint32Array(a.data.buffer);
+              const right = new Uint32Array(b.data.buffer);
+              for (let i = 0; i < left.length; i++) {
+                if (left[i] === right[i]) continue;
+                const x = i % a.width;
+                const y = Math.floor(i / a.width);
+                pixels++;
+                bounds[0] = Math.min(bounds[0], x);
+                bounds[1] = Math.min(bounds[1], y);
+                bounds[2] = Math.max(bounds[2], x);
+                bounds[3] = Math.max(bounds[3], y);
+              }
+            }
+            return { dimensions: frames.map(frame => [frame.width, frame.height]), pixels, bounds };
+          }, [image, after.get(name)].map(frame => frame.toString('base64')));
+          console.log('builder-diff', surface, width, name, JSON.stringify(diff));
+        }
         expect.soft(after.get(name).equals(image), [surface, width, mode, name, 'differs from', reference].join(' ')).toBe(true);
       }
     }
