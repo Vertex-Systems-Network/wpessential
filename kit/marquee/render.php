@@ -16,8 +16,8 @@ if ( ! $wpe_items ) {
 	}
 	return;
 }
-$wpe_sep   = (string) $a['separator'];
-$wpe_row   = static function ( $hidden ) use ( $wpe_items, $wpe_sep ) {
+$wpe_sep = (string) $a['separator'];
+$wpe_row = static function ( $hidden ) use ( $wpe_items, $wpe_sep ) {
 	echo '<ul class="wpe-marquee__row"' . ( $hidden ? ' aria-hidden="true"' : '' ) . '>';
 	foreach ( $wpe_items as $wpe_text ) {
 		echo '<li>' . esc_html( $wpe_text ) . '</li>' . ( '' !== $wpe_sep ? '<li class="wpe-marquee__sep" aria-hidden="true">' . esc_html( $wpe_sep ) . '</li>' : '' );

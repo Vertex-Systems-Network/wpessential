@@ -34,7 +34,7 @@ if ( function_exists( 'wc_get_account_menu_items' ) ) {
 	$wpe_links[ get_edit_profile_url() ] = __( 'Profile', 'wpessential' );
 	if ( current_user_can( 'edit_posts' ) ) {
 		$wpe_links[ admin_url( 'edit.php' ) ] = __( 'My posts', 'wpessential' );
-		$wpe_links[ admin_url() ]            = __( 'Dashboard', 'wpessential' );
+		$wpe_links[ admin_url() ]             = __( 'Dashboard', 'wpessential' );
 	}
 }
 $wpe_greeting = str_replace( '%s', $wpe_user->display_name, (string) $a['greeting'] );
