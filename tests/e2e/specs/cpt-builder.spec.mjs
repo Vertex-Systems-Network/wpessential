@@ -946,3 +946,55 @@ test('cpt shared controls restore their appearance after interaction', async ({ 
 test('cpt shared controls match the pinned builder frontend', async ({ page }, testInfo) => {
   await compareHistoricalBuilder(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
 });
+
+test('managed Custom Code uses the shared editor for draft creation, reset and revision updates', async ({ page }, testInfo) => {
+  const response = await page.goto(playground.serverUrl + '/wp-admin/admin.php?page=wpessential-custom-code');
+  expect(response?.ok()).toBe(true);
+  const add = page.locator('[data-wpe-managed-add]');
+  const form = page.locator('#wpessential-custom-code-form');
+  const field = key => form.locator('#wpessential-custom-code-' + key);
+  const reset = form.getByRole('button', { name: 'Reset to Default', exact: true });
+  const save = form.getByRole('button', { name: 'Save draft', exact: true });
+  await expect(page.locator('[data-wpe-custom-code-list]')).toHaveAttribute('data-wpe-custom-code-lifecycle', 'ready');
+  await add.click();
+  await expect(form).toBeVisible();
+  await expect(field('name')).toBeFocused();
+  await field('name').fill('Discard me');
+  await reset.click();
+  await expect(field('name')).toHaveValue('');
+  await expect(field('priority')).toHaveValue('10');
+  await expect(field('language')).toHaveValue('css');
+  const title = 'Managed browser draft ' + testInfo.retry;
+  await field('name').fill(title);
+  await field('description').fill('Initial revision');
+  await testInfo.attach('managed-create', { body: await form.screenshot(), contentType: 'image/png' });
+  await save.click();
+  await expect(form).toBeHidden();
+  const row = page.locator('[data-wpe-custom-code-row]').filter({ hasText: title });
+  await expect(row).toHaveCount(1);
+  const edit = async () => {
+    await row.locator('[data-wpe-column="name"]').hover();
+    await row.locator('[data-wpe-row-action="edit"]').click();
+    await expect(form).toBeVisible();
+  };
+  await edit();
+  await expect(field('revision')).toHaveValue('1');
+  const id = await field('id').inputValue();
+  expect(id).toBeTruthy();
+  await field('name').fill('Uncommitted');
+  await reset.click();
+  await expect(field('name')).toHaveValue(title);
+  await expect(field('description')).toHaveValue('Initial revision');
+  await field('description').fill('Second revision');
+  await testInfo.attach('managed-edit', { body: await form.screenshot(), contentType: 'image/png' });
+  await save.click();
+  await expect(form).toBeHidden();
+  await expect(row).toContainText('Second revision');
+  await page.reload();
+  await edit();
+  await expect(field('id')).toHaveValue(id);
+  await expect(field('revision')).toHaveValue('2');
+  await expect(field('description')).toHaveValue('Second revision');
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(add).toBeFocused();
+});

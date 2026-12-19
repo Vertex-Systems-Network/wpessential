@@ -7,3 +7,9 @@ The authenticated `custom-code.editor` update route requires `unfiltered_html` a
 The source textarea reuses WordPress's enqueued code editor settings where a compatible mode exists, otherwise remains a plain textarea. A failed save keeps the form open with a visible error. The managed table refreshes only after the save response is validated.
 
 Managed drafts do not run. The existing Site Tools Kit editor and legacy option continue to own execution. This milestone does not activate PHP, migrate existing legacy rows, delete records or cut over runtime. Full create/edit browser fixtures, before/after screenshot comparison and exact-head CI are acceptance gates.
+
+### Shared editor state
+
+The managed form binds the Free schema visibility and required-field rules after populating controls. Reset to Default restores the open revision or the unsaved create defaults including CSS, priority 10 and the before-header hook. Reset makes no server request. The hidden identity and revision fields reflect the loaded model. Save uses the adapter's original model for concurrency checks.
+
+The form stays inert during reads and writes. A successful create must return a new unlocked draft at revision 1. An update must return the same unlocked record at the next revision. Unexpected responses keep the editor open. The packaged browser test exercises the real WordPress page with an inactive CSS draft.

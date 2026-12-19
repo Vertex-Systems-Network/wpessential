@@ -1,3 +1,4 @@
+import { bindSchemaVisibility } from './builder-schema';
 import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
@@ -132,6 +133,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
 		return async () => {};
 	}
+	const identity = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-id' );
+	const revision = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-revision' );
+	const editable = ( record: ManagedDraft ): boolean => !!record && typeof record.id === 'string'
+		&& /^[a-z0-9]{1,32}$/.test( record.id ) && record.is_locked === false
+		&& [ 'draft', 'inactive' ].includes( record.status )
+		&& Number.isSafeInteger( record.revision_no ) && Number( record.revision_no ) > 0;
 	const native = window as unknown as {
 		wpeSnippetEditorSettings?: Record<string, Record<string, unknown>>;
 		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => { codemirror: { save: () => void; toTextArea: () => void } } } };
@@ -140,6 +147,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	let selected: ManagedDraft | null = null;
 	let pending = false;
 	let sequence = 0;
+	const setPending = ( busy: boolean ): void => {
+		pending = busy;
+		form.inert = busy;
+		if ( busy ) form.setAttribute( 'aria-busy', 'true' );
+		else form.removeAttribute( 'aria-busy' );
+	};
 	const announce = ( message: string ): void => {
 		table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: message } ) );
 	};
@@ -158,6 +171,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
+		if ( identity ) identity.value = record?.id ?? '';
+		if ( revision ) revision.value = record ? String( record.revision_no ) : '';
 		name.value = record?.name ?? '';
 		description.value = record?.description ?? '';
 		language.value = record?.language ?? 'css';
@@ -167,24 +182,32 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
 		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
 		wrapper.hidden = false;
+		bindSchemaVisibility( form );
 		openCode();
 		name.focus();
 	};
+	form.addEventListener( 'reset', ( event ) => {
+		event.preventDefault();
+		if ( pending || wrapper.hidden ) return;
+		sequence++;
+		show( selected );
+		feedback.textContent = selected ? 'Loaded revision restored.' : 'Draft defaults restored.';
+	} );
 	add.addEventListener( 'click', () => { if ( !pending ) { sequence++; show( null ); } } );
-	cancel.addEventListener( 'click', () => { if ( !pending ) { sequence++; closeCode(); wrapper.hidden = true; } } );
+	cancel.addEventListener( 'click', () => { if ( !pending ) { sequence++; closeCode(); wrapper.hidden = true; add.focus(); } } );
 	language.addEventListener( 'change', () => { closeCode(); openCode(); } );
 	form.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
-		if ( pending ) return;
+		if ( pending || wrapper.hidden ) return;
+		sequence++;
 		closeCode();
 		const numericPriority = Number( priority.value );
-		if ( !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
+		if ( priority.value.trim() === '' || !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
 			feedback.textContent = 'Priority must be a whole number between 0 and 1000.';
 			openCode();
 			return;
 		}
-		pending = true;
-		form.setAttribute( 'aria-busy', 'true' );
+		setPending( true );
 		void ( async () => {
 			try {
 				const record: Record<string, unknown> = {
@@ -196,8 +219,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 					record.expected_revision = Number( selected.revision_no );
 				}
 				const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
-				if ( !saved || typeof saved.id !== 'string' || !Number.isInteger( Number( saved.revision_no ) )
-					|| saved.status === 'active' || saved.status === 'trash' ) throw new Error( 'Unexpected editor response. Refresh and retry.' );
+				if ( !editable( saved ) || ( selected
+					? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
+					: saved.status !== 'draft' || Number( saved.revision_no ) !== 1 ) ) {
+					throw new Error( 'Unexpected editor response. Refresh and retry.' );
+				}
 				selected = saved;
 				feedback.textContent = 'Managed draft saved.';
 				announce( 'Managed draft saved.' );
@@ -207,26 +233,29 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be saved.';
 				openCode();
 			} finally {
-				pending = false;
-				form.removeAttribute( 'aria-busy' );
+				setPending( false );
 			}
 		} )();
 	} );
 	return async ( id: string ): Promise<void> => {
 		if ( pending || !/^[a-z0-9]{1,32}$/.test( id ) ) return;
 		const request = ++sequence;
+		setPending( true );
 		feedback.textContent = 'Loading managed draft…';
 		announce( 'Loading managed draft…' );
 		try {
 			const record = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'read', id } );
 			if ( request !== sequence ) return;
-			if ( record.id !== id || record.is_locked || ![ 'draft', 'inactive' ].includes( record.status ) ) throw new Error( 'This managed draft is unavailable for editing.' );
+			if ( !editable( record ) || record.id !== id ) throw new Error( 'This managed draft is unavailable for editing.' );
+			setPending( false );
 			show( record );
 		} catch ( error ) {
 			if ( request === sequence ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be loaded.';
 				announce( feedback.textContent );
 			}
+		} finally {
+			if ( request === sequence ) setPending( false );
 		}
 	};
 }
