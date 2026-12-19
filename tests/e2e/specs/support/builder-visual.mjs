@@ -173,7 +173,11 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
       // Compare the enabled toolbar. The current empty state disables both controls.
       await modal.locator('textarea').fill('{"name":"example"}');
       await expect(modal.getByRole('button', { name: 'Validate JSON' })).toBeEnabled();
-      await save('json-editor', modal.locator('.wpe-ui-cptui-json-editor'));
+      // Paint both rounded borders on their own layer. Background tile origins
+      // can differ between navigations and change corner antialiasing.
+      const editorRegion = modal.locator('.wpe-ui-cptui-json-editor');
+      await editorRegion.evaluate(node => { node.style.willChange = 'transform'; });
+      await save('json-editor', editorRegion);
       await modal.getByRole('button', { name: 'Close', exact: true }).click();
     }
     const workspace = await editor();
