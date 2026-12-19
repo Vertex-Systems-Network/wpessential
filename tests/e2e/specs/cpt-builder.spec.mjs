@@ -948,6 +948,48 @@ test('cpt shared controls match the pinned builder frontend', async ({ page }, t
 });
 
 test('managed Custom Code uses the shared editor for draft creation, reset and revision updates', async ({ page }, testInfo) => {
+  // SQLite Playground lacks the MySQL-only editor routes. Use the real PHP
+  // markup and isolate transport in this browser context only.
+  await page.addInitScript(() => {
+    if (new URL(location.href).searchParams.get('page') !== 'wpessential-custom-code') return;
+    const setup = () => {
+      const config = document.getElementById('wpe-ui-ajax');
+      if (config?.textContent && !config.dataset.fixture) {
+        const data = JSON.parse(config.textContent);
+        for (const key of ['custom-code.list', 'custom-code.editor', 'custom-code.lifecycle']) data.nonces[key] = 'browser-fixture';
+        config.dataset.fixture = '1';
+        config.textContent = JSON.stringify(data);
+      }
+      const template = document.getElementById('wpe-browser-draft');
+      const panel = document.querySelector('[data-wpe-custom-code-list-panel]');
+      if (panel && template?.content.querySelector('[data-wpe-managed-editor-feedback]') && !document.querySelector('[data-wpe-managed-editor]')) {
+        panel.append(template.content.querySelector('button'));
+        panel.after(template.content.querySelector('[data-wpe-managed-editor]'));
+      }
+    };
+    const observer = new MutationObserver(setup);
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => { setup(); observer.disconnect(); }, { once: true });
+  });
+  let draft;
+  await page.route('**/admin-ajax.php*', async route => {
+    const body = new URLSearchParams(route.request().postData() ?? '');
+    if (body.get('nonce') !== 'browser-fixture') return route.continue();
+    const payload = JSON.parse(body.get('payload_json'));
+    const reply = data => route.fulfill({ json: { success: true, data } });
+    if (body.get('type') === 'custom-code.list') {
+      return reply({ items: draft ? [draft] : [], total: draft ? 1 : 0, page: 1, total_pages: 1, views: { all: draft ? 1 : 0 } });
+    }
+    expect(body.get('type')).toBe('custom-code.editor');
+    if (payload.operation === 'save') {
+      expect(payload.record.expected_revision).toBe(draft?.revision_no);
+      expect(payload.record.id).toBe(draft?.id);
+      draft = { ...payload.record, id: 'browser1', status: 'draft', revision_no: (draft?.revision_no ?? 0) + 1, is_locked: false };
+    } else {
+      expect(payload.id).toBe(draft.id);
+    }
+    return reply(draft);
+  });
   const response = await page.goto(playground.serverUrl + '/wp-admin/admin.php?page=wpessential-custom-code');
   expect(response?.ok()).toBe(true);
   const add = page.locator('[data-wpe-managed-add]');
@@ -956,6 +998,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   const reset = form.getByRole('button', { name: 'Reset to Default', exact: true });
   const save = form.getByRole('button', { name: 'Save draft', exact: true });
   await expect(page.locator('[data-wpe-custom-code-list]')).toHaveAttribute('data-wpe-custom-code-lifecycle', 'ready');
+  await expect(add).toBeVisible();
   await add.click();
   await expect(form).toBeVisible();
   await expect(field('name')).toBeFocused();
