@@ -179,3 +179,9 @@ Declare sortable columns through the existing listing schema. Both controls use 
 Hiding a listing filter discards its pending and applied values. Only visible controls contribute to the next Filter action, including remote requests. For example, hiding On date removes both the displayed date and the ISO date key. Showing it again starts empty. Reset to Default restores configured visibility without changing stored records.
 
 Escape dismisses the single date month chooser before the calendar and returns focus to its trigger. Escape in the settings drawer returns focus to Table settings. Date range clearing uses the same time defaults for manual clearing and visibility changes.
+
+### Minute precision date cells
+
+Use `{ key: 'created_at', label: 'Created At', type: 'datetime-minute', visible: false }` for an ISO or SQL timestamp supplied in display time. The registered renderer retains the supplied year through minute, replaces the ISO T separator with a space and uses the common empty marker. It performs no timezone conversion. CPT and Taxonomy retain their existing precision.
+
+Custom Code now resolves select, date, date range and numeric range filters and sort controls through listingOptions. Remote adapters continue to allowlist request fields.

@@ -39,8 +39,31 @@ globalThis.document = {
   querySelectorAll: () => active?.labels ?? [],
 };
 try {
-  for (const [name, entry] of Object.entries({ labels: 'core/builder-labels', visibility: 'core/builder-schema', adapter: 'taxonomy-labels' })) {
+  for (const [name, entry] of Object.entries({ snippets: 'core/custom-code-listing-schema', listing: 'core/listing-schema', cells: 'core/table-cell', labels: 'core/builder-labels', visibility: 'core/builder-schema', adapter: 'taxonomy-labels' })) {
     buildSync({ entryPoints: [`admin-ui/src/${entry}.ts`], outfile: path.join(temp, `${name}.cjs`), bundle: true, platform: 'node', format: 'cjs', logLevel: 'silent' });
+  }
+  const { customCodeListingSchema } = require(path.join(temp, 'snippets.cjs'));
+  const { listingOptions } = require(path.join(temp, 'listing.cjs'));
+  const { renderTableCell } = require(path.join(temp, 'cells.cjs'));
+  const snippets = JSON.parse(JSON.stringify(customCodeListingSchema));
+  for (const columns of [snippets.columns, [...snippets.columns].reverse()]) {
+    const config = listingOptions({ ...snippets, columns });
+    const key = (control) => columns[control.column].key;
+    assert.deepEqual(config.filters.map(key), ['language', 'hook_location']);
+    assert.deepEqual(config.filters.map(control => control.key), ['language', 'hook_location']);
+    assert.equal(config.filters[0].values.find(choice => choice.value === 'php').label, 'PHP');
+    assert.equal(key(config.dateFilter), 'date');
+    assert.equal(key(config.dateRange), 'date');
+    assert.equal(config.dateRange.visible, false);
+    assert.equal(key(config.ranges[0]), 'priority');
+    assert.deepEqual([config.ranges[0].min, config.ranges[0].max], [0, 1000]);
+    assert.deepEqual(Object.fromEntries(config.sortable.map(control => [key(control), control.numeric])), { name: false, priority: true, date: false });
+    for (const column of columns.filter(item => ['date', 'created_at'].includes(item.key))) {
+      const cell = renderTableCell(column, '2026-12-19T08:15:34.000000');
+      assert.equal(cell.dataset.wpeColumn, column.key);
+      assert.equal(cell.textContent, '2026-12-19 08:15');
+      assert.equal(renderTableCell(column, '').textContent, '—');
+    }
   }
   const { bindBuilderLabels } = require(path.join(temp, 'labels.cjs'));
   const { schemaVisible } = require(path.join(temp, 'visibility.cjs'));

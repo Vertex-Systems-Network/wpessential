@@ -20,6 +20,11 @@ registerCellRenderer( 'text', ( config, value ) => {
 	return cell;
 } );
 
+// Keep the supplied wall-clock time. No browser timezone conversion.
+registerCellRenderer( 'datetime-minute', ( config, value ) =>
+	renderTableCell( { ...config, type: 'text' }, value.replace( 'T', ' ' ).slice( 0, 16 ) )
+);
+
 registerCellRenderer( 'copyable', ( config, value ) => {
 	const cell = document.createElement( 'td' );
 	cell.dataset.wpeColumn = config.key;
