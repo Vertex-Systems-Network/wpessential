@@ -1008,6 +1008,13 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(field('name')).toBeFocused();
   const discard = page.getByRole('dialog', { name: 'Discard unsaved changes?' });
   const cancelDraft = form.getByRole('button', { name: 'Cancel', exact: true });
+  const resetDialog = page.getByRole('dialog', { name: 'Reset draft?' });
+  const confirmReset = async () => {
+    await reset.click();
+    await expect(resetDialog.getByRole('button', { name: 'Keep editing' })).toBeFocused();
+    await resetDialog.getByRole('button', { name: 'Reset draft', exact: true }).click();
+    await expect(field('name')).toBeFocused();
+  };
   await field('name').fill('Discard me');
   await cancelDraft.click();
   await expect(discard.getByRole('button', { name: 'Keep editing' })).toBeFocused();
@@ -1017,6 +1024,10 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await discard.getByRole('button', { name: 'Keep editing' }).click();
   await expect(field('name')).toHaveValue('Discard me');
   await reset.click();
+  await resetDialog.getByRole('button', { name: 'Keep editing' }).click();
+  await expect(reset).toBeFocused();
+  await expect(field('name')).toHaveValue('Discard me');
+  await confirmReset();
   await expect(field('name')).toHaveValue('');
   await expect(field('priority')).toHaveValue('10');
   await expect(field('language')).toHaveValue('css');
@@ -1058,7 +1069,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await field('display-condition').selectOption('front');
   await expect(field('page-ids')).toBeHidden();
   await field('name').fill('Uncommitted');
-  await reset.click();
+  await confirmReset();
   await expect(field('name')).toHaveValue(title);
   await expect(field('description')).toHaveValue('Initial revision');
   await expectTargeting();
@@ -1080,7 +1091,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await edit();
   await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
   await field('devices').selectOption(['tablet', 'wide-screen']);
-  await reset.click();
+  await confirmReset();
   await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
   await expect(field('devices').locator('option[value="wide-screen"]')).toHaveCount(1);
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
