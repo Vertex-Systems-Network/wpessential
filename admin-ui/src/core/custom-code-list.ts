@@ -114,6 +114,8 @@ type ManagedDraft = {
 	status: string;
 	is_locked: boolean;
 	revision_no: number | string;
+	breakpoint_ids: string[];
+	display_rules: { schema_version?: number; condition?: string; page_ids?: number[]; scope?: string; [key: string]: unknown };
 };
 
 /** The existing shared editor owns the markup; this adapter owns managed draft transport. */
@@ -129,8 +131,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const source = form?.querySelector<HTMLTextAreaElement>( '#wpessential-custom-code-source' );
 	const priority = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-priority' );
 	const hook = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-hook' );
+	const devices = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-devices' );
+	const displayCondition = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-display-condition' );
+	const displayScope = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-display-scope' );
+	const pageIds = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-page-ids' );
 	const cancel = form?.querySelector<HTMLButtonElement>( '[data-wpe-managed-cancel]' );
-	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
+	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !devices || !displayCondition || !displayScope || !pageIds || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
 		return async () => {};
 	}
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-id' );
@@ -168,6 +174,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		const settings = native.wpeSnippetEditorSettings?.[ key ];
 		if ( settings && native.wp?.codeEditor ) editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
 	};
+	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
+	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
+	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value ] );
+	let originalRules = '';
+	let originalDevices = '';
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
@@ -179,6 +190,25 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		source.value = record?.source_code ?? '';
 		priority.value = String( record?.priority ?? 10 );
 		hook.value = record?.hook_location ?? 'header_before';
+		const storedRules = record?.display_rules ?? {};
+		const storedCondition = storedRules.condition ?? 'all';
+		displayCondition.value = [ 'all', 'front', 'pages' ].includes( storedCondition ) ? storedCondition : 'all';
+		const storedScope = storedRules.scope ?? 'all';
+		displayScope.value = [ 'all', 'public', 'admin', 'login' ].includes( storedScope ) ? storedScope : 'all';
+		pageIds.value = Array.isArray( storedRules.page_ids ) ? storedRules.page_ids.join( ', ' ) : '';
+		const storedDevices = Array.isArray( record?.breakpoint_ids ) ? record.breakpoint_ids : [];
+		// Imported drafts may reference site-specific breakpoints. Keep these selectable only on their own draft.
+		for ( const option of Array.from( devices.options ) ) {
+			if ( !defaultDevices.has( option.value ) ) option.remove();
+			else option.selected = storedDevices.includes( option.value );
+		}
+		for ( const id of new Set( storedDevices ) ) {
+			if ( typeof id === 'string' && id && !defaultDevices.has( id ) ) {
+				devices.add( new Option( id, id, false, true ) );
+			}
+		}
+		originalRules = ruleValues();
+		originalDevices = JSON.stringify( deviceValues() );
 		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
 		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
 		wrapper.hidden = false;
@@ -207,6 +237,14 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			openCode();
 			return;
 		}
+		const rulesChanged = !selected || originalRules !== ruleValues();
+		const ids = rulesChanged && displayCondition.value === 'pages' ? pageIds.value.split( ',' ).map( ( id ) => id.trim() ) : [];
+		if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
+			feedback.textContent = 'Enter up to 500 positive page IDs separated by commas.';
+			openCode();
+			pageIds.focus();
+			return;
+		}
 		setPending( true );
 		void ( async () => {
 			try {
@@ -214,6 +252,18 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 					name: name.value, description: description.value, language: language.value,
 					source_code: source.value, priority: numericPriority, hook_location: hook.value,
 				};
+				// Leave imported targeting intact when only the snippet content changes.
+				const chosenDevices = deviceValues();
+				if ( !selected || originalDevices !== JSON.stringify( chosenDevices ) ) {
+					record.breakpoint_ids = chosenDevices;
+				}
+				if ( rulesChanged ) {
+					record.display_rules = {
+						condition: displayCondition.value,
+						page_ids: ids.map( Number ),
+						scope: displayScope.value,
+					};
+				}
 				if ( selected ) {
 					record.id = selected.id;
 					record.expected_revision = Number( selected.revision_no );

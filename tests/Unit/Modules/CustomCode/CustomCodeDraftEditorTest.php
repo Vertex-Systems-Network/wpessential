@@ -70,6 +70,72 @@ final class CustomCodeDraftEditorTest extends TestCase {
 		( new CustomCodeDraftEditor( $lockedRepo ) )->save( $this->values() + [ 'id' => 'abc123', 'expected_revision' => 4 ], 17 );
 	}
 
+	public function testTargetingIsValidatedSavedAndReturned(): void {
+		$rules = [ 'condition' => 'pages', 'page_ids' => [ 12, 34 ], 'scope' => 'public' ];
+		$values = $this->values() + [ 'display_rules' => $rules, 'breakpoint_ids' => [ 'mobile', 'tablet' ] ];
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::once() )->method( 'save' )->with( self::callback( static fn ( array $record ): bool =>
+			$record['breakpoint_ids'] === [ 'mobile', 'tablet' ]
+			&& $record['display_rules']['condition'] === 'pages'
+			&& $record['display_rules']['page_ids'] === [ 12, 34 ]
+			&& $record['display_rules']['inert'] === true
+		) )->willReturn( 'abc123' );
+		$repo->expects( self::once() )->method( 'find' )->willReturn(
+			$values + [ 'id' => 'abc123', 'status' => 'draft', 'revision_no' => 1, 'is_locked' => false ],
+		);
+		$result = ( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
+		self::assertSame( [ 'mobile', 'tablet' ], $result['breakpoint_ids'] );
+		self::assertSame( $rules, array_intersect_key( $result['display_rules'], $rules ) );
+	}
+
+	public function testEmptySelectedPagesCannotBeSaved(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$this->expectException( InvalidArgumentException::class );
+		$values = $this->values();
+		$values['display_rules'] = [ 'condition' => 'pages' ];
+		( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
+	}
+
+	public function testAllPagesRejectsExplicitPageIds(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$rules = [ 'condition' => 'all', 'page_ids' => [ 12 ] ];
+		$this->expectException( InvalidArgumentException::class );
+		$this->expectExceptionMessage( 'Page targeting requires the pages condition.' );
+		( new CustomCodeDraftEditor( $repo ) )->save( $this->values() + [ 'display_rules' => $rules ], 17 );
+	}
+
+	public function testMalformedRulesCannotSilentlyBroadenTargeting(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$editor = new CustomCodeDraftEditor( $repo );
+		$cases = [
+			[ 'condition' => null ],
+			[ 'scope' => null ],
+			[ 'page_ids' => null ],
+			[ 'condition' => 'pages', 'page_ids' => [ 9007199254740992 ] ],
+			[ 'condition' => 'pages', 'page_ids' => range( 1, 501 ) ],
+		];
+		foreach ( $cases as $rules ) {
+			try {
+				$editor->save( $this->values() + [ 'display_rules' => $rules ], 17 );
+				self::fail( 'Invalid targeting was accepted.' );
+			} catch ( InvalidArgumentException $error ) {
+				self::assertSame( 'Invalid display targeting rules.', $error->getMessage() );
+			}
+		}
+	}
+
+	public function testInvalidTargetingIsRejectedBeforeSave(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$this->expectException( InvalidArgumentException::class );
+		$values = $this->values();
+		$values['breakpoint_ids'] = [ '../admin' ];
+		( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
+	}
+
 	public function testClientCannotProvideStatusOrRevisionOnCreate(): void {
 		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
 		$repo->expects( self::never() )->method( 'save' );

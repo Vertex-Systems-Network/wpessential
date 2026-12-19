@@ -69,11 +69,70 @@ final readonly class CustomCodeDraftEditor {
 		$record['source_code'] = $source;
 		$record['priority'] = $priority;
 		$record['hook_location'] = $hook;
+		if ( array_key_exists( 'breakpoint_ids', $input ) ) {
+			$record['breakpoint_ids'] = self::breakpointIds( $input['breakpoint_ids'] );
+		}
+		if ( array_key_exists( 'display_rules', $input ) ) {
+			$record['display_rules'] = self::displayRules( $input['display_rules'] );
+		}
 		if ( $existing !== null ) {
 			$record['expected_revision'] = $input['expected_revision'];
 		}
 		$savedId = $this->repository->save( $record );
 		return $this->read( $savedId );
+	}
+
+	/** @param mixed $value @return list<string> */
+	private static function breakpointIds( mixed $value ): array {
+		if ( ! is_array( $value ) || ! array_is_list( $value ) || count( $value ) > 20 ) {
+			throw new InvalidArgumentException( 'Invalid device targeting values.' );
+		}
+		$ids = [];
+		foreach ( $value as $id ) {
+			if ( ! is_string( $id ) || preg_match( '/^[a-z0-9_-]{1,64}$/D', $id ) !== 1 ) {
+				throw new InvalidArgumentException( 'Invalid device targeting values.' );
+			}
+			$ids[ $id ] = $id;
+		}
+		return array_values( $ids );
+	}
+
+	/** @param mixed $value @return array<string,mixed> */
+	private static function displayRules( mixed $value ): array {
+		$allowedConditions = [ 'all', 'front', 'pages' ];
+		$allowedScopes = [ 'all', 'public', 'admin', 'login' ];
+		if ( ! is_array( $value ) || ( array_is_list( $value ) && $value !== [] ) ) {
+			throw new InvalidArgumentException( 'Invalid display targeting rules.' );
+		}
+		$condition = array_key_exists( 'condition', $value ) ? $value['condition'] : 'all';
+		$scope = array_key_exists( 'scope', $value ) ? $value['scope'] : 'all';
+		$pageIds = array_key_exists( 'page_ids', $value ) ? $value['page_ids'] : [];
+		if ( ! is_string( $condition ) || ! in_array( $condition, $allowedConditions, true )
+			|| ! is_string( $scope ) || ! in_array( $scope, $allowedScopes, true )
+			|| ! is_array( $pageIds ) || ! array_is_list( $pageIds ) || count( $pageIds ) > 500 ) {
+			throw new InvalidArgumentException( 'Invalid display targeting rules.' );
+		}
+		$normalizedIds = [];
+		foreach ( $pageIds as $pageId ) {
+			if ( ! is_int( $pageId ) || $pageId < 1 || $pageId > 9007199254740991 ) {
+				throw new InvalidArgumentException( 'Invalid display targeting rules.' );
+			}
+			$normalizedIds[ $pageId ] = $pageId;
+		}
+		if ( $condition === 'pages' && $normalizedIds === [] ) {
+			throw new InvalidArgumentException( 'Select at least one page.' );
+		}
+		if ( $condition !== 'pages' && $normalizedIds !== [] ) {
+			throw new InvalidArgumentException( 'Page targeting requires the pages condition.' );
+		}
+		return [
+			'schema_version' => 1,
+			'source' => 'managed',
+			'condition' => $condition,
+			'page_ids' => array_values( $normalizedIds ),
+			'scope' => $scope,
+			'inert' => true,
+		];
 	}
 
 	/** @return array<string,mixed> */
@@ -90,7 +149,9 @@ final readonly class CustomCodeDraftEditor {
 
 	/** @param array<string,mixed> $record @return array<string,mixed> */
 	private function view( array $record ): array {
-		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'shortcode_key' ];
+		$record['display_rules'] = is_array( $record['display_rules'] ?? null ) ? $record['display_rules'] : [];
+		$record['breakpoint_ids'] = is_array( $record['breakpoint_ids'] ?? null ) ? $record['breakpoint_ids'] : [];
+		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
 		$view = array_intersect_key( $record, array_fill_keys( $keys, true ) );
 		$view['is_locked'] = ! empty( $record['is_locked'] );
 		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );
