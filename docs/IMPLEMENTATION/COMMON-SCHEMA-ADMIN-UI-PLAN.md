@@ -173,3 +173,9 @@ Each core connection test starts a new Playground database because the account s
 ### Sorting in shared listings
 
 Declare sortable columns through the existing listing schema. Both controls use one sort handler. Changing direction or column starts the first page or initial infinite-scroll window. The header owns aria-sort. The generated footer button mirrors the active direction through data-wpe-sort and aria-description. No additional preferences or adapter fields are needed.
+
+### Shared filter visibility and keyboard behavior
+
+Hiding a listing filter discards its pending and applied values. Only visible controls contribute to the next Filter action, including remote requests. For example, hiding On date removes both the displayed date and the ISO date key. Showing it again starts empty. Reset to Default restores configured visibility without changing stored records.
+
+Escape dismisses the single date month chooser before the calendar and returns focus to its trigger. Escape in the settings drawer returns focus to Table settings. Date range clearing uses the same time defaults for manual clearing and visibility changes.

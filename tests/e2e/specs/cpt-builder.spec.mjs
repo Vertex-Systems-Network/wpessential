@@ -458,7 +458,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(singleMonth).toContainText(/[A-Z][a-z]+ \d{4}/);
   await singleMonth.click();
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Month"]').selectOption('1');
-  await expect(singleMonth).toHaveText('February 2026');
+  await expect(singleMonth).toHaveText(/^February \d{4}$/);
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
   await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
@@ -492,6 +492,46 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(timeMenu).toBeVisible();
   await startTime.click();
   await expect(timeMenu).toBeHidden();
+  await startTime.press('Escape');
+  await expect(picker).toBeHidden();
+
+  const openSettings = page.getByRole('button', { name: 'Table settings' });
+  const onDate = settings.getByRole('checkbox', { name: 'On date', exact: true });
+  const range = settings.getByRole('checkbox', { name: 'Date range', exact: true });
+  await openSettings.click();
+  await onDate.uncheck();
+  await range.uncheck();
+  await range.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(openSettings).toBeFocused();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await openSettings.click();
+  await onDate.check();
+  await range.check();
+  await settings.getByRole('button', { name: 'Close' }).click();
+  const dateInput = page.getByRole('textbox', { name: 'On date' });
+  await expect(dateInput).toHaveValue('');
+  await expect(dateInput).not.toHaveAttribute('data-date-key');
+  await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('');
+  const chooseDate = page.getByRole('button', { name: 'Choose on date' });
+  await chooseDate.click();
+  await expect(chooseDate).toHaveAttribute('aria-expanded', 'true');
+  await expect(singleMonth).toHaveAttribute('aria-expanded', 'false');
+  await singleMonth.click();
+  await singleMonth.press('Escape');
+  await expect(singleMonth).toHaveAttribute('aria-expanded', 'false');
+  await expect(singleDate).toBeVisible();
+  await singleMonth.press('Escape');
+  await expect(chooseDate).toBeFocused();
+  await expect(chooseDate).toHaveAttribute('aria-expanded', 'false');
+  await openSettings.click();
+  await settings.getByRole('button', { name: 'Reset to Default' }).click();
+  await expect(onDate).not.toBeChecked();
+  await expect(range).not.toBeChecked();
+  await page.reload();
+  await openSettings.click();
+  await expect(onDate).not.toBeChecked();
+  await expect(range).not.toBeChecked();
 });
 
 test('CPT list trashes, restores, locks and deletes like WordPress, with our confirm dialog', async ({ page }) => {

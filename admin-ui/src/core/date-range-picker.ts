@@ -352,7 +352,16 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	trigger.addEventListener('click', toggleCalendar);
 	summary.addEventListener( 'click', toggleCalendar );
 	const closePicker = (): void => { panel.hidden = true; closeTimeControls(); trigger.setAttribute( 'aria-expanded', 'false' ); };
-	clearButton.addEventListener( 'click', () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); } );
+	const clearRange = (): void => {
+		closeTimeControls();
+		from = '';
+		to = '';
+		activePreset = '';
+		startTime.setValue( '00:00' );
+		endTime.setValue( '23:59' );
+		render();
+	};
+	clearButton.addEventListener( 'click', clearRange );
 	closeButton.addEventListener( 'click', closePicker );
 	done.addEventListener('click', closePicker);
 	panel.addEventListener( 'keydown', ( event ) => { if ( event.key === 'Escape' ) { closePicker(); trigger.focus(); } } );
@@ -366,8 +375,11 @@ export function createDateRangePicker(label: string): DateRangePicker {
 	render();
 	return {
 		element,
-		setVisible: (visible) => { element.hidden = ! visible; },
-		clear: () => { from = ''; to = ''; activePreset = ''; startTime.setValue( '00:00' ); endTime.setValue( '23:59' ); render(); },
+		setVisible: ( visible ) => {
+			element.hidden = ! visible;
+			if ( ! visible ) closePicker();
+		},
+		clear: clearRange,
 		fromValue: () => localDate(from, startTime.value()),
 		toValue: () => localDate(to, endTime.value()),
 	};

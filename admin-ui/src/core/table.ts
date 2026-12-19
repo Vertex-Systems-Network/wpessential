@@ -203,7 +203,19 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		document.body.append(settingsPanel);
 		const heading = el('h3', {}, 'Settings');
 		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
-		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
+		const setSettingsOpen = ( open: boolean ): void => {
+			settingsPanel.hidden = ! open;
+			options.settingsButton?.setAttribute( 'aria-expanded', String( open ) );
+			if ( open ) close.focus( { preventScroll: true } );
+			else options.settingsButton?.focus( { preventScroll: true } );
+		};
+		close.addEventListener( 'click', () => setSettingsOpen( false ) );
+		settingsPanel.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' && ! event.defaultPrevented ) {
+				event.preventDefault();
+				setSettingsOpen( false );
+			}
+		} );
 		settingsPanel.append(heading,close,el('h4',{},'Columns'));
 		for(const col of options.columns) {
 			if ( requiredColumn( col ) ) continue;
@@ -279,7 +291,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			try { window.localStorage.removeItem( settingsKey ); } catch {}
 		} );
 		settingsPanel.append( perPageLabel, reset );
-		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
+		options.settingsButton?.addEventListener( 'click', () => setSettingsOpen( settingsPanel.hidden ) );
 	}
 	defaultRowsToggle?.addEventListener( 'change', () => {
 		showDefaults = defaultRowsToggle.checked;
@@ -323,6 +335,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'DD/MM/YYYY', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
 		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
 		trigger.innerHTML = icon( 'calendar', 16 );
+		trigger.setAttribute( 'aria-haspopup', 'dialog' );
+		trigger.setAttribute( 'aria-expanded', 'false' );
 		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
 		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
 		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
@@ -344,7 +358,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		let shownMonth = new Date();
 		const formatDate = ( date: Date ): string => `${ String( date.getDate() ).padStart( 2, '0' ) }/${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }/${ date.getFullYear() }`;
 		const dateKey = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
-		const syncIcons = (): void => { trigger.hidden = false; };
+		const closeCalendar = (): void => {
+			panel.hidden = true;
+			monthPicker.hidden = true;
+			month.setAttribute( 'aria-expanded', 'false' );
+			trigger.setAttribute( 'aria-expanded', 'false' );
+		};
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
 			monthSelect.value = String( shownMonth.getMonth() );
@@ -359,7 +378,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
 				const selected = dateKey( date ) === ( input.dataset.dateKey ?? '' );
 				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ selected ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': String( selected ) }, String( day ) );
-				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; closeCalendar(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); trigger.focus( { preventScroll: true } ); } );
 				grid.append( button );
 			}
 		};
@@ -372,15 +391,39 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		};
 		monthSelect.addEventListener( 'change', changeMonth );
 		yearSelect.addEventListener( 'change', changeMonth );
-		const togglePanel = (): void => { shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
+		const togglePanel = (): void => {
+			if ( ! panel.hidden ) return closeCalendar();
+			shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date();
+			renderMonth();
+			panel.hidden = false;
+			trigger.setAttribute( 'aria-expanded', 'true' );
+		};
+		picker.addEventListener( 'keydown', ( event ) => {
+			if ( event.key !== 'Escape' || panel.hidden ) return;
+			event.preventDefault();
+			if ( ! monthPicker.hidden ) {
+				monthPicker.hidden = true;
+				month.setAttribute( 'aria-expanded', 'false' );
+				month.focus();
+				return;
+			}
+			closeCalendar();
+			trigger.focus();
+		} );
 		trigger.addEventListener( 'click', togglePanel );
 		input.addEventListener( 'click', togglePanel );
-		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
+		document.addEventListener( 'click', ( event ) => { if ( ! event.composedPath().includes( picker ) ) closeCalendar(); } );
 		picker.append( input, trigger, panel );
 		wrapper.append( picker );
-		syncIcons();
 		renderMonth();
-		return { wrapper, input, setVisible: ( visible ) => { wrapper.hidden = ! visible; } };
+		return { wrapper, input, setVisible: ( visible ) => {
+			wrapper.hidden = ! visible;
+			if ( ! visible ) {
+				closeCalendar();
+				input.value = '';
+				delete input.dataset.dateKey;
+			}
+		} };
 	};
 	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
 	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
@@ -420,7 +463,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if ( dateFilter ) {
 			const visible = filterPrefs.date !== false;
 			dateFilter.setVisible( visible );
-			if ( ! visible ) { dateFilter.input.value = ''; state.date = ''; }
+			if ( ! visible ) state.date = '';
 		}
 		if ( dateRangePicker ) {
 			const visible = filterPrefs.dateRange !== false;
@@ -878,6 +921,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	filterButton.addEventListener( 'click', () => {
 		const pending = new Map<string, { min: string; max: string }>();
 		for ( const range of ranges ) {
+			if ( range.wrapper.hidden ) continue;
 			const min = range.minInput.value.trim();
 			const max = range.maxInput.value.trim();
 			const minNumber = min === '' ? range.min : Number( min );
@@ -895,12 +939,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( min !== '' || max !== '' ) pending.set( range.key, { min, max } );
 		}
 		state.ranges = pending;
-		for ( const { column, select } of selects ) {
-			state.filters.set( column, select.value );
+		state.filters.clear();
+		for ( const { column, select, wrapper } of selects ) {
+			if ( ! wrapper.hidden ) state.filters.set( column, select.value );
 		}
-		state.date = dateFilter?.input.dataset.dateKey ?? '';
-		state.dateFrom = dateRangePicker?.fromValue() ?? '';
-		state.dateTo = dateRangePicker?.toValue() ?? '';
+		state.date = dateFilter && ! dateFilter.wrapper.hidden ? dateFilter.input.dataset.dateKey ?? '' : '';
+		const activeRange = dateRangePicker?.element.hidden ? null : dateRangePicker;
+		state.dateFrom = activeRange?.fromValue() ?? '';
+		state.dateTo = activeRange?.toValue() ?? '';
 		state.page = 1;
 		state.shown = state.size;
 		apply();
