@@ -291,7 +291,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			try { window.localStorage.removeItem( settingsKey ); } catch {}
 		} );
 		settingsPanel.append( perPageLabel, reset );
-		options.settingsButton?.addEventListener( 'click', () => setSettingsOpen( settingsPanel.hidden ) );
+		options.settingsButton?.addEventListener( 'click', () => setSettingsOpen( Boolean( settingsPanel.hidden ) ) );
 	}
 	defaultRowsToggle?.addEventListener( 'change', () => {
 		showDefaults = defaultRowsToggle.checked;
@@ -392,7 +392,10 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		monthSelect.addEventListener( 'change', changeMonth );
 		yearSelect.addEventListener( 'change', changeMonth );
 		const togglePanel = (): void => {
-			if ( ! panel.hidden ) return closeCalendar();
+			if ( ! panel.hidden ) {
+				closeCalendar();
+				return;
+			}
 			shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date();
 			renderMonth();
 			panel.hidden = false;
