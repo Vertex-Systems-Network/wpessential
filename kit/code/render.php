@@ -76,8 +76,23 @@ $wpe_class = array(
 	'is-' . $wpe_mode,
 	'a-wrap-' . ( $a['wrapCode'] ? 'yes' : 'no' ),
 );
+
+// Strings the copy script shows; translated here because the script cannot load translations.
+$wpe_text = array();
+if ( 'code' === $wpe_mode ) {
+	$wpe_text = array(
+		'data-copied'             => __( 'Copied', 'wpessential' ),
+		'data-status-copied'      => __( 'Code copied.', 'wpessential' ),
+		'data-status-unavailable' => __( 'Clipboard is unavailable in this browser.', 'wpessential' ),
+		'data-status-failed'      => __( 'Copy failed. Select and copy the code manually.', 'wpessential' ),
+	);
+}
+$wpe_attrs = '';
+foreach ( $wpe_text as $wpe_name => $wpe_value ) {
+	$wpe_attrs .= ' ' . esc_attr( $wpe_name ) . '="' . esc_attr( $wpe_value ) . '"';
+}
 ?>
-<div id="<?php echo esc_attr( $id ); ?>" class="<?php echo esc_attr( implode( ' ', $wpe_class ) ); ?>">
+<div id="<?php echo esc_attr( $id ); ?>" class="<?php echo esc_attr( implode( ' ', $wpe_class ) ); ?>"<?php echo $wpe_attrs; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Names and values are escaped where built above. ?>>
 	<?php if ( 'code' === $wpe_mode ) : ?>
 		<div class="wpe-code__code-panel">
 			<?php if ( $a['showCopy'] || $a['showLanguage'] ) : ?>
