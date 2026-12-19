@@ -485,6 +485,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	// Sortable headers: a button inside each th, aria-sort on the th.
 	const headers = Array.from( headRow?.cells ?? [] );
+	const footerSorts = new Map< HTMLTableCellElement, HTMLButtonElement >();
 	for ( const sortable of options.sortable ?? [] ) {
 		const th = headers[ sortable.column + offset ];
 		if ( ! th ) {
@@ -497,7 +498,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			const same = state.sort?.column === sortable.column;
 			const direction: Direction = same && state.sort?.direction === 'ascending' ? 'descending' : 'ascending';
 			state.sort = { column: sortable.column, direction, numeric: sortable.numeric ?? false };
+			state.page = 1;
+			state.shown = state.size;
 			for ( const header of headers ) {
+				const twin = footerSorts.get( header );
+				if ( twin && header === th ) {
+					twin.dataset.wpeSort = direction;
+					twin.setAttribute( 'aria-description', 'Sorted ' + direction );
+				} else if ( twin ) {
+					delete twin.dataset.wpeSort;
+					twin.removeAttribute( 'aria-description' );
+				}
 				if ( header.hasAttribute( 'aria-sort' ) ) {
 					header.setAttribute( 'aria-sort', header === th ? direction : 'none' );
 				}
@@ -524,6 +535,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( sortButton ) {
 				// Same sort control as the header; it drives the header's state.
 				const twin = el( 'button', { type: 'button', class: 'wpe-ui-sort' }, sortButton.textContent ?? '' );
+				footerSorts.set( header, twin );
 				twin.addEventListener( 'click', () => sortButton.click() );
 				cell.append( twin );
 			} else {
