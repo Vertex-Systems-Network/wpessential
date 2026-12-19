@@ -21,3 +21,7 @@ The managed form binds the Free schema visibility and required-field rules after
 The form stays inert during reads and writes. A successful create must return a new unlocked draft at revision 1. An update must return the same unlocked record at the next revision. Unexpected responses keep the editor open. The packaged browser test exercises the real WordPress page with an inactive CSS draft.
 
 WordPress Playground uses SQLite, where managed persistence is unavailable. The browser test mounts production editor markup with an isolated transport fixture. The WordPress AJAX integration separately exercises the actual database repository, nonce, update, stale revision and subscriber denial paths.
+
+## Unsaved changes
+
+The editor compares current fields, CodeMirror source and targeting against the last loaded or reset values. Cancel, Add and row editing ask before replacing changed values. Escape keeps the draft. Navigation uses the browser warning while the editor has changes. Explicit reset restores the loaded revision or creation defaults. No additional data is stored.

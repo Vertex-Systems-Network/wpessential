@@ -1,3 +1,4 @@
+import { confirmDialog } from './dialog';
 import { bindSchemaVisibility } from './builder-schema';
 import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
@@ -177,6 +178,41 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
 	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value ] );
+	let baseline = '';
+	const snapshot = (): string => {
+		editor?.save();
+		return JSON.stringify( [
+			name.value, description.value, language.value, source.value,
+			priority.value, hook.value, deviceValues(), ruleValues(),
+		] );
+	};
+	const dirty = (): boolean => !wrapper.hidden && baseline !== '' && snapshot() !== baseline;
+	const warnOnLeave = ( event: BeforeUnloadEvent ): void => {
+		if ( !dirty() ) return;
+		event.preventDefault();
+		event.returnValue = true;
+	};
+	const hide = (): void => {
+		window.removeEventListener( 'beforeunload', warnOnLeave );
+		wrapper.hidden = true;
+		baseline = '';
+	};
+	const allowReplace = async (): Promise<boolean> => {
+		if ( pending ) return false;
+		if ( !dirty() ) return true;
+		setPending( true );
+		try {
+			return await confirmDialog( {
+				title: 'Discard unsaved changes?',
+				message: 'Your edits since the last save will be lost.',
+				confirmLabel: 'Discard changes',
+				cancelLabel: 'Keep editing',
+				tone: 'danger',
+			} );
+		} finally {
+			setPending( false );
+		}
+	};
 	let originalRules = '';
 	let originalDevices = '';
 	const show = ( record: ManagedDraft | null ): void => {
@@ -214,6 +250,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		wrapper.hidden = false;
 		bindSchemaVisibility( form );
 		openCode();
+		baseline = snapshot();
+		window.addEventListener( 'beforeunload', warnOnLeave );
 		name.focus();
 	};
 	form.addEventListener( 'reset', ( event ) => {
@@ -223,8 +261,18 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		show( selected );
 		feedback.textContent = selected ? 'Loaded revision restored.' : 'Draft defaults restored.';
 	} );
-	add.addEventListener( 'click', () => { if ( !pending ) { sequence++; show( null ); } } );
-	cancel.addEventListener( 'click', () => { if ( !pending ) { sequence++; closeCode(); wrapper.hidden = true; add.focus(); } } );
+	add.addEventListener( 'click', async () => {
+		if ( !await allowReplace() ) return;
+		sequence++;
+		show( null );
+	} );
+	cancel.addEventListener( 'click', async () => {
+		if ( !await allowReplace() ) return;
+		sequence++;
+		closeCode();
+		hide();
+		add.focus();
+	} );
 	language.addEventListener( 'change', () => { closeCode(); openCode(); } );
 	form.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
@@ -277,7 +325,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				selected = saved;
 				feedback.textContent = 'Managed draft saved.';
 				announce( 'Managed draft saved.' );
-				wrapper.hidden = true;
+				hide();
 				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 			} catch ( error ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be saved.';
@@ -288,7 +336,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		} )();
 	} );
 	return async ( id: string ): Promise<void> => {
-		if ( pending || !/^[a-z0-9]{1,32}$/.test( id ) ) return;
+		if ( !/^[a-z0-9]{1,32}$/.test( id ) || !await allowReplace() ) return;
 		const request = ++sequence;
 		setPending( true );
 		feedback.textContent = 'Loading managed draft…';
