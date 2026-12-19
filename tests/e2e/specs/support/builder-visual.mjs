@@ -1,3 +1,8 @@
+import { execFileSync } from 'node:child_process';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect } from '@playwright/test';
 
 async function capture(page, testInfo, locator, name) {
@@ -82,5 +87,136 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
     await expect(form.locator('.wpe-ui-wizard').first()).toBeHidden();
     const after = await snapshot(heading, 'editor-after');
     expect(after.equals(before), prefix + ' editor heading changed after leaving wizard mode').toBe(true);
+  }
+}
+
+// Build only the reference frontend, using the current locked tools. Never modify the plugin under test.
+const reference = 'fffb44bc09b8040db8c85e14a812fa795c8d04d7';
+const root = fileURLToPath(new URL('../../../../', import.meta.url));
+
+function buildReference(directory) {
+  const archive = execFileSync('git', [
+    'archive', '--format=tar', reference, 'admin-ui/src', 'config/product/option-contracts',
+  ], { cwd: root, maxBuffer: 32 * 1024 * 1024 });
+  execFileSync('tar', ['-xf', '-', '-C', directory], { input: archive });
+  mkdirSync(path.join(directory, 'tools/admin'), { recursive: true });
+  const tool = 'tools/admin/admin-toolchain.mjs';
+  copyFileSync(path.join(root, tool), path.join(directory, tool));
+  symlinkSync(path.join(root, 'node_modules'), path.join(directory, 'node_modules'), 'dir');
+  execFileSync(process.execPath, [tool, 'build'], { cwd: directory });
+}
+
+export async function compareHistoricalBuilder(page, testInfo, surface, listing, editor) {
+  const directory = mkdtempSync(path.join(tmpdir(), 'wpe-reference-'));
+  const resources = /\/assets\/admin\/(main|ui)\.(js|css)(?:\?.*)?$/;
+  const loaded = new Set();
+  const serveReference = async route => {
+    const file = path.basename(new URL(route.request().url()).pathname);
+    loaded.add(file);
+    await route.fulfill({ path: path.join(directory, 'assets/admin', file) });
+  };
+  const snapshots = async (version, width, mode) => {
+    const images = new Map();
+    const save = async (name, locator) => {
+      const image = await capture(page, testInfo, locator, [surface, width, mode, version, name].join('-'));
+      images.set(name, image);
+    };
+    const list = await listing();
+    await expect(list).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    await setMode(page, mode);
+    await save('list', list.locator('.wpe-ui-builder__list').first());
+    await page.locator('#wpessential-' + surface + '-table-settings').click();
+    const panel = page.locator('#wpessential-' + surface + '-table-settings-panel');
+    await save('settings', panel);
+    await panel.getByRole('button', { name: 'Close', exact: true }).click();
+    if (surface === 'cpt') {
+      await page.locator('[data-wpe-cptui-import]').click();
+      const modal = page.locator('dialog.wpe-ui-cptui-import');
+      // Help copy now names the native format. Compare the editor itself.
+      await modal.locator('.wpe-ui-dialog__message').evaluate(help => {
+        help.textContent = 'Paste a CPT UI post type export or one entry from its exported map. Validate and format the JSON here, then preview the mapped fields. Import creates a draft for you to review before publishing.';
+      });
+      // Compare the enabled toolbar. The current empty state disables both controls.
+      await modal.locator('textarea').fill('{"name":"example"}');
+      await expect(modal.getByRole('button', { name: 'Validate JSON' })).toBeEnabled();
+      await save('json-editor', modal.locator('.wpe-ui-cptui-json-editor'));
+      await modal.getByRole('button', { name: 'Close', exact: true }).click();
+    }
+    const workspace = await editor();
+    await expect(workspace).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    await setMode(page, mode);
+    const form = page.locator('#wpessential-' + surface + '-form');
+    // The extra sidebar row precedes the form on narrow screens. Keep its
+    // document offset identical so Chromium rasterizes the same tiles.
+    if (version === 'candidate') {
+      const extra = page.getByRole('button', { name: 'Export JSON', exact: true });
+      await expect(extra).toHaveCount(1);
+      await extra.evaluate(button => { button.style.display = 'none'; });
+    }
+    const header = form.locator('.wpe-ui-panel__head');
+    const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
+    await toggle.uncheck();
+    await expect(form.locator('.wpe-ui-wizard').first()).toBeHidden();
+    await setMode(page, mode);
+    await save('heading', header);
+    await save('basics', form.locator('.wpessential-cpt-grid.wpe-ui-field-grid'));
+    await toggle.check();
+    await save('wizard', form.locator('.wpe-ui-wizard').first());
+    await toggle.uncheck();
+    return images;
+  };
+  try {
+    buildReference(directory);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    for (const [width, mode] of [[1440, 'light'], [390, 'dark']]) {
+      await page.setViewportSize({ width, height: 900 });
+      loaded.clear();
+      await page.route(resources, serveReference);
+      const before = await snapshots(reference.slice(0, 7), width, mode);
+      await page.unroute(resources, serveReference);
+      expect(loaded.has('main.js')).toBe(true);
+      expect(loaded.has('main.css')).toBe(true);
+      const after = await snapshots('candidate', width, mode);
+      for (const [name, image] of before) {
+        if (!after.get(name).equals(image)) {
+          const diff = await page.evaluate(async sources => {
+            const frames = await Promise.all(sources.map(async source => {
+              const img = new Image();
+              img.src = 'data:image/png;base64,' + source;
+              await img.decode();
+              const canvas = document.createElement('canvas');
+              canvas.width = img.width;
+              canvas.height = img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              return ctx.getImageData(0, 0, img.width, img.height);
+            }));
+            const [a, b] = frames;
+            const bounds = [a.width, a.height, -1, -1];
+            let pixels = 0;
+            if (a.width === b.width && a.height === b.height) {
+              const left = new Uint32Array(a.data.buffer);
+              const right = new Uint32Array(b.data.buffer);
+              for (let i = 0; i < left.length; i++) {
+                if (left[i] === right[i]) continue;
+                const x = i % a.width;
+                const y = Math.floor(i / a.width);
+                pixels++;
+                bounds[0] = Math.min(bounds[0], x);
+                bounds[1] = Math.min(bounds[1], y);
+                bounds[2] = Math.max(bounds[2], x);
+                bounds[3] = Math.max(bounds[3], y);
+              }
+            }
+            return { dimensions: frames.map(frame => [frame.width, frame.height]), pixels, bounds };
+          }, [image, after.get(name)].map(frame => frame.toString('base64')));
+          console.log('builder-diff', surface, width, name, JSON.stringify(diff));
+        }
+        expect.soft(after.get(name).equals(image), [surface, width, mode, name, 'differs from', reference].join(' ')).toBe(true);
+      }
+    }
+  } finally {
+    await page.unroute(resources, serveReference);
+    rmSync(directory, { recursive: true, force: true });
   }
 }

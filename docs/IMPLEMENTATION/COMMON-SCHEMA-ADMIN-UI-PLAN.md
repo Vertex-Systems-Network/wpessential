@@ -155,3 +155,9 @@ Use portable registrations with no warnings. Review nonportable provider setting
 The packaged CPT and Taxonomy suites share tests/e2e/specs/support/builder-visual.mjs. The existing Playwright report contains before and after PNG attachments. At 1440px light and 390px dark, compare the listing after closing settings, the drawer after reopening, the editor heading after exiting wizard mode and the CPT import dialog after discarding text. Capture the wizard for review. The helper uses the existing body theme classes without saving a preference.
 
 These are same-build interaction comparisons. A separate review against approved historical screenshots is still needed for cross-version design acceptance.
+
+## Pinned frontend comparison
+
+The shared Playwright helper compares current packaged pages to frontend sources from fffb44bc09b8040db8c85e14a812fa795c8d04d7 (the listing reset milestone). It requires full Git history, tar and the locked root npm dependencies. It builds in a temporary directory, substitutes only main/ui JavaScript and CSS for the reference navigation and restores normal requests for the candidate. Both pages use the current WordPress backend. Exact PNG comparisons cover the list, settings drawer, heading, basic fields, wizard and CPT JSON editor. The report retains both images for each pair.
+
+This checks frontend drift from a historical repository version. It does not compare historical PHP output, the new export button, revised modal help copy or external approval screenshots.

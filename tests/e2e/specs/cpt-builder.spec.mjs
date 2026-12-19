@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { compareBuilderStates } from './support/builder-visual.mjs';
+import { compareBuilderStates, compareHistoricalBuilder } from './support/builder-visual.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
@@ -887,4 +887,8 @@ test('native post type preview uses the draft-only import dialog', async ({ page
 
 test('cpt shared controls restore their appearance after interaction', async ({ page }, testInfo) => {
   await compareBuilderStates(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
+});
+
+test('cpt shared controls match the pinned builder frontend', async ({ page }, testInfo) => {
+  await compareHistoricalBuilder(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
 });
