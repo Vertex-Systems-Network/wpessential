@@ -35,10 +35,10 @@ export const customCodeListingSchema: ListingSchema = parseListingSchema( {
 	itemsLabel: 'Custom Code snippets',
 	perPage: 20,
 	columns: [
-	{ key: 'name', label: 'Name', visible: true, required: true },
+	{ key: 'name', label: 'Name', visible: true, required: true, sort: 'text' },
 	{ key: 'description', label: 'Description', visible: true },
 	{ key: 'language', label: 'Language', visible: true },
-	{ key: 'priority', label: 'Priority', visible: true },
+	{ key: 'priority', label: 'Priority', visible: true, sort: 'number' },
 	{ key: 'devices', label: 'Devices', visible: false },
 	{ key: 'hook_location', label: 'Hook Location', visible: true },
 	{ key: 'display_on', label: 'Display On', visible: false },
@@ -47,28 +47,20 @@ export const customCodeListingSchema: ListingSchema = parseListingSchema( {
 	{ key: 'by', label: 'By', visible: true },
 	{ key: 'revision_no', label: 'Revisions', visible: false },
 	{ key: 'status', label: 'Status', visible: false },
-	{ key: 'date', label: 'Date', visible: true },
-	{ key: 'created_at', label: 'Created At', visible: false },
+	{ key: 'date', label: 'Date', visible: true, type: 'datetime-minute', sort: 'text' },
+	{ key: 'created_at', label: 'Created At', visible: false, type: 'datetime-minute' },
+	],
+	filters: [
+		{ key: 'language', type: 'select', label: 'Language', visible: true, values: Object.entries( languages ).map( ( [ value, label ] ) => ( { value, label } ) ) },
+		{ key: 'hook_location', type: 'select', label: 'Hook Location', visible: true, values: Object.entries( hooks ).map( ( [ value, label ] ) => ( { value, label } ) ) },
+		{ key: 'priority', type: 'numberRange', label: 'Priority range', min: 0, max: 1000, visible: false },
+		{ key: 'date', type: 'date', label: 'Date', visible: true },
+		{ key: 'date', type: 'dateRange', label: 'Date range', visible: false },
 	],
 } );
 
-/** Source-owned JSON-compatible controls; trusted adapter resolves column keys below. */
-export const customCodeListControls = {
-	statuses: [
-		{ key: 'all', label: 'All' }, { key: 'active', label: 'Active' },
-		{ key: 'inactive', label: 'Inactive' }, { key: 'draft', label: 'Draft' },
-		{ key: 'locked', label: 'Locked' }, { key: 'trash', label: 'Trash' },
-	],
-	selects: [
-		{ key: 'language', label: 'Language', visible: true, values: Object.entries( languages ).map( ( [ value, label ] ) => ( { value, label } ) ) },
-		{ key: 'hook_location', label: 'Hook Location', visible: true, values: Object.entries( hooks ).map( ( [ value, label ] ) => ( { value, label } ) ) },
-	],
-	ranges: [ { key: 'priority', label: 'Priority range', min: 0, max: 1000, visible: false } ],
-	date: { key: 'date', field: 'activated_at', label: 'Date', visible: true },
-	dateRange: { key: 'date', label: 'Date range', visible: false },
-	sortable: [
-		{ key: 'name', field: 'name', numeric: false },
-		{ key: 'priority', field: 'priority', numeric: true },
-		{ key: 'date', field: 'activated_at', numeric: false },
-	],
-};
+export const customCodeStatuses = [
+	{ key: 'all', label: 'All' }, { key: 'active', label: 'Active' },
+	{ key: 'inactive', label: 'Inactive' }, { key: 'draft', label: 'Draft' },
+	{ key: 'locked', label: 'Locked' }, { key: 'trash', label: 'Trash' },
+];

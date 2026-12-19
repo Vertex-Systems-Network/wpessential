@@ -1,8 +1,8 @@
 import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
-import { ajaxConfig } from './ajax';
+import { listingOptions } from './listing-schema';
+import { ajax, ajaxConfig } from './ajax';
 import { renderTableCell } from './table-cell';
-import { customCodeListingSchema, languages, hooks, customCodeListControls } from './custom-code-listing-schema';
-import { ajax } from './ajax';
+import { customCodeListingSchema, languages, hooks, customCodeStatuses } from './custom-code-listing-schema';
 import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
 
 type CustomCodeListItem = Record< string, unknown >;
@@ -18,29 +18,12 @@ type CustomCodeListResponse = {
 
 const route = 'custom-code.list';
 
-const statusLabels: Record< string, string > = {
-	active: 'Active',
-	inactive: 'Inactive',
-	draft: 'Draft',
-	trash: 'Trash',
-	locked: 'Locked',
-};
-
-
+const statusLabels = new Map( customCodeStatuses.map( ( entry ) => [ entry.key, entry.label ] ) );
+const tableOptions = listingOptions( customCodeListingSchema );
 
 function value( item: CustomCodeListItem, key: string ): string {
 	const raw = item[ key ];
 	return typeof raw === 'string' || typeof raw === 'number' ? String( raw ) : '';
-}
-
-function displayDate( input: string ): string {
-	return input === '' ? '—' : input.replace( 'T', ' ' ).slice( 0, 16 );
-}
-
-function columnIndex( key: string ): number {
-	const index = customCodeListingSchema.columns.findIndex( ( column ) => column.key === key );
-	if ( index < 0 ) throw new Error( 'Listing control references an unknown column.' );
-	return index;
 }
 
 function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
@@ -62,9 +45,8 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 		display_on: targets > 0 ? `${ targets } conditions` : '—',
 		tags: tags.join( ', ' ),
 		by: authorId !== '' ? `User #${ authorId }` : '—',
-		status: statusLabels[ status ] ?? status,
-		date: displayDate( value( item, 'activated_at' ) ),
-		created_at: displayDate( value( item, 'created_at' ) ),
+		status: statusLabels.get( status ) ?? status,
+		date: value( item, 'activated_at' ),
 	};
 	for ( const column of customCodeListingSchema.columns ) {
 		row.append( renderTableCell( { key: column.key, type: column.type ?? 'text',
@@ -81,8 +63,9 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 		view: request.view,
 	};
 	if ( request.query !== '' ) payload.search = request.query;
-	for ( const filter of customCodeListControls.selects ) {
-		const selected = request.filters[ columnIndex( filter.key ) ];
+	for ( const filter of tableOptions.filters ?? [] ) {
+		if ( filter.key !== 'language' && filter.key !== 'hook_location' ) continue;
+		const selected = request.filters[ filter.column ];
 		if ( selected ) payload[ filter.key ] = selected;
 	}
 	const priorityRange = request.ranges.priority;
@@ -97,7 +80,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	}
 	if ( request.sort ) {
 		const key = customCodeListingSchema.columns[ request.sort.column ]?.key;
-		const orderBy = customCodeListControls.sortable.find( ( entry ) => entry.key === key )?.field;
+		const orderBy = key === 'date' ? 'activated_at' : key === 'priority' || key === 'name' ? key : undefined;
 		if ( orderBy ) {
 			payload.order_by = orderBy;
 			payload.order = request.sort.direction === 'descending' ? 'DESC' : 'ASC';
@@ -315,19 +298,10 @@ export function initCustomCodeList(): void {
 		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
 		enhanceTable( table, {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
-			itemsLabel: customCodeListingSchema.itemsLabel,
-			perPage: customCodeListingSchema.perPage,
-			columns: customCodeListingSchema.columns,
+			...tableOptions,
 			settingsButton,
 			settingsPanel,
-			views: customCodeListControls.statuses.map( ( status ) => ( { ...status, match: () => true } ) ),
-			filters: customCodeListControls.selects.map( ( filter ) => ( {
-				column: columnIndex( filter.key ), label: filter.label, visible: filter.visible, values: filter.values,
-			} ) ),
-			ranges: customCodeListControls.ranges,
-			dateFilter: { column: columnIndex( customCodeListControls.date.key ), label: customCodeListControls.date.label, visible: customCodeListControls.date.visible },
-			dateRange: { column: columnIndex( customCodeListControls.dateRange.key ), label: customCodeListControls.dateRange.label, visible: customCodeListControls.dateRange.visible },
-			sortable: customCodeListControls.sortable.map( ( sort ) => ( { column: columnIndex( sort.key ), numeric: sort.numeric } ) ),
+			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
 				actions: ( view: string ): Array<[string,string]> => view === 'trash' ? [['restore','Restore']] : [['lock','Lock'],['unlock','Unlock'],['trash','Move to Trash']],
 				run: execute,
