@@ -169,3 +169,7 @@ The interaction suite checks the unmodified export tools for CPT and Taxonomy in
 CPT import coverage checks the native format help, disabled empty controls, formatting, and dialog reset after closing. These captures complement the historical comparisons, which intentionally normalize the sidebar and help copy. They do not establish external design approval.
 
 Each core connection test starts a new Playground database because the account screen may invalidate its seeded login.
+
+### Sorting in shared listings
+
+Declare sortable columns through the existing listing schema. Both controls use one sort handler. Changing direction or column starts the first page or initial infinite-scroll window. The header owns aria-sort. The generated footer button mirrors the active direction through data-wpe-sort and aria-description. No additional preferences or adapter fields are needed.

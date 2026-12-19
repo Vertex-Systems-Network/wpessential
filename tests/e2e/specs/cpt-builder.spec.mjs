@@ -421,10 +421,24 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await tableSettings.getByRole('checkbox', { name: 'Revision' }).check();
   await tableSettings.getByRole('button', { name: 'Close' }).click();
   const revision = page.locator('thead').getByRole('columnheader', { name: 'Revision' });
+  const footerRevision = page.locator('tfoot').getByRole('button', { name: 'Revision', exact: true });
+  await page.getByRole('button', { name: 'Next page' }).last().click();
+  await expect(rows).toHaveCount(5 + existing);
+  await footerRevision.click();
+  await expect(rows).toHaveCount(20);
+  await expect(revision).toHaveAttribute('aria-sort', 'ascending');
+  await expect(footerRevision).toHaveAttribute('data-wpe-sort', 'ascending');
+  await expect(footerRevision).toHaveAttribute('aria-description', 'Sorted ascending');
   await revision.getByRole('button').click();
-  await revision.getByRole('button').click();
+  await expect(footerRevision).toHaveAttribute('data-wpe-sort', 'descending');
+  await expect(footerRevision).toHaveAttribute('aria-description', 'Sorted descending');
   await expect(revision).toHaveAttribute('aria-sort', 'descending');
   await expect(rows.first()).toContainText('List type 24');
+  await page.locator('tfoot').getByRole('button', { name: 'Name', exact: true }).click();
+  await expect(revision).toHaveAttribute('aria-sort', 'none');
+  await expect(footerRevision).not.toHaveAttribute('data-wpe-sort');
+  await expect(footerRevision).not.toHaveAttribute('aria-description');
+  await expect(page.locator('thead [aria-sort="ascending"]')).toHaveCount(1);
 
   const results = await new AxeBuilder({ page }).include('#wpessential-admin-root').analyze();
   expect(results.violations.map((violation) => violation.id)).toEqual([]);

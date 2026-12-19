@@ -1050,12 +1050,14 @@
 	}
 }
 
-th[aria-sort="ascending"] .wpe-ui-sort::after {
+th[aria-sort="ascending"] .wpe-ui-sort::after,
+.wpe-ui-sort[data-wpe-sort="ascending"]::after {
 	opacity: 1;
 	transform: rotate(180deg);
 }
 
-th[aria-sort="descending"] .wpe-ui-sort::after {
+th[aria-sort="descending"] .wpe-ui-sort::after,
+.wpe-ui-sort[data-wpe-sort="descending"]::after {
 	opacity: 1;
 }
 
