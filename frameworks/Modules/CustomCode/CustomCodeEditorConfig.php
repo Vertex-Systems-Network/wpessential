@@ -121,6 +121,11 @@ final class CustomCodeEditorConfig {
 					'attributes' => [ 'type' => 'submit' ],
 				],
 				[
+					'label'      => __( 'Reset to Default', 'wpessential' ),
+					'style'      => 'secondary',
+					'attributes' => [ 'type' => 'reset' ],
+				],
+				[
 					'label'      => __( 'Cancel', 'wpessential' ),
 					'style'      => 'secondary',
 					'attributes' => [
