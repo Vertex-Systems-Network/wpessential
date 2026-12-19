@@ -1,3 +1,5 @@
+import { setEditorRestriction } from './builder-schema';
+
 // Field dependencies for builder screens. A rule says a field only applies when another setting
 // has a certain value. Unmet: the field is disabled and a note names the setting to change and
 // where it lives (level › section). Met but the setting is out of view: the note still says what
@@ -57,6 +59,11 @@ function setNote( owner: HTMLElement, key: string, text: string, blocked: boolea
 	}
 	let note = parent.querySelector< HTMLElement >( `:scope > .wpe-ui-dep-note[data-for="${ key }"]` );
 	if ( text === '' ) {
+		if ( note ) {
+			const ids = ( owner.getAttribute( 'aria-describedby' ) ?? '' ).split( /\s+/ ).filter( ( id ) => id && id !== note?.id );
+			if ( ids.length ) owner.setAttribute( 'aria-describedby', ids.join( ' ' ) );
+			else owner.removeAttribute( 'aria-describedby' );
+		}
 		note?.remove();
 		return;
 	}
@@ -77,6 +84,7 @@ function setNote( owner: HTMLElement, key: string, text: string, blocked: boolea
 }
 
 export function applyDependencies( rules: Dependency[], prefix: string ): void {
+	const states = new Map<HTMLInputElement | HTMLSelectElement, { managed: boolean; hard: boolean; blocked: boolean; messages: string[] }>();
 	const affects = new Map< string, string[] >();
 	for ( const rule of rules ) {
 		const field = control( rule.field );
@@ -87,21 +95,23 @@ export function applyDependencies( rules: Dependency[], prefix: string ): void {
 		const met = rule.when( on );
 		const onName = `“${ labelOf( on ) }”`;
 		const where = visible( on ) ? '' : ` (${ whereOf( on, prefix ) })`;
-		if ( ! rule.soft ) {
-			field.disabled = ! met;
-		}
-		holder( field ).classList.toggle( 'is-dep-blocked', ! met );
-		setNote(
-			field,
-			`${ rule.field }-dep`,
-			met ? ( where ? `Uses ${ onName }${ where }.` : '' ) : `Applies when ${ onName } ${ rule.need }${ where }.`,
-			! met
-		);
+		const state = states.get( field ) ?? { managed: false, hard: false, blocked: false, messages: [] as string[] };
+		state.managed ||= ! rule.soft;
+		state.hard ||= ! rule.soft && ! met;
+		state.blocked ||= ! met;
+		if ( ! met ) state.messages.push( `Applies when ${ onName } ${ rule.need }${ where }.` );
+		else if ( where ) state.messages.push( `Uses ${ onName }${ where }.` );
+		states.set( field, state );
 		if ( ! visible( field ) ) {
 			const list = affects.get( rule.on ) ?? [];
 			list.push( `${ labelOf( field ) } (${ whereOf( field, prefix ) })` );
 			affects.set( rule.on, list );
 		}
+	}
+	for ( const [ field, state ] of states ) {
+		if ( state.managed ) setEditorRestriction( field, 'dependency', state.hard );
+		holder( field ).classList.toggle( 'is-dep-blocked', state.blocked );
+		setNote( field, `${ field.id }-dep`, state.messages.join( ' ' ), state.blocked );
 	}
 	for ( const id of new Set( rules.map( ( rule ) => rule.on ) ) ) {
 		const on = control( id );

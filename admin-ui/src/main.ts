@@ -1,3 +1,4 @@
+import { builderListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
 import { revealBuilderReport } from './core/builder-polish';
@@ -6,7 +7,7 @@ import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
+import { type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
 import { bindWizard } from './core/wizard';
@@ -1144,42 +1145,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	renderCptRows( definitions );
 	const cptTable = document.getElementById( 'wpessential-cpt-table' );
 	if ( bootstrap.view === 'list' && cptTable instanceof HTMLTableElement ) {
-		enhanceTable( cptTable, {
-			rowSelector: '[data-wpessential-cpt-row]',
-			itemsLabel: 'Post Types',
-			views: LIFECYCLE_VIEWS,
-			bulk: {
-				actions: BULK_ACTIONS,
-				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
-				idOf: ( row ) => row.dataset.wpeRowId ?? '',
-				eligible: ( row ) => row.dataset.wpeExisting !== '1',
-				canApply: lifecycleActionApplies,
-			},
-			filters: [
-				{ column: 3, label: 'Taxonomies', split: true, visible: true },
-				{ column: 4, label: 'Field Group', visible: false },
-				{ column: 5, label: 'Posts Count', visible: false },
-				{ column: 8, label: 'Status', visible: true },
-				{ column: 9, label: 'Date', visible: false },
-			],
-			dateFilter: { column: 9, label: 'On date', visible: false },
-			dateRange: { column: 9, label: 'Date range', visible: false },
-			sortable: [
-				{ column: 0 },
-				{ column: 2 },
-				{ column: 5, numeric: true },
-				{ column: 6, numeric: true },
-			],
-			columns: [
-				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
-				{key:'taxonomies',label:'Taxonomies',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'posts',label:'Posts',visible:true},
-				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
-				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
-			],
-			settingsButton: document.getElementById('wpessential-cpt-table-settings'),
-			settingsPanel: document.getElementById('wpessential-cpt-table-settings-panel'),
-			defaultRowsToggle: document.getElementById( 'wpessential-cpt-show-default' ) as HTMLInputElement | null,
-		} );
+		enhanceTable( cptTable, builderListing( 'cpt', lifecycle ) );
 	}
 
 	// Editor page opened for one definition (?definition=<id>): load it, from the list if needed.

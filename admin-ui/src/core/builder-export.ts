@@ -1,5 +1,7 @@
-// Read-only PHP export of the canonical saved definition, not browser-supplied code.
-type ExportResponse = { code?: string; key?: string; revision?: number; warnings?: string[]; error?: string };
+import { showExportPreview, showJsonExport } from './export-preview';
+
+// Read-only PHP and JSON export of the canonical saved definition, not browser-supplied code.
+type ExportResponse = { code?: string; json?: string; key?: string; revision?: number; warnings?: string[]; error?: string };
 type ExportRoute = { type: string; nonce: string };
 type Bootstrap = { ajaxUrl: string; ajaxAction: string; routes: { exportPhp?: ExportRoute; emailPhp?: ExportRoute } };
 
@@ -110,112 +112,80 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 	button.type = 'button';
 	button.className = 'wpe-ui-button wpe-ui-button--secondary';
 	button.textContent = 'Export PHP code';
+	const jsonButton = button.cloneNode( false ) as HTMLButtonElement;
+	jsonButton.textContent = 'Export JSON';
 	const hint = document.createElement( 'p' );
 	hint.className = 'wpe-ui-muted';
 	hint.textContent = 'Exports the last saved revision. Save changes first if needed.';
 	const feedback = document.createElement( 'p' );
 	feedback.setAttribute( 'role', 'status' );
 	feedback.className = 'wpe-ui-muted';
+	let pending = false;
+	const currentId = () => form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' )?.value;
+	const currentRevision = () => Number( form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-revision' )?.value );
 	const refresh = (): void => {
-		button.disabled = ! form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' )?.value;
+		button.disabled = pending || ! currentId();
+		jsonButton.disabled = button.disabled;
 	};
 	form.addEventListener( 'change', refresh );
 	form.addEventListener( 'reset', () => window.setTimeout( refresh ) );
 	// Hidden id is assigned programmatically when the editor loads or saves.
 	new MutationObserver( refresh ).observe( form.querySelector( '#wpessential-' + prefix + '-id' ) ?? form, { attributes: true, attributeFilter: [ 'value' ] } );
-	sidebar.append( button, hint, feedback );
+	sidebar.append( button, jsonButton, hint, feedback );
 	refresh();
 
-	button.addEventListener( 'click', async () => {
-		const id = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' )?.value;
-		const revision = Number( form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-revision' )?.value );
+	const requestExport = async ( json: boolean ): Promise<void> => {
+		if ( pending ) return;
+		const id = currentId();
+		const revision = currentRevision();
 		if ( ! id || ! Number.isInteger( revision ) || revision < 1 ) return;
-		button.disabled = true;
+		pending = true;
+		refresh();
 		feedback.textContent = '';
 		try {
 			const body = new URLSearchParams( {
 				action: bootstrap.ajaxAction,
 				type: route.type,
 				nonce: route.nonce,
-				payload_json: JSON.stringify( { id, expected_revision: revision } ),
+				payload_json: JSON.stringify( { id, expected_revision: revision, ...( json ? { format: 'json' } : {} ) } ),
 			} );
 			const response = await fetch( bootstrap.ajaxUrl, { method: 'POST', credentials: 'same-origin', body } );
 			const envelope = await response.json() as { success?: boolean; data?: ExportResponse };
 			const data = envelope.data;
-			if ( ! response.ok || ! envelope.success || ! data || typeof data.code !== 'string' ) {
-				throw new Error( data?.error ?? 'PHP export could not be generated.' );
+			if ( ! response.ok || ! envelope.success || ! data ) {
+				throw new Error( data?.error ?? 'Registration export could not be generated.' );
 			}
-			const dialog = document.createElement( 'dialog' );
-			dialog.className = 'wpe-ui-dialog wpe-ui-builder-export';
-			const title = document.createElement( 'h2' );
-			title.className = 'wpe-ui-dialog__title';
-			title.id = 'wpe-builder-export-title';
-			title.textContent = 'Export PHP code';
-			dialog.setAttribute( 'aria-labelledby', title.id );
-			const message = document.createElement( 'p' );
-			message.className = 'wpe-ui-dialog__message';
-			message.textContent = 'Saved revision ' + revision + '. Paste into the existing PHP block of a child theme functions.php or site plugin. Disable the original registration on the destination first.';
-			const warning = document.createElement( 'p' );
-			warning.className = 'wpe-ui-muted';
-			warning.textContent = Array.isArray( data.warnings ) ? data.warnings.join( ' ' ) : '';
-			warning.hidden = ! warning.textContent;
-			const editor = document.createElement( 'textarea' );
-			editor.className = 'wpe-ui-builder-export__code';
-			editor.setAttribute( 'aria-label', 'PHP registration code' );
-			editor.readOnly = true;
-			editor.spellcheck = false;
-			editor.value = data.code;
-			editor.hidden = true;
-			const preview = document.createElement( 'pre' );
-			preview.className = 'wpe-ui-builder-export__code wpe-ui-builder-export__highlight';
-			preview.setAttribute( 'aria-label', 'Highlighted PHP registration code' );
-			preview.tabIndex = 0;
-			preview.append( highlightPhp( data.code ) );
-			const plain = document.createElement( 'button' );
-			plain.type = 'button';
-			plain.className = 'wpe-ui-button wpe-ui-button--secondary';
-			plain.textContent = 'Plain text';
-			plain.setAttribute( 'aria-pressed', 'false' );
-			const showPlain = ( visible: boolean ): void => {
-				editor.hidden = ! visible;
-				preview.hidden = visible;
-				plain.setAttribute( 'aria-pressed', String( visible ) );
-			};
-			plain.addEventListener( 'click', () => showPlain( Boolean( editor.hidden ) ) );
-			const result = document.createElement( 'p' );
-			result.setAttribute( 'role', 'status' );
-			const actions = document.createElement( 'div' );
-			actions.className = 'wpe-ui-dialog__actions';
-			const close = document.createElement( 'button' );
-			close.type = 'button';
-			close.className = 'wpe-ui-button wpe-ui-button--ghost';
-			close.textContent = 'Close';
-			const copy = document.createElement( 'button' );
-			copy.type = 'button';
-			copy.className = 'wpe-ui-button wpe-ui-button--primary';
-			copy.textContent = 'Copy code';
-			copy.addEventListener( 'click', async () => {
-				try {
-					await navigator.clipboard.writeText( editor.value );
-					result.textContent = 'PHP code copied.';
-				} catch {
-					showPlain( true );
-					editor.focus();
-					editor.select();
-					result.textContent = 'Clipboard unavailable. Press Ctrl/Cmd+C to copy the selected code.';
-				}
+			if ( ! form.isConnected || currentId() !== id || currentRevision() !== revision ) return;
+			if ( data.revision !== undefined && data.revision !== revision ) throw new Error( 'Export revision changed. Refresh and try again.' );
+			if ( json ) {
+				if ( typeof data.json !== 'string' || data.revision !== revision || ! data.key ) throw new Error( 'Invalid JSON export response.' );
+				const safeKey = data.key.replace( /[^a-z0-9_-]/gi, '-' ).slice( 0, 60 );
+				showJsonExport( jsonButton, {
+					id: 'wpe-builder-json-export',
+					title: 'Export JSON',
+					description: [ 'Saved registration revision ' + revision + '.', ...( data.warnings ?? [] ) ].join( ' ' ),
+					filename: prefix + '-' + safeKey + '-r' + revision + '.json',
+				}, data.json );
+				return;
+			}
+			if ( typeof data.code !== 'string' ) throw new Error( 'Invalid PHP export response.' );
+			showExportPreview( button, {
+				id: 'wpe-builder-export', title: 'Export PHP code',
+				description: 'Saved revision ' + revision + '. Paste into the existing PHP block of a child theme functions.php or site plugin. Disable the original registration on the destination first.',
+				warning: Array.isArray( data.warnings ) ? data.warnings.join( ' ' ) : '',
+				label: 'PHP registration code', previewLabel: 'Highlighted PHP registration code',
+				source: data.code, preview: highlightPhp( data.code ), showToggle: true,
+				copyLabel: 'Copy code', copiedMessage: 'PHP code copied.',
+				fallbackMessage: 'Clipboard unavailable. Press Ctrl/Cmd+C to copy the selected code.',
+				extend: ( dialog, actions ) => bindEmail( bootstrap, dialog, actions, id, revision ),
 			} );
-			close.addEventListener( 'click', () => dialog.close() );
-			dialog.addEventListener( 'close', () => { dialog.remove(); button.focus(); }, { once: true } );
-			actions.append( plain, copy, close );
-			dialog.append( title, message, warning, preview, editor, result, actions );
-			bindEmail( bootstrap, dialog, actions, id, revision );
-			( form.closest( '.wpe-ui' ) ?? document.body ).append( dialog );
-			dialog.showModal();
 		} catch ( error ) {
-			feedback.textContent = error instanceof Error ? error.message : 'PHP export failed.';
+			feedback.textContent = error instanceof Error ? error.message : 'Registration export failed.';
 		} finally {
+			pending = false;
 			refresh();
 		}
-	} );
+	};
+	button.addEventListener( 'click', () => { void requestExport( false ); } );
+	jsonButton.addEventListener( 'click', () => { void requestExport( true ); } );
 }

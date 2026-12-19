@@ -67,6 +67,30 @@ final readonly class RegistrationExportAbilityHandler implements AbilityHandlerI
 			return [ 'sent' => true ];
 		}
 
+		$arguments = $export['arguments'];
+		unset( $export['arguments'] );
+		if ( ( $input['format'] ?? null ) === 'json' ) {
+			$document = [
+				'schemaVersion' => 1,
+				'kind'          => $registration->kind->value,
+				'key'           => $registration->key,
+				'revision'      => $current->revision,
+				'arguments'     => $arguments,
+				'warnings'      => $export['warnings'],
+			];
+			if ( $registration->kind === RegistrationKind::Taxonomy ) {
+				$document['objectTypes'] = $registration->payload['object_types'];
+			}
+			$json = wp_json_encode( $document, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+			if ( ! is_string( $json ) ) {
+				return [ 'error' => 'Registration JSON could not be encoded.' ];
+			}
+			$export = [
+				'json'     => $json,
+				'warnings' => $export['warnings'],
+			];
+		}
+
 		return $export + [
 			'key'      => $registration->key,
 			'revision' => $current->revision,

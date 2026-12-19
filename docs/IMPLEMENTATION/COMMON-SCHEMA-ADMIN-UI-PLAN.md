@@ -41,8 +41,147 @@ The existing `TableOptions.columns` contract accepts `required?: boolean`. Requi
 
 ## Active execution order and completion evidence
 
-1. Close Custom Code first: use the shared CPT listing and BuilderEditorScreen configuration; finish each required field's render/edit/validate/save/read/display/delete lifecycle, execution safeguards and revisions. Capture before/after CPT comparison for list, editor, modal/drawer, responsive and dark mode states.
+1. Complete Common UI first, including CPT and Taxonomy functional and visual regression evidence. Then close Custom Code: use the shared CPT listing and BuilderEditorScreen configuration; finish each required field's render/edit/validate/save/read/display/delete lifecycle, execution safeguards and revisions. Capture before/after CPT comparison for list, editor, modal/drawer, responsive and dark mode states.
 2. Only after the Custom Code acceptance evidence is recorded, migrate Admin Columns form and listing through existing Free shared components. Preserve Pro ownership, saved-view revisions, preview and permissions.
 3. Continue to Fields/Groups and other modules in dependency order. Do not label a partial adapter as a finished module.
 
 While CLI/CI runs, continue independent code work; on failure repair that head and rerun. Missing local tooling is an environment recovery task; keep preparing verified changes and do not ask the owner for routine choices. Before any code push run the required local gate in a capable checkout. Report exact tests and visual evidence; do not infer visual parity from compilation.
+
+## Listing controls v1
+
+Call wpessentialUi.listingOptions with a validated listing object and supply rowSelector and trusted lifecycle adapters separately to enhanceTable. Example input:
+
+```json
+{"schemaVersion":1,"id":"books","type":"listing","itemsLabel":"Books","perPage":20,"columns":[{"key":"count","label":"Count","visible":true,"sort":"number"}],"filters":[{"key":"count","type":"select","label":"Count","visible":false}]}
+```
+
+Sort accepts text or number. Filters reference column keys and support select (optional split), date and dateRange. Each date control is unique. The existing drawer consumes visibility defaults. Keep persisted column positions stable for legacy index preferences. Run node tests/listing-options.mjs on Node 24.
+
+## Shared bulk action adapters
+
+Use the existing enhanceTable bulk adapter for local and remote tables. CPT and Taxonomy share builderListing. Keep executable handlers in trusted code outside the listing JSON.
+
+```ts
+bulk: {
+    actions: BULK_ACTIONS,
+    idOf: row => row.dataset.wpeRowId ?? '',
+    eligible: row => row.dataset.wpeExisting !== '1',
+    canApply: lifecycleActionApplies,
+    run: async (action, ids) => { await lifecycle(action, ids); }
+}
+```
+
+The header and footer reflect partial selection among visible eligible rows. The dispatcher checks the current menu and row eligibility again and sends distinct nonempty IDs. Return the full operation promise so both controls stay disabled until completion. Reject on failure to show the shared warning. Refresh authoritative rows after partial writes. Server-side authorization and validation remain mandatory.
+
+## Shared editor visibility
+
+Use the existing BuilderEditorSchema visibility property on sections and fields. The renderer encodes it as data-wpe-visibility. The same evaluator governs CPT and Taxonomy. Other editors can call window.wpessentialUi.bindSchemaVisibility(form) after mounting and again after inserting controls. Rebinding refreshes the current form without adding listeners.
+
+```json
+{"all":[{"field":"enabled","values":[true]},{"any":[{"field":"target","values":["post","page"]},{"field":"note","values":["show"]}]}]}
+```
+
+Field IDs resolve inside the form. Checkbox and radio IDs match checked booleans. Inputs and textareas match strings. A multi-select matches any selected option. Ancestor conditions must also match. Each rule allows 128 nodes and eight nesting levels below the root. Invalid branches hide the target even in an any group. Keep authorization, save validation and sanitization in the module. Hiding a field does not clear its value.
+
+## Conditional requirements
+
+Use `requiredWhen` on a builder input, select or textarea with the same JSON condition syntax as visibility. Example field configuration:
+
+```json
+{"id":"detail","label":"Detail","type":"textarea","requiredWhen":{"field":"enabled","values":[true]}}
+```
+
+BuilderEditorSchema emits data-wpe-required-when. The shared binder updates native required validation and the existing label marker on input, change and reset. A static required attribute takes precedence while visible. A schema-hidden field or section suspends required validation without erasing values. Rebind after programmatic changes. This is a client-side presentation rule. Enforce business requirements separately in server validation, including for AJAX saves.
+
+## Field availability
+
+Use the same condition syntax for enabledWhen and disabledWhen on input, textarea and select controls.
+
+```json
+{"id":"detail","type":"textarea","label":"Detail","enabledWhen":{"field":"advanced","values":[true]},"disabledWhen":{"field":"locked","values":[true]}}
+```
+
+BuilderEditorSchema emits data-wpe-enabled-when and data-wpe-disabled-when. When both are present, enabling must match and disabling must not match. Malformed JSON disables the control. Initial disabled attributes and unmet hard dependencies take precedence. Soft dependencies only explain the relationship. Changes and resets reevaluate the rules without clearing values. Native FormData omits disabled controls. Module adapters must preserve omitted values as appropriate and enforce authorization independently.
+
+## Shared record actions
+
+Use `wpessentialUi.rowActions(record, ['edit', 'duplicate', 'trash'])` to limit the standard row menu to an approved set. Omit the second argument for the full CPT and Taxonomy menu. IDs are filtered in standard display order. Unknown IDs cannot add handlers.
+
+Use `canRunLifecycle(action, record)` for data and `lifecycleActionApplies(action, row)` after markRow. Both use the same state rules as runLifecycle. Supported mutation IDs are publish, disable, lock, unlock, trash, restore, delete and duplicate. Edit is navigation only. The duplicate button retains its dedicated event attribute. Pass trusted send and duplicate adapters and enforce module permissions on the server. A menu allowlist controls presentation only.
+
+## Reviewed JSON draft imports
+
+Use the existing CPT adapter in admin-ui/src/cptui-import.ts as a working example. Call window.wpessentialUi.bindJsonDraftImport(trigger, config, request, openEditor). Supply a unique lowercase ID, title, description, sourceLabel, validMessage, readyMessage and formattedMessage as text. Keep both functions in trusted module code.
+
+The preview adapter receives false and a source string in the payload. Return a report such as `{"valid":true,"source_hash":"server-issued-hash"}`. On confirmation the adapter receives true and the reviewed source, source_hash and confirmed flag. Return a definition with a string ID and draft status. Reauthorize and revalidate on the server. No activation is performed by the dialog.
+
+Taxonomy retains its inline preview and revision-safe update controls. It shares the preview guard with the dialog. Source edits invalidate pending results, including edits that return to the original text. The taxonomy adapter also checks the target ID and revision.
+
+## Shared export preview
+
+CPT and Taxonomy use showExportPreview for their saved PHP revisions. The adapter owns the authorized request, PHP highlighting and email action. Pending requests cannot be submitted twice. A response for a different editor ID or revision is ignored.
+
+For an authorized JSON export, pass the original server JSON string and a presentation config to the Free UI API.
+
+```js
+window.wpessentialUi.showJsonExport(button, {
+  id: 'books-export', title: 'Export books',
+  description: 'Saved definitions', filename: 'books.json'
+}, responseText);
+```
+
+The shared dialog validates an object or array and keeps the original source for preview, copy and download. Filename stems accept letters, digits, underscores and hyphens, starting with a letter or digit. The object URL is released on close. Modules must provide their own permission-checked export adapters and omit secrets. This helper does not serialize form state or add a new endpoint.
+
+## CPT and Taxonomy registration JSON v1
+
+Export JSON beside Export PHP code requests the last saved registration through the same nonce-protected, capability-checked export ability. The additional request property is `format: "json"`. Both formats use the same server projection, portability restrictions, revision comparison and warnings. Neither format saves or publishes a definition.
+
+Example document shape for a saved post type:
+
+```json
+{"schemaVersion":1,"kind":"post_type","key":"book","revision":3,"arguments":{"public":true},"warnings":[]}
+```
+
+Taxonomies use kind taxonomy and add objectTypes. This is a portable registration snapshot. It omits internal IDs, revision history and editor state. It is distinct from the third-party CPT UI import format. Consumers must review warnings before reuse.
+
+## Native registration re-import
+
+Paste a WPEssential registration v1 document into the existing CPT or Taxonomy import surface. The server checks the format, target kind and supported arguments before normal module validation. Preview is read-only. CPT requires confirmation of the exact source hash and creates drafts only. Taxonomy supports draft creation and same-key updates with the current local revision. The exported revision is metadata and never authorizes an overwrite.
+
+Use portable registrations with no warnings. Review nonportable provider settings on the source site before exporting. Callback fields, unrecognized arguments and incompatible formats block the import. Standard WordPress controller classes map to trusted provider IDs. This transfers registration settings, not content, local permissions, publishing status or history. Existing CPT UI imports retain their legacy mapper.
+
+## Builder visual checks
+
+The packaged CPT and Taxonomy suites share tests/e2e/specs/support/builder-visual.mjs. The existing Playwright report contains before and after PNG attachments. At 1440px light and 390px dark, compare the listing after closing settings, the drawer after reopening, the editor heading after exiting wizard mode and the CPT import dialog after discarding text. Capture the wizard for review. The helper uses the existing body theme classes without saving a preference.
+
+These are same-build interaction comparisons. A separate review against approved historical screenshots is still needed for cross-version design acceptance.
+
+## Pinned frontend comparison
+
+The shared Playwright helper compares current packaged pages to frontend sources from fffb44bc09b8040db8c85e14a812fa795c8d04d7 (the listing reset milestone). It requires full Git history, tar and the locked root npm dependencies. It builds in a temporary directory, substitutes only main/ui JavaScript and CSS for the reference navigation and restores normal requests for the candidate. Both pages use the current WordPress backend. Exact PNG comparisons cover the list, settings drawer, heading, basic fields, wizard and CPT JSON editor. The report retains both images for each pair.
+
+This checks frontend drift from a historical repository version. It does not compare historical PHP output, the new export button, revised modal help copy or external approval screenshots.
+
+### Live builder controls
+
+The interaction suite checks the unmodified export tools for CPT and Taxonomy in desktop light and mobile dark mode. Both export actions require a saved record. Their boxes must stay within the viewport horizontally and must not overlap. The whole tools panel must return to its original appearance after leaving wizard mode.
+
+CPT import coverage checks the native format help, disabled empty controls, formatting, and dialog reset after closing. These captures complement the historical comparisons, which intentionally normalize the sidebar and help copy. They do not establish external design approval.
+
+Each core connection test starts a new Playground database because the account screen may invalidate its seeded login.
+
+### Sorting in shared listings
+
+Declare sortable columns through the existing listing schema. Both controls use one sort handler. Changing direction or column starts the first page or initial infinite-scroll window. The header owns aria-sort. The generated footer button mirrors the active direction through data-wpe-sort and aria-description. No additional preferences or adapter fields are needed.
+
+### Shared filter visibility and keyboard behavior
+
+Hiding a listing filter discards its pending and applied values. Only visible controls contribute to the next Filter action, including remote requests. For example, hiding On date removes both the displayed date and the ISO date key. Showing it again starts empty. Reset to Default restores configured visibility without changing stored records.
+
+Escape dismisses the single date month chooser before the calendar and returns focus to its trigger. Escape in the settings drawer returns focus to Table settings. Date range clearing uses the same time defaults for manual clearing and visibility changes.
+
+### Minute precision date cells
+
+Use `{ key: 'created_at', label: 'Created At', type: 'datetime-minute', visible: false }` for an ISO or SQL timestamp supplied in display time. The registered renderer retains the supplied year through minute, replaces the ISO T separator with a space and uses the common empty marker. It performs no timezone conversion. CPT and Taxonomy retain their existing precision.
+
+Custom Code now resolves select, date, date range and numeric range filters and sort controls through listingOptions. Remote adapters continue to allowlist request fields.

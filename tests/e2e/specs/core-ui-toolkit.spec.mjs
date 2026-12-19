@@ -223,15 +223,17 @@ test('Dashboard, Modules, Demo Library and Elements switch with React Router, wi
 test('shared required columns override hidden preferences without resetting optional columns', async ({ page }) => {
   await visitCore(page, 'wpessential');
   await page.evaluate(() => {
+    window.userSettings = { ...window.userSettings, uid: '42' };
     localStorage.setItem('wpe-list-settings:required-column-fixture', JSON.stringify({
-      columns: { target: false, description: false }
+      size: 10, columns: { target: false, description: false }, filters: { "column:0": true }
     }));
     const host = document.createElement('section');
     host.className = 'wpe-ui';
     host.innerHTML = '<button id="required-settings">Settings</button><aside id="required-panel" hidden></aside><table id="required-column-fixture"><thead><tr><th>Target</th><th>Description</th></tr></thead><tbody><tr><td data-wpe-column="target">Posts</td><td data-wpe-column="description">Optional</td></tr></tbody></table>';
     document.querySelector('[data-wpessential-surface="core"]').append(host);
     window.wpessentialUi.enhanceTable(host.querySelector('table'), {
-      rowSelector: 'tbody > tr', itemsLabel: 'Fixtures',
+      rowSelector: 'tbody > tr', itemsLabel: 'Fixtures', perPage: 7,
+      filters: [{ key: 'target', column: 0, label: 'Target filter', visible: false }],
       columns: [
         { key: 'target', label: 'Target', visible: true, required: true },
         { key: 'description', label: 'Description', visible: true }
@@ -248,9 +250,25 @@ test('shared required columns override hidden preferences without resetting opti
   await expect(optional).not.toBeChecked();
   await optional.check();
   await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('wpe-list-settings:required-column-fixture')));
+  const key = await page.evaluate(() => {
+    const directory = location.pathname.slice(0, location.pathname.lastIndexOf('/') + 1);
+    return 'wpe-list-settings-v2:' + encodeURIComponent(directory) + ':42:required-column-fixture';
+  });
+  expect(await page.evaluate(() => localStorage.getItem('wpe-list-settings:required-column-fixture'))).toBeNull();
+  const saved = await page.evaluate(name => JSON.parse(localStorage.getItem(name)), key);
   expect(saved.columns.target).toBe(true);
   expect(saved.columns.description).toBe(true);
+  expect(saved.filters).toEqual({ 'field:target': true });
+  await optional.uncheck();
+  const drawer = page.locator('#required-panel');
+  await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).toBeChecked();
+  await drawer.getByRole('button', { name: 'Reset to Default' }).click();
+  await expect(optional).toBeChecked();
+  await expect(drawer.getByRole('checkbox', { name: 'Target filter' })).not.toBeChecked();
+  await expect(drawer.getByLabel('Custom items per page')).toHaveValue('7');
+  expect(await page.evaluate(name => localStorage.getItem(name), key)).toBeNull();
+  await expect(page.locator('#required-column-fixture [data-wpe-column="description"]')).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('wpe-list-settings:required-column-fixture'))).toBeNull();
 });
 
 test('listing schema validates JSON data and rejects unsupported configuration', async ({ page }) => {
@@ -337,4 +355,300 @@ test('listing schemas preserve registered renderer IDs and copy labels', async (
   }).columns[0]);
   expect(column.type).toBe('copyable');
   expect(column.copyLabel).toBe('shortcode key');
+});
+
+test('shared select and numeric bounds apply together only after validation', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.id = 'bounds-fixture';
+    host.innerHTML = '<table id="bounds-table"><thead><tr><th>Type</th><th>Count</th></tr></thead><tbody><tr><td>A</td><td>0</td></tr><tr><td>B</td><td>5</td></tr><tr><td>A</td><td>—</td></tr></tbody></table>';
+    document.querySelector('[data-wpessential-surface="core"]').append(host);
+    const options = window.wpessentialUi.listingOptions({
+      schemaVersion: 1, id: 'bounds', type: 'listing', itemsLabel: 'Items', perPage: 10,
+      columns: [{ key: 'type', label: 'Type', visible: true }, { key: 'count', label: 'Count', visible: true }],
+      filters: [
+        { key: 'type', type: 'select', label: 'Type', visible: true, values: [{ value: 'A', label: 'Alpha' }, { value: 'B', label: 'Beta' }] },
+        { key: 'count', type: 'numberRange', label: 'Count', visible: true, min: 0, max: 10 }
+      ]
+    });
+    window.wpessentialUi.enhanceTable(host.querySelector('table'), { ...options, rowSelector: 'tbody > tr' });
+  });
+  const host = page.locator('#bounds-fixture');
+  const rows = host.locator('tbody tr:visible');
+  const min = host.getByLabel('Count minimum');
+  const max = host.getByLabel('Count maximum');
+  const apply = host.getByRole('button', { name: 'Filter', exact: true });
+  await max.fill('0');
+  await apply.click();
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toHaveText('A0');
+  await host.locator('select[aria-label="Filter by type"]').selectOption({ label: 'Beta' }, { force: true });
+  await min.fill('5');
+  await apply.click();
+  await expect(min).toHaveAttribute('aria-invalid', 'true');
+  await expect(rows).toHaveText('A0');
+  await max.fill('5');
+  await apply.click();
+  await expect(rows).toHaveText('B5');
+});
+
+test('bulk controls share partial selection, eligibility and pending state', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.id = 'bulk-fixture';
+    host.innerHTML = '<table id="bulk-example"><thead><tr><th>Name</th></tr></thead><tbody><tr data-id="one"><td>One</td></tr><tr data-id="two"><td>Two</td></tr><tr data-id="builtin"><td>Built-in</td></tr></tbody></table>';
+    document.querySelector('[data-wpessential-surface="core"]').append(host);
+    window.bulkCalls = [];
+    window.wpessentialUi.enhanceTable(host.querySelector('table'), {
+      rowSelector: 'tr[data-id]', itemsLabel: 'Records',
+      bulk: {
+        actions: () => [['publish', 'Publish']],
+        eligible: row => row.dataset.id !== 'builtin',
+        canApply: (action, row) => action === 'publish' && row.dataset.id === 'one',
+        idOf: row => row.dataset.id,
+        run: (action, ids) => {
+          window.bulkCalls.push([action, ids]);
+          return new Promise((resolve, reject) => {
+            window.finishBulk = success => success ? resolve() : reject(new Error('Failed'));
+          });
+        }
+      }
+    });
+  });
+  const host = page.locator('#bulk-fixture');
+  const all = host.locator('thead input, tfoot input');
+  const inputs = host.locator('tbody tr[data-id] input');
+  const apply = host.getByRole('button', { name: 'Apply', exact: true });
+  await expect(all).toHaveCount(2);
+  await expect(inputs.last()).toBeDisabled();
+  await inputs.first().check();
+  for (const box of [all.first(), all.last()]) await expect(box).toHaveJSProperty('indeterminate', true);
+  await inputs.nth(1).check();
+  await expect(all.last()).toBeChecked();
+  await host.locator('#bulk-example-bulk-bottom').selectOption('publish', { force: true });
+  await expect(host.locator('#bulk-example-bulk')).toHaveValue('publish');
+  await apply.last().click();
+  await expect(apply.first()).toBeDisabled();
+  await expect(all.last()).toBeDisabled();
+  await apply.first().dispatchEvent('click');
+  expect(await page.evaluate(() => window.bulkCalls)).toEqual([['publish', ['one']]]);
+  await page.evaluate(() => window.finishBulk(false));
+  await expect(host.locator('.wpe-ui-tablenav__bulk-feedback')).toContainText('Bulk action failed');
+  await expect(apply.last()).toBeEnabled();
+  await apply.first().click();
+  await page.evaluate(() => window.finishBulk(true));
+  await expect(apply.first()).toBeEnabled();
+  await expect(host.locator('.wpe-ui-tablenav__bulk-feedback')).toBeEmpty();
+  await expect(inputs.last()).toBeDisabled();
+});
+
+test('shared editor conditions follow nested groups, multi-select, text and form reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'conditional-editor';
+    form.innerHTML = '<input id="allow" type="checkbox" checked><select multiple id="targets"><option selected>a</option><option>b</option></select><textarea id="note"></textarea><section><div class="wpe-ui-field"><input id="dependent" value="Saved"></div></section>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    form.querySelector('section').dataset.wpeVisibility = JSON.stringify({ field: 'allow', values: [true] });
+    form.querySelector('#dependent').dataset.wpeVisibility = JSON.stringify({
+      all: [{ field: 'targets', values: ['a'] }, { any: [
+        { field: 'targets', values: ['b'] }, { field: 'note', values: ['show'] }
+      ] }]
+    });
+    window.wpessentialUi.bindSchemaVisibility(form);
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#conditional-editor');
+  const field = form.locator('#dependent');
+  await expect(field).toBeHidden();
+  await form.locator('#targets').selectOption(['a', 'b']);
+  await expect(field).toBeVisible();
+  await form.locator('#allow').uncheck();
+  await expect(field).toBeHidden();
+  await form.locator('#allow').check();
+  await form.locator('#targets').selectOption(['a']);
+  await expect(field).toBeHidden();
+  await form.locator('#note').fill('show');
+  await expect(field).toBeVisible();
+  await form.evaluate(node => node.reset());
+  await expect(field).toBeHidden();
+  await expect(field).toHaveValue('Saved');
+});
+
+test('shared requirements follow schema visibility and restore on reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'requirements-fixture';
+    form.innerHTML = '<input type="checkbox" id="section-on" checked><input type="checkbox" id="must"><section><label for="detail">Detail</label><textarea id="detail"></textarea><label for="fixed">Fixed</label><input id="fixed" required></section>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    form.querySelector('section').dataset.wpeVisibility = JSON.stringify({ field: 'section-on', values: [true] });
+    form.querySelector('#detail').dataset.wpeRequiredWhen = JSON.stringify({ all: [{ field: 'must', values: [true] }] });
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#requirements-fixture');
+  const marks = form.locator('.wpe-ui-required-mark');
+  await expect(marks).toHaveCount(1);
+  await form.locator('#must').check();
+  await expect(marks).toHaveCount(2);
+  await expect(form.locator('#detail')).toHaveJSProperty('required', true);
+  await form.locator('#fixed').fill('kept');
+  expect(await form.evaluate(node => node.checkValidity())).toBe(false);
+  await form.locator('#section-on').uncheck();
+  await expect(marks).toHaveCount(0);
+  expect(await form.evaluate(node => node.checkValidity())).toBe(true);
+  await form.locator('#section-on').check();
+  await expect(form.locator('#fixed')).toHaveValue('kept');
+  await expect(marks).toHaveCount(2);
+  await form.evaluate(node => node.reset());
+  await expect(marks).toHaveCount(1);
+  await expect(form.locator('#fixed')).toHaveJSProperty('required', true);
+  await expect(form.locator('#detail')).toHaveJSProperty('required', false);
+});
+
+test('editor availability combines rules and preserves disabled fields on reset', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'availability-fixture';
+    form.innerHTML = '<input type="checkbox" id="can-edit"><input type="checkbox" id="blocked"><textarea id="editable" name="detail" required></textarea><select id="protected-field" disabled><option>Fixed</option></select>';
+    document.querySelector('[data-wpessential-surface="core"]').append(form);
+    for (const control of form.querySelectorAll('textarea, select')) {
+      control.dataset.wpeEnabledWhen = JSON.stringify({ all: [{ field: 'can-edit', values: [true] }] });
+      control.dataset.wpeDisabledWhen = JSON.stringify({ field: 'blocked', values: [true] });
+    }
+    window.wpessentialUi.bindSchemaVisibility(form);
+  });
+  const form = page.locator('#availability-fixture');
+  const field = form.locator('#editable');
+  await expect(field).toBeDisabled();
+  expect(await form.evaluate(node => node.checkValidity())).toBe(true);
+  await form.locator('#can-edit').check();
+  await expect(field).toBeEnabled();
+  await expect(form.locator('#protected-field')).toBeDisabled();
+  expect(await form.evaluate(node => node.checkValidity())).toBe(false);
+  await field.fill('kept');
+  await form.locator('#blocked').check();
+  await expect(field).toBeDisabled();
+  expect(await form.evaluate(node => new FormData(node).has('detail'))).toBe(false);
+  await form.locator('#blocked').uncheck();
+  await expect(field).toHaveValue('kept');
+  expect(await form.evaluate(node => new FormData(node).get('detail'))).toBe('kept');
+  await form.evaluate(node => node.reset());
+  await expect(field).toBeDisabled();
+  await expect(form.locator('#protected-field')).toBeDisabled();
+});
+
+test('shared row and bulk policies agree and reject stale or repeated operations', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const result = await page.evaluate(async () => {
+    const ui = window.wpessentialUi;
+    const record = { id: 'books', status: 'draft', revision: 1, payload: {} };
+    const labels = ui.rowActions(record).textContent;
+    const limited = ui.rowActions(record, ['edit', 'trash']).textContent;
+    const mismatches = [];
+    for (const status of ['published', 'draft', 'disabled']) {
+      for (const locked of [true, false]) {
+        for (const trashed of [true, false]) {
+          const item = { ...record, status, payload: { locked, trashed } };
+          const row = document.createElement('tr');
+          ui.markRow(row, item);
+          for (const action of ['disable', 'publish', 'lock', 'unlock', 'trash', 'delete', 'restore', 'duplicate']) {
+            if (ui.canRunLifecycle(action, item) !== ui.lifecycleActionApplies(action, row)) mismatches.push(action);
+          }
+        }
+      }
+    }
+    const sent = [];
+    const ctx = { noun: { one: 'item', many: 'items' }, send: async (action, item) => { sent.push([action, item.id]); } };
+    const changed = await ui.runLifecycle('publish', [record, { ...record }], ctx);
+    const trashed = { ...record, status: 'published', payload: { trashed: true, locked: true } };
+    const blocked = await ui.runLifecycle('disable', [trashed], ctx);
+    const disabled = ui.rowActions(trashed).querySelector('[data-wpe-row-action="delete"]').disabled;
+    const unknown = ['edit', 'constructor', '__proto__', 'missing'].some(id => ui.canRunLifecycle(id, record));
+    return { labels, limited, mismatches, sent, changed, blocked, disabled, unknown };
+  });
+  expect(result).toEqual({
+    labels: 'Edit | Duplicate | Publish | Lock | Trash', limited: 'Edit | Trash',
+    mismatches: [], sent: [['publish', 'books']], changed: 1, blocked: 0, disabled: true, unknown: false
+  });
+});
+
+test('shared draft import rejects stale previews and invalidates formatted input', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const trigger = document.createElement('button');
+    document.querySelector('[data-wpessential-surface="core"]').append(trigger);
+    window.wpessentialUi.bindJsonDraftImport(trigger, {
+      id: 'fixture-import', title: 'Import fixture', description: 'Review the draft',
+      sourceLabel: 'Fixture JSON', validMessage: 'Valid', readyMessage: 'Ready', formattedMessage: 'Formatted'
+    }, () => new Promise(resolve => { window.completePreview = resolve; }), () => {});
+    trigger.click();
+  });
+  const dialog = page.getByRole('dialog', { name: 'Import fixture' });
+  const source = dialog.getByLabel('Fixture JSON');
+  const preview = dialog.getByRole('button', { name: 'Preview import' });
+  const create = dialog.getByRole('button', { name: 'Create draft' });
+  await source.fill('{');
+  await expect(preview).toBeDisabled();
+  await source.fill('{"a":1}');
+  await preview.click();
+  await source.evaluate(node => {
+    for (const value of ['{}', '{"a":1}']) {
+      node.value = value;
+      node.dispatchEvent(new Event('input'));
+    }
+    window.completePreview({ valid: true, source_hash: 'old' });
+  });
+  await expect(preview).toBeEnabled();
+  await expect(create).toBeDisabled();
+  await preview.click();
+  await page.evaluate(() => window.completePreview({ valid: true, source_hash: 'fresh' }));
+  await expect(create).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Format JSON' }).click();
+  await expect(create).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('shared JSON export preserves source, rejects unsafe filenames and releases its download', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const source = '{"name":"<b>Books</b>","id":9007199254740993}';
+  const rejected = await page.evaluate(text => {
+    const button = document.createElement('button');
+    button.id = 'export-fixture';
+    button.textContent = 'Export fixture';
+    document.querySelector('[data-wpessential-surface="core"]').append(button);
+    const config = { id: 'books-export', title: 'Books export', description: 'Saved records', filename: 'books.json' };
+    const revoke = URL.revokeObjectURL.bind(URL);
+    URL.revokeObjectURL = url => {
+      window.exportRevoked = url;
+      revoke(url);
+    };
+    const show = window.wpessentialUi.showJsonExport;
+    let errors = 0;
+    for (const [filename, data] of [['../file.json', text], ['file.php', text], ['books.json', '{']]) {
+      try { show(button, { ...config, filename }, data); } catch { errors++; }
+    }
+    button.addEventListener('click', () => show(button, config, text));
+    button.click();
+    return errors;
+  }, source);
+  expect(rejected).toBe(3);
+  const dialog = page.getByRole('dialog', { name: 'Books export' });
+  await expect(dialog.locator('pre')).toHaveText(source);
+  await expect(dialog.locator('b')).toHaveCount(0);
+  const link = dialog.getByRole('link', { name: 'Download JSON' });
+  const url = await link.getAttribute('href');
+  expect(await page.evaluate(async href => (await fetch(href)).text(), url)).toBe(source);
+  const download = page.waitForEvent('download');
+  await link.click();
+  expect((await download).suggestedFilename()).toBe('books.json');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(page.locator('#export-fixture')).toBeFocused();
+  expect(await page.evaluate(() => window.exportRevoked)).toBe(url);
 });

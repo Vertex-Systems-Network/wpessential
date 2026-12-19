@@ -1,3 +1,4 @@
+import { builderListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -5,7 +6,7 @@ import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels } from './core/levels';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, lifecycleActionApplies, type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
+import { type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 import { enhanceTable } from './core/table';
 import { duplicatePayload } from './core/duplicate';
@@ -1551,43 +1552,7 @@ function boot(): void {
 	traceBoot( 'rows rendered' );
 	const taxonomyTable = document.getElementById( 'wpessential-taxonomy-table' );
 	if ( bootstrap.view === 'list' && taxonomyTable instanceof HTMLTableElement ) {
-		enhanceTable( taxonomyTable, {
-			rowSelector: '[data-wpessential-taxonomy-row]',
-			itemsLabel: 'Taxonomies',
-			views: LIFECYCLE_VIEWS,
-			bulk: {
-				actions: BULK_ACTIONS,
-				run: ( action, ids ) => lifecycle( action as LifecycleAction, ids ),
-				idOf: ( row ) => row.dataset.wpeRowId ?? '',
-				eligible: ( row ) => row.dataset.wpeExisting !== '1',
-				canApply: lifecycleActionApplies,
-				keepControlsEnabled: true,
-			},
-			filters: [
-				{ column: 3, label: 'Post types', split: true, visible: true },
-				{ column: 4, label: 'Field Group', visible: false },
-				{ column: 5, label: 'Terms Count', visible: false },
-				{ column: 8, label: 'Status', visible: true },
-				{ column: 9, label: 'Date', visible: false },
-			],
-			dateFilter: { column: 9, label: 'On date', visible: false },
-			dateRange: { column: 9, label: 'Date range', visible: false },
-			sortable: [
-				{ column: 0 },
-				{ column: 2 },
-				{ column: 5, numeric: true },
-				{ column: 6, numeric: true },
-			],
-			columns: [
-				{key:'name',label:'Name',visible:true},{key:'description',label:'Description',visible:true},{key:'key',label:'Key',visible:false},
-				{key:'types',label:'Post Types',visible:true},{key:'fields',label:'Field Group',visible:true},{key:'terms',label:'Terms',visible:true},
-				{key:'revision',label:'Revision',visible:false},{key:'by',label:'By',visible:false},{key:'status',label:'Status',visible:true},
-				{key:'date',label:'Date',visible:false},{key:'created',label:'Created At',visible:false},
-			],
-			settingsButton: document.getElementById('wpessential-taxonomy-table-settings'),
-			settingsPanel: document.getElementById('wpessential-taxonomy-table-settings-panel'),
-			defaultRowsToggle: document.getElementById( 'wpessential-taxonomy-show-default' ) as HTMLInputElement | null,
-		} );
+		enhanceTable( taxonomyTable, builderListing( 'taxonomy', lifecycle ) );
 	}
 
 	// Editor page opened for one taxonomy (?definition=<id>): load it, from the list if needed.

@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { compareBuilderStates, compareHistoricalBuilder } from './support/builder-visual.mjs';
 import path from 'node:path';
 import process from 'node:process';
 
@@ -320,6 +321,7 @@ test('Taxonomy workspace uses collapsed sections beside the sticky editor settin
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export JSON' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-taxonomy-save', 'Reset to Default', 'wpessential-taxonomy-validate']);
@@ -395,4 +397,12 @@ test('Taxonomy Wizard matches CPT navigation and places its mode switch in the e
   await expect(wizard.locator('.wpe-ui-wizard__title')).not.toHaveText('Basics');
   await toggle.uncheck();
   await expect(layout).toHaveCount(0);
+});
+
+test('taxonomy shared controls restore their appearance after interaction', async ({ page }, testInfo) => {
+  await compareBuilderStates(page, testInfo, 'taxonomy', () => visitTaxonomies(page, 'wpessential-taxonomies'), () => visitTaxonomies(page));
+});
+
+test('taxonomy shared controls match the pinned builder frontend', async ({ page }, testInfo) => {
+  await compareHistoricalBuilder(page, testInfo, 'taxonomy', () => visitTaxonomies(page, 'wpessential-taxonomies'), () => visitTaxonomies(page));
 });

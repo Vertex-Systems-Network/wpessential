@@ -266,7 +266,38 @@ $subscriberId = wp_create_user('wpessential_subscriber', 'test-password-strong',
 wpAjaxPolicyExpect(!is_wp_error($subscriberId), 'WordPress fixture must create a low-privilege user');
 $subscriber = new WP_User((int) $subscriberId);
 $subscriber->set_role('subscriber');
+// Verify the actual managed draft gateway separately from SQLite browser fixtures.
+$draftDatabase = new \WPEssential\Platform\Database\NativeWpdbAdapter($GLOBALS['wpdb']);
+(new \WPEssential\Modules\CustomCode\Persistence\Migrations\CreateCustomCodeTablesMigration($draftDatabase))->apply();
+$draftRepo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($draftDatabase, 1, get_current_blog_id());
+$draftEditor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($draftRepo);
+$draftHandler = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditorAjaxHandler($draftEditor);
+$routes->register(new AjaxRoute('custom-code.editor', $draftHandler, NonceOperation::Update, 'unfiltered_html'));
+$draftRequest = static function (array $payload) use ($gateway, $nonces): array {
+    return runWpeAjaxGateway($gateway, [
+        'action' => WPE_AJAX_ACTION,
+        'type' => 'custom-code.editor',
+        'nonce' => $nonces->create(NonceOperation::Update, 'custom-code.editor'),
+        'payload' => $payload,
+    ]);
+};
+$input = ['name' => 'Editor integration', 'description' => '', 'language' => 'css', 'source_code' => 'body {}', 'priority' => 10, 'hook_location' => 'header_before'];
+$created = $draftRequest(['operation' => 'save', 'record' => $input]);
+wpAjaxPolicyExpect(($created['data']['revision_no'] ?? null) === 1 && $created['data']['status'] === 'draft', 'Managed create must persist an inactive first revision');
+$input['id'] = $created['data']['id'];
+$input['expected_revision'] = 1;
+$input['description'] = 'Updated';
+$updated = $draftRequest(['operation' => 'save', 'record' => $input]);
+wpAjaxPolicyExpect(($updated['data']['revision_no'] ?? null) === 2, 'Managed edit must increment the revision');
+$stale = $draftRequest(['operation' => 'save', 'record' => $input]);
+wpAjaxPolicyExpect(($stale['success'] ?? true) === false, 'Managed stale update must fail');
+$readDraft = ['operation' => 'read', 'id' => $input['id']];
+$loaded = $draftRequest($readDraft);
+wpAjaxPolicyExpect(($loaded['data']['description'] ?? null) === 'Updated' && $loaded['data']['revision_no'] === 2, 'Managed reload must preserve the committed edit');
+
 wp_set_current_user((int) $subscriberId);
+$blockedDraft = $draftRequest($readDraft);
+wpAjaxPolicyExpect(($blockedDraft['error']['code'] ?? '') === 'policy_denied', 'Subscriber must not read draft source');
 wpAjaxPolicyExpect(is_user_logged_in() && !current_user_can('manage_options'), 'low-privilege WordPress user must lack manage_options');
 $subscriberNonce = $nonces->create(NonceOperation::Update, 'platform.fixture');
 $denied = runWpeAjaxGateway($gateway, [

@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class RegistrationPhpExport {
 
-	/** @return array{code:string,warnings:list<string>} */
+	/** @return array{code:string,warnings:list<string>,arguments:array<mixed>} */
 	public static function build( RegistrationDefinition $registration ): array {
 		$taxonomy = $registration->kind === RegistrationKind::Taxonomy;
 		if ( ! $taxonomy && $registration->kind !== RegistrationKind::PostType ) {
@@ -64,8 +64,9 @@ final class RegistrationPhpExport {
 		$code .= self::literal( $args, 1 ) . " );\n}, 20 );\n";
 
 		return [
-			'code'     => $code,
-			'warnings' => array_values( array_unique( $warnings ) ),
+			'code'      => $code,
+			'arguments' => $args,
+			'warnings'  => array_values( array_unique( $warnings ) ),
 		];
 	}
 

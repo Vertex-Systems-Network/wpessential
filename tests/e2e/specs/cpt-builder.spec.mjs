@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import { compareBuilderStates, compareHistoricalBuilder } from './support/builder-visual.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import process from 'node:process';
@@ -420,10 +421,24 @@ test('CPT list page has WordPress-style views, search and sortable columns', asy
   await tableSettings.getByRole('checkbox', { name: 'Revision' }).check();
   await tableSettings.getByRole('button', { name: 'Close' }).click();
   const revision = page.locator('thead').getByRole('columnheader', { name: 'Revision' });
+  const footerRevision = page.locator('tfoot').getByRole('button', { name: 'Revision', exact: true });
+  await page.getByRole('button', { name: 'Next page' }).last().click();
+  await expect(rows).toHaveCount(5 + existing);
+  await footerRevision.click();
+  await expect(rows).toHaveCount(20);
+  await expect(revision).toHaveAttribute('aria-sort', 'ascending');
+  await expect(footerRevision).toHaveAttribute('data-wpe-sort', 'ascending');
+  await expect(footerRevision).toHaveAttribute('aria-description', 'Sorted ascending');
   await revision.getByRole('button').click();
-  await revision.getByRole('button').click();
+  await expect(footerRevision).toHaveAttribute('data-wpe-sort', 'descending');
+  await expect(footerRevision).toHaveAttribute('aria-description', 'Sorted descending');
   await expect(revision).toHaveAttribute('aria-sort', 'descending');
   await expect(rows.first()).toContainText('List type 24');
+  await page.locator('tfoot').getByRole('button', { name: 'Name', exact: true }).click();
+  await expect(revision).toHaveAttribute('aria-sort', 'none');
+  await expect(footerRevision).not.toHaveAttribute('data-wpe-sort');
+  await expect(footerRevision).not.toHaveAttribute('aria-description');
+  await expect(page.locator('thead [aria-sort="ascending"]')).toHaveCount(1);
 
   const results = await new AxeBuilder({ page }).include('#wpessential-admin-root').analyze();
   expect(results.violations.map((violation) => violation.id)).toEqual([]);
@@ -443,7 +458,7 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(singleMonth).toContainText(/[A-Z][a-z]+ \d{4}/);
   await singleMonth.click();
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Month"]').selectOption('1');
-  await expect(singleMonth).toHaveText('February 2026');
+  await expect(singleMonth).toHaveText(/^February \d{4}$/);
   await singleDate.locator('.wpe-ui-datepicker__month-picker select[aria-label="Year"]').selectOption('2025');
   await expect(singleMonth).toHaveText('February 2025');
   await singleDate.locator('.wpe-ui-datepicker__day').filter({ hasText: /^14$/ }).click();
@@ -477,6 +492,46 @@ test('shared date range picker shows full months, selects calendar month/year an
   await expect(timeMenu).toBeVisible();
   await startTime.click();
   await expect(timeMenu).toBeHidden();
+  await startTime.press('Escape');
+  await expect(picker).toBeHidden();
+
+  const openSettings = page.getByRole('button', { name: 'Table settings' });
+  const onDate = settings.getByRole('checkbox', { name: 'On date', exact: true });
+  const range = settings.getByRole('checkbox', { name: 'Date range', exact: true });
+  await openSettings.click();
+  await onDate.uncheck();
+  await range.uncheck();
+  await range.press('Escape');
+  await expect(settings).toBeHidden();
+  await expect(openSettings).toBeFocused();
+  await page.getByRole('button', { name: 'Filter', exact: true }).click();
+  await openSettings.click();
+  await onDate.check();
+  await range.check();
+  await settings.getByRole('button', { name: 'Close' }).click();
+  const dateInput = page.getByRole('textbox', { name: 'On date' });
+  await expect(dateInput).toHaveValue('');
+  await expect(dateInput).not.toHaveAttribute('data-date-key');
+  await expect(page.getByRole('textbox', { name: 'Date range' })).toHaveValue('');
+  const chooseDate = page.getByRole('button', { name: 'Choose on date' });
+  await chooseDate.click();
+  await expect(chooseDate).toHaveAttribute('aria-expanded', 'true');
+  await expect(singleMonth).toHaveAttribute('aria-expanded', 'false');
+  await singleMonth.click();
+  await singleMonth.press('Escape');
+  await expect(singleMonth).toHaveAttribute('aria-expanded', 'false');
+  await expect(singleDate).toBeVisible();
+  await singleMonth.press('Escape');
+  await expect(chooseDate).toBeFocused();
+  await expect(chooseDate).toHaveAttribute('aria-expanded', 'false');
+  await openSettings.click();
+  await settings.getByRole('button', { name: 'Reset to Default' }).click();
+  await expect(onDate).not.toBeChecked();
+  await expect(range).not.toBeChecked();
+  await page.reload();
+  await openSettings.click();
+  await expect(onDate).not.toBeChecked();
+  await expect(range).not.toBeChecked();
 });
 
 test('CPT list trashes, restores, locks and deletes like WordPress, with our confirm dialog', async ({ page }) => {
@@ -673,6 +728,7 @@ test('CPT workspace keeps Basics and sticky settings while section counts follow
   await expect(activity.getByText('Revisions: not saved yet', { exact: true })).toBeVisible();
   await expect(activity.getByRole('button', { name: 'Revision history' })).toBeDisabled();
   await expect(tools.getByRole('button', { name: 'Export PHP code' })).toBeDisabled();
+  await expect(tools.getByRole('button', { name: 'Export JSON' })).toBeDisabled();
   await expect(publishing.getByRole('button', { name: 'Reset to Default' })).toBeVisible();
   expect(await sidebar.locator('[data-wpe-builder-card]').evaluateAll(cards => cards.map(card => card.dataset.wpeBuilderCard))).toEqual(['preferences', 'publishing', 'activity', 'tools']);
   expect(await publishing.locator('.wpe-ui-builder__actions button:visible').evaluateAll(buttons => buttons.map(button => button.id || button.textContent.trim()))).toEqual(['wpessential-cpt-save', 'Reset to Default', 'wpessential-cpt-validate']);
@@ -860,4 +916,128 @@ test('taxonomy assignments filter without losing selections and permission panel
     const contentWidth = await panel.evaluate((element) => element.clientWidth - parseFloat(getComputedStyle(element).paddingLeft) - parseFloat(getComputedStyle(element).paddingRight));
     expect(Math.abs(gridBox.width - contentWidth)).toBeLessThanOrEqual(2);
   }
+});
+
+test('native post type preview uses the draft-only import dialog', async ({ page }) => {
+  await visitCpts(page, 'wpessential-post-types');
+  await page.locator('[data-wpe-cptui-import]').click();
+  const dialog = page.locator('dialog.wpe-ui-cptui-import');
+  const source = dialog.locator('textarea');
+  const record = {
+    schemaVersion: 1, kind: 'post_type', key: 'native_book', revision: 9, warnings: [],
+    arguments: { labels: { name: 'Books', singular_name: 'Book' }, public: true, supports: ['title'] }
+  };
+  await source.fill(JSON.stringify(record));
+  await dialog.getByRole('button', { name: 'Preview import' }).click();
+  const create = dialog.getByRole('button', { name: 'Create draft' });
+  await expect(create).toBeEnabled();
+  await expect(dialog.getByLabel('Import preview report')).toContainText('native_book');
+  await source.fill(JSON.stringify({ ...record, kind: 'taxonomy' }));
+  await expect(create).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Preview import' }).click();
+  await expect(dialog.getByRole('status')).toContainText('Import blocked');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+});
+
+test('cpt shared controls restore their appearance after interaction', async ({ page }, testInfo) => {
+  await compareBuilderStates(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
+});
+
+test('cpt shared controls match the pinned builder frontend', async ({ page }, testInfo) => {
+  await compareHistoricalBuilder(page, testInfo, 'cpt', () => visitCpts(page, 'wpessential-post-types'), () => visitCpts(page));
+});
+
+test('managed Custom Code uses the shared editor for draft creation, reset and revision updates', async ({ page }, testInfo) => {
+  // SQLite Playground lacks the MySQL-only editor routes. Use the real PHP
+  // markup and isolate transport in this browser context only.
+  await page.addInitScript(() => {
+    if (new URL(location.href).searchParams.get('page') !== 'wpessential-custom-code') return;
+    const setup = () => {
+      const config = document.getElementById('wpe-ui-ajax');
+      if (config?.textContent && !config.dataset.fixture) {
+        const data = JSON.parse(config.textContent);
+        for (const key of ['custom-code.list', 'custom-code.editor', 'custom-code.lifecycle']) data.nonces[key] = 'browser-fixture';
+        config.dataset.fixture = '1';
+        config.textContent = JSON.stringify(data);
+      }
+      const template = document.getElementById('wpe-browser-draft');
+      const panel = document.querySelector('[data-wpe-custom-code-list-panel]');
+      if (panel && template?.content.querySelector('[data-wpe-managed-editor-feedback]') && !document.querySelector('[data-wpe-managed-editor]')) {
+        panel.append(template.content.querySelector('button'));
+        panel.after(template.content.querySelector('[data-wpe-managed-editor]'));
+      }
+    };
+    const observer = new MutationObserver(setup);
+    observer.observe(document, { childList: true, subtree: true });
+    document.addEventListener('DOMContentLoaded', () => { setup(); observer.disconnect(); }, { once: true });
+  });
+  let draft;
+  await page.route('**/admin-ajax.php*', async route => {
+    const body = new URLSearchParams(route.request().postData() ?? '');
+    if (body.get('nonce') !== 'browser-fixture') return route.continue();
+    const payload = JSON.parse(body.get('payload_json'));
+    const reply = data => route.fulfill({ json: { success: true, data } });
+    if (body.get('type') === 'custom-code.list') {
+      return reply({ items: draft ? [draft] : [], total: draft ? 1 : 0, page: 1, total_pages: 1, views: { all: draft ? 1 : 0 } });
+    }
+    expect(body.get('type')).toBe('custom-code.editor');
+    if (payload.operation === 'save') {
+      expect(payload.record.expected_revision).toBe(draft?.revision_no);
+      expect(payload.record.id).toBe(draft?.id);
+      draft = { ...payload.record, id: 'browser1', status: 'draft', revision_no: (draft?.revision_no ?? 0) + 1, is_locked: false };
+    } else {
+      expect(payload.id).toBe(draft.id);
+    }
+    return reply(draft);
+  });
+  const response = await page.goto(playground.serverUrl + '/wp-admin/admin.php?page=wpessential-custom-code');
+  expect(response?.ok()).toBe(true);
+  const add = page.locator('[data-wpe-managed-add]');
+  const form = page.locator('#wpessential-custom-code-form');
+  const field = key => form.locator('#wpessential-custom-code-' + key);
+  const reset = form.getByRole('button', { name: 'Reset to Default', exact: true });
+  const save = form.getByRole('button', { name: 'Save draft', exact: true });
+  await expect(page.locator('[data-wpe-custom-code-list]')).toHaveAttribute('data-wpe-custom-code-lifecycle', 'ready');
+  await expect(add).toBeVisible();
+  await add.click();
+  await expect(form).toBeVisible();
+  await expect(field('name')).toBeFocused();
+  await field('name').fill('Discard me');
+  await reset.click();
+  await expect(field('name')).toHaveValue('');
+  await expect(field('priority')).toHaveValue('10');
+  await expect(field('language')).toHaveValue('css');
+  const title = 'Managed browser draft ' + testInfo.retry;
+  await field('name').fill(title);
+  await field('description').fill('Initial revision');
+  await testInfo.attach('managed-create', { body: await form.screenshot(), contentType: 'image/png' });
+  await save.click();
+  await expect(form).toBeHidden();
+  const row = page.locator('[data-wpe-custom-code-row]').filter({ hasText: title });
+  await expect(row).toHaveCount(1);
+  const edit = async () => {
+    await row.locator('[data-wpe-column="name"]').hover();
+    await row.locator('[data-wpe-row-action="edit"]').click();
+    await expect(form).toBeVisible();
+  };
+  await edit();
+  await expect(field('revision')).toHaveValue('1');
+  const id = await field('id').inputValue();
+  expect(id).toBeTruthy();
+  await field('name').fill('Uncommitted');
+  await reset.click();
+  await expect(field('name')).toHaveValue(title);
+  await expect(field('description')).toHaveValue('Initial revision');
+  await field('description').fill('Second revision');
+  await testInfo.attach('managed-edit', { body: await form.screenshot(), contentType: 'image/png' });
+  await save.click();
+  await expect(form).toBeHidden();
+  await expect(row).toContainText('Second revision');
+  await page.reload();
+  await edit();
+  await expect(field('id')).toHaveValue(id);
+  await expect(field('revision')).toHaveValue('2');
+  await expect(field('description')).toHaveValue('Second revision');
+  await form.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(add).toBeFocused();
 });

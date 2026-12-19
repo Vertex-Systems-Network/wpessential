@@ -13,6 +13,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use WPEssential\Contracts\AbilityHandlerInterface;
 use WPEssential\Platform\Auth\ExecutionContext;
+use WPEssential\Platform\WordPress\Registrations\RegistrationJsonImport;
+use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
 
 /** Bounded CPT UI JSON adapter: no PHP, no source-plugin execution, and no update path. */
 final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerInterface {
@@ -31,12 +33,6 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 		'delete_with_user',
 		'map_meta_cap',
 		'late_route_registration',
-	];
-
-	private const NATIVE_PROVIDERS = [
-		'rest_controller_class'           => [ 'WP_REST_Posts_Controller', 'rest_controller', 'wordpress.posts' ],
-		'autosave_rest_controller_class'  => [ 'WP_REST_Autosaves_Controller', 'rest_autosave_controller', 'wordpress.autosaves' ],
-		'revisions_rest_controller_class' => [ 'WP_REST_Revisions_Controller', 'rest_revisions_controller', 'wordpress.revisions' ],
 	];
 
 	private const REJECTED = [
@@ -123,6 +119,9 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 		}
 		if ( ! is_array( $source ) || array_is_list( $source ) ) {
 			throw new InvalidArgumentException( 'CPT UI export must be an object.' );
+		}
+		if ( array_key_exists( 'schemaVersion', $source ) ) {
+			return [ RegistrationJsonImport::payload( $source, RegistrationKind::PostType ), [] ];
 		}
 		if ( ! array_key_exists( 'name', $source ) ) {
 			if ( count( $source ) !== 1 ) {
@@ -259,7 +258,7 @@ final readonly class CustomPostTypeCptUiImportHandler implements AbilityHandlerI
 			}
 		}
 
-		foreach ( self::NATIVE_PROVIDERS as $field => [$class, $target, $id] ) {
+		foreach ( RegistrationJsonImport::NATIVE_PROVIDERS as $field => [$class, $target, $id] ) {
 			$used[] = $field;
 			$value  = $source[ $field ] ?? '';
 			if ( $value === '' ) {

@@ -7,18 +7,20 @@ import { icon } from './controls';
 import { createDateRangePicker } from './date-range-picker';
 import { createPagination } from './pagination';
 
+import { listingStorageKey, readListingSettings } from './listing-storage';
+
 export interface TableOptions {
 	/** Rows that are data (not the empty-state row). */
 	rowSelector: string;
 	/** Column (0-based) whose values become the status views above the table. */
 	viewsColumn?: number;
 	/** Columns (0-based) that get a filter dropdown, with its label ("All runtime health"). */
-	filters?: Array< { column: number; label: string; split?: boolean; visible?: boolean; values?: Array< string | { value: string; label: string } > } >;
+	filters?: Array< { key?: string; column: number; label: string; split?: boolean; visible?: boolean; values?: Array< string | { value: string; label: string } > } >;
 	/** A specific date and optional date range for the same date column. */
 	dateFilter?: { column: number; label: string; visible?: boolean };
 	dateRange?: { column: number; label: string; visible?: boolean };
 	/** A bounded numeric range, useful when exact-value dropdowns are too restrictive. */
-	ranges?: Array< { key: string; label: string; min: number; max: number; visible?: boolean } >;
+	ranges?: Array< { column?: number; key: string; label: string; min: number; max: number; visible?: boolean } >;
 	/** Columns (0-based) that can be sorted; numeric columns sort as numbers. */
 	sortable?: Array< { column: number; numeric?: boolean } >;
 	/** Plural item name for the search button and counts, e.g. "Post Types". */
@@ -109,21 +111,24 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// The bulk checkbox column comes first; option columns count from the first data column.
 	const offset = options.bulk ? 1 : 0;
 	const text = ( row: HTMLTableRowElement, column: number ): string => cellText( row, column, offset );
+	const maxSize = options.remote?.maxPerPage ?? 500;
+	const defaultSize = Math.min( options.perPage ?? 20, maxSize );
 	const state = {
 		view: '',
 		query: '',
 		filters: new Map< number, string >(),
 		sort: null as null | { column: number; direction: Direction; numeric: boolean },
 		page: 1,
-		size: options.perPage ?? 20,
+		size: defaultSize,
 		mode: 'pagination' as 'pagination' | 'infinite',
-		shown: options.perPage ?? 20,
+		shown: defaultSize,
 		date: '',
 		dateFrom: '',
 		dateTo: '',
 		ranges: new Map< string, { min: string; max: string } >(),
 	};
-	const settingsKey = 'wpe-list-settings:' + id;
+	const { userSettings } = window as Window & { userSettings?: { uid?: unknown } };
+	const settingsKey = listingStorageKey( id, userSettings?.uid, window.location.pathname );
 	const defaultRowsToggle = options.defaultRowsToggle;
 	if ( defaultRowsToggle ) {
 		const label = defaultRowsToggle.closest( 'label' );
@@ -141,20 +146,39 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	let showDefaults = true;
 	const columnPrefs: Record<string, boolean> = {};
 	const filterPrefs: Record<string, boolean> = {};
+	const selectKeys = new Map<number, string>();
+	for ( const filter of options.filters ?? [] ) {
+		if ( filter.key ) selectKeys.set( filter.column, 'field:' + filter.key );
+	}
+	const selectKey = ( column: number ): string => selectKeys.get( column ) ?? `column:${ column }`;
 	for (const col of options.columns ?? []) columnPrefs[col.key] = col.visible;
-	for (const filter of options.filters ?? []) filterPrefs[ `column:${ filter.column }` ] = filter.visible ?? true;
+	for (const filter of options.filters ?? []) filterPrefs[ selectKey( filter.column ) ] = filter.visible ?? true;
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	for ( const range of options.ranges ?? [] ) filterPrefs[ `range:${ range.key }` ] = range.visible ?? true;
+	const columnDefaults = { ...columnPrefs };
+	const filterDefaults = { ...filterPrefs };
+	const restoreFlags = ( target: Record<string, boolean>, saved: unknown ): void => {
+		if ( !saved || typeof saved !== 'object' || Array.isArray( saved ) ) return;
+		for ( const [ key, value ] of Object.entries( saved ) ) {
+			if ( Object.prototype.hasOwnProperty.call( target, key ) && typeof value === 'boolean' ) target[ key ] = value;
+		}
+	};
 	try {
-		const saved = JSON.parse(window.localStorage.getItem(settingsKey) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		const saved = JSON.parse(readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if ( options.remote ) state.mode = 'pagination';
-		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= 500) state.size = saved.size!;
+		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;
 		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
-		Object.assign(columnPrefs, saved.columns ?? {});
-		Object.assign(filterPrefs, saved.filters ?? {});
+		restoreFlags( columnPrefs, saved.columns );
+		// Read positional settings until the next save writes stable schema keys.
+		for ( const [ column, key ] of selectKeys ) {
+			const legacy = saved.filters?.[ `column:${ column }` ];
+			if ( typeof legacy === 'boolean' ) filterPrefs[ key ] = legacy;
+		}
+		restoreFlags( filterPrefs, saved.filters );
 	} catch {}
+	state.shown = state.size;
 	if ( defaultRowsToggle ) defaultRowsToggle.checked = showDefaults;
 	// Preserve legacy Name behavior while allowing every module to declare required columns.
 	const requiredColumn = ( col: { key: string; required?: boolean } ): boolean => col.required === true || col.key === 'name';
@@ -179,12 +203,25 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		document.body.append(settingsPanel);
 		const heading = el('h3', {}, 'Settings');
 		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
-		close.addEventListener('click',()=>{settingsPanel.hidden=true;options.settingsButton?.setAttribute('aria-expanded','false');});
+		const setSettingsOpen = ( open: boolean ): void => {
+			settingsPanel.hidden = ! open;
+			options.settingsButton?.setAttribute( 'aria-expanded', String( open ) );
+			if ( open ) close.focus( { preventScroll: true } );
+			else options.settingsButton?.focus( { preventScroll: true } );
+		};
+		close.addEventListener( 'click', () => setSettingsOpen( false ) );
+		settingsPanel.addEventListener( 'keydown', ( event ) => {
+			if ( event.key === 'Escape' && ! event.defaultPrevented ) {
+				event.preventDefault();
+				setSettingsOpen( false );
+			}
+		} );
 		settingsPanel.append(heading,close,el('h4',{},'Columns'));
 		for(const col of options.columns) {
 			if ( requiredColumn( col ) ) continue;
 			const label=el('label',{class:'wpe-ui-table-settings__row'});
 			const check=el('input',{type:'checkbox'}); check.checked=columnPrefs[col.key]!==false;
+			check.dataset.wpeColumnSetting = col.key;
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
 			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
 		}
@@ -197,7 +234,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			label.append( check, document.createTextNode( labelText ) );
 			settingsPanel.append( label );
 		};
-		for ( const filter of options.filters ?? [] ) addFilterSetting( `column:${ filter.column }`, filter.label );
+		for ( const filter of options.filters ?? [] ) addFilterSetting( selectKey( filter.column ), filter.label );
 		if ( options.dateFilter ) addFilterSetting( 'date', options.dateFilter.label );
 		if ( options.dateRange ) addFilterSetting( 'dateRange', options.dateRange.label );
 		for ( const range of options.ranges ?? [] ) addFilterSetting( `range:${ range.key }`, range.label );
@@ -207,11 +244,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const perPageLabel=el('div',{class:'wpe-ui-table-settings__per-page'});
 		const perPageCaption=el('label',{id:`${id}-per-page-label`},'Items per page');
 		const perPage=el('select',{class:'wpe-ui-select','aria-labelledby':`${id}-per-page-label`});
-		for(const size of [10,20,50,100]) perPage.append(el('option',{value:String(size)},String(size)));
+		const presets = [ 10, 20, 50, 100 ].filter( ( size ) => size <= maxSize );
+		for(const size of presets) perPage.append(el('option',{value:String(size)},String(size)));
 		perPage.append(el('option',{value:'custom'},'Custom…'));
 		const customPerPage=el('input',{type:'number',class:'wpe-ui-input','aria-label':'Custom items per page',min:'1',max:String(options.remote?.maxPerPage ?? 500),step:'1',inputmode:'numeric'});
 		customPerPage.value=String(state.size);
-		const presets=[10,20,50,100];
+		perPageLabel.hidden = state.mode === 'infinite';
 		perPage.value=presets.includes(state.size)?String(state.size):'custom';
 		customPerPage.hidden=perPage.value!=='custom';
 		perPageLabel.append(perPageCaption,perPage,customPerPage);
@@ -228,8 +266,32 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			customPerPage.removeAttribute('aria-invalid');state.size=size;state.page=1;state.shown=state.size;saveSettings();apply();
 		});
 		if ( ! options.remote ) settingsPanel.append(mode);
-		settingsPanel.append(perPageLabel);
-		options.settingsButton?.addEventListener('click',()=>{settingsPanel.hidden=!settingsPanel.hidden;options.settingsButton?.setAttribute('aria-expanded',String(!settingsPanel.hidden));});
+		const reset = el( 'button', { type: 'button', class: 'button' }, 'Reset to Default' );
+		reset.addEventListener( 'click', () => {
+			Object.assign( columnPrefs, columnDefaults );
+			Object.assign( filterPrefs, filterDefaults );
+			for ( const column of options.columns ?? [] ) {
+				if ( requiredColumn( column ) ) columnPrefs[ column.key ] = true;
+			}
+			for ( const check of settingsPanel.querySelectorAll<HTMLInputElement>( '[data-wpe-column-setting], [data-wpe-filter-setting]' ) ) {
+				const key = check.dataset.wpeColumnSetting;
+				check.checked = key === undefined ? filterPrefs[ check.dataset.wpeFilterSetting ?? '' ] !== false : columnPrefs[ key ] !== false;
+			}
+			showDefaults = true;
+			if ( defaultRowsToggle ) defaultRowsToggle.checked = true;
+			mode.value = 'pagination';
+			state.size = defaultSize;
+			perPage.value = presets.includes( defaultSize ) ? String( defaultSize ) : 'custom';
+			customPerPage.value = String( defaultSize );
+			customPerPage.hidden = perPage.value !== 'custom';
+			customPerPage.removeAttribute( 'aria-invalid' );
+			applyColumnVisibility();
+			syncFilterVisibility();
+			sync();
+			try { window.localStorage.removeItem( settingsKey ); } catch {}
+		} );
+		settingsPanel.append( perPageLabel, reset );
+		options.settingsButton?.addEventListener( 'click', () => setSettingsOpen( Boolean( settingsPanel.hidden ) ) );
 	}
 	defaultRowsToggle?.addEventListener( 'change', () => {
 		showDefaults = defaultRowsToggle.checked;
@@ -273,6 +335,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const input = el( 'input', { type: 'text', readonly: '', placeholder: 'DD/MM/YYYY', class: 'wpe-ui-input wpe-ui-datepicker__input', 'aria-label': label, id: `${ id }-${ suffix }` } );
 		const trigger = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon wpe-ui-datepicker__trigger', 'aria-label': `Choose ${ label.toLowerCase() }` } );
 		trigger.innerHTML = icon( 'calendar', 16 );
+		trigger.setAttribute( 'aria-haspopup', 'dialog' );
+		trigger.setAttribute( 'aria-expanded', 'false' );
 		const panel = el( 'div', { class: 'wpe-ui-datepicker__panel', role: 'dialog', 'aria-label': `${ label } calendar`, hidden: '' } );
 		const header = el( 'div', { class: 'wpe-ui-datepicker__header' } );
 		const previous = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon', 'aria-label': 'Previous month' } );
@@ -294,7 +358,12 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		let shownMonth = new Date();
 		const formatDate = ( date: Date ): string => `${ String( date.getDate() ).padStart( 2, '0' ) }/${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }/${ date.getFullYear() }`;
 		const dateKey = ( date: Date ): string => `${ date.getFullYear() }-${ String( date.getMonth() + 1 ).padStart( 2, '0' ) }-${ String( date.getDate() ).padStart( 2, '0' ) }`;
-		const syncIcons = (): void => { trigger.hidden = false; };
+		const closeCalendar = (): void => {
+			panel.hidden = true;
+			monthPicker.hidden = true;
+			month.setAttribute( 'aria-expanded', 'false' );
+			trigger.setAttribute( 'aria-expanded', 'false' );
+		};
 		const renderMonth = (): void => {
 			month.textContent = shownMonth.toLocaleDateString( undefined, { month: 'long', year: 'numeric' } );
 			monthSelect.value = String( shownMonth.getMonth() );
@@ -309,7 +378,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				const date = new Date( shownMonth.getFullYear(), shownMonth.getMonth(), day );
 				const selected = dateKey( date ) === ( input.dataset.dateKey ?? '' );
 				const button = el( 'button', { type: 'button', class: `wpe-ui-datepicker__day${ selected ? ' is-selected' : '' }`, role: 'gridcell', 'aria-label': date.toLocaleDateString(), 'aria-pressed': String( selected ) }, String( day ) );
-				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; syncIcons(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); panel.hidden = true; } );
+				button.addEventListener( 'click', () => { input.dataset.dateKey = selected ? '' : dateKey( date ); input.value = input.dataset.dateKey ? formatDate( date ) : ''; closeCalendar(); input.dispatchEvent( new Event( 'change', { bubbles: true } ) ); trigger.focus( { preventScroll: true } ); } );
 				grid.append( button );
 			}
 		};
@@ -322,15 +391,42 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		};
 		monthSelect.addEventListener( 'change', changeMonth );
 		yearSelect.addEventListener( 'change', changeMonth );
-		const togglePanel = (): void => { shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date(); renderMonth(); panel.hidden = ! panel.hidden; };
+		const togglePanel = (): void => {
+			if ( ! panel.hidden ) {
+				closeCalendar();
+				return;
+			}
+			shownMonth = input.dataset.dateKey ? new Date( `${ input.dataset.dateKey }T00:00:00` ) : new Date();
+			renderMonth();
+			panel.hidden = false;
+			trigger.setAttribute( 'aria-expanded', 'true' );
+		};
+		picker.addEventListener( 'keydown', ( event ) => {
+			if ( event.key !== 'Escape' || panel.hidden ) return;
+			event.preventDefault();
+			if ( ! monthPicker.hidden ) {
+				monthPicker.hidden = true;
+				month.setAttribute( 'aria-expanded', 'false' );
+				month.focus();
+				return;
+			}
+			closeCalendar();
+			trigger.focus();
+		} );
 		trigger.addEventListener( 'click', togglePanel );
 		input.addEventListener( 'click', togglePanel );
-		document.addEventListener( 'click', ( event ) => { if ( ! picker.contains( event.target as Node ) ) panel.hidden = true; } );
+		document.addEventListener( 'click', ( event ) => { if ( ! event.composedPath().includes( picker ) ) closeCalendar(); } );
 		picker.append( input, trigger, panel );
 		wrapper.append( picker );
-		syncIcons();
 		renderMonth();
-		return { wrapper, input, setVisible: ( visible ) => { wrapper.hidden = ! visible; } };
+		return { wrapper, input, setVisible: ( visible ) => {
+			wrapper.hidden = ! visible;
+			if ( ! visible ) {
+				closeCalendar();
+				input.value = '';
+				delete input.dataset.dateKey;
+			}
+		} };
 	};
 	const dateFilter = options.dateFilter ? makeDateInput( options.dateFilter.label, 'date' ) : null;
 	if ( dateFilter ) filterBox.append( dateFilter.wrapper );
@@ -343,7 +439,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const max = el( 'input', { type: 'number', class: 'wpe-ui-input', min: String( range.min ), max: String( range.max ), step: '1', 'aria-label': `${ range.label } maximum`, placeholder: 'Max' } );
 		wrapper.append( label, min, max );
 		filterBox.append( wrapper );
-		return { key: range.key, label: range.label, min: range.min, max: range.max, minInput: min, maxInput: max, wrapper };
+		return { column: range.column, key: range.key, label: range.label, min: range.min, max: range.max, minInput: min, maxInput: max, wrapper };
 	} );
 	const bulkSelect = el( 'select', { class: 'wpe-ui-select', id: `${ id }-bulk`, 'aria-label': 'Bulk actions' } );
 	const bulkApply = el( 'button', { type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, 'Apply' );
@@ -360,7 +456,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	}
 	const syncFilterVisibility = (): void => {
 		for ( const item of selects ) {
-			const visible = filterPrefs[ `column:${ item.column }` ] !== false;
+			const visible = filterPrefs[ selectKey( item.column ) ] !== false;
 			item.wrapper.hidden = ! visible;
 			if ( ! visible ) {
 				item.select.value = '';
@@ -370,7 +466,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		if ( dateFilter ) {
 			const visible = filterPrefs.date !== false;
 			dateFilter.setVisible( visible );
-			if ( ! visible ) { dateFilter.input.value = ''; state.date = ''; }
+			if ( ! visible ) state.date = '';
 		}
 		if ( dateRangePicker ) {
 			const visible = filterPrefs.dateRange !== false;
@@ -383,6 +479,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( ! visible ) {
 				range.minInput.value = '';
 				range.maxInput.value = '';
+				range.minInput.removeAttribute( 'aria-invalid' );
+				range.maxInput.removeAttribute( 'aria-invalid' );
 				state.ranges.delete( range.key );
 			}
 		}
@@ -433,6 +531,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 
 	// Sortable headers: a button inside each th, aria-sort on the th.
 	const headers = Array.from( headRow?.cells ?? [] );
+	const footerSorts = new Map< HTMLTableCellElement, HTMLButtonElement >();
 	for ( const sortable of options.sortable ?? [] ) {
 		const th = headers[ sortable.column + offset ];
 		if ( ! th ) {
@@ -445,7 +544,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			const same = state.sort?.column === sortable.column;
 			const direction: Direction = same && state.sort?.direction === 'ascending' ? 'descending' : 'ascending';
 			state.sort = { column: sortable.column, direction, numeric: sortable.numeric ?? false };
+			state.page = 1;
+			state.shown = state.size;
 			for ( const header of headers ) {
+				const twin = footerSorts.get( header );
+				if ( twin && header === th ) {
+					twin.dataset.wpeSort = direction;
+					twin.setAttribute( 'aria-description', 'Sorted ' + direction );
+				} else if ( twin ) {
+					delete twin.dataset.wpeSort;
+					twin.removeAttribute( 'aria-description' );
+				}
 				if ( header.hasAttribute( 'aria-sort' ) ) {
 					header.setAttribute( 'aria-sort', header === th ? direction : 'none' );
 				}
@@ -472,6 +581,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( sortButton ) {
 				// Same sort control as the header; it drives the header's state.
 				const twin = el( 'button', { type: 'button', class: 'wpe-ui-sort' }, sortButton.textContent ?? '' );
+				footerSorts.set( header, twin );
 				twin.addEventListener( 'click', () => sortButton.click() );
 				cell.append( twin );
 			} else {
@@ -550,11 +660,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	}
 
-	const checkedIds = (): string[] =>
-		rows()
-			.filter( ( row ) => ! row.hidden && row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.checked && ! row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' )?.disabled )
-			.map( ( row ) => options.bulk?.idOf( row ) ?? '' )
-			.filter( Boolean );
+	let bulkPending = false;
+	let remotePending = false;
+	const visibleBulkRows = (): HTMLTableRowElement[] => rows().filter( ( row ) => ! row.hidden );
+	const rowSelection = ( row: HTMLTableRowElement ): HTMLInputElement | null =>
+		row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' );
 
 	function renderViews( all: HTMLTableRowElement[] ): void {
 		if ( options.views ) {
@@ -619,6 +729,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		const source = options.remote;
 		if ( ! source ) return;
 		const version = ++remoteRequestVersion;
+		remotePending = true;
+		syncBulkControls( visibleBulkRows() );
 		const filters: Record< number, string > = {};
 		for ( const [ column, value ] of state.filters ) {
 			if ( value !== '' ) filters[ column ] = value;
@@ -650,6 +762,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			body.replaceChildren( ...renderedRows, empty );
 			remoteViewCounts = result.views;
 			renderBulk( renderedRows );
+			remotePending = false;
+			syncBulkControls( renderedRows );
 			renderViews( renderedRows );
 			renderFilterOptions( renderedRows );
 			const hasResults = result.total > 0;
@@ -669,6 +783,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( version !== remoteRequestVersion ) return;
 			remoteViewCounts = {};
 			body.replaceChildren( empty );
+			remotePending = false;
+			syncBulkControls( [] );
 			empty.cells[ 0 ]!.textContent = `Could not load ${ options.itemsLabel.toLowerCase() }. Use Search or Filter to retry.`;
 			empty.hidden = false;
 			renderViews( [] );
@@ -716,6 +832,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				if ( value !== '' && ! cellValues( row, column, split ).includes( value ) ) {
 					return false;
 				}
+			}
+			for ( const range of ranges ) {
+				const bounds = state.ranges.get( range.key );
+				if ( !bounds || range.column === undefined ) continue;
+				const raw = text( row, range.column ).trim();
+				const value = Number( raw );
+				if ( !/^-?\d+$/.test( raw ) || !Number.isSafeInteger( value )
+					|| ( bounds.min !== '' && value < Number( bounds.min ) )
+					|| ( bounds.max !== '' && value > Number( bounds.max ) ) ) return false;
 			}
 			const dateAt = ( column: number ): string => {
 				const timestamp = Date.parse( text( row, column ) );
@@ -797,18 +922,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	} );
 	filterButton.addEventListener( 'click', () => {
-		for ( const { column, select } of selects ) {
-			state.filters.set( column, select.value );
-		}
-		state.date = dateFilter?.input.dataset.dateKey ?? '';
-		state.dateFrom = dateRangePicker?.fromValue() ?? '';
-		state.dateTo = dateRangePicker?.toValue() ?? '';
+		const pending = new Map<string, { min: string; max: string }>();
 		for ( const range of ranges ) {
+			if ( range.wrapper.hidden ) continue;
 			const min = range.minInput.value.trim();
 			const max = range.maxInput.value.trim();
 			const minNumber = min === '' ? range.min : Number( min );
 			const maxNumber = max === '' ? range.max : Number( max );
-			const invalid = ( min !== '' && ( ! Number.isInteger( minNumber ) || minNumber < range.min || minNumber > range.max ) ) ||
+			const invalid = range.minInput.validity.badInput || range.maxInput.validity.badInput || ( min !== '' && ( ! Number.isInteger( minNumber ) || minNumber < range.min || minNumber > range.max ) ) ||
 				( max !== '' && ( ! Number.isInteger( maxNumber ) || maxNumber < range.min || maxNumber > range.max ) ) || minNumber > maxNumber;
 			for ( const input of [ range.minInput, range.maxInput ] ) {
 				if ( invalid ) input.setAttribute( 'aria-invalid', 'true' );
@@ -818,9 +939,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 				range.minInput.focus();
 				return;
 			}
-			if ( min !== '' || max !== '' ) state.ranges.set( range.key, { min, max } );
-			else state.ranges.delete( range.key );
+			if ( min !== '' || max !== '' ) pending.set( range.key, { min, max } );
 		}
+		state.ranges = pending;
+		state.filters.clear();
+		for ( const { column, select, wrapper } of selects ) {
+			if ( ! wrapper.hidden ) state.filters.set( column, select.value );
+		}
+		state.date = dateFilter && ! dateFilter.wrapper.hidden ? dateFilter.input.dataset.dateKey ?? '' : '';
+		const activeRange = dateRangePicker?.element.hidden ? null : dateRangePicker;
+		state.dateFrom = activeRange?.fromValue() ?? '';
+		state.dateTo = activeRange?.toValue() ?? '';
 		state.page = 1;
 		state.shown = state.size;
 		apply();
@@ -837,52 +966,76 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 					check.checked = box.checked;
 				}
 			}
-			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+			syncBulkControls( visibleBulkRows() );
 		} );
 	}
 	table.addEventListener( 'change', ( event ) => {
 		if ( ( event.target as HTMLElement | null )?.matches( '.wpe-ui-table__check input[type="checkbox"]' ) ) {
-			syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+			syncBulkControls( visibleBulkRows() );
 		}
 	} );
 	function syncBulkControls( visibleRows: HTMLTableRowElement[] ): void {
 		if ( ! options.bulk ) return;
-		const eligibleRows = visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
-		const selected = visibleRows.filter( ( row ) => {
-			const checkbox = row.querySelector< HTMLInputElement >( ':scope > .wpe-ui-table__check input' );
-			return Boolean( checkbox?.checked && ! checkbox.disabled );
+		const busy = bulkPending || remotePending;
+		const eligibleRows = visibleRows.filter( ( row ) => {
+			const check = rowSelection( row );
+			if ( ! check ) return false;
+			const eligible = options.bulk?.eligible?.( row ) ?? true;
+			check.disabled = busy || ! eligible;
+			if ( ! eligible ) check.checked = false;
+			return eligible;
 		} );
-		const candidates = selected.length ? selected : visibleRows.filter( ( row ) => options.bulk?.eligible?.( row ) ?? true );
+		const selected = eligibleRows.filter( ( row ) => rowSelection( row )?.checked );
+		const candidates = selected.length ? selected : eligibleRows;
 		const actions = options.bulk.actions( state.view ).filter( ( [ action ] ) => candidates.some( ( row ) => options.bulk?.canApply?.( action, row ) ?? true ) );
 		for ( const [ select, button ] of [ [ bulkSelect, bulkApply ], [ bottomBulkSelect, bottomBulkApply ] ] as Array<[HTMLSelectElement, HTMLButtonElement]> ) {
 			const current = select.value;
 			select.replaceChildren( el( 'option', { value: '' }, 'Bulk actions' ), ...actions.map( ( [ value, label ] ) => el( 'option', { value }, label ) ) );
 			select.value = actions.some( ( [ value ] ) => value === current ) ? current : '';
-			select.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
-			button.disabled = actions.length === 0 && ! options.bulk?.keepControlsEnabled;
+			select.disabled = busy || ( actions.length === 0 && ! options.bulk.keepControlsEnabled );
+			button.disabled = busy || ( actions.length === 0 && ! options.bulk.keepControlsEnabled );
 		}
 		bulkFeedback.textContent = '';
 		for ( const box of selectAll ) {
-			box.disabled = eligibleRows.length === 0;
-			box.checked = eligibleRows.length > 0 && eligibleRows.every( ( row ) => row.querySelector<HTMLInputElement>( ':scope > .wpe-ui-table__check input' )?.checked );
+			box.disabled = busy || eligibleRows.length === 0;
+			box.checked = eligibleRows.length > 0 && selected.length === eligibleRows.length;
+			box.indeterminate = selected.length > 0 && selected.length < eligibleRows.length;
 		}
 	}
 	const syncBulkSelection = ( source: HTMLSelectElement, target: HTMLSelectElement ): void => {
 		target.value = source.value;
-		syncBulkControls( rows().filter( ( row ) => ! row.hidden ) );
+		syncBulkControls( visibleBulkRows() );
 	};
 	bulkSelect.addEventListener( 'change', () => syncBulkSelection( bulkSelect, bottomBulkSelect ) );
 	bottomBulkSelect.addEventListener( 'change', () => syncBulkSelection( bottomBulkSelect, bulkSelect ) );
-	const applyBulk = (): void => {
+	const applyBulk = async (): Promise<void> => {
+		const bulk = options.bulk;
+		if ( ! bulk || bulkPending || remotePending ) return;
 		const action = bulkSelect.value || bottomBulkSelect.value;
-		const ids = checkedIds();
-		if ( ! options.bulk ) {
+		if ( ! action || ! bulk.actions( state.view ).some( ( [ key ] ) => key === action ) ) {
+			bulkFeedback.textContent = 'Choose a bulk action first.';
 			return;
 		}
-		if ( action === '' ) { bulkFeedback.textContent = 'Choose a bulk action first.'; return; }
-		if ( ids.length === 0 ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
-		bulkFeedback.textContent = '';
-		void options.bulk.run( action, ids );
+		const ids = new Set<string>();
+		for ( const row of visibleBulkRows() ) {
+			const check = rowSelection( row );
+			if ( ! check?.checked || check.disabled || bulk.eligible?.( row ) === false || bulk.canApply?.( action, row ) === false ) continue;
+			const id = bulk.idOf( row );
+			if ( id ) ids.add( id );
+		}
+		if ( ! ids.size ) { bulkFeedback.textContent = 'Select at least one row first.'; return; }
+		bulkPending = true;
+		syncBulkControls( visibleBulkRows() );
+		let failed = false;
+		try {
+			await bulk.run( action, Array.from( ids ) );
+		} catch {
+			failed = true;
+		} finally {
+			bulkPending = false;
+			syncBulkControls( visibleBulkRows() );
+			if ( failed ) bulkFeedback.textContent = 'Bulk action failed. Refresh the list to check which changes were saved.';
+		}
 	};
 	bulkApply.addEventListener( 'click', applyBulk );
 	bottomBulkApply.addEventListener( 'click', applyBulk );
