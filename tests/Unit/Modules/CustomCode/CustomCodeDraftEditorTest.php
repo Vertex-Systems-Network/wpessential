@@ -97,6 +97,15 @@ final class CustomCodeDraftEditorTest extends TestCase {
 		( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
 	}
 
+	public function testAllPagesRejectsExplicitPageIds(): void {
+		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+		$repo->expects( self::never() )->method( 'save' );
+		$rules = [ 'condition' => 'all', 'page_ids' => [ 12 ] ];
+		$this->expectException( InvalidArgumentException::class );
+		$this->expectExceptionMessage( 'Page targeting requires the pages condition.' );
+		( new CustomCodeDraftEditor( $repo ) )->save( $this->values() + [ 'display_rules' => $rules ], 17 );
+	}
+
 	public function testMalformedRulesCannotSilentlyBroadenTargeting(): void {
 		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
 		$repo->expects( self::never() )->method( 'save' );
@@ -105,7 +114,6 @@ final class CustomCodeDraftEditorTest extends TestCase {
 			[ 'condition' => null ],
 			[ 'scope' => null ],
 			[ 'page_ids' => null ],
-			[ 'condition' => 'all', 'page_ids' => [ 12 ] ],
 			[ 'condition' => 'pages', 'page_ids' => [ 9007199254740992 ] ],
 			[ 'condition' => 'pages', 'page_ids' => range( 1, 501 ) ],
 		];
