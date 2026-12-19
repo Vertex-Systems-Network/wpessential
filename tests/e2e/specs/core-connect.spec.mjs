@@ -41,7 +41,8 @@ async function screenshot(page, name) {
   await page.screenshot({ path: path.join(directory, `${name}.png`), fullPage: true });
 }
 
-test.beforeAll(async () => {
+// Account validation can invalidate the seeded token. Isolate each test database.
+test.beforeEach(async () => {
   playground = await runCLI({
     command: 'server',
     port: 0,
@@ -70,12 +71,9 @@ test.beforeAll(async () => {
   });
 });
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await playground?.server?.close();
-});
-
-test.afterAll(async () => {
-  await playground?.server?.close();
+  playground = undefined;
 });
 
 const screens = [

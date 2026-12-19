@@ -161,3 +161,11 @@ These are same-build interaction comparisons. A separate review against approved
 The shared Playwright helper compares current packaged pages to frontend sources from fffb44bc09b8040db8c85e14a812fa795c8d04d7 (the listing reset milestone). It requires full Git history, tar and the locked root npm dependencies. It builds in a temporary directory, substitutes only main/ui JavaScript and CSS for the reference navigation and restores normal requests for the candidate. Both pages use the current WordPress backend. Exact PNG comparisons cover the list, settings drawer, heading, basic fields, wizard and CPT JSON editor. The report retains both images for each pair.
 
 This checks frontend drift from a historical repository version. It does not compare historical PHP output, the new export button, revised modal help copy or external approval screenshots.
+
+### Live builder controls
+
+The interaction suite checks the unmodified export tools for CPT and Taxonomy in desktop light and mobile dark mode. Both export actions require a saved record. Their boxes must stay within the viewport horizontally and must not overlap. The whole tools panel must return to its original appearance after leaving wizard mode.
+
+CPT import coverage checks the native format help, disabled empty controls, formatting, and dialog reset after closing. These captures complement the historical comparisons, which intentionally normalize the sidebar and help copy. They do not establish external design approval.
+
+Each core connection test starts a new Playground database because the account screen may invalidate its seeded login.

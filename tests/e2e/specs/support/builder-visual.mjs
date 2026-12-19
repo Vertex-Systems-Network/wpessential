@@ -63,8 +63,18 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
       const trigger = page.locator('[data-wpe-cptui-import]');
       const dialog = page.locator('dialog.wpe-ui-cptui-import');
       await trigger.click();
+      const validate = dialog.getByRole('button', { name: 'Validate JSON', exact: true });
+      const format = dialog.getByRole('button', { name: 'Format JSON', exact: true });
+      await expect(validate).toBeDisabled();
+      await expect(format).toBeDisabled();
+      await expect(dialog.locator('.wpe-ui-dialog__message')).toContainText('WPEssential');
       const empty = await snapshot(dialog, 'import-before');
       await dialog.locator('textarea').fill('{"name":"example"}');
+      await expect(validate).toBeEnabled();
+      await expect(format).toBeEnabled();
+      await format.click();
+      await expect(dialog.locator('textarea')).toHaveValue(JSON.stringify({ name: 'example' }, null, 2));
+      await snapshot(dialog, 'import-formatted');
       await dialog.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(dialog).toHaveCount(0);
       await trigger.click();
@@ -80,12 +90,36 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
     const heading = form.locator('.wpe-ui-panel__head');
     const toggle = heading.getByRole('switch', { name: 'Wizard mode', exact: true });
     await toggle.uncheck();
+    // Exercise the actual sidebar before any historical fixture adjustments.
+    const php = page.getByRole('button', { name: 'Export PHP code', exact: true });
+    const json = page.getByRole('button', { name: 'Export JSON', exact: true });
+    await expect(php).toBeVisible();
+    await expect(json).toBeVisible();
+    await expect(php).toBeDisabled();
+    await expect(json).toBeDisabled();
+    const sidebar = json.locator('..');
+    await expect(sidebar.getByRole('button', { name: 'Export PHP code', exact: true })).toHaveCount(1);
+    const checkLayout = async () => {
+      const a = await php.boundingBox();
+      const b = await json.boundingBox();
+      for (const box of [a, b]) {
+        expect(box.x).toBeGreaterThanOrEqual(-1);
+        expect(box.x + box.width).toBeLessThanOrEqual(width + 1);
+      }
+      expect(a.x + a.width <= b.x || b.x + b.width <= a.x ||
+        a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+    };
+    await checkLayout();
+    const exportsBefore = await snapshot(sidebar, 'exports-before');
     const before = await snapshot(heading, 'editor-before');
     await toggle.check();
     await snapshot(form.locator('.wpe-ui-wizard').first(), 'wizard');
     await toggle.uncheck();
     await expect(form.locator('.wpe-ui-wizard').first()).toBeHidden();
     const after = await snapshot(heading, 'editor-after');
+    await checkLayout();
+    const exportsAfter = await snapshot(sidebar, 'exports-after');
+    expect(exportsAfter.equals(exportsBefore), prefix + ' export sidebar changed after wizard exit').toBe(true);
     expect(after.equals(before), prefix + ' editor heading changed after leaving wizard mode').toBe(true);
   }
 }
