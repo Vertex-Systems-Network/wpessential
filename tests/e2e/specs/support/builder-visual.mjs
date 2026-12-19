@@ -119,11 +119,6 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     const images = new Map();
     const save = async (name, locator) => {
       const image = await capture(page, testInfo, locator, [surface, width, mode, version, name].join('-'));
-      const geometry = await locator.evaluate(node => {
-        const rect = node.getBoundingClientRect();
-        return [rect.x, rect.y, rect.width, rect.height, window.scrollY, document.body.className, node.innerText.length];
-      });
-      console.log('builder-region', version, surface, width, name, JSON.stringify(geometry));
       images.set(name, image);
     };
     const list = await listing();
@@ -141,6 +136,9 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
       await modal.locator('.wpe-ui-dialog__message').evaluate(help => {
         help.textContent = 'Paste a CPT UI post type export or one entry from its exported map. Validate and format the JSON here, then preview the mapped fields. Import creates a draft for you to review before publishing.';
       });
+      // Compare the enabled toolbar. The current empty state disables both controls.
+      await modal.locator('textarea').fill('{"name":"example"}');
+      await expect(modal.getByRole('button', { name: 'Validate JSON' })).toBeEnabled();
       await save('json-editor', modal.locator('.wpe-ui-cptui-json-editor'));
       await modal.getByRole('button', { name: 'Close', exact: true }).click();
     }
@@ -148,6 +146,13 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     await expect(workspace).toHaveAttribute('data-wpessential-enhanced', 'ready');
     await setMode(page, mode);
     const form = page.locator('#wpessential-' + surface + '-form');
+    // The extra sidebar row precedes the form on narrow screens. Keep its
+    // document offset identical so Chromium rasterizes the same tiles.
+    if (version === 'candidate') {
+      const extra = page.getByRole('button', { name: 'Export JSON', exact: true });
+      await expect(extra).toHaveCount(1);
+      await extra.evaluate(button => { button.style.display = 'none'; });
+    }
     const header = form.locator('.wpe-ui-panel__head');
     const toggle = header.getByRole('switch', { name: 'Wizard mode', exact: true });
     await toggle.uncheck();
