@@ -1,3 +1,4 @@
+import { bindEditorWorkflow } from './editor-workflow';
 import { snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
@@ -356,83 +357,90 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		add.focus();
 	} );
 	language.addEventListener( 'change', () => { closeCode(); syncLanguage(); openCode(); } );
-	form.addEventListener( 'submit', ( event ) => {
-		event.preventDefault();
-		if ( pending || wrapper.hidden ) return;
-		sequence++;
-		const contents = code.normalize();
-		closeCode();
-		source.value = contents;
-		const numericPriority = Number( priority.value );
-		if ( priority.value.trim() === '' || !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
-			feedback.textContent = 'Priority must be a whole number between 0 and 1000.';
-			openCode();
-			return;
-		}
-		const excluded = exclusions.value.trim() ? exclusions.value.split( ',' ).map( id => id.trim() ) : [];
-		if ( excluded.length > 100 || excluded.some( id => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
-			feedback.textContent = 'Enter up to 100 positive IDs to exclude.';
-			openCode();
-			exclusions.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
-			exclusions.focus();
-			return;
-		}
-		const rulesChanged = !selected || originalRules !== ruleValues();
-		const ids = rulesChanged && displayCondition.value === 'pages' ? pageIds.value.split( ',' ).map( ( id ) => id.trim() ) : [];
-		if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
-			feedback.textContent = 'Enter up to 500 positive page IDs separated by commas.';
-			openCode();
-			pageIds.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
-			pageIds.focus();
-			return;
-		}
-		setPending( true );
-		void ( async () => {
+	bindEditorWorkflow( form, {
+		run: async operation => {
+			if ( pending || wrapper.hidden ) return;
 			try {
-				if ( status.value === 'active' && !await confirmDialog( {
-					title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
-				} ) ) { openCode(); return; }
-				const record: Record<string, unknown> = {
-					save_status: status.value, confirm_activation: status.value === 'active',
-					name: name.value, description: description.value, language: language.value,
-					source_code: contents, priority: numericPriority, hook_location: hook.value,
-				};
-				// Leave imported targeting intact when only the snippet content changes.
-				const chosenDevices = deviceValues();
-				if ( !selected || originalDevices !== JSON.stringify( chosenDevices ) ) {
-					record.breakpoint_ids = chosenDevices;
-				}
-				if ( rulesChanged ) {
-					record.display_rules = {
-						condition: displayCondition.value,
-						page_ids: ids.map( Number ),
-						roles: selectedKeys( roles ), post_types: selectedKeys( postTypes ), exclude_ids: excluded.map( Number ),
-						scope: displayScope.value, audience: audience.value, starts: stamp( starts ), ends: stamp( ends ),
-					};
-				}
-				if ( selected ) {
-					record.id = selected.id;
-					record.expected_revision = Number( selected.revision_no );
-				}
-				const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
-				if ( !editable( saved ) || saved.status !== status.value || ( selected
-					? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
-					: Number( saved.revision_no ) !== 1 ) ) {
-					throw new Error( 'Unexpected editor response. Refresh and retry.' );
-				}
-				selected = saved;
-				feedback.textContent = 'Snippet saved.';
-				announce( 'Snippet saved.' );
-				hide();
-				add.focus();
-				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+				await operation();
 			} catch ( error ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Snippet could not be saved.';
 				openCode();
 			} finally {
 				setPending( false );
 			}
-		} )();
+		},
+		prepare: () => {
+			sequence++;
+			const contents = code.normalize();
+			closeCode();
+			source.value = contents;
+			const numericPriority = Number( priority.value );
+			if ( priority.value.trim() === '' || !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
+				feedback.textContent = 'Priority must be a whole number between 0 and 1000.';
+				openCode();
+				return null;
+			}
+			const excluded = exclusions.value.trim() ? exclusions.value.split( ',' ).map( id => id.trim() ) : [];
+			if ( excluded.length > 100 || excluded.some( id => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
+				feedback.textContent = 'Enter up to 100 positive IDs to exclude.';
+				openCode();
+				exclusions.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
+				exclusions.focus();
+				return null;
+			}
+			const rulesChanged = !selected || originalRules !== ruleValues();
+			const ids = rulesChanged && displayCondition.value === 'pages' ? pageIds.value.split( ',' ).map( ( id ) => id.trim() ) : [];
+			if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
+				feedback.textContent = 'Enter up to 500 positive page IDs separated by commas.';
+				openCode();
+				pageIds.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
+				pageIds.focus();
+				return null;
+			}
+			return { contents, numericPriority, excluded, rulesChanged, ids };
+		},
+		validate: () => form.checkValidity(),
+		blocked: () => { openCode(); },
+		save: async ( { contents, numericPriority, excluded, rulesChanged, ids } ) => {
+			setPending( true );
+			if ( status.value === 'active' && !await confirmDialog( {
+				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
+			} ) ) { openCode(); return; }
+			const record: Record<string, unknown> = {
+				save_status: status.value, confirm_activation: status.value === 'active',
+				name: name.value, description: description.value, language: language.value,
+				source_code: contents, priority: numericPriority, hook_location: hook.value,
+			};
+			// Leave imported targeting intact when only the snippet content changes.
+			const chosenDevices = deviceValues();
+			if ( !selected || originalDevices !== JSON.stringify( chosenDevices ) ) {
+				record.breakpoint_ids = chosenDevices;
+			}
+			if ( rulesChanged ) {
+				record.display_rules = {
+					condition: displayCondition.value,
+					page_ids: ids.map( Number ),
+					roles: selectedKeys( roles ), post_types: selectedKeys( postTypes ), exclude_ids: excluded.map( Number ),
+					scope: displayScope.value, audience: audience.value, starts: stamp( starts ), ends: stamp( ends ),
+				};
+			}
+			if ( selected ) {
+				record.id = selected.id;
+				record.expected_revision = Number( selected.revision_no );
+			}
+			const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
+			if ( !editable( saved ) || saved.status !== status.value || ( selected
+				? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
+				: Number( saved.revision_no ) !== 1 ) ) {
+				throw new Error( 'Unexpected editor response. Refresh and retry.' );
+			}
+			selected = saved;
+			feedback.textContent = 'Snippet saved.';
+			announce( 'Snippet saved.' );
+			hide();
+			add.focus();
+			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+		},
 	} );
 	return async ( id: string ): Promise<void> => {
 		if ( !/^[a-z0-9]{1,32}$/.test( id ) || !await allowReplace() ) return;

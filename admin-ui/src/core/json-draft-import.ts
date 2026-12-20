@@ -1,3 +1,4 @@
+import { readTransfer } from './transfer-json';
 import { importPreviewGuard } from './import-preview';
 
 export interface JsonDraftImportConfig {
@@ -105,7 +106,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 				return false;
 			}
 			try {
-				JSON.parse( source.value ) as unknown;
+				readTransfer( source.value );
 				jsonValid = true;
 				source.removeAttribute( 'aria-invalid' );
 				if ( announce ) status.textContent = config.validMessage;
@@ -180,7 +181,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		formatJson.addEventListener( 'click', () => {
 			if ( busy || ! inspectJson( true ) ) return;
 			try {
-				const formatted = JSON.stringify( JSON.parse( source.value ) as unknown, null, 2 );
+				const formatted = JSON.stringify( readTransfer( source.value ), null, 2 );
 				if ( formatted.length > source.maxLength ) throw new Error( 'Formatted JSON exceeds the import size limit.' );
 				source.value = formatted;
 				changed();

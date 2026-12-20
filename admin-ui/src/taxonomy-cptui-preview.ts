@@ -1,3 +1,4 @@
+import { readTransfer } from './core/transfer-json';
 import { importPreviewGuard } from './core/import-preview';
 
 type RecordValue = Record< string, unknown >;
@@ -425,7 +426,7 @@ async function handlePreview(): Promise< void > {
 		status.textContent = 'Validating CPT UI mapping…';
 	}
 	try {
-		const raw: unknown = JSON.parse( attempt.value );
+		const raw: unknown = readTransfer( attempt.value );
 		if ( ! isRecord( raw ) ) {
 			throw new Error( 'CPT UI source must be one JSON object.' );
 		}

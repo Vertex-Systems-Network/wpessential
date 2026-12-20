@@ -1,3 +1,4 @@
+import { readTransfer } from './core/transfer-json';
 type RecordValue = Record< string, unknown >;
 
 type MainBootstrap = {
@@ -74,7 +75,7 @@ function sourceObject(): RecordValue | null {
 		return null;
 	}
 	try {
-		const value: unknown = JSON.parse( source.value );
+		const value: unknown = readTransfer( source.value );
 		return isRecord( value ) ? value : null;
 	} catch {
 		return null;

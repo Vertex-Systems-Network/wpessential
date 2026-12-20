@@ -2,14 +2,14 @@ const basics = 'Choose the plural and singular names, the permanent WordPress ke
 
 const definitions = {
 	cpt: {
-		prefix: 'cpt', basics, bootstrapId: 'wpessential-admin-bootstrap',
+		prefix: 'cpt', subject: 'post type', basics, bootstrapId: 'wpessential-admin-bootstrap',
 		save: 'Save custom post type', create: 'Activate Custom Post Type',
 		itemsLabel: 'Post Types', related: 'taxonomies', relatedLabel: 'Taxonomies', filterLabel: 'Taxonomies',
 		count: 'posts', countLabel: 'Posts', keepControlsEnabled: false, keyField: 'post_type_key',
 		empty: 'No custom post types have been created yet.',
 	},
 	taxonomy: {
-		prefix: 'taxonomy', basics, bootstrapId: 'wpessential-taxonomy-bootstrap',
+		prefix: 'taxonomy', subject: 'taxonomy', basics, bootstrapId: 'wpessential-taxonomy-bootstrap',
 		save: 'Save taxonomy', create: 'Activate Taxonomy',
 		itemsLabel: 'Taxonomies', related: 'types', relatedLabel: 'Post Types', filterLabel: 'Post types',
 		count: 'terms', countLabel: 'Terms', keepControlsEnabled: true, keyField: 'taxonomy_key',

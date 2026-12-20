@@ -1,4 +1,5 @@
-import { showExportPreview, showJsonExport } from './export-preview';
+import { previewTransfer } from './transfer-json';
+import { showExportPreview } from './export-preview';
 
 // Read-only PHP and JSON export of the canonical saved definition, not browser-supplied code.
 type ExportResponse = { code?: string; json?: string; key?: string; revision?: number; warnings?: string[]; error?: string };
@@ -159,7 +160,7 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 			if ( json ) {
 				if ( typeof data.json !== 'string' || data.revision !== revision || ! data.key ) throw new Error( 'Invalid JSON export response.' );
 				const safeKey = data.key.replace( /[^a-z0-9_-]/gi, '-' ).slice( 0, 60 );
-				showJsonExport( jsonButton, {
+				previewTransfer( jsonButton, {
 					id: 'wpe-builder-json-export',
 					title: 'Export JSON',
 					description: [ 'Saved registration revision ' + revision + '.', ...( data.warnings ?? [] ) ].join( ' ' ),

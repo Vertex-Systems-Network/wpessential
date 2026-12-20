@@ -67,15 +67,21 @@ final class BuilderEditorScreen {
 			$help  = is_string( $field['description'] ?? null ) ? $field['description'] : '';
 
 			$attributes = self::htmlAttributes( $field['attributes'] ?? null );
-			if ( $type === 'group' ) {
+			$component  = BuilderFieldRegistry::component( $type );
+			if ( $component === '' ) {
+				continue;
+			}
+			if ( $component === 'extension' ) {
+				$html .= BuilderFieldRegistry::extension( $type, $field, $surface );
+			} elseif ( $component === 'group' ) {
 				$html .= '<div' . Attributes::render( $attributes + [ 'class' => $field['class'] ?? 'wpe-ui-field-grid' ] ) . '>' . self::renderFields( $field['fields'], $surface ) . '</div>';
-			} elseif ( $type === 'message' ) {
+			} elseif ( $component === 'message' ) {
 				$html .= '<p' . Attributes::render( $attributes + [ 'class' => 'description wpe-ui-muted' ] ) . '>' . esc_html( $label ) . '</p>';
-			} elseif ( $type === 'editor-supports' || $type === 'icon-picker' || $type === 'assignments' ) {
+			} elseif ( $component === 'widget' ) {
 				$html .= BuilderEditorWidgets::render( $field );
-			} elseif ( $type === 'button' ) {
+			} elseif ( $component === 'button' ) {
 				$html .= Button::button( $label, $field['style'] ?? 'secondary', $attributes + [ 'id' => $id ] );
-			} elseif ( $type === 'hidden' ) {
+			} elseif ( $component === 'hidden' ) {
 				$html .= '<input' . Attributes::render(
 					$attributes + [
 						'type'  => 'hidden',
@@ -85,7 +91,7 @@ final class BuilderEditorScreen {
 				) . '>';
 			} elseif ( $id !== '' && $label !== '' ) {
 				$attributes += [
-					'class' => $type === 'checkbox' ? '' : 'regular-text wpe-ui-input',
+					'class' => $component === 'checkbox' ? '' : 'regular-text wpe-ui-input',
 					'id'    => $id,
 				];
 				if ( $key !== '' ) {
@@ -97,11 +103,11 @@ final class BuilderEditorScreen {
 				if ( isset( $field['required'] ) ) {
 					$attributes['required'] = $field['required'];
 				}
-				if ( $type === 'checkbox' ) {
+				if ( $component === 'checkbox' ) {
 					$html .= Check::render( $label, $attributes, ( $field['checked'] ?? false ) === true, ( $field['switch'] ?? true ) === true );
 					continue;
 				}
-				if ( $type === 'select' ) {
+				if ( $component === 'select' ) {
 					$control = '<select' . Attributes::render( $attributes ) . '>';
 					foreach ( $field['options'] as $value => $choice ) {
 						$text              = is_array( $choice ) ? $choice['label'] : $choice;
@@ -113,7 +119,7 @@ final class BuilderEditorScreen {
 						$control          .= '<option' . Attributes::render( $optionAttributes ) . '>' . esc_html( $text ) . '</option>';
 					}
 					$control .= '</select>';
-				} elseif ( $type === 'textarea' ) {
+				} elseif ( $component === 'textarea' ) {
 					$control = '<textarea' . Attributes::render( $attributes + [ 'rows' => 3 ] ) . '>' . esc_html( (string) ( $field['value'] ?? '' ) ) . '</textarea>';
 				} else {
 					$control = '<input' . Attributes::render( $attributes + [ 'type' => $type ] ) . '>';

@@ -1,3 +1,5 @@
+import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
+import { clearReport, renderReport } from './core/editor-report';
 import { registrations } from './core/builder-config';
 import { renderRegistrationRows } from './core/registration-rows';
 import { registrationListing } from './core/builder-listing';
@@ -420,85 +422,7 @@ function setNotice( message: string, error = false ): void {
 }
 
 function clearValidationReport(): void {
-	const report = document.getElementById( 'wpessential-cpt-validation' );
-	if ( report instanceof HTMLElement ) {
-		report.hidden = true;
-		report.classList.remove(
-			'notice',
-			'notice-error',
-			'notice-warning',
-			'notice-success'
-		);
-	}
-}
-
-function renderValidationReport( report: CptValidationReport ): void {
-	const container = document.getElementById( 'wpessential-cpt-validation' );
-	if ( ! ( container instanceof HTMLElement ) ) {
-		return;
-	}
-	const summary = container.querySelector(
-		'[data-wpessential-cpt-validation-summary]'
-	);
-	const issues = container.querySelector(
-		'[data-wpessential-cpt-validation-issues]'
-	);
-	if (
-		! ( summary instanceof HTMLElement ) ||
-		! ( issues instanceof HTMLElement )
-	) {
-		return;
-	}
-
-	issues.replaceChildren();
-	for ( const issue of report.issues ) {
-		const item = document.createElement( 'li' );
-		const severity = issue.severity.replaceAll( '_', ' ' );
-		item.textContent = `${ severity }: ${ issue.message }`;
-		item.dataset.wpessentialCptValidationSeverity = issue.severity;
-		issues.append( item );
-	}
-
-	const warningCount = report.issues.filter(
-		( issue ) => issue.severity !== 'blocked'
-	).length;
-	if ( report.valid ) {
-		summary.textContent =
-			warningCount === 0
-				? 'Validation passed. No blocking issues found.'
-				: `Validation passed with ${ warningCount } warning or informational item(s).`;
-	} else {
-		const blockedCount = report.issues.filter(
-			( issue ) => issue.severity === 'blocked'
-		).length;
-		summary.textContent = `Validation blocked by ${ blockedCount } issue(s). Resolve them before saving.`;
-	}
-
-	const argsWrap = container.querySelector< HTMLElement >(
-		'[data-wpessential-cpt-effective-args-wrap]'
-	);
-	const args = container.querySelector< HTMLElement >(
-		'[data-wpessential-cpt-effective-args]'
-	);
-	if ( argsWrap && args ) {
-		argsWrap.hidden = report.effective_args === null;
-		args.textContent =
-			report.effective_args === null
-				? ''
-				: JSON.stringify( report.effective_args, null, 2 );
-	}
-
-	container.hidden = false;
-	container.classList.add( 'notice' );
-	container.classList.toggle( 'notice-error', ! report.valid );
-	container.classList.toggle(
-		'notice-warning',
-		report.valid && report.issues.length > 0
-	);
-	container.classList.toggle(
-		'notice-success',
-		report.valid && report.issues.length === 0
-	);
+	clearReport( 'cpt' );
 }
 
 async function postCptRoute(
@@ -821,7 +745,6 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	}
 	let definitions = [ ...bootstrap.definitions ];
-	let busy = false;
 
 	const refresh = async (): Promise< void > => {
 		const data = await postCptRoute( bootstrap, bootstrap.routes.list, {} );
@@ -857,50 +780,23 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				'The Custom Post Type validation response was invalid.'
 			);
 		}
-		renderValidationReport( report );
+		renderReport( 'cpt', report );
 		return report;
 	};
 
-	const run = async ( operation: () => Promise< void > ): Promise< void > => {
-		if ( busy ) {
-			return;
-		}
-		busy = true;
-		root.setAttribute( 'aria-busy', 'true' );
-		setNotice( '' );
-		try {
-			await operation();
-		} catch ( error ) {
-			setNotice(
-				error instanceof Error
-					? error.message
-					: 'The requested change could not be completed.',
-				true
-			);
-		} finally {
-			busy = false;
-			root.removeAttribute( 'aria-busy' );
-		}
-	};
+	const run = editorRunner( root, setNotice );
 
 	const form = document.getElementById( 'wpessential-cpt-form' );
 	if ( form instanceof HTMLFormElement ) {
-		form.addEventListener( 'input', clearValidationReport );
-		form.addEventListener( 'change', clearValidationReport );
-		form.addEventListener( 'submit', ( event ) => {
-			event.preventDefault();
-			void run( async () => {
-				const editor = collectCptEditorRequest( bootstrap, definitions );
-				const report = await validate( editor );
-				if ( ! report.valid ) {
-					revealBuilderReport( 'cpt' );
-					setNotice(
-						'Custom post type was not saved because validation found blocking issues.',
-						true
-					);
-					return;
-				}
-
+		bindEditorWorkflow( form, {
+			run,
+			clear: clearValidationReport,
+			prepare: () => collectCptEditorRequest( bootstrap, definitions ),
+			validateButton: buttonInput( 'wpessential-cpt-validate' ),
+			validate: async editor => ( await validate( editor ) ).valid,
+			reveal: () => revealBuilderReport( 'cpt' ),
+			blocked: () => setNotice( 'Custom post type was not saved because validation found blocking issues.', true ),
+			save: async editor => {
 				await postCptRoute(
 					bootstrap,
 					bootstrap.routes.save,
@@ -927,19 +823,10 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 						? 'Custom post type created.'
 						: 'Custom post type updated.'
 				);
-			} );
+			},
 		} );
 	}
 
-	buttonInput( 'wpessential-cpt-validate' )?.addEventListener(
-		'click',
-		() => {
-			void run( async () => {
-				await validate( collectCptEditorRequest( bootstrap, definitions ) );
-				revealBuilderReport( 'cpt' );
-			} );
-		}
-	);
 	buttonInput( 'wpessential-cpt-cancel' )?.addEventListener( 'click', () => {
 		resetCptForm();
 		rememberEditedDefinition( '' );
