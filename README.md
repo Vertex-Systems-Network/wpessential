@@ -2,11 +2,9 @@
 
 ## Current AI-Native Development Progress
 
-- **Observed main:** `f9b14a261dcd5a394824ab7cd3df8c0dc048ed03` (2026-12-16).
-- **Verified integration:** PR #1713 merged the Custom Code configured listing: columns/cell order, statuses, select/range/date controls and key-based filter/sort mappings through the existing shared table/settings implementation. All seven workflows passed on source `d99f32d`.
-- **Shared foundations:** V1 listing validation, trusted text/copyable cell registry and Free/Pro exports are merged. Pro Admin Columns bounded saved-view lifecycle merged in Pro #44.
-- **Active next milestone:** managed-table lifecycle + shared editor integration; managed list/import and legacy authoring/runtime currently have separate storage boundaries.
-- **Pending acceptance:** control-schema runtime validation, row/bulk lifecycle, common Create/Edit, single-source runtime cutover/rollback, broader module migration and before/after visual regression. No full-framework or production certification.
+- **Observed main** `1be3f7f` includes the shared Custom Code list, editor and wizard from #1743. All 11 workflows passed before integration.
+- **In review** Managed snippet activation and verified import. Open Custom Code as an administrator with unfiltered HTML to copy existing snippets in batches. Preserve the original option for recovery. If the source changes, review it before resuming.
+- **Verification pending** Check the runtime, migration and browser tests before merge. Deployment and production data changes remain separate.
 
 ## Milestone Table of Contents & Overall Progress
 

@@ -25,6 +25,8 @@ final class SiteKitSnippets {
 		'mobile'  => '(max-width: 767px)',
 	];
 
+	public function __construct( private readonly ?\WPEssential\Modules\CustomCode\Persistence\CustomCodeRuntime $runtime = null ) {}
+
 	public function register(): void {
 		add_action( 'wp_enqueue_scripts', [ $this, 'styles' ], 100 );
 		add_action( 'wp_head', [ $this, 'headScripts' ], 99 );
@@ -298,7 +300,7 @@ final class SiteKitSnippets {
 	private function eligible( string $context = 'public' ): array {
 		return array_values(
 			array_filter(
-				self::ordered( $this->all() ),
+				self::ordered( $this->runtime?->rows( $this->all() ) ?? $this->all() ),
 				static function ( array $row ) use ( $context ): bool {
 					$location = $row['location'] ?? 'footer';
 					if ( ! self::isFreeType( $row['type'] ?? null ) || ! in_array( $location, self::LOCATIONS, true ) ) {
@@ -343,7 +345,7 @@ final class SiteKitSnippets {
 				continue;
 			}
 			$block = '/* ' . str_replace( '*/', '', $snippet['title'] ) . " */\n" . $source . "\n";
-			$media = self::SCOPES[ $snippet['scope'] ] ?? '';
+			$media = $snippet['managed_media'] ?? self::SCOPES[ $snippet['scope'] ] ?? '';
 			$css  .= $media !== '' ? '@media ' . $media . "{\n" . $block . "}\n" : $block;
 		}
 		if ( $css !== '' ) {

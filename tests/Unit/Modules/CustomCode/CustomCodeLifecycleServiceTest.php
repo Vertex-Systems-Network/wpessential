@@ -32,6 +32,19 @@ final class CustomCodeLifecycleServiceTest extends TestCase {
 		}
 	}
 
+	public function testUnsupportedActivationCannotWrite(): void {
+		foreach ( [ 'php', 'python', 'javascript' ] as $language ) {
+			$repository = new LifecycleRepository();
+			$repository->row += [ 'language' => $language, 'hook_location' => 'header_before', 'breakpoint_ids' => [ 'mobile' ] ];
+			try {
+				( new CustomCodeLifecycleService( $repository ) )->apply( 'row01', 1, 'activate' );
+				self::fail( 'Unsupported activation was accepted.' );
+			} catch ( RuntimeException ) {
+				self::assertSame( 1, $repository->row['revision_no'] );
+			}
+		}
+	}
+
 	public function testInvalidActionsAndStatesCannotWrite(): void {
 		foreach ( [
 			[ 'row01', 1, 'publish', 'draft', false ],

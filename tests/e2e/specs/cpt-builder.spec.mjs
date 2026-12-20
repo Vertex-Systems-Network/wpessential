@@ -980,6 +980,14 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
     if (body.get('type') === 'custom-code.list') {
       return reply({ items: draft ? [draft] : [], total: draft ? 1 : 0, page: 1, total_pages: 1, views: { all: draft ? 1 : 0 } });
     }
+    if (body.get('type') === 'custom-code.lifecycle') {
+      expect(payload.id).toBe(draft.id);
+      expect(payload.expected_revision).toBe(draft.revision_no);
+      expect(['activate', 'disable']).toContain(payload.operation);
+      draft.status = payload.operation === 'activate' ? 'active' : 'inactive';
+      draft.revision_no++;
+      return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
+    }
     expect(body.get('type')).toBe('custom-code.editor');
     if (payload.operation === 'save') {
       expect(payload.record.expected_revision).toBe(draft?.revision_no);
@@ -1121,4 +1129,12 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await discard.getByRole('button', { name: 'Discard changes' }).click();
   await expect(form).toBeHidden();
   await expect(add).toBeFocused();
+  await row.locator('[data-wpe-column="name"]').hover();
+  await row.locator('[data-wpe-row-action="publish"]').click();
+  await page.getByRole('dialog', { name: 'Activate this snippet?' }).getByRole('button', { name: 'Activate', exact: true }).click();
+  await expect(row.locator('[data-wpe-row-action="disable"]')).toHaveCount(1);
+  await row.locator('[data-wpe-column="name"]').hover();
+  await row.locator('[data-wpe-row-action="disable"]').click();
+  await expect(row.locator('[data-wpe-row-action="edit"]')).toHaveCount(1);
+  expect(draft.status).toBe('inactive');
 });

@@ -24,6 +24,19 @@ final class CustomCodeLegacyImportBatchService {
 		private readonly CustomCodeLegacyImportMapper $mapper = new CustomCodeLegacyImportMapper(),
 	) {}
 
+	/**
+	 * A verified manifest is authoritative even if a stale client later edits the backup option.
+	 *
+	 * @return list<string>
+	 */
+	public function verifiedIds(): array {
+		$state = $this->checkpoints->read();
+		if ( ( $state['phase'] ?? '' ) !== 'verified' || ( $state['verified_ids'] ?? '' ) === '' ) {
+			return [];
+		}
+		return explode( ',', (string) $state['verified_ids'] );
+	}
+
 	/** @return array<string,int|string|bool> */
 	public function preview(): array {
 		return $this->preview->previewRows( $this->source->read() );
@@ -47,6 +60,7 @@ final class CustomCodeLegacyImportBatchService {
 		$count      = (int) ( $assessment['source_count'] ?? 0 );
 
 		return $assessment + [
+			'runtime_ready'      => $matches && $phase === 'verified' && isset( $checkpoint['verified_ids'] ),
 			'checkpoint_phase'   => $phase,
 			'checkpoint_offset'  => $offset,
 			'checkpoint_matches' => $matches,
@@ -109,6 +123,9 @@ final class CustomCodeLegacyImportBatchService {
 				'verified'    => false,
 				'next_offset' => 0,
 			];
+		}
+		if ( $restart && ( $state['phase'] ?? '' ) === 'verified' && ( $state['verified_ids'] ?? '' ) !== '' ) {
+			throw new RuntimeException( 'The verified snapshot already owns snippet output.' );
 		}
 		if ( $restart || $state === null ) {
 			$state = $this->newCheckpoint( $digest, count( $rows ) );
@@ -218,6 +235,7 @@ final class CustomCodeLegacyImportBatchService {
 			];
 		}
 
+		$state['verified_ids'] = implode( ',', $ids );
 		$state['phase']      = 'verified';
 		$state['verified_at'] = time();
 		$state['updated_at']  = time();

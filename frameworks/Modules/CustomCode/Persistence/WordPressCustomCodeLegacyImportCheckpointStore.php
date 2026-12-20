@@ -25,7 +25,7 @@ final class WordPressCustomCodeLegacyImportCheckpointStore implements CustomCode
 			return null;
 		}
 		$clean = [];
-		foreach ( [ 'version', 'phase', 'source_digest', 'observed_digest', 'source_count', 'next_offset', 'imported_count', 'started_at', 'started_by', 'updated_at', 'verified_at' ] as $key ) {
+		foreach ( [ 'version', 'phase', 'source_digest', 'observed_digest', 'source_count', 'next_offset', 'imported_count', 'started_at', 'started_by', 'updated_at', 'verified_at', 'verified_ids' ] as $key ) {
 			if ( ! array_key_exists( $key, $state ) ) {
 				continue;
 			}
