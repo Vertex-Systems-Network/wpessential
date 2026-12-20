@@ -1171,3 +1171,43 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(row.locator('[data-wpe-row-action="publish"]')).toHaveCount(1);
   expect(draft.status).toBe('inactive');
 });
+
+test('configuration alone renders another builder and round-trips typed fields', async ({ page }) => {
+  await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1');
+  const root = page.locator('[data-wpe-configured-builder]');
+  await expect(root).toHaveAttribute('data-wpe-mounted', '1');
+  const list = root.locator('[data-wpe-list]');
+  const editor = root.locator('[data-wpe-editor]');
+  const name = editor.locator('#wpessential-example-books-field-name');
+  const featured = editor.locator('#wpessential-example-books-field-featured');
+  const save = async () => {
+    await Promise.all([
+      page.waitForEvent('domcontentloaded', { timeout: 15000 }),
+      editor.locator('button[type="submit"]').click(),
+    ]);
+    await expect(root).toHaveAttribute('data-wpe-mounted', '1');
+  };
+  await list.locator('[data-wpe-managed-add]').click();
+  await expect(editor.locator('[data-wpe-builder-workspace]')).toBeVisible();
+  await expect(name).toHaveAttribute('required', /.*/);
+  await name.fill('A book');
+  await editor.locator('#wpessential-example-books-field-pages').fill('42');
+  await featured.check({ force: true });
+  await save();
+  const row = list.locator('[data-wpe-configured-row="book"]');
+  await expect(row).toContainText('A book');
+  await expect(row).toContainText('42');
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await expect(name).toHaveValue('A book');
+  await expect(featured).toBeChecked();
+  await expect(editor.locator('#wpessential-example-books-revision')).toHaveValue('1');
+  await name.fill('Updated book');
+  await save();
+  await expect(row).toContainText('Updated book');
+  await row.getByRole('button', { name: 'Edit' }).click();
+  await expect(editor.locator('#wpessential-example-books-revision')).toHaveValue('2');
+  await editor.locator('[data-wpe-return]').click();
+  await list.locator('[data-wpe-managed-add]').click();
+  await expect(name).toHaveValue('');
+  await expect(featured).not.toBeChecked();
+});
