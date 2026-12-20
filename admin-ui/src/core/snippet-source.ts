@@ -1,3 +1,4 @@
+import { correctionTools } from './snippet-corrections';
 import { ajax } from './ajax';
 
 let coreFunctions: Promise<string[]> | undefined;
@@ -76,10 +77,12 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		control.onclick = run;
 		parent.append( control );
 	};
+	const resetCorrections = correctionTools( bar, area, language, current );
 	let candidates: string[] = [];
 	let generation = 0;
 	const refresh = () => {
 		const version = ++generation;
+		resetCorrections();
 		candidates = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
 		if ( language.value === 'javascript' ) candidates.push( ...wordpressScripts() );
 		if ( language.value === 'php' ) void wordpressFunctions().then( names => {

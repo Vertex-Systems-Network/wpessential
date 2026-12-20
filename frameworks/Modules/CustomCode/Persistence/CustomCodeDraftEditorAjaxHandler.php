@@ -20,6 +20,9 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'php-check' ) {
+			return CustomCodePhpCheck::inspect( $payload['source'] ?? null );
+		}
 		if ( $operation === 'completions' ) {
 			$root = wp_normalize_path( ABSPATH );
 			$names = [];
