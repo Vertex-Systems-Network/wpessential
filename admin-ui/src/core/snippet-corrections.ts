@@ -64,11 +64,12 @@ export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement,
 		const mode = language.value;
 		const unchanged = () => request === version && mode === language.value && read() === original;
 		check.disabled = true;
+		note.textContent = 'Checking code…';
 		try {
 			let proposal = corrections( mode, original );
 			if ( mode === 'php' ) {
 				const result = await ajax<{valid:boolean;message:string;line:number;semicolon:boolean}>( 'custom-code.editor', { operation: 'php-check', source: original } );
-				if ( !unchanged() ) return;
+				if ( !unchanged() ) { if ( version === request ) note.textContent = 'Code changed. Check again.'; return; }
 				note.textContent = result.valid ? result.message : 'Line ' + result.line + ': ' + result.message;
 				if ( !result.semicolon ) return;
 				proposal = original + ';';
@@ -88,7 +89,7 @@ export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement,
 				reset();
 			};
 		} catch ( error ) {
-			if ( unchanged() ) note.textContent = error instanceof Error ? error.message : 'Check unavailable.';
+			if ( version === request ) note.textContent = error instanceof Error && error.message ? error.message : 'Check unavailable.';
 		} finally { if ( request === version ) check.disabled = false; }
 	};
 	return reset;

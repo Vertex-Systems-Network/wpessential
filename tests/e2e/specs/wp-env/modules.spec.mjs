@@ -623,12 +623,16 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await expect(managedEditor.locator('#wpessential-custom-code-status option[value="active"]')).toBeDisabled();
       await phpEditor.locator('.CodeMirror-lines').click();
       await page.keyboard.insertText('<?php echo "inert"');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
+      await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert"');
       const checkCode = managedEditor.getByRole('button', { name: 'Check & fix', exact: true });
       await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
       await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
       await managedEditor.getByRole('button', { name: 'Undo fix', exact: true }).click();
       await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
       await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
       await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
       await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert";');
       await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert";');
