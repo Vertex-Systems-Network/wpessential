@@ -1,3 +1,4 @@
+import { builderRequest } from './core/builder-request';
 import { readTransfer } from './core/transfer-json';
 import { importPreviewGuard } from './core/import-preview';
 
@@ -159,37 +160,8 @@ async function requestPreview(
 	if ( definitionId !== '' ) {
 		request.id = definitionId;
 	}
-	const body = new URLSearchParams();
-	body.set( 'action', main.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( request ) );
-	const response = await fetch( main.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const envelope: unknown = await response.json();
-	if (
-		! isRecord( envelope ) ||
-		envelope.success !== true ||
-		! isRecord( envelope.data )
-	) {
-		let message = 'CPT UI import preview failed.';
-		if (
-			isRecord( envelope ) &&
-			isRecord( envelope.error ) &&
-			typeof envelope.error.message === 'string'
-		) {
-			message = envelope.error.message;
-		}
-		throw new Error( message );
-	}
-
-	const report = parseReport( envelope.data );
+	const data = await builderRequest( main, route, request, 'CPT UI import preview failed.' );
+	const report = parseReport( data );
 	if ( ! report ) {
 		throw new Error(
 			'CPT UI import preview returned an invalid response.'

@@ -1,3 +1,4 @@
+import { builderRequest as postCptRoute } from './core/builder-request';
 import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
 import { clearReport, renderReport } from './core/editor-report';
 import { registrations } from './core/builder-config';
@@ -425,38 +426,6 @@ function clearValidationReport(): void {
 	clearReport( 'cpt' );
 }
 
-async function postCptRoute(
-	bootstrap: CptBootstrap,
-	route: CptRoute,
-	payload: CptPayload
-): Promise< unknown > {
-	const body = new URLSearchParams();
-	body.set( 'action', bootstrap.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( payload ) );
-
-	const response = await fetch( bootstrap.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const value: unknown = await response.json();
-	if ( ! isBootstrapRecord( value ) || typeof value.success !== 'boolean' ) {
-		throw new Error( 'WPEssential returned an invalid AJAX response.' );
-	}
-	const envelope = value as AjaxEnvelope;
-	if ( ! response.ok || ! envelope.success ) {
-		throw new Error(
-			envelope.error?.message ??
-				'The requested change could not be completed.'
-		);
-	}
-	return envelope.data;
-}
 
 function createCell( text: string ): HTMLTableCellElement {
 	const cell = document.createElement( 'td' );

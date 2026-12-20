@@ -1,3 +1,4 @@
+import { builderRequest } from './builder-request';
 type Route = { type: string; nonce: string };
 type Bootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: Route; restoreRevision?: Route } };
 type Summary = { revision: number; status: string; author: string; saved_at: string };
@@ -24,11 +25,9 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 		return button;
 	};
 	const request = async ( route: Route, payload: Record<string, unknown> ): Promise<Reply> => {
-		const body = new URLSearchParams( { action, type: route.type, nonce: route.nonce, payload_json: JSON.stringify( payload ) } );
-		const response = await fetch( url, { method: 'POST', credentials: 'same-origin', body } );
-		const envelope = await response.json() as { success?: boolean; data?: Reply };
-		if ( ! response.ok || ! envelope.success || ! envelope.data || envelope.data.error ) throw new Error( envelope.data?.error ?? 'Revision request failed.' );
-		return envelope.data;
+		const data = await builderRequest( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
+		if ( !data || data.error ) throw new Error( data?.error ?? 'Revision request failed.' );
+		return data;
 	};
 	const trigger = makeButton( 'Revision history' );
 	const refresh = (): void => { trigger.disabled = ! idInput?.value || Number( revisionInput?.value ) < 1; };

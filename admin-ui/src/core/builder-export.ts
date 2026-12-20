@@ -1,3 +1,4 @@
+import { builderRequest } from './builder-request';
 import { previewTransfer } from './transfer-json';
 import { showExportPreview } from './export-preview';
 
@@ -77,17 +78,10 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 		send.disabled = true;
 		status.textContent = '';
 		try {
-			const body = new URLSearchParams( {
-				action: bootstrap.ajaxAction,
-				type: route.type,
-				nonce: route.nonce,
-				payload_json: JSON.stringify( { id, expected_revision: revision, recipient: recipient.value, subject: subject.value, message: note.value } ),
-			} );
-			const response = await fetch( bootstrap.ajaxUrl, { method: 'POST', credentials: 'same-origin', body } );
-			const envelope = await response.json() as { success?: boolean; data?: { sent?: boolean; error?: string } };
-			if ( ! response.ok || ! envelope.success || ! envelope.data?.sent ) {
-				throw new Error( envelope.data?.error ?? 'Email could not be sent.' );
-			}
+			const data = await builderRequest( bootstrap, route, {
+				id, expected_revision: revision, recipient: recipient.value, subject: subject.value, message: note.value,
+			}, 'Email could not be sent.' ) as { sent?: boolean; error?: string } | undefined;
+			if ( !data?.sent ) throw new Error( data?.error ?? 'Email could not be sent.' );
 			status.textContent = 'Email accepted by the site mail service.';
 		} catch ( error ) {
 			status.textContent = error instanceof Error ? error.message : 'Email could not be sent.';
@@ -143,18 +137,10 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 		refresh();
 		feedback.textContent = '';
 		try {
-			const body = new URLSearchParams( {
-				action: bootstrap.ajaxAction,
-				type: route.type,
-				nonce: route.nonce,
-				payload_json: JSON.stringify( { id, expected_revision: revision, ...( json ? { format: 'json' } : {} ) } ),
-			} );
-			const response = await fetch( bootstrap.ajaxUrl, { method: 'POST', credentials: 'same-origin', body } );
-			const envelope = await response.json() as { success?: boolean; data?: ExportResponse };
-			const data = envelope.data;
-			if ( ! response.ok || ! envelope.success || ! data ) {
-				throw new Error( data?.error ?? 'Registration export could not be generated.' );
-			}
+			const data = await builderRequest( bootstrap, route, {
+				id, expected_revision: revision, ...( json ? { format: 'json' } : {} ),
+			}, 'Registration export could not be generated.' ) as ExportResponse | undefined;
+			if ( !data || data.error ) throw new Error( data?.error ?? 'Registration export could not be generated.' );
 			if ( ! form.isConnected || currentId() !== id || currentRevision() !== revision ) return;
 			if ( data.revision !== undefined && data.revision !== revision ) throw new Error( 'Export revision changed. Refresh and try again.' );
 			if ( json ) {
