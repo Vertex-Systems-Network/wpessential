@@ -132,7 +132,7 @@ const descriptions: Record<string, string> = {
 	permalink: 'Select the default, base-free or custom single-item URL structure.',
 	slug: 'URL path segment used for custom rewrite rules.',
 };
-export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' ): void {
+export function bindBuilderDescriptions( form: HTMLFormElement, prefix: string, subject: string ): void {
 	let sequence = 0;
 	const apply = (): void => {
 		for ( const control of form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( 'input:not([type="hidden"]):not([type="radio"]),select,textarea' ) ) {
@@ -160,15 +160,13 @@ export function bindBuilderDescriptions( form: HTMLFormElement, prefix: 'cpt' | 
 				continue;
 			}
 			const fieldLabel = control.labels?.[ 0 ]?.textContent?.replace( /\s+/g, ' ' ).trim() || control.getAttribute( 'aria-label' ) || 'This setting';
-			const fallback = prefix === 'cpt'
-				? `This controls ${ fieldLabel.toLowerCase() } for this post type in WordPress.`
-				: `This controls ${ fieldLabel.toLowerCase() } for this taxonomy in WordPress.`;
+			const fallback = `This controls ${ fieldLabel.toLowerCase() } for this ${ subject } in WordPress.`;
 			const note = document.createElement( 'span' );
 			note.className = 'wpe-ui-builder-option-description';
 			note.id = 'wpe-' + prefix + '-option-description-' + ++sequence;
 			note.textContent = text ?? fallback;
 			control.setAttribute( 'aria-describedby', [ control.getAttribute( 'aria-describedby' ), note.id ].filter( Boolean ).join( ' ' ) );
-			if ( wrapper.matches( 'label' ) && prefix === 'cpt' && wrapper.closest( '.wpessential-cpt-options--supports' ) ) {
+			if ( wrapper.matches( 'label' ) && wrapper.closest( '.wpessential-cpt-options--supports' ) ) {
 				const item = document.createElement( 'div' );
 				item.className = 'wpe-ui-builder-support-option';
 				wrapper.before( item );

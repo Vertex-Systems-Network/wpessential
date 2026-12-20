@@ -1,3 +1,4 @@
+import { commitTransfer, readTransfer } from './transfer-json';
 import { importPreviewGuard } from './import-preview';
 
 export interface JsonDraftImportConfig {
@@ -105,7 +106,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 				return false;
 			}
 			try {
-				JSON.parse( source.value ) as unknown;
+				readTransfer( source.value );
 				jsonValid = true;
 				source.removeAttribute( 'aria-invalid' );
 				if ( announce ) status.textContent = config.validMessage;
@@ -180,7 +181,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		formatJson.addEventListener( 'click', () => {
 			if ( busy || ! inspectJson( true ) ) return;
 			try {
-				const formatted = JSON.stringify( JSON.parse( source.value ) as unknown, null, 2 );
+				const formatted = JSON.stringify( readTransfer( source.value ), null, 2 );
 				if ( formatted.length > source.maxLength ) throw new Error( 'Formatted JSON exceeds the import size limit.' );
 				source.value = formatted;
 				changed();
@@ -225,9 +226,14 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 			sync();
 			status.textContent = 'Creating draft…';
 			try {
-				const result = await request( true, { source: reviewed, source_hash: hash, confirmed: true } );
-				if ( ! record( result ) || ! record( result.definition ) || typeof result.definition.id !== 'string' || result.definition.status !== 'draft' ) throw new Error( 'Import outcome uncertain. Reload the list before retrying.' );
-				openEditor( result.definition.id );
+				const saved = await commitTransfer( async () => {
+					const result = await request( true, { source: reviewed, source_hash: hash, confirmed: true } );
+					if ( !record( result ) || !record( result.definition ) || typeof result.definition.id !== 'string' || typeof result.definition.status !== 'string' ) {
+						throw new Error( 'Import outcome uncertain. Reload the list before retrying.' );
+					}
+					return { id: result.definition.id, status: result.definition.status };
+				} );
+				openEditor( saved.id );
 			} catch ( error ) {
 				status.textContent = error instanceof Error ? error.message : 'Import failed.';
 			} finally {

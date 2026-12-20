@@ -1,3 +1,6 @@
+import { builderRequest as postRoute } from './core/builder-request';
+import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
+import { clearReport, renderReport } from './core/editor-report';
 import { registrations } from './core/builder-config';
 import { renderRegistrationRows } from './core/registration-rows';
 import { registrationListing } from './core/builder-listing';
@@ -187,11 +190,6 @@ type EditorRequest = {
 	revision: number;
 	status: string;
 	payload: TaxonomyPayload;
-};
-type AjaxEnvelope = {
-	success: boolean;
-	data?: unknown;
-	error?: { code?: string; message?: string };
 };
 
 function isRecord( value: unknown ): value is RecordValue {
@@ -839,112 +837,10 @@ function renderDiagnostics( diagnostics: TaxonomyDiagnostics | null ): void {
 }
 
 function clearValidation(): void {
-	const report = document.getElementById( 'wpessential-taxonomy-validation' );
-	if ( report instanceof HTMLElement ) {
-		report.hidden = true;
-		report.classList.remove(
-			'notice',
-			'notice-error',
-			'notice-warning',
-			'notice-success'
-		);
-	}
+	clearReport( 'taxonomy' );
 	clearDiagnostics();
 }
 
-function renderValidation( report: ValidationReport ): void {
-	const container = document.getElementById(
-		'wpessential-taxonomy-validation'
-	);
-	if ( ! ( container instanceof HTMLElement ) ) {
-		return;
-	}
-
-	const summary = container.querySelector(
-		'[data-wpessential-taxonomy-validation-summary]'
-	);
-	const issues = container.querySelector(
-		'[data-wpessential-taxonomy-validation-issues]'
-	);
-	if (
-		! ( summary instanceof HTMLElement ) ||
-		! ( issues instanceof HTMLElement )
-	) {
-		return;
-	}
-
-	issues.replaceChildren();
-	for ( const issue of report.issues ) {
-		const item = document.createElement( 'li' );
-		item.textContent = `${ issue.severity.replaceAll( '_', ' ' ) }: ${
-			issue.message
-		}`;
-		item.dataset.wpessentialTaxonomyValidationSeverity = issue.severity;
-		issues.append( item );
-	}
-
-	const warningCount = report.issues.filter(
-		( issue ) => issue.severity !== 'blocked'
-	).length;
-	if ( report.valid ) {
-		summary.textContent =
-			warningCount === 0
-				? 'Validation passed. No blocking issues found.'
-				: `Validation passed with ${ warningCount } warning or informational item(s).`;
-	} else {
-		const blockedCount = report.issues.filter(
-			( issue ) => issue.severity === 'blocked'
-		).length;
-		summary.textContent = `Validation blocked by ${ blockedCount } issue(s). Resolve them before saving.`;
-	}
-
-	container.hidden = false;
-	container.classList.add( 'notice' );
-	container.classList.toggle( 'notice-error', ! report.valid );
-	container.classList.toggle(
-		'notice-warning',
-		report.valid && report.issues.length > 0
-	);
-	container.classList.toggle(
-		'notice-success',
-		report.valid && report.issues.length === 0
-	);
-	renderDiagnostics( report.diagnostics );
-}
-
-async function postRoute(
-	bootstrap: Bootstrap,
-	route: Route,
-	payload: TaxonomyPayload
-): Promise< unknown > {
-	const body = new URLSearchParams();
-	body.set( 'action', bootstrap.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( payload ) );
-
-	const response = await fetch( bootstrap.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const value: unknown = await response.json();
-	if ( ! isRecord( value ) || typeof value.success !== 'boolean' ) {
-		throw new Error( 'WPEssential returned an invalid AJAX response.' );
-	}
-
-	const envelope = value as AjaxEnvelope;
-	if ( ! response.ok || ! envelope.success ) {
-		throw new Error(
-			envelope.error?.message ??
-				'The requested change could not be completed.'
-		);
-	}
-	return envelope.data;
-}
 
 function cell( text: string, column?: string ): HTMLTableCellElement {
 	const element = document.createElement( 'td' );
@@ -1181,7 +1077,6 @@ function boot(): void {
 	traceBoot( 'argument schemas rendered' );
 
 	let definitions = sortedDefinitions( bootstrap.definitions );
-	let busy = false;
 	let editorSafety: TaxonomyEditorSafety | null = null;
 
 	const refresh = async (): Promise< void > => {
@@ -1209,31 +1104,12 @@ function boot(): void {
 		if ( ! report ) {
 			throw new Error( 'The Taxonomy validation response was invalid.' );
 		}
-		renderValidation( report );
+		renderReport( 'taxonomy', report );
+		renderDiagnostics( report.diagnostics );
 		return report;
 	};
 
-	const run = async ( operation: () => Promise< void > ): Promise< void > => {
-		if ( busy ) {
-			return;
-		}
-		busy = true;
-		root.setAttribute( 'aria-busy', 'true' );
-		setNotice( '' );
-		try {
-			await operation();
-		} catch ( error ) {
-			setNotice(
-				error instanceof Error
-					? error.message
-					: 'The requested change could not be completed.',
-				true
-			);
-		} finally {
-			busy = false;
-			root.removeAttribute( 'aria-busy' );
-		}
-	};
+	const run = editorRunner( root, setNotice );
 
 	const form = document.getElementById( 'wpessential-taxonomy-form' );
 	if ( form instanceof HTMLFormElement ) {
@@ -1241,22 +1117,15 @@ function boot(): void {
 			JSON.stringify( collectEditor( definitions ) )
 		);
 		traceBoot( 'editor safety bound' );
-		form.addEventListener( 'input', clearValidation );
-		form.addEventListener( 'change', clearValidation );
-		form.addEventListener( 'submit', ( event ) => {
-			event.preventDefault();
-			void run( async () => {
-				const editor = collectEditor( definitions );
-				const report = await validate( editor );
-				if ( ! report.valid ) {
-					revealBuilderReport( 'taxonomy' );
-					setNotice(
-						'Taxonomy was not saved because validation found blocking issues.',
-						true
-					);
-					return;
-				}
-
+		bindEditorWorkflow( form, {
+			run,
+			clear: clearValidation,
+			prepare: () => collectEditor( definitions ),
+			validateButton: buttonInput( 'wpessential-taxonomy-validate' ),
+			validate: async editor => ( await validate( editor ) ).valid,
+			reveal: () => revealBuilderReport( 'taxonomy' ),
+			blocked: () => setNotice( 'Taxonomy was not saved because validation found blocking issues.', true ),
+			save: async editor => {
 				const data = await postRoute(
 					bootstrap,
 					bootstrap.routes.save,
@@ -1278,19 +1147,10 @@ function boot(): void {
 				setNotice(
 					editor.id === '' ? 'Taxonomy created.' : 'Taxonomy updated.'
 				);
-			} );
+			},
 		} );
 	}
 
-	buttonInput( 'wpessential-taxonomy-validate' )?.addEventListener(
-		'click',
-		() => {
-			void run( async () => {
-				await validate( collectEditor( definitions ) );
-				revealBuilderReport( 'taxonomy' );
-			} );
-		}
-	);
 	buttonInput( 'wpessential-taxonomy-cancel' )?.addEventListener(
 		'click',
 		() => {

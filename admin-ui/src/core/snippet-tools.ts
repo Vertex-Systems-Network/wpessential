@@ -1,3 +1,4 @@
+import { commitTransfer } from './transfer-json';
 import { compareSnippet } from './snippet-comparison';
 import { ajax } from './ajax';
 import { confirmDialog } from './dialog';
@@ -22,8 +23,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			if ( !await confirmDialog( { title: 'Import as a new draft?', message: 'Review imported code before activation. Existing snippets will be kept.', confirmLabel: 'Import draft' } ) ) return;
 			record.priority = Number( record.priority );
 			if ( Array.isArray( record.display_rules ) && !record.display_rules.length ) record.display_rules = {};
-			const result = await ajax<{status:string}>( endpoint, { operation: 'save', record } );
-			if ( result.status !== 'draft' ) throw new Error( 'Could not verify import.' );
+			await commitTransfer( () => ajax<{ id: string; status: string }>( endpoint, { operation: 'save', record } ) );
 			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 			message( 'Imported one inactive draft.' );
 		},

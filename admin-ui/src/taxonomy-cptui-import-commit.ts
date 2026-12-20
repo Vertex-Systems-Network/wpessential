@@ -1,3 +1,5 @@
+import { builderRequest } from './core/builder-request';
+import { commitTransfer, readTransfer } from './core/transfer-json';
 type RecordValue = Record< string, unknown >;
 
 type MainBootstrap = {
@@ -74,7 +76,7 @@ function sourceObject(): RecordValue | null {
 		return null;
 	}
 	try {
-		const value: unknown = JSON.parse( source.value );
+		const value: unknown = readTransfer( source.value );
 		return isRecord( value ) ? value : null;
 	} catch {
 		return null;
@@ -207,37 +209,8 @@ async function requestCommit(
 		throw new Error( 'CPT UI import commit is unavailable on this page.' );
 	}
 
-	const body = new URLSearchParams();
-	body.set( 'action', main.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( payload ) );
-	const response = await fetch( main.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const envelope: unknown = await response.json();
-	if (
-		! isRecord( envelope ) ||
-		envelope.success !== true ||
-		! isRecord( envelope.data )
-	) {
-		let message = 'CPT UI import commit failed.';
-		if (
-			isRecord( envelope ) &&
-			isRecord( envelope.error ) &&
-			typeof envelope.error.message === 'string'
-		) {
-			message = envelope.error.message;
-		}
-		throw new Error( message );
-	}
-
-	const definition = parseSavedDefinition( envelope.data );
+	const data = await builderRequest( main, route, payload, 'CPT UI import commit failed.' );
+	const definition = parseSavedDefinition( data );
 	if ( ! definition ) {
 		throw new Error( 'CPT UI import commit returned an invalid response.' );
 	}
@@ -282,7 +255,7 @@ async function commitCreate(): Promise< void > {
 	}
 	setImportStatus( 'Importing through the canonical Taxonomy save path…' );
 	try {
-		const definition = await requestCommit( { source } );
+		const definition = await commitTransfer( () => requestCommit( { source } ) );
 		announceCommitted( definition );
 		setImportStatus(
 			'Taxonomy imported as a new draft through the canonical save path.'
@@ -331,11 +304,11 @@ async function commitUpdate(): Promise< void > {
 		`Updating current Definition from revision ${ target.revision } through canonical CAS…`
 	);
 	try {
-		const definition = await requestCommit( {
+		const definition = await commitTransfer( () => requestCommit( {
 			source,
 			id: target.id,
 			expected_revision: target.revision,
-		} );
+		} ), target );
 		announceCommitted( definition );
 		setImportStatus(
 			`Current Taxonomy Definition updated to revision ${ definition.revision }.`

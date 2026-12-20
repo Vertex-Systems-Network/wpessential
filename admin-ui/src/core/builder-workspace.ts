@@ -23,6 +23,7 @@ interface WorkspaceOptions {
 	registration?: {
 		prefix: 'cpt' | 'taxonomy';
 		bootstrapId: string;
+		subject: string;
 		save: string;
 		create: string;
 		beforeReset?: ( form: HTMLFormElement ) => void;
@@ -403,7 +404,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 	form.append( layout );
 	if ( registration ) bindBuilderReport( form, registration.prefix );
 	bindBuilderHelp( form );
-	if ( registration ) bindBuilderDescriptions( form, registration.prefix );
+	if ( registration ) bindBuilderDescriptions( form, registration.prefix, registration.subject );
 
 	bindSchemaVisibility( form );
 
