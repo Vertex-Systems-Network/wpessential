@@ -1,3 +1,39 @@
+import { ajax } from './ajax';
+
+let coreFunctions: Promise<string[]> | undefined;
+function wordpressFunctions(): Promise<string[]> {
+	coreFunctions ??= ajax<{functions:string[]}>( 'custom-code.editor', { operation: 'completions' } )
+		.then( data => data.functions.filter( word => /^[a-z][a-z0-9_]+\(\)$/i.test( word ) ) ).catch( () => [] );
+	return coreFunctions;
+}
+
+// Read data properties only. Suggesting JavaScript must never invoke a getter.
+function wordpressScripts(): string[] {
+	const names: string[] = [];
+	const root = Object.getOwnPropertyDescriptor( window, 'wp' )?.value as object | undefined;
+	if ( !root ) return names;
+	for ( const [ name, descriptor ] of Object.entries( Object.getOwnPropertyDescriptors( root ) ) ) {
+		if ( !/^[a-z_$][\w$]*$/i.test( name ) ) continue;
+		if ( typeof descriptor.value === 'function' ) names.push( 'wp.' + name + '()' );
+		if ( !descriptor.value || typeof descriptor.value !== 'object' ) continue;
+		for ( const [ key, entry ] of Object.entries( Object.getOwnPropertyDescriptors( descriptor.value as object ) ) ) {
+			if ( /^[a-z_$][\w$]*$/i.test( key ) && typeof entry.value === 'function' ) names.push( 'wp.' + name + '.' + key + '()' );
+		}
+	}
+	return names;
+}
+
+function nearMatch( token: string, candidate: string ): boolean {
+	const word = candidate.replace( /\(\)$/, '' ).toLowerCase();
+	const input = token.toLowerCase();
+	if ( input.length < 4 || Math.abs( word.length - input.length ) > 1 ) return false;
+	let index = 0;
+	while ( index < input.length && word[ index ] === input[ index ] ) index++;
+	if ( word.length !== input.length ) return word.slice( index + Number( word.length > input.length ) ) === input.slice( index + Number( input.length > word.length ) );
+	return word.slice( index + 1 ) === input.slice( index + 1 ) ||
+		( word[ index ] === input[ index + 1 ] && word[ index + 1 ] === input[ index ] && word.slice( index + 2 ) === input.slice( index + 2 ) );
+}
+
 type Position = { line: number; ch: number };
 export type CodeEditor = {
 	on( event: 'change', callback: ( editor: CodeEditor ) => void ): void;
@@ -40,9 +76,17 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		control.onclick = run;
 		parent.append( control );
 	};
+	let candidates: string[] = [];
+	let generation = 0;
 	const refresh = () => {
+		const version = ++generation;
+		candidates = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
+		if ( language.value === 'javascript' ) candidates.push( ...wordpressScripts() );
+		if ( language.value === 'php' ) void wordpressFunctions().then( names => {
+			if ( version === generation ) candidates.push( ...names );
+		} );
 		menu.hidden = true;
-		guide.textContent = ( guides[ language.value ]?.[ 0 ] ?? '' ) + ( [ 'css', 'scss', 'html', 'javascript', 'php' ].includes( language.value ) ? '' : ' Storage only.' );
+		guide.textContent = ( guides[ language.value ]?.[ 0 ] ?? '' ) + ( [ 'css', 'scss', 'html', 'javascript', 'php' ].includes( language.value ) ? '' : ' Storage only.' ) + ' Type a prefix or a misspelled name and press Ctrl+Space to review matches.';
 	};
 	const normalize = () => {
 		const cm = current();
@@ -68,8 +112,10 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		const prefix = before.match( /[\w.$@:-]+$/ )?.[ 0 ] ?? '';
 		menu.replaceChildren();
 		menu.hidden = false;
-		const entries = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
-		for ( const word of entries.filter( entry => entry.toLowerCase().startsWith( prefix.toLowerCase() ) ) ) {
+		const entries = Array.from( new Set( candidates ) );
+		const matches = entries.filter( entry => entry.toLowerCase().startsWith( prefix.toLowerCase() ) );
+		const proposals = matches.length ? matches : entries.filter( entry => nearMatch( prefix, entry ) );
+		for ( const word of proposals.slice( 0, 24 ) ) {
 			button( menu, word, () => {
 				if ( cm && pos ) {
 					cm.replaceRange( word, { line: pos.line, ch: pos.ch - prefix.length }, pos );
@@ -99,6 +145,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	area.addEventListener( 'keydown', event => {
 		if ( event.ctrlKey && event.code === 'Space' ) { event.preventDefault(); suggest(); }
 	} );
+	field.addEventListener( 'input', () => { menu.hidden = true; } );
 	field.addEventListener( 'keydown', event => { if ( event.key === 'Escape' ) menu.hidden = true; } );
 	return { refresh, normalize, suggest };
 }

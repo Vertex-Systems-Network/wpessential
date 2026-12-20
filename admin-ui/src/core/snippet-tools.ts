@@ -1,3 +1,4 @@
+import { compareSnippet } from './snippet-comparison';
 import { ajax } from './ajax';
 import { confirmDialog } from './dialog';
 import { moduleTransfer } from './module-transfer';
@@ -40,7 +41,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 	};
 	const add = panel.querySelector<HTMLElement>( '[data-wpe-managed-add]' );
 	if ( add?.parentElement ) add.after( action( add.parentElement, 'Import JSON', () => file.click() ) );
-	return ( form: HTMLElement, saved: {id:string;revision_no:string|number} | null, feedback: HTMLElement ) => {
+	return ( form: HTMLElement, saved: {id:string;revision_no:string|number} | null, feedback: HTMLElement, restored: () => void, dirty: () => boolean ) => {
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );
 		const activity = form.querySelector<HTMLElement>( '[data-wpe-builder-card="activity"]' );
 		if ( !tools || !activity ) return;
@@ -96,6 +97,11 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 				for ( const item of result.items ) {
 					const line = document.createElement( 'li' );
 					line.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + item.created_at + ' UTC';
+					const number = Number( item.revision_no );
+					if ( number < revision ) action( line, 'Compare #' + number, compare => {
+						compare.disabled = true;
+						void compareSnippet( compare, id, revision, number, restored, dirty ).catch( failed ).finally( () => { compare.disabled = false; } );
+					} );
 					list.append( line );
 				}
 				if ( !result.items.length ) list.textContent = 'No revisions available.';

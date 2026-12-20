@@ -2754,3 +2754,14 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	> .wpe-ui-field > label { order: -2; }
 	> .wpe-ui-field > .description { order: -1; }
 }
+
+dialog.wpe-ui-dialog.wpe-snippet-compare {
+	width: min(92vw, 1080px);
+	max-width: 92vw;
+	max-height: 85vh;
+	overflow: auto;
+	table { table-layout: fixed; }
+	th:first-child { width: 18%; }
+	pre { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; max-height: 45vh; overflow: auto; }
+	button { margin-inline-end: 8px; }
+}

@@ -483,6 +483,36 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
   try {
     await audit('site-kit', 'snippet admin lifecycle and frontend isolation', async () => {
       run('update_option("wpessential_site_kit_snippets", []); echo "ready";');
+      // Exercise real site-scoped SQL and stop mail at the WordPress transport boundary.
+      const checked = JSON.parse(run(String.raw`
+        global $wpdb;
+        $db = new \WPEssential\Platform\Database\NativeWpdbAdapter($wpdb);
+        $repo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($db, get_current_network_id(), get_current_blog_id());
+        $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
+        $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
+        $handler = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditorAjaxHandler($editor);
+        $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
+        $id = $editor->save($data, get_current_user_id())['id'];
+        try {
+          $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
+          $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
+          $prior = $handler->handle(['operation'=>'compare'] + $request);
+          $restore = $handler->handle(['operation'=>'restore','confirmed'=>true] + $request);
+          $stale = false;
+          try { $handler->handle(['operation'=>'restore','confirmed'=>true] + $request); } catch (RuntimeException $e) { $stale = true; }
+          $mail = null;
+          add_filter('pre_wp_mail', static function($result, $args) use (&$mail) { $mail = $args; return true; }, PHP_INT_MAX, 2);
+          $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          $payload = json_decode($mail['message'], true);
+          $functions = $handler->handle(['operation'=>'completions']);
+          echo wp_json_encode([$prior['source_code'], $restore['status'], $restore['revision_no'], $restore['display_rules']['exclude_ids'], $stale, $mail['to'], $payload['record']['source_code'], in_array('get_option()', $functions['functions'], true)]);
+        } finally {
+          delete_transient('wpe_cc_mail_' . get_current_user_id());
+          $wpdb->delete($tables->revisions, ['snippet_id'=>$id,'network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()]);
+          $wpdb->delete($tables->snippets, ['id'=>$id,'network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()]);
+        }
+      `));
+      expect(checked).toEqual(['body{color:red}', 'draft', 3, [53], true, 'qa@example.invalid', 'body{color:red}', true]);
       await openAdmin(page, 'wpessential-site-kit&group=snippets');
       await expect(page).toHaveURL(/page=wpessential-custom-code/);
       await openAdmin(page, 'wpessential-site-kit');
@@ -493,6 +523,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         const params = new URLSearchParams(route.request().postData() || '');
         if (params.get('type') === 'custom-code.editor') {
           const payload = JSON.parse(params.get('payload_json') || '{}');
+          if (payload.operation === 'completions') {
+            await route.continue();
+            return;
+          }
           editorRequests.push(payload);
           const data = payload.operation === 'read'
             ? { id: 'listitem1', name: 'Remote sample', description: 'Synthetic test row',
