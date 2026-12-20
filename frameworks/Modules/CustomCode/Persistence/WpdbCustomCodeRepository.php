@@ -588,6 +588,22 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		return array_values( $this->database->getResults( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id ) ) );
 	}
 
+	/** @return array<string,mixed> */
+	public function revision( string $id, int $number ): array {
+		$sql = "SELECT snapshot_json, checksum FROM `{$this->tables->revisions}` "
+			. 'WHERE network_id = %d AND site_id = %d AND snippet_id = %s AND revision_no = %d LIMIT 1';
+		$row = $this->database->getRow( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id, $number ) );
+		$json = $row['snapshot_json'] ?? null;
+		if ( ! is_string( $json ) || ! hash_equals( (string) ( $row['checksum'] ?? '' ), hash( 'sha256', $json ) ) ) {
+			throw new RuntimeException( 'The requested revision is missing or corrupt.' );
+		}
+		$snapshot = json_decode( $json, true );
+		if ( ! is_array( $snapshot ) || ( $snapshot['id'] ?? null ) !== $id || ( $snapshot['schema_version'] ?? null ) !== 1 ) {
+			throw new RuntimeException( 'Unsupported snippet revision.' );
+		}
+		return $snapshot;
+	}
+
 	private function saveRevisionRow(
 		string $id,
 		int $revisionNo,

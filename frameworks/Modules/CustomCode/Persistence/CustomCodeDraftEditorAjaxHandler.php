@@ -20,6 +20,29 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'completions' ) {
+			$root = wp_normalize_path( ABSPATH );
+			$names = [];
+			foreach ( get_defined_functions()['user'] as $name ) {
+				if ( ! preg_match( '/^[a-z][a-z0-9_]+$/iD', $name ) ) {
+					continue;
+				}
+				$function = new \ReflectionFunction( $name );
+				$file = wp_normalize_path( (string) $function->getFileName() );
+				if ( str_starts_with( $file, $root . 'wp-includes/' ) || str_starts_with( $file, $root . 'wp-admin/includes/' ) ) {
+					$names[] = $function->getName() . '()';
+				}
+			}
+			sort( $names );
+			return [ 'functions' => $names ];
+		}
+		if ( in_array( $operation, [ 'compare', 'restore' ], true ) ) {
+			if ( ! is_string( $payload['id'] ?? null ) || ! is_int( $payload['number'] ?? null )
+				|| ! is_int( $payload['expected_revision'] ?? null ) || ( $operation === 'restore' && ( $payload['confirmed'] ?? false ) !== true ) ) {
+				throw new InvalidArgumentException( 'Invalid revision request.' );
+			}
+			return $this->editor->revision( $payload['id'], $payload['number'], $payload['expected_revision'], $operation === 'restore' );
+		}
 		if ( $operation === 'history' && is_string( $payload['id'] ?? null ) ) {
 			return [ 'items' => $this->editor->history( $payload['id'] ) ];
 		}

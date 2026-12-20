@@ -107,6 +107,29 @@ final readonly class CustomCodeDraftEditor {
 		return $this->repository->history( $id );
 	}
 
+	/** @return array<string,mixed> */
+	public function revision( string $id, int $number, int $expected, bool $restore ): array {
+		$current = $this->existing( $id );
+		if ( ! $this->repository instanceof WpdbCustomCodeRepository || $number < 1 || $number >= $expected
+			|| (int) $current['revision_no'] !== $expected || ! empty( $current['is_locked'] ) || $current['status'] === 'trash' ) {
+			throw new RuntimeException( 'Revision unavailable. Reload the snippet and check its status.' );
+		}
+		$snapshot = $this->repository->revision( $id, $number );
+		$snapshot['revision_no'] = $number;
+		if ( ! $restore ) {
+			return $this->view( $snapshot );
+		}
+		foreach ( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] as $field ) {
+			$current[ $field ] = $snapshot[ $field ];
+		}
+		$current['status'] = 'draft';
+		$current['display_rules']['inert'] = true;
+		$current['expected_revision'] = $expected;
+		$current['revision_reason'] = 'restore';
+		$this->repository->save( $current );
+		return $this->read( $id );
+	}
+
 	/** @param mixed $value @return list<string> */
 	private static function breakpointIds( mixed $value ): array {
 		if ( ! is_array( $value ) || ! array_is_list( $value ) || count( $value ) > 20 ) {
@@ -150,6 +173,22 @@ final readonly class CustomCodeDraftEditor {
 		if ( $condition !== 'pages' && $normalizedIds !== [] ) {
 			throw new InvalidArgumentException( 'Page targeting requires the pages condition.' );
 		}
+		$targets = [];
+		foreach ( [ 'roles', 'post_types', 'exclude_ids' ] as $field ) {
+			$items = array_key_exists( $field, $value ) ? $value[ $field ] : [];
+			if ( ! is_array( $items ) || ! array_is_list( $items ) || count( $items ) > 100 ) {
+				throw new InvalidArgumentException( 'Invalid targeting list.' );
+			}
+			foreach ( $items as $item ) {
+				$valid = $field === 'exclude_ids'
+					? is_int( $item ) && $item > 0 && $item <= 9007199254740991
+					: is_string( $item ) && preg_match( '/^[a-z0-9_-]{1,64}$/D', $item ) === 1;
+				if ( ! $valid ) {
+					throw new InvalidArgumentException( 'Invalid role, post type or excluded ID.' );
+				}
+			}
+			$targets[ $field ] = array_values( array_unique( $items ) );
+		}
 		$audience = $value['audience'] ?? 'all';
 		$starts = $value['starts'] ?? 0;
 		$ends = $value['ends'] ?? 0;
@@ -158,7 +197,11 @@ final readonly class CustomCodeDraftEditor {
 			|| max( $starts, $ends ) > 253402300799 || ( $ends > 0 && $starts >= $ends ) ) {
 			throw new InvalidArgumentException( 'Check the audience and ensure the end is after the start.' );
 		}
-		return [
+		if ( ( $audience === 'out' && $targets['roles'] !== [] )
+			|| ( in_array( $scope, [ 'login', 'admin' ], true ) && ( $targets['post_types'] !== [] || $targets['exclude_ids'] !== [] ) ) ) {
+			throw new InvalidArgumentException( 'Roles require signed-in visitors. Post filters require the public site.' );
+		}
+		return $targets + [
 			'audience' => $audience,
 			'starts' => $starts,
 			'ends' => $ends,

@@ -23,6 +23,13 @@ final class CustomCodeEditorConfig {
 				'attributes' => [ 'data-device-icon' => $device['icon'] ],
 			];
 		}
+		$roles = function_exists( 'wp_roles' ) ? wp_roles()->get_names() : [];
+		$postTypes = [];
+		if ( function_exists( 'get_post_types' ) ) {
+			foreach ( get_post_types( [ 'public' => true ], 'objects' ) as $postType ) {
+				$postTypes[ $postType->name ] = $postType->label;
+			}
+		}
 		$languages = [
 			'php'        => 'PHP',
 			'css'        => 'CSS',
@@ -158,6 +165,36 @@ final class CustomCodeEditorConfig {
 							'all',
 							[],
 							__( 'Limit output by WordPress login state. Check page cache settings before use.', 'wpessential' )
+						),
+						BuilderEditorSchema::select(
+							$prefix . 'roles',
+							__( 'User roles', 'wpessential' ),
+							$roles,
+							'',
+							[
+								'multiple'             => true,
+								'data-wpe-multiselect' => true,
+								'data-placeholder'     => __( 'Choose roles…', 'wpessential' ),
+							],
+							__( 'Match any selected role. Leave empty to ignore roles. Visitors must be signed in to match a role.', 'wpessential' )
+						),
+						BuilderEditorSchema::select(
+							$prefix . 'post-types',
+							__( 'Post types', 'wpessential' ),
+							$postTypes,
+							'',
+							[
+								'multiple'             => true,
+								'data-wpe-multiselect' => true,
+								'data-placeholder'     => __( 'Choose post types…', 'wpessential' ),
+							],
+							__( 'Match individual public posts of these types. Leave empty to include archives and other views.', 'wpessential' )
+						),
+						BuilderEditorSchema::input(
+							$prefix . 'exclude-ids',
+							__( 'Exclude posts and pages', 'wpessential' ),
+							[ 'placeholder' => '42, 73' ],
+							__( 'Enter up to 100 comma-separated IDs. Exclusions override other matches.', 'wpessential' )
 						),
 						BuilderEditorSchema::input(
 							$prefix . 'starts',

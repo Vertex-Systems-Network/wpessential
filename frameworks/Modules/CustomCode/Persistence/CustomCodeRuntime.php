@@ -64,6 +64,15 @@ final class CustomCodeRuntime {
 						|| ( $audience !== 'all' && ( $audience === 'in' ) !== is_user_logged_in() ) ) {
 						continue;
 					}
+					if ( ! empty( $rules['roles'] ) && ! array_intersect( $rules['roles'], wp_get_current_user()->roles ) ) {
+						continue;
+					}
+					if ( ! empty( $rules['post_types'] ) && ! is_singular( $rules['post_types'] ) ) {
+						continue;
+					}
+					if ( ! empty( $rules['exclude_ids'] ) && is_singular() && in_array( get_queried_object_id(), $rules['exclude_ids'], true ) ) {
+						continue;
+					}
 					$row = self::convert( $record );
 					if ( $row !== null ) {
 						if ( isset( $imports[ $id ] ) ) {

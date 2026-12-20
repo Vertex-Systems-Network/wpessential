@@ -141,6 +141,10 @@ final class CustomCodeDraftEditorTest extends TestCase {
 			[ 'save_status' => 'active' ],
 			[ 'display_rules' => [ 'starts' => 100, 'ends' => 99 ] ],
 			[ 'display_rules' => [ 'audience' => 'unknown' ] ],
+			[ 'display_rules' => [ 'audience' => 'out', 'roles' => [ 'editor' ] ] ],
+			[ 'display_rules' => [ 'roles' => [ 'bad role' ] ] ],
+			[ 'display_rules' => [ 'scope' => 'admin', 'post_types' => [ 'page' ] ] ],
+			[ 'display_rules' => [ 'exclude_ids' => [ 0 ] ] ],
 		] as $extra ) {
 			$repo = $this->createMock( CustomCodeRepositoryInterface::class );
 			$repo->expects( self::never() )->method( 'save' );

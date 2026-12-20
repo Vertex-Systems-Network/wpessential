@@ -989,7 +989,11 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
       return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
     }
     expect(body.get('type')).toBe('custom-code.editor');
-    if (payload.operation === 'history') return reply({ items: [{ revision_no: 2, reason: 'edit', created_at: '2026-12-20 10:00:00' }] });
+    if (payload.operation === 'history') return reply({ items: [
+      { revision_no: 2, reason: 'edit', created_at: '2026-12-20 10:00:00' },
+      { revision_no: 1, reason: 'create', created_at: '2026-12-20 09:00:00' },
+    ] });
+    if (payload.operation === 'compare') return reply({ ...draft, revision_no: 1, description: 'Initial revision' });
     if (payload.operation === 'email') throw new Error('Cancelled email must not be sent');
     if (payload.operation === 'save') {
       expect(payload.record.expected_revision).toBe(draft?.revision_no);
@@ -1118,6 +1122,13 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(field('description')).toHaveValue('Second revision');
   await form.getByRole('button', { name: 'Revision history' }).click();
   await expect(form.locator('[data-wpe-builder-card="activity"]')).toContainText('#2 · edit');
+  await form.getByRole('button', { name: 'Compare #1' }).click();
+  const comparison = page.getByRole('dialog', { name: 'Compare saved revisions' });
+  await expect(comparison).toContainText('Initial revision');
+  await expect(comparison).toContainText('Second revision');
+  await comparison.getByRole('button', { name: 'Restore as draft' }).click();
+  await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Cancel' }).click();
+  await comparison.getByRole('button', { name: 'Close' }).click();
   await form.getByRole('button', { name: 'Export JSON' }).click();
   const exported = page.getByRole('dialog', { name: 'Custom Code export' });
   await expect(exported.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('download', 'custom-code-browser1.json');

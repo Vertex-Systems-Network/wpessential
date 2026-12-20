@@ -168,6 +168,24 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const code = sourceTools( source, language, () => editor );
 	const status = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-status' )!;
 	const audience = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-audience' )!;
+	const roles = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-roles' )!;
+	const postTypes = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-post-types' )!;
+	const exclusions = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-exclude-ids' )!;
+	const selectedKeys = ( field: HTMLSelectElement ) => Array.from( field.selectedOptions, option => option.value );
+	const loadKeys = ( field: HTMLSelectElement, keys: unknown ) => {
+		for ( const option of Array.from( field.options ) ) {
+			if ( option.dataset.unavailable ) option.remove();
+			else option.selected = Array.isArray( keys ) && keys.includes( option.value );
+		}
+		// Do not silently broaden a rule when a plugin providing a role or post type is disabled.
+		if ( Array.isArray( keys ) ) for ( const key of keys ) {
+			if ( typeof key !== 'string' || Array.from( field.options ).some( option => option.value === key ) ) continue;
+			const missing = new Option( key + ' (unavailable)', key, false, true );
+			missing.dataset.unavailable = '1';
+			field.add( missing );
+		}
+		field.dispatchEvent( new Event( 'change' ) );
+	};
 	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;
 	const ends = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-ends' )!;
 	const stamp = ( field: HTMLInputElement ) => field.value ? Date.parse( field.value + 'Z' ) / 1000 : 0;
@@ -206,7 +224,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( settings && native.wp?.CodeMirror && !editor ) {
 			// Create one instance per language. Avoid stale WordPress form listeners from earlier modes.
 			const options = settings.codemirror as Record<string, unknown> | undefined;
-			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, lineNumbers: true, lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
+			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, lineNumbers: true, autoCloseBrackets: true, matchBrackets: true, autoCloseTags: [ 'html', 'xml' ].includes( language.value ), lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
 			editor.on( 'change', instance => { if ( instance === editor ) source.value = instance.getValue(); } );
 			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
 		}
@@ -216,7 +234,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	}, true );
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
-	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value ] );
+	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
 	let baseline = '';
 	const snapshot = (): string => {
 		editor?.save();
@@ -275,6 +293,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		status.value = record?.status ?? 'draft';
 		saveLabel();
 		audience.value = String( storedRules.audience ?? 'all' );
+		loadKeys( roles, storedRules.roles );
+		loadKeys( postTypes, storedRules.post_types );
+		exclusions.value = Array.isArray( storedRules.exclude_ids ) ? storedRules.exclude_ids.join( ', ' ) : '';
 		starts.value = date( storedRules.starts );
 		ends.value = date( storedRules.ends );
 		const storedCondition = storedRules.condition ?? 'all';
@@ -295,7 +316,12 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			bindBuilderWorkspace( form, 'custom-code' );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
-		tools( form, record, feedback );
+		tools( form, record, feedback, () => {
+			hide();
+			announce( 'Revision restored as a new draft.' );
+			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+			add.focus();
+		}, dirty );
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
@@ -336,6 +362,14 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			openCode();
 			return;
 		}
+		const excluded = exclusions.value.trim() ? exclusions.value.split( ',' ).map( id => id.trim() ) : [];
+		if ( excluded.length > 100 || excluded.some( id => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
+			feedback.textContent = 'Enter up to 100 positive IDs to exclude.';
+			openCode();
+			exclusions.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
+			exclusions.focus();
+			return;
+		}
 		const rulesChanged = !selected || originalRules !== ruleValues();
 		const ids = rulesChanged && displayCondition.value === 'pages' ? pageIds.value.split( ',' ).map( ( id ) => id.trim() ) : [];
 		if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
@@ -365,6 +399,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 					record.display_rules = {
 						condition: displayCondition.value,
 						page_ids: ids.map( Number ),
+						roles: selectedKeys( roles ), post_types: selectedKeys( postTypes ), exclude_ids: excluded.map( Number ),
 						scope: displayScope.value, audience: audience.value, starts: stamp( starts ), ends: stamp( ends ),
 					};
 				}
