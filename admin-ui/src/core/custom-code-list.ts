@@ -173,7 +173,17 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const exclusions = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-exclude-ids' )!;
 	const selectedKeys = ( field: HTMLSelectElement ) => Array.from( field.selectedOptions, option => option.value );
 	const loadKeys = ( field: HTMLSelectElement, keys: unknown ) => {
-		for ( const option of Array.from( field.options ) ) option.selected = Array.isArray( keys ) && keys.includes( option.value );
+		for ( const option of Array.from( field.options ) ) {
+			if ( option.dataset.unavailable ) option.remove();
+			else option.selected = Array.isArray( keys ) && keys.includes( option.value );
+		}
+		// Do not silently broaden a rule when a plugin providing a role or post type is disabled.
+		if ( Array.isArray( keys ) ) for ( const key of keys ) {
+			if ( typeof key !== 'string' || Array.from( field.options ).some( option => option.value === key ) ) continue;
+			const missing = new Option( key + ' (unavailable)', key, false, true );
+			missing.dataset.unavailable = '1';
+			field.add( missing );
+		}
 		field.dispatchEvent( new Event( 'change' ) );
 	};
 	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;

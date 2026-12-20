@@ -29,7 +29,7 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 				}
 				$function = new \ReflectionFunction( $name );
 				$file = wp_normalize_path( (string) $function->getFileName() );
-				if ( str_starts_with( $file, $root . WPINC . '/' ) || str_starts_with( $file, $root . 'wp-admin/includes/' ) ) {
+				if ( str_starts_with( $file, $root . 'wp-includes/' ) || str_starts_with( $file, $root . 'wp-admin/includes/' ) ) {
 					$names[] = $function->getName() . '()';
 				}
 			}
