@@ -14,6 +14,7 @@ use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Icon;
@@ -148,11 +149,8 @@ final class SiteKitAdmin {
 		$html     .= '</div></div></div>';
 		$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--list">';
 		$html .= '<div class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list"><table id="wpe-custom-code-list" class="widefat striped" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
-		$html .= '<thead><tr>';
-		foreach ( $columns as $key => $label ) {
-			$html .= '<th scope="col" data-wpe-column="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</th>';
-		}
-		$html .= '</tr></thead><tbody><tr data-wpessential-cpt-empty><td colspan="' . count( $columns ) . '">' . esc_html__( 'Enable JavaScript to load managed snippets.', 'wpessential' ) . '</td></tr></tbody>';
+		$html .= BuilderListHeader::render( $columns );
+		$html .= '<tbody><tr data-wpessential-cpt-empty><td colspan="' . count( $columns ) . '">' . esc_html__( 'Enable JavaScript to load managed snippets.', 'wpessential' ) . '</td></tr></tbody>';
 		$html .= '</table></div></div></section>';
 
 		return $html;

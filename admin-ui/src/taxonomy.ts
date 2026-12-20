@@ -1,4 +1,6 @@
-import { builderListing } from './core/builder-listing';
+import { registrations } from './core/builder-config';
+import { renderRegistrationRows } from './core/registration-rows';
+import { registrationListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
@@ -6,8 +8,7 @@ import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels } from './core/levels';
-import { type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { statusCell } from './core/status-pill';
+import { type LifecycleAction, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { duplicatePayload } from './core/duplicate';
 import { bindWizard } from './core/wizard';
@@ -981,77 +982,7 @@ function upsertDefinition(
 }
 
 function renderRows( definitions: TaxonomyDefinition[] ): void {
-	const rows = document.getElementById( 'wpessential-taxonomy-rows' );
-	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
-		return;
-	}
-	// WordPress, theme and plugin rows come from the server; keep them after ours on every re-render.
-	const existing = Array.from( rows.querySelectorAll< HTMLTableRowElement >( '[data-wpe-existing]' ) );
-	rows.replaceChildren();
-	queueMicrotask( () => rows.append( ...existing ) );
-
-	if ( definitions.length === 0 ) {
-		if ( existing.length > 0 ) return;
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialTaxonomyEmpty = '';
-		const empty = cell( 'No taxonomies have been created yet.' );
-		empty.colSpan = 11;
-		row.append( empty );
-		rows.append( row );
-		return;
-	}
-
-	for ( const definition of definitions ) {
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialTaxonomyRow = definition.id;
-		const name =
-			typeof definition.payload.name === 'string'
-				? definition.payload.name
-				: '';
-		const key =
-			typeof definition.payload.taxonomy_key === 'string'
-				? definition.payload.taxonomy_key
-				: '';
-		const locked = definition.payload.locked === true;
-		const nameCell = cell( name, 'name' );
-		nameCell.tabIndex = 0;
-		const title = document.createElement('strong');
-		title.textContent = name;
-		nameCell.replaceChildren(title);
-		if (definition.status === 'disabled') {
-			const inactive=document.createElement('span');
-			inactive.className='wpe-ui-inactive-badge';
-			inactive.innerHTML=icon('eye-off',16);
-			inactive.append(document.createTextNode('Inactive'));
-			nameCell.append(document.createElement('br'),inactive);
-		}
-		if ( locked ) {
-			const badge = document.createElement( 'span' );
-			badge.className = 'wpe-ui-lock-badge';
-			badge.textContent = 'Locked';
-			nameCell.append( ' ', badge );
-		}
-		nameCell.append(rowActions(definition));
-		const countsRaw=document.getElementById('wpessential-taxonomy-table')?.dataset.wpessentialTaxonomyCounts;
-		let counts:Record<string,number>={};
-		try{counts=countsRaw?JSON.parse(countsRaw) as Record<string,number>:{};}catch{}
-		const status=statusCell(definition.status);status.dataset.wpeColumn='status';
-		row.append(
-			nameCell,
-			cell(typeof definition.payload.description==='string'?definition.payload.description:'','description'),
-			cell(key,'key'),
-			postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [], key ),
-			cell('—','fields'),
-			cell(String(counts[key]??0),'terms'),
-			cell(String(definition.revision),'revision'),
-			cell(typeof (definition as unknown as {created_by?:unknown}).created_by==='string'?(definition as unknown as {created_by:string}).created_by:'—','by'),
-			status,
-			cell(typeof (definition as unknown as {updated_at?:unknown}).updated_at==='string'?(definition as unknown as {updated_at:string}).updated_at:'—','date'),
-			cell(typeof (definition as unknown as {created_at?:unknown}).created_at==='string'?(definition as unknown as {created_at:string}).created_at:'—','created')
-		);
-		markRow( row, definition );
-		rows.append( row );
-	}
+	renderRegistrationRows( definitions, registrations.taxonomy, ( definition, key ) => postTypeCell( Array.isArray( definition.payload.object_types ) ? definition.payload.object_types.filter( ( value ): value is string => typeof value === 'string' ) : [], key ) );
 }
 
 function resetForm(): void {
@@ -1541,7 +1472,7 @@ function boot(): void {
 		traceBoot( 'dependencies bound' );
 		bindCounters( taxonomyForm );
 		traceBoot( 'counters bound' );
-		bindBuilderWorkspace( taxonomyForm, 'taxonomy' );
+		bindBuilderWorkspace( taxonomyForm, registrations.taxonomy );
 		traceBoot( 'workspace bound' );
 		bindWizard( taxonomyForm, { prefix: 'taxonomy' } );
 		traceBoot( 'wizard bound' );
@@ -1552,7 +1483,7 @@ function boot(): void {
 	traceBoot( 'rows rendered' );
 	const taxonomyTable = document.getElementById( 'wpessential-taxonomy-table' );
 	if ( bootstrap.view === 'list' && taxonomyTable instanceof HTMLTableElement ) {
-		enhanceTable( taxonomyTable, builderListing( 'taxonomy', lifecycle ) );
+		enhanceTable( taxonomyTable, registrationListing( registrations.taxonomy, lifecycle ) );
 	}
 
 	// Editor page opened for one taxonomy (?definition=<id>): load it, from the list if needed.

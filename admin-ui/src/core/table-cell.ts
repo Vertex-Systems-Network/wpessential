@@ -56,3 +56,19 @@ export function renderTableCell( config: CellConfig, value: string ): HTMLTableC
 	if ( !renderer ) throw new Error( 'Text renderer unavailable.' );
 	return renderer( config, value );
 }
+
+/** Keep column order and cell identities aligned for local and remote lists. */
+export function appendTableCells(
+	row: HTMLTableRowElement,
+	columns: ReadonlyArray<{ key: string; type?: string; copyLabel?: string }>,
+	resolve: ( key: string ) => string | HTMLTableCellElement
+): void {
+	for ( const column of columns ) {
+		const value = resolve( column.key );
+		const cell = typeof value === 'string'
+			? renderTableCell( { ...column, type: column.type ?? 'text' }, value )
+			: value;
+		cell.dataset.wpeColumn = column.key;
+		row.append( cell );
+	}
+}

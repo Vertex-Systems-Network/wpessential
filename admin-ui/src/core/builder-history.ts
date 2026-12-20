@@ -4,10 +4,10 @@ type Summary = { revision: number; status: string; author: string; saved_at: str
 type Preview = { revision: number; status: string; payload: Record<string, unknown>; dependencies: string[] };
 type Reply = { error?: string; items?: Summary[]; next_before?: number | null; can_restore?: boolean; selected?: Preview; current?: Preview; definition?: { revision?: number } };
 
-export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement ): void {
+export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement, bootstrapId: string ): void {
 	let bootstrap: Bootstrap;
 	try {
-		bootstrap = JSON.parse( document.getElementById( prefix === 'cpt' ? 'wpessential-admin-bootstrap' : 'wpessential-taxonomy-bootstrap' )?.textContent ?? '{}' ) as Bootstrap;
+		bootstrap = JSON.parse( document.getElementById( bootstrapId )?.textContent ?? '{}' ) as Bootstrap;
 	} catch { return; }
 	const info = bootstrap.routes?.revisionInfo;
 	const restoreRoute = bootstrap.routes?.restoreRevision;
