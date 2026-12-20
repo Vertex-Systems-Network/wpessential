@@ -1,3 +1,5 @@
+import { snippetTools } from './snippet-tools';
+import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { bindWizard } from './wizard';
@@ -155,13 +157,26 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const revision = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-revision' );
 	const editable = ( record: ManagedDraft ): boolean => !!record && typeof record.id === 'string'
 		&& /^[a-z0-9]{1,32}$/.test( record.id ) && record.is_locked === false
-		&& [ 'draft', 'inactive' ].includes( record.status )
+		&& [ 'draft', 'inactive', 'active' ].includes( record.status )
 		&& Number.isSafeInteger( record.revision_no ) && Number( record.revision_no ) > 0;
 	const native = window as unknown as {
 		wpeSnippetEditorSettings?: Record<string, Record<string, unknown>>;
-		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => { codemirror: { save: () => void; toTextArea: () => void } } } };
+		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => { codemirror: CodeEditor } } };
 	};
-	let editor: { save: () => void; toTextArea: () => void } | null = null;
+	let editor: CodeEditor | null = null;
+	const tools = snippetTools( panel, table, text => table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: text } ) ) );
+	const code = sourceTools( source, language, () => editor );
+	const status = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-status' )!;
+	const audience = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-audience' )!;
+	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;
+	const ends = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-ends' )!;
+	const stamp = ( field: HTMLInputElement ) => field.value ? Date.parse( field.value + 'Z' ) / 1000 : 0;
+	const date = ( value: unknown ) => typeof value === 'number' && value > 0 ? new Date( value * 1000 ).toISOString().slice( 0, 16 ) : '';
+	const saveLabel = () => {
+		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
+		if ( button ) button.textContent = status.value === 'active' ? 'Save active snippet' : status.value === 'inactive' ? 'Save inactive' : 'Save draft';
+	};
+	status.addEventListener( 'change', saveLabel );
 	let selected: ManagedDraft | null = null;
 	let pending = false;
 	let sequence = 0;
@@ -182,24 +197,28 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 	};
 	const openCode = (): void => {
+		code.refresh();
 		const codeSection = source.closest( 'details' );
 		if ( codeSection && !codeSection.open ) return;
 		const key = language.value === 'javascript' ? 'js' : language.value;
 		const settings = native.wpeSnippetEditorSettings?.[ key ];
-		if ( settings && native.wp?.codeEditor ) editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
+		if ( settings && native.wp?.codeEditor ) {
+			editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
+			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
+		}
 	};
 	form.addEventListener( 'toggle', ( event ) => {
 		if ( event.target instanceof HTMLDetailsElement && event.target.contains( source ) && event.target.open && !editor && !wrapper.hidden ) openCode();
 	}, true );
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
-	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value ] );
+	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value ] );
 	let baseline = '';
 	const snapshot = (): string => {
 		editor?.save();
 		return JSON.stringify( [
 			name.value, description.value, language.value, source.value,
-			priority.value, hook.value, deviceValues(), ruleValues(),
+			priority.value, hook.value, status.value, deviceValues(), ruleValues(),
 		] );
 	};
 	const dirty = (): boolean => !wrapper.hidden && baseline !== '' && snapshot() !== baseline;
@@ -249,31 +268,30 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		priority.value = String( record?.priority ?? 10 );
 		hook.value = record?.hook_location ?? 'header_before';
 		const storedRules = record?.display_rules ?? {};
+		status.value = record?.status ?? 'draft';
+		saveLabel();
+		audience.value = String( storedRules.audience ?? 'all' );
+		starts.value = date( storedRules.starts );
+		ends.value = date( storedRules.ends );
 		const storedCondition = storedRules.condition ?? 'all';
 		displayCondition.value = [ 'all', 'front', 'pages' ].includes( storedCondition ) ? storedCondition : 'all';
 		const storedScope = storedRules.scope ?? 'all';
 		displayScope.value = [ 'all', 'public', 'admin', 'login' ].includes( storedScope ) ? storedScope : 'all';
 		pageIds.value = Array.isArray( storedRules.page_ids ) ? storedRules.page_ids.join( ', ' ) : '';
 		const storedDevices = Array.isArray( record?.breakpoint_ids ) ? record.breakpoint_ids : [];
-		// Imported drafts may reference site-specific breakpoints. Keep these selectable only on their own draft.
-		for ( const option of Array.from( devices.options ) ) {
-			if ( !defaultDevices.has( option.value ) ) option.remove();
-			else option.selected = storedDevices.includes( option.value );
-		}
-		for ( const id of new Set( storedDevices ) ) {
-			if ( typeof id === 'string' && id && !defaultDevices.has( id ) ) {
-				devices.add( new Option( id, id, false, true ) );
-			}
-		}
+		for ( const option of Array.from( devices.options ) ) option.selected = storedDevices.includes( option.value );
+		devices.dispatchEvent( new Event( 'change' ) );
 		originalRules = ruleValues();
 		originalDevices = JSON.stringify( deviceValues() );
 		title.textContent = record ? 'Edit snippet' : 'Add new snippet';
 		feedback.textContent = record ? 'Saving creates a new revision.' : 'Saving creates an inactive managed draft.';
+		if ( storedDevices.some( id => !defaultDevices.has( id ) ) ) feedback.textContent = 'Some saved devices are disabled. Choose enabled devices to replace the saved selection.';
 		view( record ? record.id : 'new' );
 		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
 			bindBuilderWorkspace( form, 'custom-code' );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
+		tools( form, record, feedback );
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
@@ -305,6 +323,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		event.preventDefault();
 		if ( pending || wrapper.hidden ) return;
 		sequence++;
+		code.normalize();
 		closeCode();
 		const numericPriority = Number( priority.value );
 		if ( priority.value.trim() === '' || !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
@@ -324,7 +343,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		setPending( true );
 		void ( async () => {
 			try {
+				if ( status.value === 'active' && !await confirmDialog( {
+					title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
+				} ) ) { openCode(); return; }
 				const record: Record<string, unknown> = {
+					save_status: status.value, confirm_activation: status.value === 'active',
 					name: name.value, description: description.value, language: language.value,
 					source_code: source.value, priority: numericPriority, hook_location: hook.value,
 				};
@@ -337,7 +360,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 					record.display_rules = {
 						condition: displayCondition.value,
 						page_ids: ids.map( Number ),
-						scope: displayScope.value,
+						scope: displayScope.value, audience: audience.value, starts: stamp( starts ), ends: stamp( ends ),
 					};
 				}
 				if ( selected ) {
@@ -345,19 +368,19 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 					record.expected_revision = Number( selected.revision_no );
 				}
 				const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
-				if ( !editable( saved ) || ( selected
+				if ( !editable( saved ) || saved.status !== status.value || ( selected
 					? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
-					: saved.status !== 'draft' || Number( saved.revision_no ) !== 1 ) ) {
+					: Number( saved.revision_no ) !== 1 ) ) {
 					throw new Error( 'Unexpected editor response. Refresh and retry.' );
 				}
 				selected = saved;
-				feedback.textContent = 'Managed draft saved.';
-				announce( 'Managed draft saved.' );
+				feedback.textContent = 'Snippet saved.';
+				announce( 'Snippet saved.' );
 				hide();
 				add.focus();
 				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 			} catch ( error ) {
-				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be saved.';
+				feedback.textContent = error instanceof Error ? error.message : 'Snippet could not be saved.';
 				openCode();
 			} finally {
 				setPending( false );
@@ -512,7 +535,7 @@ export function initCustomCodeList(): void {
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
 							const action = button.dataset.wpeRowAction ?? '';
 							if ( action === 'publish' ) button.textContent = 'Activate';
-							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) ) ) button.remove();
+							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive', 'published' ].includes( definition.status ) ) ) button.remove();
 						} );
 						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();
 						row.querySelector( '[data-wpe-column="name"]' )?.append( actions );

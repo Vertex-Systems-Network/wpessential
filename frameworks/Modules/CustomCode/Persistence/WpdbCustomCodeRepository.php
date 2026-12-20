@@ -581,6 +581,13 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		}
 	}
 
+	/** @return list<array<string,mixed>> */
+	public function history( string $id ): array {
+		$sql = "SELECT revision_no, reason, created_at, author_id FROM `{$this->tables->revisions}` "
+			. 'WHERE network_id = %d AND site_id = %d AND snippet_id = %s ORDER BY revision_no DESC LIMIT 30';
+		return array_values( $this->database->getResults( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id ) ) );
+	}
+
 	private function saveRevisionRow(
 		string $id,
 		int $revisionNo,

@@ -136,6 +136,23 @@ final class CustomCodeDraftEditorTest extends TestCase {
 		( new CustomCodeDraftEditor( $repo ) )->save( $values, 17 );
 	}
 
+	public function testActivationRequiresConfirmationAndScheduleMustBeOrdered(): void {
+		foreach ( [
+			[ 'save_status' => 'active' ],
+			[ 'display_rules' => [ 'starts' => 100, 'ends' => 99 ] ],
+			[ 'display_rules' => [ 'audience' => 'unknown' ] ],
+		] as $extra ) {
+			$repo = $this->createMock( CustomCodeRepositoryInterface::class );
+			$repo->expects( self::never() )->method( 'save' );
+			try {
+				( new CustomCodeDraftEditor( $repo ) )->save( $extra + $this->values(), 17 );
+				self::fail( 'Invalid activation or schedule was accepted.' );
+			} catch ( InvalidArgumentException $error ) {
+				self::assertNotSame( '', $error->getMessage() );
+			}
+		}
+	}
+
 	public function testClientCannotProvideStatusOrRevisionOnCreate(): void {
 		$repo = $this->createMock( CustomCodeRepositoryInterface::class );
 		$repo->expects( self::never() )->method( 'save' );

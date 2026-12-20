@@ -20,6 +20,33 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'history' && is_string( $payload['id'] ?? null ) ) {
+			return [ 'items' => $this->editor->history( $payload['id'] ) ];
+		}
+		if ( $operation === 'email' && is_string( $payload['id'] ?? null ) ) {
+			$record = $this->editor->read( $payload['id'] );
+			$recipient = $payload['recipient'] ?? null;
+			if ( ! is_string( $recipient ) || ! is_email( $recipient ) || ( $payload['revision'] ?? null ) !== $record['revision_no']
+				|| ( $payload['confirmed'] ?? false ) !== true || ! current_user_can( 'manage_options' ) ) {
+				throw new InvalidArgumentException( 'Check the recipient, permissions and saved revision.' );
+			}
+			$key = 'wpe_cc_mail_' . get_current_user_id();
+			if ( get_transient( $key ) !== false ) {
+				throw new InvalidArgumentException( 'Wait one minute before sending another export.' );
+			}
+			$fields = array_flip( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] );
+			$export = [
+				'module'  => 'custom-code',
+				'version' => 1,
+				'record'  => array_intersect_key( $record, $fields ),
+			];
+			$json = wp_json_encode( $export, JSON_PRETTY_PRINT | JSON_HEX_TAG );
+			if ( ! is_string( $json ) ) {
+				throw new InvalidArgumentException( 'Could not encode export.' );
+			}
+			set_transient( $key, 1, 60 );
+			return [ 'sent' => wp_mail( $recipient, 'WPEssential Custom Code JSON', $json ) ];
+		}
 		if ( $operation === 'read' ) {
 			if ( ! is_string( $payload['id'] ?? null ) ) {
 				throw new InvalidArgumentException( 'Invalid managed snippet read request.' );

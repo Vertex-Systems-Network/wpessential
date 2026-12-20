@@ -193,7 +193,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const settings = document.createElement( 'div' );
 	settings.className = 'wpe-ui-cpt-publishing-settings';
 	const protection = lock?.querySelector( '.wpe-ui-field' );
-	if ( status && protection ) settings.append( status, protection );
+	if ( status ) settings.append( status );
+	if ( protection ) settings.append( protection );
 	const note = form.querySelector( '[data-wpe-publishing-note]' );
 	if ( note ) settings.append( note );
 	lock?.remove();

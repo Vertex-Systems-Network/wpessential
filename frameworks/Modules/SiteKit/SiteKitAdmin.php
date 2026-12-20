@@ -74,7 +74,15 @@ final class SiteKitAdmin {
 		];
 		if ( current_user_can( 'unfiltered_html' ) ) {
 			$types += [
-				'js'   => 'text/javascript',
+				'js'     => 'text/javascript',
+				'php'    => 'application/x-httpd-php',
+				'xml'    => 'application/xml',
+				'less'   => 'text/x-less',
+				'python' => 'text/x-python',
+				'cpp'    => 'text/x-c++src',
+				'csharp' => 'text/x-csharp',
+				'dotnet' => 'text/x-csharp',
+				'go'     => 'text/x-go',
 				'html' => 'text/html',
 			];
 		}

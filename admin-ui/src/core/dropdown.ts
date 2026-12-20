@@ -60,11 +60,27 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 		select.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	};
 
+	const decorate = ( target: HTMLElement, option?: HTMLOptionElement ): void => {
+		const icon = option?.dataset.deviceIcon;
+		if ( !icon ) return;
+		if ( [ 'desktop', 'tablet', 'smartphone' ].includes( icon ) ) {
+			const span = document.createElement( 'span' );
+			span.className = 'dashicons dashicons-' + icon;
+			span.setAttribute( 'aria-hidden', 'true' );
+			target.prepend( span, ' ' );
+		} else if ( /^https?:/.test( icon ) ) {
+			const image = document.createElement( 'img' );
+			image.alt = '';
+			image.width = image.height = 18;
+			image.src = icon;
+			target.prepend( image, ' ' );
+		}
+	};
 	const sync = (): void => {
 		const current = select.options[ select.selectedIndex ];
 		const selected = Array.from( select.selectedOptions );
 		const selectedValues = new Set( selected.map( ( option ) => option.value ) );
-		text.textContent = multiple ? t( 'Choose capabilities…' ) : current ? current.textContent?.trim() || '—' : '—';
+		text.textContent = multiple ? select.dataset.placeholder ?? t( 'Choose capabilities…' ) : current ? current.textContent?.trim() || '—' : '—';
 		button.disabled = select.disabled;
 		for ( const li of Array.from( list.querySelectorAll< HTMLLIElement >( '[role="option"]' ) ) ) {
 			li.setAttribute( 'aria-selected', String( selectedValues.has( li.dataset.value ?? '' ) ) );
@@ -88,6 +104,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 					search?.focus();
 				}
 			} );
+			decorate( chip, option );
 			chips.append( chip );
 		}
 	};
@@ -110,6 +127,7 @@ export function enhanceSelect( select: HTMLSelectElement ): void {
 			li.setAttribute( 'role', 'option' );
 			li.dataset.value = item.value;
 			li.textContent = item.label;
+			decorate( li, select.options[ index ] );
 			if ( item.disabled ) {
 				li.setAttribute( 'aria-disabled', 'true' );
 			}

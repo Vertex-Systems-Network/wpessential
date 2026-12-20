@@ -1,0 +1,6 @@
+# Custom Code editor and shared tools
+
+- Choose status in Publishing, filter output by login state and schedule active snippets in UTC.
+- Use enabled Site Kit devices and widths, language guidance, indentation, wrapper cleanup and completion suggestions.
+- Import a new draft or export a saved revision through a module-specific JSON adapter. Add confirmed email delivery and recent revision metadata.
+- Fit empty rows to visible columns and give source code a full-width editor.
