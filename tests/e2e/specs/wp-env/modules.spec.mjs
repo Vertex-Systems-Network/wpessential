@@ -563,12 +563,19 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await expect(managedEditor.locator('.wpe-ui-builder-workspace')).toHaveCount(1);
       await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
       await managedEditor.getByLabel('Language').selectOption('php');
-      await managedEditor.getByLabel('Source code').fill('<?php echo "inert";');
+      const phpEditor = managedEditor.locator('.wpe-source-block .CodeMirror');
+      await expect(phpEditor).toBeVisible();
+      await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
+      await expect(managedEditor.getByRole('button', { name: 'add_action()', exact: true })).toBeVisible();
+      await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
+      await phpEditor.locator('.CodeMirror-lines').click();
+      await page.keyboard.insertText('<?php echo "inert";');
+      await expect(phpEditor).toContainText('inert');
       await managedEditor.getByRole('button', { name: 'Save draft' }).click();
       await expect(managedEditor).toBeHidden();
-      await expect(managedPanel).toContainText('Managed draft saved.');
+      await expect(managedPanel).toContainText('Snippet saved.');
       expect(editorRequests.at(-1)).toMatchObject({ operation: 'save', record: {
-        name: 'New managed draft', language: 'php', source_code: '<?php echo "inert";',
+        name: 'New managed draft', language: 'php', source_code: 'echo "inert";', save_status: 'draft', confirm_activation: false,
         priority: 10, hook_location: 'header_before',
       } });
       expect(editorRequests.at(-1).record).not.toHaveProperty('status');
