@@ -67,11 +67,17 @@ export function renderRegistrationRows<T extends LifecycleDefinition>(
 			if ( column === 'status' ) return statusCell( definition.status );
 			if ( column === config.related ) return related( definition, key );
 			const value = values[ column ];
+			// Registration tables leave empty descriptions and keys blank.
+			if ( value === '' || ( column === 'description' && typeof value !== 'string' ) ) {
+				return document.createElement( 'td' );
+			}
 			return typeof value === 'string' ? value : '—';
 		} );
 		markRow( row, definition );
 		fragment.append( row );
 	}
 	// Keep server-rendered WordPress, plugin and theme rows across refreshes.
-	rows.replaceChildren( fragment, ...existing );
+	// The table enhancer initializes managed rows before discovering built-ins.
+	rows.replaceChildren( fragment );
+	queueMicrotask( () => rows.append( ...existing ) );
 }
