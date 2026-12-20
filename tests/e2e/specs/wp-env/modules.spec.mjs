@@ -501,10 +501,28 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           $stale = false;
           try { $handler->handle(['operation'=>'restore','confirmed'=>true] + $request); } catch (RuntimeException $e) { $stale = true; }
           $mail = null;
-          add_filter('pre_wp_mail', static function($result, $args) use (&$mail) { $mail = $args; return true; }, PHP_INT_MAX, 2);
+          require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+          require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+          add_filter('pre_wp_mail', static function($result, $args) use (&$mail) {
+            $mailer = new \PHPMailer\PHPMailer\PHPMailer(true);
+            $mailer->setFrom('test@example.invalid');
+            $mailer->addAddress($args['to']);
+            $mailer->Subject = $args['subject'];
+            $mailer->Body = $args['message'];
+            $mailer->isSMTP();
+            $mailer->preSend();
+            $mail = $args;
+            $mail['mime'] = $mailer->getSentMIMEMessage();
+            return true;
+          }, PHP_INT_MAX, 2);
           $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
           $payload = json_decode($mail['message'], true);
           $functions = $handler->handle(['operation'=>'completions']);
+          $lint = $handler->handle(['operation'=>'php-check','source'=>'echo "never run"']);
+          $valid = $handler->handle(['operation'=>'php-check','source'=>'echo "never run";']);
+          if (!$lint['semicolon'] || !$valid['valid'] || !str_contains($mail['mime'], 'qa@example.invalid') || !str_contains($mail['mime'], 'body{color:red}')) {
+            throw new RuntimeException('Unexpected syntax check or MIME export');
+          }
           echo wp_json_encode([$prior['source_code'], $restore['status'], $restore['revision_no'], $restore['display_rules']['exclude_ids'], $stale, $mail['to'], $payload['record']['source_code'], in_array('get_option()', $functions['functions'], true)]);
         } finally {
           delete_transient('wpe_cc_mail_' . get_current_user_id());
@@ -523,7 +541,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         const params = new URLSearchParams(route.request().postData() || '');
         if (params.get('type') === 'custom-code.editor') {
           const payload = JSON.parse(params.get('payload_json') || '{}');
-          if (payload.operation === 'completions') {
+          if (payload.operation === 'php-check' || payload.operation === 'completions') {
             await route.continue();
             return;
           }
@@ -602,8 +620,20 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
       await expect(managedEditor.getByRole('button', { name: 'add_action()', exact: true })).toBeVisible();
       await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
+      await expect(managedEditor.locator('#wpessential-custom-code-status option[value="active"]')).toBeDisabled();
       await phpEditor.locator('.CodeMirror-lines').click();
-      await page.keyboard.insertText('<?php echo "inert";');
+      await page.keyboard.insertText('<?php echo "inert"');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
+      await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert"');
+      const checkCode = managedEditor.getByRole('button', { name: 'Check & fix', exact: true });
+      await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
+      await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+      await managedEditor.getByRole('button', { name: 'Undo fix', exact: true }).click();
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
+      await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
+      await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
       await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert";');
       await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert";');
       await managedEditor.getByRole('button', { name: 'Save draft' }).click();

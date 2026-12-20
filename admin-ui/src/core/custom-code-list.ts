@@ -194,6 +194,16 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
 		if ( button ) button.textContent = status.value === 'active' ? 'Save active snippet' : status.value === 'inactive' ? 'Save inactive' : 'Save draft';
 	};
+	const syncLanguage = () => {
+		const active = status.querySelector<HTMLOptionElement>( 'option[value="active"]' );
+		if ( !active ) return;
+		active.disabled = ![ 'css', 'scss', 'javascript', 'html' ].includes( language.value );
+		if ( active.disabled && status.value === 'active' ) {
+			status.value = 'draft';
+			feedback.textContent = 'This language is storage only. Saving as draft will stop the currently active revision.';
+		}
+		saveLabel();
+	};
 	status.addEventListener( 'change', saveLabel );
 	let selected: ManagedDraft | null = null;
 	let pending = false;
@@ -291,7 +301,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		hook.value = record?.hook_location ?? 'header_before';
 		const storedRules = record?.display_rules ?? {};
 		status.value = record?.status ?? 'draft';
-		saveLabel();
+		syncLanguage();
 		audience.value = String( storedRules.audience ?? 'all' );
 		loadKeys( roles, storedRules.roles );
 		loadKeys( postTypes, storedRules.post_types );
@@ -348,7 +358,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		hide();
 		add.focus();
 	} );
-	language.addEventListener( 'change', () => { closeCode(); openCode(); } );
+	language.addEventListener( 'change', () => { closeCode(); syncLanguage(); openCode(); } );
 	form.addEventListener( 'submit', ( event ) => {
 		event.preventDefault();
 		if ( pending || wrapper.hidden ) return;
