@@ -26,6 +26,7 @@ final class CustomCodeLegacyImportBatchService {
 
 	/**
 	 * A verified manifest is authoritative even if a stale client later edits the backup option.
+	 *
 	 * @return list<string>
 	 */
 	public function verifiedIds(): array {
