@@ -197,20 +197,26 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		wrapper.hidden = true;
 		baseline = '';
 	};
-	const allowReplace = async (): Promise<boolean> => {
+	const allowReplace = async ( resetting = false ): Promise<boolean> => {
 		if ( pending ) return false;
 		if ( !dirty() ) return true;
+		const previousFocus = document.activeElement;
+		let confirmed = false;
 		setPending( true );
 		try {
-			return await confirmDialog( {
-				title: 'Discard unsaved changes?',
-				message: 'Your edits since the last save will be lost.',
-				confirmLabel: 'Discard changes',
+			confirmed = await confirmDialog( {
+				title: resetting ? 'Reset draft?' : 'Discard unsaved changes?',
+				message: resetting
+					? ( selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?' )
+					: 'Your edits since the last save will be lost.',
+				confirmLabel: resetting ? 'Reset draft' : 'Discard changes',
 				cancelLabel: 'Keep editing',
 				tone: 'danger',
 			} );
+			return confirmed;
 		} finally {
 			setPending( false );
+			if ( !confirmed && previousFocus instanceof HTMLElement && previousFocus.isConnected ) previousFocus.focus();
 		}
 	};
 	let originalRules = '';
@@ -254,9 +260,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		window.addEventListener( 'beforeunload', warnOnLeave );
 		name.focus();
 	};
-	form.addEventListener( 'reset', ( event ) => {
+	form.addEventListener( 'reset', async ( event ) => {
 		event.preventDefault();
-		if ( pending || wrapper.hidden ) return;
+		if ( wrapper.hidden || !await allowReplace( true ) ) return;
 		sequence++;
 		show( selected );
 		feedback.textContent = selected ? 'Loaded revision restored.' : 'Draft defaults restored.';

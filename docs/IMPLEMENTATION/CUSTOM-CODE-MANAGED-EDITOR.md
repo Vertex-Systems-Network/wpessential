@@ -24,4 +24,4 @@ WordPress Playground uses SQLite, where managed persistence is unavailable. The 
 
 ## Unsaved changes
 
-The editor compares current fields, CodeMirror source and targeting against the last loaded or reset values. Cancel, Add and row editing ask before replacing changed values. Escape keeps the draft. Navigation uses the browser warning while the editor has changes. Explicit reset restores the loaded revision or creation defaults. No additional data is stored.
+The editor compares current fields, CodeMirror source and targeting against the last loaded or reset values. Cancel, Add and row editing ask before replacing changed values. Escape keeps the draft. Navigation uses the browser warning while the editor has changes. Reset asks before discarding edits and restores the loaded revision or creation defaults on confirmation. Keeping edits returns focus to the triggering control. No additional data is stored.
