@@ -14,7 +14,7 @@ use WPEssential\Platform\Abilities\AbilityRegistry;
 use WPEssential\Platform\Admin\AdminAssetManifest;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
-use WPEssential\Platform\Admin\Ui\Button;
+use WPEssential\Platform\Admin\Ui\BuilderListActions;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
@@ -237,23 +237,7 @@ final class CustomPostTypeAdminController {
 		if ( $view === 'list' ) {
 			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
-			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
-			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
-			$controls .= '<span class="wpe-ui-icon-tooltip">' . Button::button(
-				'',
-				'ghost',
-				[
-					'id'               => 'wpessential-cpt-refresh',
-					'class'            => 'wpe-ui-button--icon',
-					'aria-label'       => __( 'Refresh', 'wpessential' ),
-					'aria-describedby' => 'wpessential-cpt-refresh-tip',
-				],
-				false,
-				'refresh',
-			) . '<span id="wpessential-cpt-refresh-tip" role="tooltip">' . esc_html__( 'Refresh', 'wpessential' ) . '</span></span>';
-			$controls .= '<span class="wpe-ui-icon-tooltip"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" data-wpe-cptui-import aria-label="' . esc_attr__( 'Import CPT UI JSON', 'wpessential' ) . '" aria-describedby="wpessential-cpt-import-tip" hidden>' . Icon::render( 'upload', 18 ) . '</button><span id="wpessential-cpt-import-tip" role="tooltip">' . esc_html__( 'Import CPT UI JSON', 'wpessential' ) . '</span></span>';
-			$controls .= '<span class="wpe-ui-icon-tooltip"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-cpt-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-describedby="wpessential-cpt-settings-tip" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><span id="wpessential-cpt-settings-tip" role="tooltip">' . esc_html__( 'Settings', 'wpessential' ) . '</span></span>';
-			$controls .= '<aside id="wpessential-cpt-table-settings-panel" hidden></aside></div>';
+			$controls  = BuilderListActions::render( 'cpt', $addNewUrl );
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		$action = $view === 'list'

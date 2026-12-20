@@ -393,8 +393,6 @@ export function initCustomCodeList(): void {
 		if ( table.dataset.wpeCustomCodeLifecycle === 'ready' ) continue;
 		table.dataset.wpeCustomCodeLifecycle = 'ready';
 		const panel = table.closest< HTMLElement >( '[data-wpe-custom-code-list-panel]' );
-		const settingsButton = panel?.querySelector< HTMLButtonElement >( '[data-wpe-table-settings-button]' ) ?? null;
-		const settingsPanel = panel?.querySelector< HTMLElement >( '[data-wpe-table-settings-panel]' ) ?? null;
 		const records = new WeakMap<HTMLTableRowElement, LifecycleDefinition>();
 		const openEditor = bindManagedEditor( table, panel );
 		const feedback = document.createElement( 'p' );
@@ -452,13 +450,11 @@ export function initCustomCodeList(): void {
 			else if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
 		} );
 		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
-		panel?.querySelector( '[data-wpe-builder-refresh]' )?.addEventListener( 'click', () => {
+		panel?.querySelector( '#wpessential-custom-code-refresh' )?.addEventListener( 'click', () => {
 			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		} );
 		enhanceTable( table, builderListing( { schema: customCodeListingSchema, options: {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
-			settingsButton,
-			settingsPanel,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
 				actions: ( view: string ): Array<[string,string]> => view === 'trash' ? [['restore','Restore']] : [['lock','Lock'],['unlock','Unlock'],['trash','Move to Trash']],
@@ -494,6 +490,7 @@ export function initCustomCodeList(): void {
 				maxSearchLength: 120,
 			},
 		} } ) );
+		table.closest( '.wpe-ui-builder' )?.setAttribute( 'data-wpessential-enhanced', 'ready' );
 		const target = new URL( window.location.href ).searchParams.get( 'wpe-snippet' );
 		if ( target === 'new' ) panel?.querySelector<HTMLButtonElement>( '[data-wpe-managed-add]' )?.click();
 		else if ( target ) void openEditor( target );

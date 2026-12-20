@@ -595,8 +595,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedPanel.getByRole('combobox', { name: 'Filter by language' }).selectOption('css');
       await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
       expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
-      await managedPanel.locator('[data-wpe-table-settings-button]').click();
-      const settings = page.locator('[data-wpe-table-settings-panel]');
+      await managedPanel.locator('#wpessential-custom-code-table-settings').click();
+      const settings = page.locator('#wpessential-custom-code-table-settings-panel');
       await settings.getByLabel('Priority range').check();
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await managedPanel.getByRole('spinbutton', { name: 'Priority range minimum' }).fill('10');
@@ -612,12 +612,12 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await page.unroute('**/wp-admin/admin-ajax.php');
       await expect(managedTable.locator('thead [data-wpe-column="name"]')).toBeVisible();
       await expect(managedTable.locator('thead [data-wpe-column="devices"]')).toBeHidden();
-      await managedPanel.locator('[data-wpe-table-settings-button]').click();
+      await managedPanel.locator('#wpessential-custom-code-table-settings').click();
       await expect(settings).toBeVisible();
       await expect(settings).toContainText('Columns');
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(settings).toBeHidden();
-      await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
+      await expect(managedPanel.locator('#wpessential-custom-code-table-settings')).toHaveAttribute('aria-expanded', 'false');
       await expectManagedOnly(page);
       // Seed existing records without reintroducing a second editor or changing the runtime.
       run('update_option("wpessential_site_kit_snippets", [["id"=>"wp7audit","title"=>"WP7 audit CSS","type"=>"css","scope"=>"all","enabled"=>true,"condition"=>"all","page_ids"=>[],"location"=>"head","priority"=>10,"code"=>":root { ' + marker + '; }"]]);');

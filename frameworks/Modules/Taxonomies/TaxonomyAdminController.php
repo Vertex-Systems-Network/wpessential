@@ -16,7 +16,7 @@ use WPEssential\Platform\Admin\AdminAssetManifest;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Attributes;
-use WPEssential\Platform\Admin\Ui\Button;
+use WPEssential\Platform\Admin\Ui\BuilderListActions;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
@@ -221,24 +221,8 @@ final class TaxonomyAdminController {
 		if ( $view === 'list' ) {
 			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-taxonomy-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) );
-			$controls  = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
-			$controls .= '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( $addNewUrl ) . '" title="' . esc_attr__( 'Add New', 'wpessential' ) . '">' . Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</a>';
-			$controls .= '<span class="wpe-ui-icon-tooltip">' . Button::button(
-				'',
-				'ghost',
-				[
-					'id'               => 'wpessential-taxonomy-refresh',
-					'class'            => 'wpe-ui-button--icon',
-					'aria-label'       => __( 'Refresh', 'wpessential' ),
-					'aria-describedby' => 'wpessential-taxonomy-refresh-tip',
-				],
-				false,
-				'refresh',
-			) . '<span id="wpessential-taxonomy-refresh-tip" role="tooltip">' . esc_html__( 'Refresh', 'wpessential' ) . '</span></span>';
 			$importUrl = add_query_arg( 'wpe-taxonomy-import', '1', AdminUrl::page( self::PAGE_SLUG ) );
-			$controls .= '<span class="wpe-ui-icon-tooltip"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" href="' . esc_url( $importUrl ) . '" aria-label="' . esc_attr__( 'Import CPT UI taxonomy JSON', 'wpessential' ) . '" aria-describedby="wpessential-taxonomy-import-tip">' . Icon::render( 'upload', 18 ) . '</a><span id="wpessential-taxonomy-import-tip" role="tooltip">' . esc_html__( 'Import taxonomy JSON', 'wpessential' ) . '</span></span>';
-			$controls .= '<span class="wpe-ui-icon-tooltip"><button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" id="wpessential-taxonomy-table-settings" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '" aria-describedby="wpessential-taxonomy-settings-tip" aria-expanded="false">' . Icon::render( 'cog', 18 ) . '</button><span id="wpessential-taxonomy-settings-tip" role="tooltip">' . esc_html__( 'Settings', 'wpessential' ) . '</span></span>';
-			$controls .= '<aside id="wpessential-taxonomy-table-settings-panel" hidden></aside></div>';
+			$controls  = BuilderListActions::render( 'taxonomy', $addNewUrl, $importUrl );
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		$action = $view === 'list'

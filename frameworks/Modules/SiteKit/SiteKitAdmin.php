@@ -13,6 +13,7 @@ use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchServic
 use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
+use WPEssential\Platform\Admin\Ui\BuilderListActions;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Icon;
@@ -134,16 +135,11 @@ final class SiteKitAdmin {
 		$html  = '<section data-wpe-custom-code-list-panel aria-labelledby="wpe-custom-code-list-title">';
 		$html .= '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Site tools', 'wpessential' ) . '</p>';
 		$html .= '<div class="wpe-ui-page-title-row"><h1 id="wpe-custom-code-list-title">' . esc_html__( 'Custom Code', 'wpessential' ) . '</h1>';
-		$html .= '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
-		if ( current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null ) {
-			$html .= '<button type="button" class="wpe-ui-button wpe-ui-button--primary" data-wpe-managed-add>';
-			$html .= Icon::render( 'plus', 16 ) . esc_html__( 'Add New', 'wpessential' ) . '</button>';
-		}
-		$html .= '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--icon" data-wpe-builder-refresh aria-label="' . esc_attr__( 'Refresh', 'wpessential' ) . '">' . Icon::render( 'refresh', 18 ) . '</button>';
-		$html .= '<button type="button" class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon" data-wpe-table-settings-button aria-expanded="false" aria-label="' . esc_attr__( 'Table settings', 'wpessential' ) . '">' . Icon::render( 'cog', 18 ) . '</button>';
-		$html .= '<aside data-wpe-table-settings-panel hidden></aside></div></div></div></div>';
+		$canCreate = current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null;
+		$html     .= BuilderListActions::render( 'custom-code', $canCreate ? null : false );
+		$html     .= '</div></div></div>';
 		$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--list">';
-		$html .= '<div class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list"><table id="wpe-custom-code-list" class="wpe-ui-table widefat" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
+		$html .= '<div class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list"><table id="wpe-custom-code-list" class="widefat striped" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
 		$html .= '<thead><tr>';
 		foreach ( $columns as $key => $label ) {
 			$html .= '<th scope="col" data-wpe-column="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</th>';
@@ -480,16 +476,6 @@ final class SiteKitAdmin {
 			. ( isset( $field['help'] ) ? '<p class="wpec__help">' . esc_html( (string) $field['help'] ) . '</p>' : '' )
 			. '<div class="wpec__ui"></div>'
 			. '<input type="hidden" class="wpec__value" name="' . esc_attr( 'values[' . $key . ']' ) . '" value="' . esc_attr( $string ) . '"></div>';
-	}
-
-	/** @param array<string,string> $choices */
-	private static function select( string $id, string $name, array $choices, string $value ): string {
-		$html = '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '">';
-		foreach ( $choices as $key => $label ) {
-			$html .= '<option value="' . esc_attr( (string) $key ) . '"' . ( (string) $key === $value ? ' selected' : '' ) . '>' . esc_html( (string) $label ) . '</option>';
-		}
-
-		return $html . '</select>';
 	}
 
 	/** Palette, theme fonts and the Google Fonts list for the controls. */
