@@ -32,7 +32,7 @@ final class CustomCodeRuntime {
 		if ( $this->snapshot !== null ) {
 			return $this->snapshot;
 		}
-		$ids = $this->importer->verifiedIds( $legacy );
+		$ids = $this->importer->verifiedIds();
 		$rows = $ids === [] ? $legacy : [];
 		$imports = array_flip( $ids );
 		$seen = [];

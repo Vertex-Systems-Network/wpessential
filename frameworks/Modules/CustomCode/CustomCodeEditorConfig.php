@@ -117,7 +117,7 @@ final class CustomCodeEditorConfig {
 							$prefix . 'display-scope',
 							__( 'Site Area', 'wpessential' ),
 							[
-								'all' => __( 'All areas', 'wpessential' ),
+								'all' => __( 'Default (public site)', 'wpessential' ),
 								'public' => __( 'Public site', 'wpessential' ),
 								'admin' => __( 'Admin', 'wpessential' ),
 								'login' => __( 'Login', 'wpessential' ),

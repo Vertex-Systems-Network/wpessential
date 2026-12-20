@@ -31,6 +31,10 @@ final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
 		$lifecycle = new CustomCodeLifecycleService( $repository );
 		$lifecycle->apply( 'first', 1, 'disable' );
 		self::assertSame( [], $runtime() );
+		$changed = [ $this->row( 'first', 'body{color:green}' ) ];
+		$source->value = $changed;
+		self::assertSame( [], ( new CustomCodeRuntime( $repository, $service, 1 ) )->rows( $changed ) );
+		$source->value = $rows;
 		$editor = new CustomCodeDraftEditor( $repository );
 		$editor->save( [
 			'id' => 'first', 'expected_revision' => 2, 'name' => 'Edited', 'description' => '',

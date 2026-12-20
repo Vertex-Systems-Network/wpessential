@@ -4,3 +4,4 @@
 - Copy existing snippets in batches and switch output after verification. Keep the old option intact and retain safe mode.
 - Support page targeting and device media queries for styles. PHP remains inert.
 - Keep imported snippets in source order at equal priorities and exercise activation and deactivation in the shared list browser test.
+- Keep the verified snapshot authoritative after backup edits so a disabled snippet cannot restart through fallback.
