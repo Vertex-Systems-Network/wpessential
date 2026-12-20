@@ -161,7 +161,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		&& Number.isSafeInteger( record.revision_no ) && Number( record.revision_no ) > 0;
 	const native = window as unknown as {
 		wpeSnippetEditorSettings?: Record<string, Record<string, unknown>>;
-		wp?: { codeEditor?: { initialize: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => { codemirror: CodeEditor } } };
+		wp?: { CodeMirror?: { fromTextArea: ( area: HTMLTextAreaElement, settings: Record<string, unknown> ) => CodeEditor } };
 	};
 	let editor: CodeEditor | null = null;
 	const tools = snippetTools( panel, table, text => table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: text } ) ) );
@@ -203,8 +203,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( codeSection && !codeSection.open ) return;
 		const key = language.value === 'javascript' ? 'js' : language.value;
 		const settings = native.wpeSnippetEditorSettings?.[ key ];
-		if ( settings && native.wp?.codeEditor ) {
-			editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
+		if ( settings && native.wp?.CodeMirror && !editor ) {
+			// Create one instance per language. Avoid stale WordPress form listeners from earlier modes.
+			const options = settings.codemirror as Record<string, unknown> | undefined;
+			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, lineNumbers: true, lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
+			editor.on( 'change', instance => { if ( instance === editor ) source.value = instance.getValue(); } );
 			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
 		}
 	};

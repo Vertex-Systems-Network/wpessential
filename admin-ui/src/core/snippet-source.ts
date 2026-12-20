@@ -1,5 +1,6 @@
 type Position = { line: number; ch: number };
 export type CodeEditor = {
+	on( event: 'change', callback: ( editor: CodeEditor ) => void ): void;
 	save(): void; toTextArea(): void; getValue(): string; setValue( value: string ): void;
 	lineCount(): number; indentLine( line: number, how: string ): void; operation( fn: () => void ): void;
 	getCursor(): Position; getLine( line: number ): string; replaceRange( text: string, from: Position, to: Position ): void;

@@ -570,7 +570,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
       await phpEditor.locator('.CodeMirror-lines').click();
       await page.keyboard.insertText('<?php echo "inert";');
-      await expect(phpEditor).toContainText('inert');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert";');
+      await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert";');
       await managedEditor.getByRole('button', { name: 'Save draft' }).click();
       await expect(managedEditor).toBeHidden();
       await expect(managedPanel).toContainText('Snippet saved.');
