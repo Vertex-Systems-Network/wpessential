@@ -989,6 +989,8 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
       return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
     }
     expect(body.get('type')).toBe('custom-code.editor');
+    if (payload.operation === 'history') return reply({ items: [{ revision_no: 2, reason: 'edit', created_at: '2026-12-20 10:00:00' }] });
+    if (payload.operation === 'email') throw new Error('Cancelled email must not be sent');
     if (payload.operation === 'save') {
       expect(payload.record.expected_revision).toBe(draft?.revision_no);
       expect(payload.record.id).toBe(draft?.id);
@@ -1014,6 +1016,14 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await add.click();
   await expect(form).toBeVisible();
   await expect(field('name')).toBeFocused();
+  await expect(field('status')).toHaveValue('draft');
+  await expect(field('status').locator('option')).toHaveCount(3);
+  await expect(field('devices')).toHaveAttribute('data-wpe-multiselect', /.*/);
+  await expect(form.locator('.wpe-source-block')).toHaveCSS('display', 'flex');
+  await expect(form.locator('.wpe-code-actions button').filter({ hasText: 'Format' })).toHaveCount(1);
+  await expect(field('audience')).toHaveValue('all');
+  await expect(field('starts')).toHaveValue('');
+  await expect(field('ends')).toHaveValue('');
   await expect(page.locator('.wpe-custom-code-legacy, [data-wpe-legacy-import], #wpe-sk-snippets')).toHaveCount(0);
   await expect(page.locator('[data-wpe-custom-code-list-panel]')).toBeHidden();
   await expect(form.locator('.wpe-ui-builder-workspace')).toHaveCount(1);
@@ -1065,7 +1075,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   expect(draft).toBeUndefined();
   await field('page-ids').fill('12, 34');
   const expectTargeting = async () => {
-    await expect(field('devices')).toHaveValues(['mobile', 'tablet']);
+    await expect(field('devices')).toHaveValues(['tablet', 'mobile']);
     await expect(field('display-condition')).toHaveValue('pages');
     await expect(field('display-scope')).toHaveValue('public');
     await expect(field('page-ids')).toBeVisible();
@@ -1106,16 +1116,27 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(field('revision')).toHaveValue('2');
   await expectTargeting();
   await expect(field('description')).toHaveValue('Second revision');
+  await form.getByRole('button', { name: 'Revision history' }).click();
+  await expect(form.locator('[data-wpe-builder-card="activity"]')).toContainText('#2 · edit');
+  await form.getByRole('button', { name: 'Export JSON' }).click();
+  const exported = page.getByRole('dialog', { name: 'Custom Code export' });
+  await expect(exported.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('download', 'custom-code-browser1.json');
+  await exported.getByRole('button', { name: 'Close', exact: true }).click();
+  const email = form.getByRole('button', { name: 'Send via email' });
+  await email.click();
+  await form.getByLabel('Email recipient').fill('test@example.com');
+  await email.click();
+  await page.getByRole('dialog', { name: 'Email saved code?' }).getByRole('button', { name: 'Cancel' }).click();
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(add).toBeFocused();
 
   draft.breakpoint_ids = ['mobile', 'wide-screen', 'wide-screen'];
   await edit();
-  await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
-  await field('devices').selectOption(['tablet', 'wide-screen']);
+  await expect(field('devices')).toHaveValues(['mobile']);
+  await field('devices').selectOption(['tablet']);
   await confirmReset();
-  await expect(field('devices')).toHaveValues(['mobile', 'wide-screen']);
-  await expect(field('devices').locator('option[value="wide-screen"]')).toHaveCount(1);
+  await expect(field('devices')).toHaveValues(['mobile']);
+  await expect(field('devices').locator('option[value="wide-screen"]')).toHaveCount(0);
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await add.click();
   await openTargeting();
@@ -1136,5 +1157,6 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await row.locator('[data-wpe-column="name"]').hover();
   await row.locator('[data-wpe-row-action="disable"]').click();
   await expect(row.locator('[data-wpe-row-action="edit"]')).toHaveCount(1);
+  await expect(row.locator('[data-wpe-row-action="publish"]')).toHaveCount(1);
   expect(draft.status).toBe('inactive');
 });

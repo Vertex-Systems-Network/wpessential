@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Modules\SiteKit\SiteKitBreakpoints;
 use WPEssential\Platform\Admin\Ui\BuilderEditorSchema;
 
 /** Managed Custom Code field data for the existing CPT/Taxonomy editor renderer. */
@@ -15,6 +16,13 @@ final class CustomCodeEditorConfig {
 	/** @return array<string,mixed> */
 	public static function make(): array {
 		$prefix = 'wpessential-custom-code-';
+		$devices = [];
+		foreach ( SiteKitBreakpoints::ranges() as $key => $device ) {
+			$devices[ $key ] = [
+				'label'      => $device['label'] . ' · ' . $device['size'],
+				'attributes' => [ 'data-device-icon' => $device['icon'] ],
+			];
+		}
 		$languages = [
 			'php'        => 'PHP',
 			'css'        => 'CSS',
@@ -52,7 +60,8 @@ final class CustomCodeEditorConfig {
 					[
 						'required'  => true,
 						'maxlength' => 120,
-					]
+					],
+					__( 'Give this snippet a recognizable title for the list.', 'wpessential' )
 				),
 				[
 					'type'        => 'textarea',
@@ -70,7 +79,9 @@ final class CustomCodeEditorConfig {
 							$prefix . 'language',
 							__( 'Language', 'wpessential' ),
 							$languages,
-							'css'
+							'css',
+							[],
+							__( 'Choose syntax and suggestions. Only CSS, SCSS, HTML and JavaScript can run.', 'wpessential' )
 						),
 						[
 							'type'        => 'textarea',
@@ -80,7 +91,7 @@ final class CustomCodeEditorConfig {
 								'rows'       => 18,
 								'spellcheck' => 'false',
 							],
-							'description' => __( 'Raw source requires the unfiltered_html capability.', 'wpessential' ),
+							'description' => __( 'Use Format to adjust indentation. Press Ctrl+Space for suggestions.', 'wpessential' ),
 						],
 					],
 				],
@@ -92,15 +103,12 @@ final class CustomCodeEditorConfig {
 							'type'        => 'select',
 							'id'          => $prefix . 'devices',
 							'label'       => __( 'Devices', 'wpessential' ),
-							'description' => __( 'Choose registered breakpoint IDs. Leave empty for all devices.', 'wpessential' ),
-							'options'     => [
-								'mobile' => __( 'Mobile', 'wpessential' ),
-								'tablet' => __( 'Tablet', 'wpessential' ),
-								'desktop' => __( 'Desktop', 'wpessential' ),
-							],
+							'description' => __( 'Select enabled Site Kit widths for CSS or SCSS. Leave empty for all devices.', 'wpessential' ),
+							'options'     => $devices,
 							'attributes'  => [
-								'multiple' => true,
-								'size'     => 3,
+								'multiple'           => true,
+								'data-wpe-multiselect' => true,
+								'data-placeholder'   => __( 'Choose devices…', 'wpessential' ),
 							],
 						],
 						BuilderEditorSchema::select(
@@ -111,7 +119,9 @@ final class CustomCodeEditorConfig {
 								'front' => __( 'Front page', 'wpessential' ),
 								'pages' => __( 'Selected pages', 'wpessential' ),
 							],
-							'all'
+							'all',
+							[],
+							__( 'Limit public output to the front page or selected WordPress pages.', 'wpessential' )
 						),
 						BuilderEditorSchema::select(
 							$prefix . 'display-scope',
@@ -122,7 +132,9 @@ final class CustomCodeEditorConfig {
 								'admin' => __( 'Admin', 'wpessential' ),
 								'login' => __( 'Login', 'wpessential' ),
 							],
-							'all'
+							'all',
+							[],
+							__( 'Choose the public site, dashboard or login screen. Admin and login require All pages.', 'wpessential' )
 						),
 						[
 							'type' => 'text',
@@ -135,6 +147,30 @@ final class CustomCodeEditorConfig {
 							],
 							'description' => __( 'Used only when Display On is Selected pages. Use up to 100 page IDs for activation.', 'wpessential' ),
 						],
+						BuilderEditorSchema::select(
+							$prefix . 'audience',
+							__( 'Audience', 'wpessential' ),
+							[
+								'all' => __( 'Everyone', 'wpessential' ),
+								'in'  => __( 'Signed in', 'wpessential' ),
+								'out' => __( 'Signed out', 'wpessential' ),
+							],
+							'all',
+							[],
+							__( 'Limit output by WordPress login state. Check page cache settings before use.', 'wpessential' )
+						),
+						BuilderEditorSchema::input(
+							$prefix . 'starts',
+							__( 'Start (UTC)', 'wpessential' ),
+							[ 'type' => 'datetime-local' ],
+							__( 'Earliest time an active snippet may run. Leave blank to start immediately.', 'wpessential' )
+						),
+						BuilderEditorSchema::input(
+							$prefix . 'ends',
+							__( 'End (UTC)', 'wpessential' ),
+							[ 'type' => 'datetime-local' ],
+							__( 'Stop output at this time without deleting the snippet. Leave blank for no expiry.', 'wpessential' )
+						),
 					],
 				],
 				[
@@ -144,7 +180,9 @@ final class CustomCodeEditorConfig {
 							$prefix . 'hook',
 							__( 'Hook Location', 'wpessential' ),
 							$hooks,
-							'header_before'
+							'header_before',
+							[],
+							__( 'Choose where markup or scripts appear. Styles load through the stylesheet queue.', 'wpessential' )
 						),
 						BuilderEditorSchema::input(
 							$prefix . 'priority',
@@ -155,17 +193,25 @@ final class CustomCodeEditorConfig {
 								'max'      => 1000,
 								'value'    => 10,
 								'required' => true,
-							]
+							],
+							__( 'Lower values run first. Use 10 for normal priority.', 'wpessential' )
 						),
 					],
 				],
 			],
 			'publishing'  => [
-				[
-					'type'       => 'message',
-					'attributes' => [ 'data-wpe-publishing-note' => true ],
-					'label' => __( 'Drafts are inactive.', 'wpessential' ),
-				],
+				BuilderEditorSchema::select(
+					$prefix . 'status',
+					__( 'Status', 'wpessential' ),
+					[
+						'draft'    => __( 'Draft', 'wpessential' ),
+						'inactive' => __( 'Inactive', 'wpessential' ),
+						'active'   => __( 'Active', 'wpessential' ),
+					],
+					'draft',
+					[],
+					__( 'Only Active runs on matching requests. Draft and Inactive keep the code offline.', 'wpessential' )
+				),
 			],
 			'validation'  => [],
 			'actions'     => [

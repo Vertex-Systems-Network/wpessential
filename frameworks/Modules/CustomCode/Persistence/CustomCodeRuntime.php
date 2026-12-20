@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Modules\SiteKit\SiteKitBreakpoints;
 use WPEssential\Modules\SiteKit\SiteKitSnippets;
 
 /** Feed only verified imports and explicitly activated records into the existing safe-mode renderer. */
@@ -53,6 +54,14 @@ final class CustomCodeRuntime {
 						continue;
 					}
 					if ( ( $record['display_rules']['inert'] ?? true ) !== false ) {
+						continue;
+					}
+					$rules = $record['display_rules'];
+					$now = time();
+					$audience = $rules['audience'] ?? 'all';
+					if ( ( ! empty( $rules['starts'] ) && $now < $rules['starts'] )
+						|| ( ! empty( $rules['ends'] ) && $now >= $rules['ends'] )
+						|| ( $audience !== 'all' && ( $audience === 'in' ) !== is_user_logged_in() ) ) {
 						continue;
 					}
 					$row = self::convert( $record );
@@ -112,11 +121,12 @@ final class CustomCodeRuntime {
 			return null;
 		}
 		$media = [];
+		$ranges = $devices === [] ? [] : SiteKitBreakpoints::ranges();
 		foreach ( $devices as $device ) {
-			if ( ! is_string( $device ) || empty( SiteKitSnippets::SCOPES[ $device ] ) ) {
+			if ( ! is_string( $device ) || ! isset( $ranges[ $device ] ) ) {
 				return null;
 			}
-			$media[] = SiteKitSnippets::SCOPES[ $device ];
+			$media[] = $ranges[ $device ]['media'];
 		}
 		$input = [
 			'id'        => $record['id'],

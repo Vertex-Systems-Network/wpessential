@@ -191,6 +191,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if (visible) visibleCount++;
 			for (const cell of Array.from(table.querySelectorAll<HTMLElement>('[data-wpe-column="' + col.key + '"]'))) cell.hidden = !visible;
 		}
+		const span = Math.max( 1, Array.from( table.tHead?.rows[ 0 ]?.cells ?? [] ).filter( cell => !cell.hidden ).length );
+		for ( const cell of Array.from( table.querySelectorAll<HTMLTableCellElement>( 'tr.wpe-ui-table-nomatch > td' ) ) ) cell.colSpan = span;
 		table.dataset.wpeVisibleColumns = String(visibleCount);
 		table.style.width = '100%';
 		table.style.minWidth = '100%';
@@ -654,7 +656,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		// Non-data rows (the empty state) span the extra column.
 		for ( const row of Array.from( body.rows ) ) {
 			const only = row.cells.length === 1 ? row.cells[ 0 ] : undefined;
-			if ( only && only.colSpan < headers.length ) {
+			if ( only && row !== empty && only.colSpan < headers.length ) {
 				only.colSpan = headers.length;
 			}
 		}
@@ -783,6 +785,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( version !== remoteRequestVersion ) return;
 			remoteViewCounts = {};
 			body.replaceChildren( empty );
+			applyColumnVisibility();
 			remotePending = false;
 			syncBulkControls( [] );
 			empty.cells[ 0 ]!.textContent = `Could not load ${ options.itemsLabel.toLowerCase() }. Use Search or Filter to retry.`;

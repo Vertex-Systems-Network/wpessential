@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 use InvalidArgumentException;
 use RuntimeException;
 
-/** Draft-only authoring of managed snippets; never writes the legacy execution store. */
+/** Revision-checked authoring of managed snippets; never writes the legacy execution store. */
 final readonly class CustomCodeDraftEditor {
 	private const LANGUAGES = [ 'php', 'css', 'javascript', 'less', 'scss', 'xml', 'html', 'python', 'csharp', 'cpp', 'dotnet', 'go' ];
 	private const HOOKS = [ 'header_before', 'header_after', 'footer_before', 'footer_after', 'body_before', 'body_after', 'content_before', 'content_after' ];
@@ -53,7 +53,7 @@ final readonly class CustomCodeDraftEditor {
 		}
 		$existing = $create ? null : $this->existing( $id );
 		if ( $existing !== null && ( (int) $existing['revision_no'] !== $input['expected_revision']
-			|| ! empty( $existing['is_locked'] ) || ! in_array( $existing['status'], [ 'draft', 'inactive' ], true ) ) ) {
+			|| ! empty( $existing['is_locked'] ) || ! in_array( $existing['status'], [ 'draft', 'inactive', 'active' ], true ) ) ) {
 			throw new RuntimeException( 'Managed snippet is locked, unavailable or has changed. Reload before editing.' );
 		}
 		$record = $existing ?? [
@@ -83,8 +83,28 @@ final readonly class CustomCodeDraftEditor {
 		if ( $existing !== null ) {
 			$record['expected_revision'] = $input['expected_revision'];
 		}
+		$status = $input['save_status'] ?? $record['status'];
+		if ( ! in_array( $status, [ 'draft', 'inactive', 'active' ], true ) ) {
+			throw new InvalidArgumentException( 'Unknown snippet status.' );
+		}
+		if ( $status === 'active' && ( ( $input['confirm_activation'] ?? false ) !== true || CustomCodeRuntime::convert( $record ) === null ) ) {
+			throw new InvalidArgumentException( 'Confirm activation and check the language, source and targeting. Device rules require styles.' );
+		}
+		$record['status'] = $status;
+		if ( isset( $input['save_status'] ) ) {
+			$record['display_rules']['inert'] = $status !== 'active';
+		}
 		$savedId = $this->repository->save( $record );
 		return $this->read( $savedId );
+	}
+
+	/** @return list<array<string,mixed>> */
+	public function history( string $id ): array {
+		$this->existing( $id );
+		if ( ! $this->repository instanceof WpdbCustomCodeRepository ) {
+			return [];
+		}
+		return $this->repository->history( $id );
 	}
 
 	/** @param mixed $value @return list<string> */
@@ -130,7 +150,18 @@ final readonly class CustomCodeDraftEditor {
 		if ( $condition !== 'pages' && $normalizedIds !== [] ) {
 			throw new InvalidArgumentException( 'Page targeting requires the pages condition.' );
 		}
+		$audience = $value['audience'] ?? 'all';
+		$starts = $value['starts'] ?? 0;
+		$ends = $value['ends'] ?? 0;
+		if ( ! in_array( $audience, [ 'all', 'in', 'out' ], true )
+			|| ! is_int( $starts ) || ! is_int( $ends ) || $starts < 0 || $ends < 0
+			|| max( $starts, $ends ) > 253402300799 || ( $ends > 0 && $starts >= $ends ) ) {
+			throw new InvalidArgumentException( 'Check the audience and ensure the end is after the start.' );
+		}
 		return [
+			'audience' => $audience,
+			'starts' => $starts,
+			'ends' => $ends,
 			'schema_version' => 1,
 			'source' => 'managed',
 			'condition' => $condition,
