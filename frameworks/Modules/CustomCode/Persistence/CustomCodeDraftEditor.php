@@ -63,6 +63,11 @@ final readonly class CustomCodeDraftEditor {
 			'breakpoint_ids' => [],
 			'author_id' => $authorId,
 		];
+		if ( ( $record['display_rules']['source'] ?? '' ) === 'legacy' ) {
+			$view = $this->view( $record );
+			$record['display_rules'] = self::displayRules( $view['display_rules'] );
+			$record['breakpoint_ids'] = $view['breakpoint_ids'];
+		}
 		$record['name'] = $name;
 		$record['description'] = $description;
 		$record['language'] = $language;
@@ -151,6 +156,11 @@ final readonly class CustomCodeDraftEditor {
 	private function view( array $record ): array {
 		$record['display_rules'] = is_array( $record['display_rules'] ?? null ) ? $record['display_rules'] : [];
 		$record['breakpoint_ids'] = is_array( $record['breakpoint_ids'] ?? null ) ? $record['breakpoint_ids'] : [];
+		if ( ( $record['display_rules']['source'] ?? '' ) === 'legacy' ) {
+			$device = $record['display_rules']['scope'] ?? 'all';
+			$record['breakpoint_ids'] = $device === 'all' ? [] : [ $device ];
+			$record['display_rules']['scope'] = $record['display_rules']['legacy_context'] ?? 'public';
+		}
 		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
 		$view = array_intersect_key( $record, array_fill_keys( $keys, true ) );
 		$view['is_locked'] = ! empty( $record['is_locked'] );

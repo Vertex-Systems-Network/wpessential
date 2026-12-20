@@ -387,6 +387,28 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 }
 
+// The administrator's existing nonce authorizes each bounded copy. Never restart a changed snapshot.
+async function syncSnippets(): Promise<boolean> {
+	const endpoint = 'custom-code.legacy-import';
+	if ( !ajaxConfig()?.nonces[ endpoint ] ) return false;
+	type State = { source_digest: string; source_count: number; checkpoint_offset: number; checkpoint_phase: string;
+		checkpoint_matches: boolean; import_ready: boolean; runtime_ready: boolean; next_offset: number; phase: string; verified: boolean };
+	const state = await ajax<State>( endpoint, { operation: 'status' } );
+	if ( state.runtime_ready || state.source_count === 0 ) return false;
+	const failure = new Error( 'Snippet sync paused. Check the source and reload to resume.' );
+	if ( !state.import_ready || ( state.checkpoint_phase && !state.checkpoint_matches ) ) throw failure;
+	const source_digest = state.source_digest;
+	let offset = state.checkpoint_offset;
+	while ( offset < state.source_count ) {
+		const batch = await ajax<State>( endpoint, { operation: 'batch', source_digest, offset } );
+		if ( batch.source_digest !== source_digest || !Number.isInteger( batch.next_offset ) || batch.next_offset <= offset ) throw failure;
+		offset = batch.next_offset;
+	}
+	const result = await ajax<State>( endpoint, { operation: 'verify', source_digest } );
+	if ( !result.verified ) throw failure;
+	return true;
+}
+
 /** Connects Custom Code to the shared CPT list table with true database pagination. */
 export function initCustomCodeList(): void {
 	for ( const table of Array.from( document.querySelectorAll< HTMLTableElement >( '[data-wpe-custom-code-list]' ) ) ) {
@@ -404,11 +426,13 @@ export function initCustomCodeList(): void {
 		table.before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
+			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
+			action === 'disable' ? !definition.payload.locked && definition.status === 'published' :
 			action === 'unlock' ? definition.payload.locked === true :
 			action === 'restore' ? definition.payload.trashed === true && definition.payload.locked !== true :
 			( action === 'lock' || action === 'trash' ) && definition.payload.trashed !== true && definition.payload.locked !== true;
 		const execute = async ( action: string, ids: string[] ): Promise<void> => {
-			if ( busy || ![ 'lock', 'unlock', 'trash', 'restore' ].includes( action ) ) return;
+			if ( busy || ![ 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore' ].includes( action ) ) return;
 			busy = true;
 			table.setAttribute( 'aria-busy', 'true' );
 			try {
@@ -417,14 +441,18 @@ export function initCustomCodeList(): void {
 					.filter( ( row ) => ! row.hidden )
 					.map( ( row ) => records.get( row ) )
 					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
+				if ( action === 'publish' && ( selected.length !== 1 || !await confirmDialog( {
+					title: 'Activate this snippet?', message: 'The saved revision will run on matching pages. Review the code and targeting before activation.',
+					confirmLabel: 'Activate', cancelLabel: 'Cancel', tone: 'danger',
+				} ) ) ) return;
 				const changed = await runLifecycle( action as LifecycleAction, selected, {
 					noun: { one: 'managed snippet', many: 'managed snippets' },
 					confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft.' },
 					send: async ( operation, record ) => {
 						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
-							id: record.id, expected_revision: record.revision, operation,
+							id: record.id, expected_revision: record.revision, operation: operation === 'publish' ? 'activate' : operation,
 						} );
-						const expectedStatus = operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status;
+						const expectedStatus = operation === 'publish' ? 'active' : operation === 'disable' ? 'inactive' : operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status === 'published' ? 'active' : record.status;
 						const expectedLock = operation === 'lock' ? true : operation === 'unlock' ? false : record.payload.locked === true;
 						if ( !result || result.id !== record.id || !Number.isInteger( result.revision )
 							|| result.revision !== record.revision + 1 || result.status !== expectedStatus
@@ -450,6 +478,10 @@ export function initCustomCodeList(): void {
 			else if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
 		} );
 		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
+		const sync = canMutate ? syncSnippets().catch( ( error: unknown ) => {
+			feedback.textContent = error instanceof Error ? error.message : 'Snippet sync failed.';
+			return false;
+		} ) : Promise.resolve( false );
 		panel?.querySelector( '#wpessential-custom-code-refresh' )?.addEventListener( 'click', () => {
 			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		} );
@@ -466,19 +498,20 @@ export function initCustomCodeList(): void {
 				},
 			} } : {} ),
 			remote: {
-				load: loadPage,
+				load: async ( request ) => { await sync; return loadPage( request ); },
 				renderRow: ( item ) => {
 					const row = renderRow( item );
 					const definition: LifecycleDefinition = {
 						id: value( item, 'id' ), revision: Number( item.revision_no ),
-						status: value( item, 'status' ),
-						payload: { locked: item.is_locked === true, trashed: item.status === 'trash' },
+						status: item.status === 'active' ? 'published' : value( item, 'status' ),
+						payload: { runnable: [ 'css', 'scss', 'javascript', 'html' ].includes( value( item, 'language' ) ), locked: item.is_locked === true, trashed: item.status === 'trash' },
 					};
 					records.set( row, definition );
 					if ( canMutate ) {
 						const actions = rowActions( definition );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
 							const action = button.dataset.wpeRowAction ?? '';
+							if ( action === 'publish' ) button.textContent = 'Activate';
 							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) ) ) button.remove();
 						} );
 						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();

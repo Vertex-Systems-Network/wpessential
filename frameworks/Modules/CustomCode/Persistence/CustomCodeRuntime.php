@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WPEssential\Modules\CustomCode\Persistence;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+use WPEssential\Modules\SiteKit\SiteKitSnippets;
+
+/** Feed only verified imports and explicitly activated records into the existing safe-mode renderer. */
+final class CustomCodeRuntime {
+	/** @var list<array<string,mixed>>|null */
+	private ?array $snapshot = null;
+
+	public function __construct(
+		private readonly CustomCodeRepositoryInterface $repository,
+		private readonly CustomCodeLegacyImportBatchService $importer,
+		private readonly int $siteId,
+	) {}
+
+	/**
+	 * @param list<array<string,mixed>> $legacy
+	 * @return list<array<string,mixed>>
+	 */
+	public function rows( array $legacy ): array {
+		if ( function_exists( 'get_current_blog_id' ) && get_current_blog_id() !== $this->siteId ) {
+			return $legacy;
+		}
+		if ( $this->snapshot !== null ) {
+			return $this->snapshot;
+		}
+		$ids = $this->importer->verifiedIds( $legacy );
+		$rows = $ids === [] ? $legacy : [];
+		$imports = array_flip( $ids );
+		$seen = [];
+		try {
+			$offset = 0;
+			do {
+				$page = $this->repository->query( [ 'status' => 'active' ], 100, $offset );
+				$offset += count( $page );
+				foreach ( $page as $record ) {
+					$id = (string) $record['id'];
+					if ( isset( $seen[ $id ] ) || $record['status'] !== 'active' ) {
+						continue;
+					}
+					$seen[ $id ] = true;
+					if ( isset( $record['legacy_record'] ) && ! isset( $imports[ $id ] ) ) {
+						continue;
+					}
+					if ( ( $record['display_rules']['inert'] ?? true ) !== false ) {
+						continue;
+					}
+					$row = self::convert( $record );
+					if ( $row !== null ) {
+						$rows[] = $row;
+					}
+				}
+			} while ( count( $page ) === 100 );
+		} catch ( \RuntimeException ) {
+			// Never resurrect deactivated code after cutover during a database failure.
+			return $this->snapshot = $ids === [] ? $legacy : [];
+		}
+		return $this->snapshot = $rows;
+	}
+
+	/** @param array<string,mixed> $record
+	 * @return array<string,mixed>|null
+	 */
+	public static function convert( array $record ): ?array {
+		$rules = $record['display_rules'] ?? [];
+		if ( ! is_array( $rules ) ) {
+			return null;
+		}
+		if ( ( $rules['source'] ?? '' ) === 'legacy' ) {
+			$original = $record['legacy_record'] ?? null;
+			return is_array( $original ) ? SiteKitSnippets::clean( [ 'enabled' => true, 'id' => $record['id'] ] + $original, true ) : null;
+		}
+		$type = $record['language'] ?? '';
+		$type = $type === 'javascript' ? 'js' : $type;
+		$devices = $record['breakpoint_ids'] ?? [];
+		$scope = $rules['scope'] ?? 'all';
+		$location = match ( $record['hook_location'] ?? '' ) {
+			'header_before', 'header_after' => 'head',
+			'footer_before', 'footer_after' => 'footer',
+			'body_before' => 'body_open',
+			'body_after' => 'footer',
+			'content_before' => 'before_content',
+			'content_after' => 'after_content',
+			default => null,
+		};
+		if ( $location === null || ! SiteKitSnippets::isFreeType( $type )
+			|| ! in_array( $scope, [ 'all', 'public', 'admin', 'login' ], true )
+			|| ! is_array( $devices ) || ! array_is_list( $devices )
+			|| ( $devices !== [] && ! in_array( $type, [ 'css', 'scss' ], true ) ) ) {
+			return null;
+		}
+		$media = [];
+		foreach ( $devices as $device ) {
+			if ( ! is_string( $device ) || empty( SiteKitSnippets::SCOPES[ $device ] ) ) {
+				return null;
+			}
+			$media[] = SiteKitSnippets::SCOPES[ $device ];
+		}
+		$row = SiteKitSnippets::clean( [
+			'id' => $record['id'], 'title' => $record['name'] ?? '', 'type' => $type,
+			'code' => $record['source_code'] ?? '', 'enabled' => true, 'priority' => $record['priority'] ?? 10,
+			'condition' => $rules['condition'] ?? 'all', 'page_ids' => $rules['page_ids'] ?? [],
+			'location' => in_array( $scope, [ 'admin', 'login' ], true ) ? $scope : $location,
+		], true );
+		if ( $row === null || ( $row['condition'] === 'pages' && $row['page_ids'] !== ( $rules['page_ids'] ?? [] ) ) ) {
+			return null;
+		}
+		$row['managed_media'] = implode( ', ', $media );
+		return $row;
+	}
+}

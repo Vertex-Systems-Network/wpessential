@@ -18,7 +18,7 @@ final readonly class CustomCodeLifecycleService {
 	/** @return array{id:string,revision:int,status:string,is_locked:bool} */
 	public function apply( string $id, int $revision, string $action ): array {
 		if ( preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 || $revision < 1
-			|| ! in_array( $action, [ 'lock', 'unlock', 'trash', 'restore', 'disable', 'draft' ], true ) ) {
+			|| ! in_array( $action, [ 'lock', 'unlock', 'trash', 'restore', 'disable', 'draft', 'activate' ], true ) ) {
 			throw new InvalidArgumentException( 'Invalid Custom Code lifecycle request.' );
 		}
 		$record = $this->repository->find( $id );
@@ -38,6 +38,12 @@ final readonly class CustomCodeLifecycleService {
 			|| ( $action === 'disable' && $status === 'inactive' ) ) {
 			throw new RuntimeException( 'Custom Code action is unavailable in this state.' );
 		}
+		if ( $action === 'activate' ) {
+			if ( ! in_array( $status, [ 'draft', 'inactive' ], true ) || CustomCodeRuntime::convert( $record ) === null ) {
+				throw new RuntimeException( 'Check the code, placement and targeting. Only CSS, SCSS, JavaScript and HTML can run. Devices require styles.' );
+			}
+			$record['display_rules']['inert'] = false;
+		}
 		$record['expected_revision'] = $revision;
 		$record['revision_reason'] = 'edit';
 		if ( $action === 'lock' || $action === 'unlock' ) {
@@ -46,6 +52,7 @@ final readonly class CustomCodeLifecycleService {
 			$record['status'] = match ( $action ) {
 				'trash' => 'trash',
 				'disable' => 'inactive',
+				'activate' => 'active',
 				default => 'draft',
 			};
 		}

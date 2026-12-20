@@ -8,6 +8,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeRuntime;
 use WPEssential\Contracts\ModuleInterface;
 use WPEssential\Contracts\ServiceRegistryInterface;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
@@ -121,7 +122,8 @@ final class CustomCodeModule implements ModuleInterface {
 				$uiImporter = $importer;
 			}
 		}
-		$snippets = new SiteKitSnippets();
+		$runtime = isset( $repository ) && $importer !== null ? new CustomCodeRuntime( $repository, $importer, $siteId ) : null;
+		$snippets = new SiteKitSnippets( $runtime );
 		$routes = $services->has( 'platform.ajax.routes' ) ? $services->get( 'platform.ajax.routes' ) : null;
 		if ( $routes instanceof AjaxRouteRegistry ) {
 			$routes->register( new AjaxRoute( SiteKitAdmin::AJAX_SNIPPETS, new SiteKitAjaxHandler( SiteKitAdmin::AJAX_SNIPPETS, new SiteKitStore(), $snippets ), NonceOperation::Update, SiteKitAbilities::CAPABILITY ) );

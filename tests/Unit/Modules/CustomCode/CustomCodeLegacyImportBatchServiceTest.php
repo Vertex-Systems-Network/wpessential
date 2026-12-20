@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace WPEssential\Tests\Unit\Modules\CustomCode;
 
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeRuntime;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService;
+use WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor;
 use PHPUnit\Framework\TestCase;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportCheckpointStoreInterface;
@@ -13,6 +16,33 @@ use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportSourceInter
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeRepositoryInterface;
 
 final class CustomCodeLegacyImportBatchServiceTest extends TestCase {
+
+	public function testCutoverActivatesOnlyTheSavedRevisionOnce(): void {
+		$rows = [ $this->row( 'first', 'body{color:red}' ) ];
+		$source = new FakeLegacySource( $rows );
+		$repository = new FakeCustomCodeRepository();
+		$service = new CustomCodeLegacyImportBatchService( $source, new CustomCodeLegacyImportPreview( 1, 1 ), new FakeCheckpointStore(), $repository );
+		$digest = (string) $service->preview()['source_digest'];
+		$runtime = static fn () => ( new CustomCodeRuntime( $repository, $service, 1 ) )->rows( $rows );
+		$service->run( 'batch', $digest );
+		self::assertSame( $rows, $runtime() );
+		$service->run( 'verify', $digest );
+		self::assertCount( 1, $runtime() );
+		$lifecycle = new CustomCodeLifecycleService( $repository );
+		$lifecycle->apply( 'first', 1, 'disable' );
+		self::assertSame( [], $runtime() );
+		$editor = new CustomCodeDraftEditor( $repository );
+		$editor->save( [
+			'id' => 'first', 'expected_revision' => 2, 'name' => 'Edited', 'description' => '',
+			'language' => 'css', 'source_code' => 'body{color:blue}', 'priority' => 10, 'hook_location' => 'header_before',
+		], 1 );
+		self::assertSame( [], $runtime() );
+		$lifecycle->apply( 'first', 3, 'activate' );
+		self::assertSame( [ 'body{color:blue}' ], array_column( $runtime(), 'code' ) );
+		self::assertSame( $rows, $source->read() );
+		$lifecycle->apply( 'first', 4, 'trash' );
+		self::assertSame( [], $runtime() );
+	}
 
 	public function testBatchImportResumesAndVerifiesExactLegacyRows(): void {
 		$source = new FakeLegacySource( [
@@ -273,7 +303,7 @@ final class FakeCustomCodeRepository implements CustomCodeRepositoryInterface {
 	public array $records = [];
 
 	public function query( array $filters = [], int $limit = 50, int $offset = 0 ): array {
-		return [];
+		return array_slice( array_values( $this->records ), $offset, $limit );
 	}
 
 	public function tagsForSnippets( array $snippetIds ): array {

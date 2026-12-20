@@ -24,6 +24,19 @@ final class CustomCodeLegacyImportBatchService {
 		private readonly CustomCodeLegacyImportMapper $mapper = new CustomCodeLegacyImportMapper(),
 	) {}
 
+	/** @param list<array<string,mixed>> $rows
+	 * @return list<string>
+	 */
+	public function verifiedIds( array $rows ): array {
+		$state = $this->checkpoints->read();
+		if ( $rows === [] || ( $state['phase'] ?? '' ) !== 'verified' || ( $state['verified_ids'] ?? '' ) === ''
+			|| ! hash_equals( (string) ( $state['source_digest'] ?? '' ), $this->preview->sourceDigest( $rows ) ) ) {
+			return [];
+		}
+		$ids = explode( ',', (string) $state['verified_ids'] );
+		return count( $ids ) === count( $rows ) ? $ids : [];
+	}
+
 	/** @return array<string,int|string|bool> */
 	public function preview(): array {
 		return $this->preview->previewRows( $this->source->read() );
@@ -47,6 +60,7 @@ final class CustomCodeLegacyImportBatchService {
 		$count      = (int) ( $assessment['source_count'] ?? 0 );
 
 		return $assessment + [
+			'runtime_ready'      => $matches && $phase === 'verified' && isset( $checkpoint['verified_ids'] ),
 			'checkpoint_phase'   => $phase,
 			'checkpoint_offset'  => $offset,
 			'checkpoint_matches' => $matches,
@@ -218,6 +232,7 @@ final class CustomCodeLegacyImportBatchService {
 			];
 		}
 
+		$state['verified_ids'] = implode( ',', $ids );
 		$state['phase']      = 'verified';
 		$state['verified_at'] = time();
 		$state['updated_at']  = time();

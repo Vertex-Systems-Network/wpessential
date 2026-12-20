@@ -86,7 +86,7 @@ final class CustomCodeEditorConfig {
 				],
 				[
 					'title'       => __( 'Targeting', 'wpessential' ),
-					'description' => __( 'Targeting is saved with the managed draft. It remains inert until a separately reviewed execution feature supports it.', 'wpessential' ),
+					'description' => __( 'Activate from the list after saving. Device filters require CSS or SCSS. Admin and login require all pages.', 'wpessential' ),
 					'fields'      => [
 						[
 							'type'        => 'select',
@@ -133,7 +133,7 @@ final class CustomCodeEditorConfig {
 								'field'  => $prefix . 'display-condition',
 								'values' => [ 'pages' ],
 							],
-							'description' => __( 'Used only when Display On is Selected pages. These rules are stored but not executed.', 'wpessential' ),
+							'description' => __( 'Used only when Display On is Selected pages. Use up to 100 page IDs for activation.', 'wpessential' ),
 						],
 					],
 				],
