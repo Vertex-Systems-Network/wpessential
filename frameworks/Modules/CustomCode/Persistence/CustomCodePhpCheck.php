@@ -20,12 +20,12 @@ final class CustomCodePhpCheck {
 		}
 		$code = preg_match( '/^\s*<\?php\s/i', $source ) === 1 ? $source : '<?php ' . $source;
 		try {
-			token_get_all( $code, TOKEN_PARSE );
+			self::parse( $code );
 		} catch ( ParseError $error ) {
 			$repair = false;
 			if ( preg_match( '/[)\]0-9a-z_"\x27]$/iD', $source ) === 1 ) {
 				try {
-					token_get_all( $code . ';', TOKEN_PARSE );
+					self::parse( $code . ';' );
 					$repair = true;
 				} catch ( ParseError ) {
 					$repair = false;
@@ -44,5 +44,13 @@ final class CustomCodePhpCheck {
 			'line'      => 0,
 			'semicolon' => false,
 		];
+	}
+
+	private static function parse( string $code ): void {
+		foreach ( token_get_all( $code, TOKEN_PARSE ) as $token ) {
+			if ( is_array( $token ) && $token[0] === T_INLINE_HTML && trim( $token[1] ) !== '' ) {
+				throw new InvalidArgumentException( 'Check one PHP block at a time. Move inline markup to an HTML snippet.' );
+			}
+		}
 	}
 }
