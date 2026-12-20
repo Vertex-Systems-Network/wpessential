@@ -57,6 +57,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 			refresh();
 			guide.textContent += ' Removed outer wrapper.';
 		}
+		return value;
 	};
 	const suggest = () => {
 		const cm = current();

@@ -6,3 +6,4 @@
 - Fit empty rows to visible columns and give source code a full-width editor.
 - Verify full-width source layout, revision metadata, JSON download and email cancellation in the browser suite.
 - Exercise the visible PHP editor, WordPress completions and tag normalization without executing PHP.
+- Snapshot normalized CodeMirror content before teardown so changing language or saving cannot replace typed code with the initial textarea value.

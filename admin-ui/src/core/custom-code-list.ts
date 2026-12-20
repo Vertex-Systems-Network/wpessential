@@ -191,8 +191,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	const closeCode = (): void => {
 		if ( editor ) {
-			editor.save();
+			const contents = editor.getValue();
 			editor.toTextArea();
+			source.value = contents;
 			editor = null;
 		}
 	};
@@ -217,7 +218,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const snapshot = (): string => {
 		editor?.save();
 		return JSON.stringify( [
-			name.value, description.value, language.value, source.value,
+			name.value, description.value, language.value, editor?.getValue() ?? source.value,
 			priority.value, hook.value, status.value, deviceValues(), ruleValues(),
 		] );
 	};
@@ -323,8 +324,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		event.preventDefault();
 		if ( pending || wrapper.hidden ) return;
 		sequence++;
-		code.normalize();
+		const contents = code.normalize();
 		closeCode();
+		source.value = contents;
 		const numericPriority = Number( priority.value );
 		if ( priority.value.trim() === '' || !Number.isInteger( numericPriority ) || numericPriority < 0 || numericPriority > 1000 ) {
 			feedback.textContent = 'Priority must be a whole number between 0 and 1000.';
@@ -349,7 +351,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				const record: Record<string, unknown> = {
 					save_status: status.value, confirm_activation: status.value === 'active',
 					name: name.value, description: description.value, language: language.value,
-					source_code: source.value, priority: numericPriority, hook_location: hook.value,
+					source_code: contents, priority: numericPriority, hook_location: hook.value,
 				};
 				// Leave imported targeting intact when only the snippet content changes.
 				const chosenDevices = deviceValues();
