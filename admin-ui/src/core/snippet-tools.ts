@@ -44,7 +44,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );
 		const activity = form.querySelector<HTMLElement>( '[data-wpe-builder-card="activity"]' );
 		if ( !tools || !activity ) return;
-		form.querySelectorAll( '[data-snippet-tools]' ).forEach( node => node.remove() );
+		form.querySelectorAll( '[data-snippet-tools]' ).forEach( node => { node.remove(); } );
 		tools.hidden = !saved;
 		if ( !saved ) return;
 		const container = ( parent: HTMLElement ) => {
@@ -67,6 +67,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		} );
 		const recipient = document.createElement( 'input' );
 		recipient.type = 'email';
+		recipient.addEventListener( 'keydown', event => { if ( event.key === 'Enter' ) event.preventDefault(); } );
 		recipient.placeholder = 'recipient@example.com';
 		recipient.setAttribute( 'aria-label', 'Email recipient' );
 		recipient.disabled = true;
