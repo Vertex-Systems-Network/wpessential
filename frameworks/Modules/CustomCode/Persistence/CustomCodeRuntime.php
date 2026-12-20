@@ -36,11 +36,13 @@ final class CustomCodeRuntime {
 		$rows = $ids === [] ? $legacy : [];
 		$imports = array_flip( $ids );
 		$seen = [];
+		$ordered = [];
 		try {
 			$offset = 0;
 			do {
 				$page = $this->repository->query( [ 'status' => 'active' ], 100, $offset );
-				$offset += count( $page );
+				$size = count( $page );
+				$offset += $size;
 				foreach ( $page as $record ) {
 					$id = (string) $record['id'];
 					if ( isset( $seen[ $id ] ) || $record['status'] !== 'active' ) {
@@ -55,15 +57,22 @@ final class CustomCodeRuntime {
 					}
 					$row = self::convert( $record );
 					if ( $row !== null ) {
-						$rows[] = $row;
+						if ( isset( $imports[ $id ] ) ) {
+							$ordered[ $imports[ $id ] ] = $row;
+						} else {
+							$rows[] = $row;
+						}
 					}
 				}
-			} while ( count( $page ) === 100 );
+			} while ( $size === 100 );
+			ksort( $ordered );
+			$rows = array_merge( array_values( $ordered ), $rows );
 		} catch ( \RuntimeException ) {
 			// Never resurrect deactivated code after cutover during a database failure.
-			return $this->snapshot = $ids === [] ? $legacy : [];
+			$rows = $ids === [] ? $legacy : [];
 		}
-		return $this->snapshot = $rows;
+		$this->snapshot = $rows;
+		return $rows;
 	}
 
 	/** @param array<string,mixed> $record
@@ -76,7 +85,12 @@ final class CustomCodeRuntime {
 		}
 		if ( ( $rules['source'] ?? '' ) === 'legacy' ) {
 			$original = $record['legacy_record'] ?? null;
-			return is_array( $original ) ? SiteKitSnippets::clean( [ 'enabled' => true, 'id' => $record['id'] ] + $original, true ) : null;
+			if ( ! is_array( $original ) || ! SiteKitSnippets::isFreeType( $original['type'] ?? null ) ) {
+				return null;
+			}
+			$original['enabled'] = true;
+			$original['id'] = $record['id'];
+			return SiteKitSnippets::clean( $original, true );
 		}
 		$type = $record['language'] ?? '';
 		$type = $type === 'javascript' ? 'js' : $type;
@@ -104,12 +118,18 @@ final class CustomCodeRuntime {
 			}
 			$media[] = SiteKitSnippets::SCOPES[ $device ];
 		}
-		$row = SiteKitSnippets::clean( [
-			'id' => $record['id'], 'title' => $record['name'] ?? '', 'type' => $type,
-			'code' => $record['source_code'] ?? '', 'enabled' => true, 'priority' => $record['priority'] ?? 10,
-			'condition' => $rules['condition'] ?? 'all', 'page_ids' => $rules['page_ids'] ?? [],
-			'location' => in_array( $scope, [ 'admin', 'login' ], true ) ? $scope : $location,
-		], true );
+		$input = [
+			'id'        => $record['id'],
+			'title'     => $record['name'] ?? '',
+			'type'      => $type,
+			'code'      => $record['source_code'] ?? '',
+			'enabled'   => true,
+			'priority'  => $record['priority'] ?? 10,
+			'condition' => $rules['condition'] ?? 'all',
+			'page_ids'  => $rules['page_ids'] ?? [],
+			'location'  => in_array( $scope, [ 'admin', 'login' ], true ) ? $scope : $location,
+		];
+		$row = SiteKitSnippets::clean( $input, true );
 		if ( $row === null || ( $row['condition'] === 'pages' && $row['page_ids'] !== ( $rules['page_ids'] ?? [] ) ) ) {
 			return null;
 		}
