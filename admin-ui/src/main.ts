@@ -1,4 +1,6 @@
-import { builderListing } from './core/builder-listing';
+import { registrations } from './core/builder-config';
+import { renderRegistrationRows } from './core/registration-rows';
+import { registrationListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
 import { revealBuilderReport } from './core/builder-polish';
@@ -7,8 +9,7 @@ import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { type LifecycleAction, markRow, rowActions, runLifecycle } from './core/lifecycle';
-import { statusCell } from './core/status-pill';
+import { type LifecycleAction, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { bindWizard } from './core/wizard';
 import { bindCptDefaults } from './cpt-defaults';
@@ -579,80 +580,7 @@ function taxonomyCell( key: string ): HTMLTableCellElement {
 }
 
 function renderCptRows( definitions: CptDefinition[] ): void {
-	const rows = document.getElementById( 'wpessential-cpt-rows' );
-	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
-		return;
-	}
-	// WordPress, theme and plugin rows come from the server; keep them after ours on every re-render.
-	const existing = Array.from( rows.querySelectorAll< HTMLTableRowElement >( '[data-wpe-existing]' ) );
-	rows.replaceChildren();
-	queueMicrotask( () => rows.append( ...existing ) );
-
-	if ( definitions.length === 0 && existing.length === 0 ) {
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialCptEmpty = '';
-		const cell = createCell(
-			'No custom post types have been created yet.'
-		);
-		cell.colSpan = 11;
-		row.append( cell );
-		rows.append( row );
-		return;
-	}
-
-	for ( const definition of definitions ) {
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialCptRow = definition.id;
-		const name =
-			typeof definition.payload.name === 'string'
-				? definition.payload.name
-				: '';
-		const key =
-			typeof definition.payload.post_type_key === 'string'
-				? definition.payload.post_type_key
-				: '';
-
-		const locked = definition.payload.locked === true;
-		const nameCell = listingCell( name, 'name' );
-		nameCell.tabIndex = 0;
-		const title = document.createElement('strong');
-		title.textContent = name;
-		nameCell.replaceChildren(title);
-		if ( definition.status === 'disabled' ) {
-			const inactive = document.createElement('span');
-			inactive.className = 'wpe-ui-inactive-badge';
-			inactive.innerHTML = icon('eye-off',16);
-			inactive.append(document.createTextNode('Inactive'));
-			nameCell.append(document.createElement('br'),inactive);
-		}
-		if ( locked ) {
-			const badge = document.createElement( 'span' );
-			badge.className = 'wpe-ui-lock-badge';
-			badge.textContent = 'Locked';
-			nameCell.append( ' ', badge );
-		}
-		nameCell.append(rowActions(definition));
-		const countsRaw = document.getElementById('wpessential-cpt-table')?.dataset.wpessentialCptCounts;
-		let counts: Record<string, number> = {};
-		try { counts = countsRaw ? JSON.parse(countsRaw) as Record<string, number> : {}; } catch {}
-		const status = statusCell(definition.status);
-		status.dataset.wpeColumn='status';
-		row.append(
-			nameCell,
-			listingCell(typeof definition.payload.description === 'string' ? definition.payload.description : '', 'description'),
-			listingCell(key, 'key'),
-			taxonomyCell( key ),
-			listingCell('—', 'fields'),
-			listingCell(String(counts[key] ?? 0), 'posts'),
-			listingCell(String(definition.revision), 'revision'),
-			listingCell(typeof (definition as unknown as {created_by?: unknown}).created_by === 'string' ? (definition as unknown as {created_by:string}).created_by : '—', 'by'),
-			status,
-			listingCell(typeof (definition as unknown as {updated_at?: unknown}).updated_at === 'string' ? (definition as unknown as {updated_at:string}).updated_at : '—', 'date'),
-			listingCell(typeof (definition as unknown as {created_at?: unknown}).created_at === 'string' ? (definition as unknown as {created_at:string}).created_at : '—', 'created')
-		);
-		markRow( row, definition );
-		rows.append( row );
-	}
+	renderRegistrationRows( definitions, registrations.cpt, ( _, key ) => taxonomyCell( key ) );
 }
 
 function resetCptForm(): void {
@@ -881,7 +809,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
-		bindBuilderWorkspace( cptForm, 'cpt' );
+		bindBuilderWorkspace( cptForm, registrations.cpt );
 		bindWizard( cptForm, { prefix: 'cpt' } );
 	}
 	const previewRoute = bootstrap.routes.importPreview;
@@ -1145,7 +1073,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	renderCptRows( definitions );
 	const cptTable = document.getElementById( 'wpessential-cpt-table' );
 	if ( bootstrap.view === 'list' && cptTable instanceof HTMLTableElement ) {
-		enhanceTable( cptTable, builderListing( 'cpt', lifecycle ) );
+		enhanceTable( cptTable, registrationListing( registrations.cpt, lifecycle ) );
 	}
 
 	// Editor page opened for one definition (?definition=<id>): load it, from the list if needed.

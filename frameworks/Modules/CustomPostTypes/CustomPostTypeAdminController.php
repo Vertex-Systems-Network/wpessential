@@ -15,6 +15,7 @@ use WPEssential\Platform\Admin\AdminAssetManifest;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
@@ -237,7 +238,7 @@ final class CustomPostTypeAdminController {
 		if ( $view === 'list' ) {
 			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
-			$controls  = BuilderListActions::render( 'cpt', $addNewUrl );
+			$controls  = BuilderListActions::render( 'cpt', $addNewUrl, '', __( 'Import CPT UI JSON', 'wpessential' ) );
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		$action = $view === 'list'
@@ -295,7 +296,7 @@ final class CustomPostTypeAdminController {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-cpt-list-title">';
 		echo '<span id="wpessential-cpt-list-title" class="screen-reader-text">' . esc_html__( 'Custom post type definitions', 'wpessential' ) . '</span>';
 		echo '<table class="widefat striped" id="wpessential-cpt-table" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-taxonomy-links="' . esc_attr( (string) wp_json_encode( self::taxonomyLinks( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
-		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="taxonomies" scope="col">Taxonomies</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="posts" scope="col">Posts</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
+		echo BuilderListHeader::registration( 'taxonomies', __( 'Taxonomies', 'wpessential' ), 'posts', __( 'Posts', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Header escapes keys and labels.
 		echo '<tbody id="wpessential-cpt-rows">';
 		foreach ( $definitions as $definition ) {
 			$this->renderDefinitionRow( $definition );

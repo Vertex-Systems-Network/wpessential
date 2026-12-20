@@ -17,6 +17,7 @@ use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Attributes;
 use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
@@ -222,7 +223,7 @@ final class TaxonomyAdminController {
 			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-taxonomy-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
 			$addNewUrl = add_query_arg( 'wpe-new-taxonomy', '1', AdminUrl::page( self::PAGE_SLUG ) );
 			$importUrl = add_query_arg( 'wpe-taxonomy-import', '1', AdminUrl::page( self::PAGE_SLUG ) );
-			$controls  = BuilderListActions::render( 'taxonomy', $addNewUrl, $importUrl );
+			$controls  = BuilderListActions::render( 'taxonomy', $addNewUrl, $importUrl, $importUrl !== '' ? __( 'Import CPT UI taxonomy JSON', 'wpessential' ) : '' );
 			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
 		}
 		$action = $view === 'list'
@@ -265,7 +266,7 @@ final class TaxonomyAdminController {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-taxonomy-list-title">';
 		echo '<span id="wpessential-taxonomy-list-title" class="screen-reader-text">' . esc_html__( 'Taxonomy definitions', 'wpessential' ) . '</span>';
 		echo '<table class="widefat striped" id="wpessential-taxonomy-table" data-wpessential-post-type-labels="' . esc_attr( (string) wp_json_encode( self::postTypeLabels() ) ) . '" data-wpessential-post-type-links="' . esc_attr( (string) wp_json_encode( self::postTypeLinks() ) ) . '" data-wpessential-taxonomy-counts="' . esc_attr( (string) wp_json_encode( self::termCounts( $definitions ) ) ) . '">';
-		echo '<thead><tr><th data-wpe-column="name" scope="col">Name</th><th data-wpe-column="description" scope="col">Description</th><th data-wpe-column="key" scope="col">Key</th><th data-wpe-column="types" scope="col">Post Types</th><th data-wpe-column="fields" scope="col">Field Group</th><th data-wpe-column="terms" scope="col">Terms</th><th data-wpe-column="revision" scope="col">Revision</th><th data-wpe-column="by" scope="col">By</th><th data-wpe-column="status" scope="col">Status</th><th data-wpe-column="date" scope="col">Date</th><th data-wpe-column="created" scope="col">Created At</th></tr></thead>';
+		echo BuilderListHeader::registration( 'types', __( 'Post Types', 'wpessential' ), 'terms', __( 'Terms', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Header escapes keys and labels.
 		echo '<tbody id="wpessential-taxonomy-rows">';
 		foreach ( $definitions as $definition ) {
 			$this->renderDefinitionRow( $definition );

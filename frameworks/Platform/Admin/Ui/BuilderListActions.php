@@ -11,7 +11,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Common list controls for local builders and remote lists. */
 final class BuilderListActions {
 	/** A null URL opens the in-page editor. A false value omits creation. */
-	public static function render( string $surface, string|false|null $createUrl, string $importUrl = '' ): string {
+	public static function render( string $surface, string|false|null $createUrl, string $importUrl = '', string $caption = '' ): string {
 		$prefix = 'wpessential-' . $surface;
 		$html   = '<div class="wpe-ui-list-heading__actions wpe-ui-page-header__actions">';
 		if ( $createUrl !== false ) {
@@ -37,9 +37,8 @@ final class BuilderListActions {
 			'refresh',
 		) . '<span id="' . esc_attr( $prefix . '-refresh-tip' ) . '" role="tooltip">' . esc_html__( 'Refresh', 'wpessential' ) . '</span></span>';
 		$iconClass = 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--icon';
-		if ( $surface === 'cpt' || $importUrl !== '' ) {
+		if ( $caption !== '' ) {
 			$tip     = $prefix . '-import-tip';
-			$caption = $importUrl === '' ? __( 'Import CPT UI JSON', 'wpessential' ) : __( 'Import CPT UI taxonomy JSON', 'wpessential' );
 			$attrs   = ' class="' . esc_attr( $iconClass ) . '" aria-label="' . esc_attr( $caption ) . '" aria-describedby="' . esc_attr( $tip ) . '"';
 			$html   .= '<span class="wpe-ui-icon-tooltip">';
 			$html   .= $importUrl === '' ? '<button type="button" data-wpe-cptui-import hidden' . $attrs . '>' : '<a href="' . esc_url( $importUrl ) . '"' . $attrs . '>';

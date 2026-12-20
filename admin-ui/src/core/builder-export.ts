@@ -98,8 +98,7 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 	dialog.append( panel );
 }
 
-export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement ): void {
-	const bootstrapId = prefix === 'cpt' ? 'wpessential-admin-bootstrap' : 'wpessential-taxonomy-bootstrap';
+export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement, bootstrapId: string ): void {
 	let bootstrap: Bootstrap;
 	try {
 		bootstrap = JSON.parse( document.getElementById( bootstrapId )?.textContent ?? '{}' ) as Bootstrap;

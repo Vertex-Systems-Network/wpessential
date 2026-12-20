@@ -7,7 +7,8 @@ import { builderListing } from './builder-listing';
 import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
-import { renderTableCell } from './table-cell';
+import { snippetWorkspace } from './builder-config';
+import { appendTableCells } from './table-cell';
 import { customCodeListingSchema, languages, hooks, customCodeStatuses } from './custom-code-listing-schema';
 import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
 
@@ -54,11 +55,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 		status: statusLabels.get( status ) ?? status,
 		date: value( item, 'activated_at' ),
 	};
-	for ( const column of customCodeListingSchema.columns ) {
-		row.append( renderTableCell( { key: column.key, type: column.type ?? 'text',
-			...( column.copyLabel === undefined ? {} : { copyLabel: column.copyLabel } ) },
-			presentation[ column.key ] ?? value( item, column.key ) ) );
-	}
+	appendTableCells( row, customCodeListingSchema.columns, key => presentation[ key ] ?? value( item, key ) );
 	return row;
 }
 
@@ -323,7 +320,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( storedDevices.some( id => !defaultDevices.has( id ) ) ) feedback.textContent = 'Some saved devices are disabled. Choose enabled devices to replace the saved selection.';
 		view( record ? record.id : 'new' );
 		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
-			bindBuilderWorkspace( form, 'custom-code' );
+			bindBuilderWorkspace( form, snippetWorkspace );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
 		tools( form, record, feedback, () => {
