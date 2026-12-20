@@ -427,6 +427,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			entry.accordion.hidden = ! workspaceAvailability( entry.panel );
 		}
 	};
+	// Loading a revision assigns values without firing native input or change events.
+	form.addEventListener( 'wpe:builder-loaded', () => {
+		bindSchemaVisibility( form );
+		refresh();
+	} );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
 	const syncMenuIconPicker = (): void => {
