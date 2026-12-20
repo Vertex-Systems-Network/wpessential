@@ -44,7 +44,7 @@ final class CustomCodeEditorConfig {
 			'surface'     => 'custom-code',
 			'title'       => __( 'Create managed snippet', 'wpessential' ),
 			'icon'        => 'code',
-			'levelStatus' => __( 'Save as a managed draft. Legacy snippet execution is unchanged.', 'wpessential' ),
+			'levelStatus' => __( 'Saving a draft does not activate it.', 'wpessential' ),
 			'basics'      => [
 				BuilderEditorSchema::input(
 					$prefix . 'name',
@@ -162,8 +162,9 @@ final class CustomCodeEditorConfig {
 			],
 			'publishing'  => [
 				[
-					'type'  => 'message',
-					'label' => __( 'Managed drafts do not execute. Activation requires a separate review.', 'wpessential' ),
+					'type'       => 'message',
+					'attributes' => [ 'data-wpe-publishing-note' => true ],
+					'label' => __( 'Drafts are inactive.', 'wpessential' ),
 				],
 			],
 			'validation'  => [],

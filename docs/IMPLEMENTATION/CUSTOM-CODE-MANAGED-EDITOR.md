@@ -12,7 +12,7 @@ Conditions are `all`, `front` and `pages`. Only `pages` accepts page IDs and req
 
 The source textarea reuses WordPress's enqueued code editor settings where a compatible mode exists, otherwise remains a plain textarea. A failed save keeps the form open with a visible error. The managed table refreshes only after the save response is validated.
 
-Managed drafts do not run. The existing Site Tools Kit editor and legacy option continue to own execution. This milestone does not activate PHP, migrate existing legacy rows, delete records or cut over runtime. Full create/edit browser fixtures, before/after screenshot comparison and exact-head CI are acceptance gates.
+Managed drafts do not run. The existing option continues to own execution. The second editor and migration controls have been removed from the screen. This milestone does not activate PHP, migrate existing legacy rows, delete records or cut over runtime. Full create/edit browser fixtures, before/after screenshot comparison and exact-head CI are acceptance gates.
 
 ### Shared editor state
 
@@ -25,3 +25,7 @@ WordPress Playground uses SQLite, where managed persistence is unavailable. The 
 ## Unsaved changes
 
 The editor compares current fields, CodeMirror source and targeting against the last loaded or reset values. Cancel, Add and row editing ask before replacing changed values. Escape keeps the draft. Navigation uses the browser warning while the editor has changes. Reset asks before discarding edits and restores the loaded revision or creation defaults on confirmation. Keeping edits returns focus to the triggering control. No additional data is stored.
+
+## Shared views
+
+Custom Code passes its listing schema, remote page provider and lifecycle actions into builderListing. The same workspace and wizard used for CPT and Taxonomy bind the canonical form. Draft-only configuration keeps the real save/reset controls and revision number, without publishing, history or export operations that are unavailable for managed drafts. The list and editor are mutually exclusive views. The wpe-snippet query parameter selects new or an existing ID. All snippets returns to the original list and its filters. The existing storage and execution paths are unchanged.

@@ -290,6 +290,11 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 	} );
 	// Level changes (including search-driven changes) add or remove steps.
 	form.addEventListener( 'wpe:builder-level', () => render() );
+	form.addEventListener( 'wpe:builder-loaded', () => {
+		index = 0;
+		completed.clear();
+		render();
+	} );
 	form.addEventListener( 'reset', () => {
 		index = 0;
 		completed.clear();

@@ -1,5 +1,7 @@
 import { confirmDialog } from './dialog';
-import { bindSchemaVisibility } from './builder-schema';
+import { bindBuilderWorkspace } from './builder-workspace';
+import { bindWizard } from './wizard';
+import { builderListing } from './builder-listing';
 import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
@@ -137,9 +139,18 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const displayScope = form?.querySelector<HTMLSelectElement>( '#wpessential-custom-code-display-scope' );
 	const pageIds = form?.querySelector<HTMLInputElement>( '#wpessential-custom-code-page-ids' );
 	const cancel = form?.querySelector<HTMLButtonElement>( '[data-wpe-managed-cancel]' );
-	if ( !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !devices || !displayCondition || !displayScope || !pageIds || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
+	if ( !panel || !wrapper || !form || !add || !feedback || !title || !name || !description || !language || !source || !priority || !hook || !devices || !displayCondition || !displayScope || !pageIds || !cancel || !ajaxConfig()?.nonces[ 'custom-code.editor' ] ) {
 		return async () => {};
 	}
+	const back = wrapper.querySelector<HTMLButtonElement>( '[data-wpe-builder-back]' );
+	const view = ( id: string | null ): void => {
+		panel.hidden = id !== null;
+		wrapper.hidden = id === null;
+		const url = new URL( window.location.href );
+		if ( id === null ) url.searchParams.delete( 'wpe-snippet' );
+		else url.searchParams.set( 'wpe-snippet', id );
+		window.history.replaceState( window.history.state, '', url );
+	};
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-id' );
 	const revision = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-revision' );
 	const editable = ( record: ManagedDraft ): boolean => !!record && typeof record.id === 'string'
@@ -171,10 +182,15 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 	};
 	const openCode = (): void => {
+		const codeSection = source.closest( 'details' );
+		if ( codeSection && !codeSection.open ) return;
 		const key = language.value === 'javascript' ? 'js' : language.value;
 		const settings = native.wpeSnippetEditorSettings?.[ key ];
 		if ( settings && native.wp?.codeEditor ) editor = native.wp.codeEditor.initialize( source, settings ).codemirror;
 	};
+	form.addEventListener( 'toggle', ( event ) => {
+		if ( event.target instanceof HTMLDetailsElement && event.target.contains( source ) && event.target.open && !editor && !wrapper.hidden ) openCode();
+	}, true );
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
 	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value ] );
@@ -194,7 +210,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	const hide = (): void => {
 		window.removeEventListener( 'beforeunload', warnOnLeave );
-		wrapper.hidden = true;
+		view( null );
 		baseline = '';
 	};
 	const allowReplace = async ( resetting = false ): Promise<boolean> => {
@@ -251,10 +267,14 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 		originalRules = ruleValues();
 		originalDevices = JSON.stringify( deviceValues() );
-		title.textContent = record ? 'Edit managed draft' : 'Create managed snippet';
-		feedback.textContent = record ? 'Saving creates a new managed revision. Legacy execution is unchanged.' : 'Saving creates an inactive managed draft.';
-		wrapper.hidden = false;
-		bindSchemaVisibility( form );
+		title.textContent = record ? 'Edit snippet' : 'Add new snippet';
+		feedback.textContent = record ? 'Saving creates a new revision.' : 'Saving creates an inactive managed draft.';
+		view( record ? record.id : 'new' );
+		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
+			bindBuilderWorkspace( form, 'custom-code' );
+			bindWizard( form, { prefix: 'custom-code' } );
+		}
+		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
 		window.addEventListener( 'beforeunload', warnOnLeave );
@@ -272,6 +292,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		sequence++;
 		show( null );
 	} );
+	back?.addEventListener( 'click', () => cancel.click() );
 	cancel.addEventListener( 'click', async () => {
 		if ( !await allowReplace() ) return;
 		sequence++;
@@ -296,6 +317,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( ids.length > 500 || ids.some( ( id ) => !/^[1-9][0-9]*$/.test( id ) || !Number.isSafeInteger( Number( id ) ) ) ) {
 			feedback.textContent = 'Enter up to 500 positive page IDs separated by commas.';
 			openCode();
+			pageIds.dispatchEvent( new Event( 'wpe:builder-reveal', { bubbles: true } ) );
 			pageIds.focus();
 			return;
 		}
@@ -332,6 +354,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				feedback.textContent = 'Managed draft saved.';
 				announce( 'Managed draft saved.' );
 				hide();
+				add.focus();
 				table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 			} catch ( error ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be saved.';
@@ -379,7 +402,7 @@ export function initCustomCodeList(): void {
 			if ( event instanceof CustomEvent && typeof event.detail === 'string' ) feedback.textContent = event.detail;
 		} );
 		feedback.setAttribute( 'role', 'status' );
-		feedback.textContent = 'Managed records only. Runtime execution still uses the legacy editor.';
+		feedback.className = 'wpe-ui-muted';
 		table.before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
@@ -398,7 +421,7 @@ export function initCustomCodeList(): void {
 					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
 				const changed = await runLifecycle( action as LifecycleAction, selected, {
 					noun: { one: 'managed snippet', many: 'managed snippets' },
-					confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft. Legacy snippet execution is unaffected.' },
+					confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft.' },
 					send: async ( operation, record ) => {
 						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
 							id: record.id, expected_revision: record.revision, operation,
@@ -429,9 +452,11 @@ export function initCustomCodeList(): void {
 			else if ( target ) void execute( target.dataset.wpeRowAction ?? '', [ target.dataset.wpeRowId ?? '' ] );
 		} );
 		const canMutate = !!ajaxConfig()?.nonces[ 'custom-code.lifecycle' ];
-		enhanceTable( table, {
+		panel?.querySelector( '[data-wpe-builder-refresh]' )?.addEventListener( 'click', () => {
+			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+		} );
+		enhanceTable( table, builderListing( { schema: customCodeListingSchema, options: {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
-			...tableOptions,
 			settingsButton,
 			settingsPanel,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
@@ -458,7 +483,7 @@ export function initCustomCodeList(): void {
 						const actions = rowActions( definition );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
 							const action = button.dataset.wpeRowAction ?? '';
-							if ( !allowed( action, definition ) && !( action === 'edit' && !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) ) ) button.remove();
+							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) ) ) button.remove();
 						} );
 						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();
 						row.querySelector( '[data-wpe-column="name"]' )?.append( actions );
@@ -468,6 +493,9 @@ export function initCustomCodeList(): void {
 				maxPerPage: 100,
 				maxSearchLength: 120,
 			},
-		} );
+		} } ) );
+		const target = new URL( window.location.href ).searchParams.get( 'wpe-snippet' );
+		if ( target === 'new' ) panel?.querySelector<HTMLButtonElement>( '[data-wpe-managed-add]' )?.click();
+		else if ( target ) void openEditor( target );
 	}
 }

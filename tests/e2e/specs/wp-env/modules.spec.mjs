@@ -11,13 +11,9 @@ const MODULES = [
 
 const toggle = (page) => page.locator('.wpe-ui-module-head__actions .wpe-ui-toggle[role="switch"]');
 
-async function openLegacySnippetEditor(page) {
-  const details = page.locator('.wpe-custom-code-legacy');
-  await expect(details).toBeVisible();
-  // Reveal the legacy form deterministically; this test covers its controls, not the disclosure click.
-  await details.evaluate((element) => { element.open = true; });
-  await expect(details).toHaveJSProperty('open', true);
-  await expect(page.locator('#wpe-sk-snippets')).toBeVisible();
+async function expectManagedOnly(page) {
+  await expect(page.locator('[data-wpe-custom-code-list-panel]')).toBeVisible();
+  await expect(page.locator('.wpe-custom-code-legacy, [data-wpe-legacy-import], #wpe-sk-snippets')).toHaveCount(0);
 }
 
 async function setModule(page, id, on) {
@@ -474,7 +470,7 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
   }
 });
 
-test('Custom Code: snippet save, disable, safe mode and explicit remove', async ({ page, audit }) => {
+test('Custom Code: shared editor, list and existing runtime isolation', async ({ page, audit }) => {
   await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
@@ -483,16 +479,6 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
   if (!siteKitWasOn) await setModule(page, 'site-kit', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
-  const panel = () => page.locator('#wpe-sk-snippets');
-  const row = () => panel().getByRole('group', { name: 'WP7 audit CSS', exact: true });
-  const save = async () => {
-    const nav = page.waitForEvent('load');
-    await panel().getByRole('button', { name: 'Save snippets', exact: true }).click();
-    await nav;
-    // Native disclosure state is not persisted across the admin-post redirect.
-    await openLegacySnippetEditor(page);
-    await expect(panel()).toBeVisible();
-  };
   const marker = '--wpe-wp7-audit: 123';
   try {
     await audit('site-kit', 'snippet admin lifecycle and frontend isolation', async () => {
@@ -568,11 +554,14 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await expect(managedPanel).toBeVisible();
       const sampleRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]');
       await expect(sampleRow).toContainText('Remote sample');
-      await managedPanel.getByRole('button', { name: 'Add managed draft' }).click();
+      await managedPanel.getByRole('button', { name: 'Add New' }).click();
       const managedEditor = page.locator('[data-wpe-managed-editor]');
       await expect(managedEditor).toBeVisible();
       await managedEditor.getByLabel('Name').fill('New managed draft');
       await managedEditor.getByLabel('Description').fill('Draft only');
+      await expect(managedPanel).toBeHidden();
+      await expect(managedEditor.locator('.wpe-ui-builder-workspace')).toHaveCount(1);
+      await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
       await managedEditor.getByLabel('Language').selectOption('php');
       await managedEditor.getByLabel('Source code').fill('<?php echo "inert";');
       await managedEditor.getByRole('button', { name: 'Save draft' }).click();
@@ -629,115 +618,9 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('[data-wpe-table-settings-button]')).toHaveAttribute('aria-expanded', 'false');
-      await openLegacySnippetEditor(page);
-      const importer = page.locator('[data-wpe-legacy-import]');
-      await expect(importer).toBeVisible();
-      await importer.getByRole('button', { name: 'Preview legacy snippets', exact: true }).click();
-      await expect(importer.locator('[data-wpe-legacy-import-status]')).toHaveText('No legacy snippets were found.');
-      await expect(importer.getByRole('button', { name: 'Start import', exact: true })).toBeHidden();
-      const listResult = await page.evaluate(async () => {
-        const bootstrap = JSON.parse(document.getElementById('wpe-ui-ajax')?.textContent || '{}');
-        const response = await fetch(bootstrap.url, {
-          method: 'POST',
-          credentials: 'same-origin',
-          body: new URLSearchParams({
-            action: bootstrap.action,
-            type: 'custom-code.list',
-            nonce: bootstrap.nonces?.['custom-code.list'] || '',
-            payload_json: JSON.stringify({ page: 1, per_page: 20, view: 'all' }),
-          }),
-        });
-        return response.json();
-      });
-      expect(listResult.success).toBe(true);
-      expect(listResult.data).toMatchObject({ page: 1, per_page: 20, total: 0, total_pages: 0 });
-      expect(listResult.data.views).toEqual({ all: 0, active: 0, inactive: 0, draft: 0, locked: 0, trash: 0 });
-      expect(listResult.data.items).toEqual([]);
-      const widths = await page.evaluate(() => ({
-        content: document.querySelector('.wpe-ui.wrap')?.getBoundingClientRect().width || 0,
-        snippets: document.querySelector('#wpe-sk-snippets')?.getBoundingClientRect().width || 0,
-      }));
-      expect(widths.snippets).toBeGreaterThan(widths.content * 0.6);
-      const fresh = panel().getByRole('group', { name: 'New snippet', exact: true });
-      await fresh.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 audit CSS');
-      await fresh.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { ' + marker + '; }');
-      await fresh.locator('input[type=checkbox][name$="[enabled]"]').check();
-      await panel().getByRole('button', { name: 'Add snippet', exact: true }).click();
-      const second = panel().getByRole('group', { name: 'New snippet', exact: true }).last();
-      await second.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 second CSS');
-      await second.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { --wpe-wp7-second: 456; }');
-      await expect(second.locator('input[type=checkbox][name$="[enabled]"]')).not.toBeChecked();
-      await save();
-      await expect(row()).toBeVisible();
-      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
-      const searchSnippets = panel().getByRole('searchbox', { name: 'Search snippets' });
-      const statusFilter = panel().getByRole('combobox', { name: 'Status' });
-      const resetFilters = panel().getByRole('button', { name: 'Clear filters', exact: true });
-      await expect(statusFilter.locator('option[value="all"]')).toHaveText('All snippets (2)');
-      await expect(statusFilter.locator('option[value="active"]')).toHaveText('Active (1)');
-      await expect(statusFilter.locator('option[value="inactive"]')).toHaveText('Inactive (1)');
-      await expect(resetFilters).toBeDisabled();
-      await searchSnippets.fill('second');
-      await expect(row()).toBeHidden();
-      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
-      await expect(panel().locator('[data-wpe-snippet-count]')).toHaveText('1 of 2 saved snippets');
-      await expect(resetFilters).toBeEnabled();
-      await resetFilters.click();
-      await expect(searchSnippets).toHaveValue('');
-      await expect(searchSnippets).toBeFocused();
-      await expect(panel().locator('[data-wpe-snippet-count]')).toHaveText('2 of 2 saved snippets');
-      await statusFilter.selectOption('inactive');
-      await expect(row()).toBeHidden();
-      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
-      await statusFilter.selectOption('all');
-      const typeFilter = panel().getByRole('combobox', { name: 'Type', exact: true });
-      const locationFilter = panel().getByRole('combobox', { name: 'Location', exact: true });
-      await expect(typeFilter.locator('option[value="css"]')).toHaveText('CSS (2)');
-      await expect(typeFilter.locator('option[value="js"]')).toHaveText('JavaScript (0)');
-      await expect(locationFilter.locator('option[value="footer"]')).toHaveText('Footer (2)');
-      await expect(locationFilter.locator('option[value="head"]')).toHaveText('Head (0)');
-      await typeFilter.selectOption('html');
-      await expect(row()).toBeHidden();
-      await expect(panel().locator('[data-wpe-snippet-count]')).toHaveText('0 of 2 saved snippets');
-      await typeFilter.selectOption('css');
-      await locationFilter.selectOption('head');
-      await expect(row()).toBeHidden();
-      await locationFilter.selectOption('footer');
-      await expect(row()).toBeVisible();
-      await resetFilters.click();
-      await expect(typeFilter).toHaveValue('all');
-      await expect(locationFilter).toHaveValue('all');
-      await expect(resetFilters).toBeDisabled();
-      // Focused editing retains the same form and stable row identities.
-      const other = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });
-      await row().getByRole('button', { name: 'Focus editor', exact: true }).click();
-      await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toBeFocused();
-      await expect(other).toBeHidden();
-      await expect(searchSnippets).toBeHidden();
-      await expect(panel().getByRole('button', { name: 'Add snippet', exact: true })).toBeHidden();
-      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
-      const code = row().getByRole('textbox', { name: 'Code', exact: true });
-      const syntax = row().getByRole('button', { name: 'Enable syntax highlighting', exact: true });
-      await expect(syntax).toBeVisible();
-      await syntax.click();
-      const mirror = row().locator('.CodeMirror');
-      await expect(mirror).toBeVisible();
-      await mirror.evaluate((element, value) => element.CodeMirror.setValue(value), ':root { ' + marker + '; } /* focused edit */');
-      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeVisible();
-      await row().getByRole('button', { name: 'Plain text editor', exact: true }).click();
-      await expect(mirror).toHaveCount(0);
-      await expect(code).toHaveValue(':root { ' + marker + '; } /* focused edit */');
-      await row().getByRole('button', { name: 'Back to snippets', exact: true }).click();
-      await expect(other).toBeVisible();
-      await expect(code).toHaveValue(':root { ' + marker + '; } /* focused edit */');
-      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeVisible();
-      const keyboardSave = page.waitForEvent('load');
-      await code.press('Control+s');
-      await keyboardSave;
-      await openLegacySnippetEditor(page);
-      await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeHidden();
-      await expect(row().getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { ' + marker + '; } /* focused edit */');
-      await expect(other.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue(':root { --wpe-wp7-second: 456; }');
+      await expectManagedOnly(page);
+      // Seed existing records without reintroducing a second editor or changing the runtime.
+      run('update_option("wpessential_site_kit_snippets", [["id"=>"wp7audit","title"=>"WP7 audit CSS","type"=>"css","scope"=>"all","enabled"=>true,"condition"=>"all","page_ids"=>[],"location"=>"head","priority"=>10,"code"=>":root { ' + marker + '; }"]]);');
       const front = await page.context().newPage();
       try {
         const style = front.locator('#wpessential-site-kit-snippets-inline-css');
@@ -748,34 +631,12 @@ test('Custom Code: snippet save, disable, safe mode and explicit remove', async 
         await expect.poll(() => cssValue('--wpe-wp7-second')).toBe('');
         await front.goto(BASE + '/?wpe-safe-mode=1', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().locator('input[type=checkbox][name$="[enabled]"]').uncheck();
-        await expect(statusFilter.locator('option[value="active"]')).toHaveText('Active (0)');
-        await expect(statusFilter.locator('option[value="inactive"]')).toHaveText('Inactive (2)');
-        await save();
-        await expect(row()).toBeVisible();
+        run('$rows = get_option("wpessential_site_kit_snippets"); $rows[0]["enabled"] = false; update_option("wpessential_site_kit_snippets", $rows);');
         await front.goto(BASE + '/', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().getByRole('button', { name: 'Remove snippet', exact: true }).click();
-        await expect(row().getByRole('button', { name: 'Undo removal', exact: true })).toBeVisible();
-        await save();
-        await expect(row()).toHaveCount(0);
-        const remaining = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });
-        await expect(remaining).toBeVisible();
-        const beforeInvalid = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", [])));');
-        await remaining.locator('select[name$="[type]"]').selectOption('scss', { force: true });
-        await remaining.getByRole('textbox', { name: 'Code', exact: true }).fill('.bad { color: $undefined; }');
-        await panel().getByRole('button', { name: 'Save snippets', exact: true }).click();
-        await expect(page.locator('.wpe-ui-toast--error')).toContainText('No snippets were saved');
-        await expect(panel().locator('[data-wpe-snippet-dirty]')).toBeVisible();
-        expect(run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", [])));')).toBe(beforeInvalid);
-        await remaining.getByRole('textbox', { name: 'Code', exact: true }).fill('$size: 456; :root { --wpe-wp7-second: $size; }');
-        await remaining.locator('input[type=checkbox][name$="[enabled]"]').check();
-        await save();
-        await expect(remaining.locator('select[name$="[type]"]')).toHaveValue('scss');
-        await front.goto(BASE + '/', { waitUntil: 'load' });
-        await expect(style).toHaveCount(1);
-        await expect.poll(() => cssValue('--wpe-wp7-second')).toBe('456');
-        await expect.poll(() => cssValue('--wpe-wp7-audit')).toBe('');
+        run('update_option("wpessential_site_kit_snippets", []);');
+        await front.reload();
+        await expect(style).toHaveCount(0);
       } finally {
         await front.close();
       }
@@ -792,7 +653,7 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!wasOn) await setModule(page, 'custom-code', true);
   await openAdmin(page, 'wpessential-custom-code');
-  await openLegacySnippetEditor(page);
+  await expectManagedOnly(page);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   let postId = 0;
@@ -830,12 +691,11 @@ test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ p
         await expect(page.locator('#wp7-admin')).toHaveCount(1);
         await expect(page.locator('#wp7-login')).toHaveCount(0);
         await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
-        await openLegacySnippetEditor(page);
+        await expectManagedOnly(page);
         const login = await anon.get(BASE + '/wp-login.php');
         expect(await login.text()).toContain('wp7-login');
-        const nav = page.waitForEvent('load');
-        await page.locator('#wpe-sk-snippets').getByRole('button', { name: 'Save snippets', exact: true }).click();
-        await nav;
+        await page.reload();
+        await expectManagedOnly(page);
         expect(run('$rows = get_option("wpessential_site_kit_snippets", []); foreach ($rows as $row) { if ($row["id"] === "wp7opaque") { echo $row["type"] . ":" . $row["code"]; } }')).toBe('php:opaque-wp7-marker');
       } finally {
         await front.close();

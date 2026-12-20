@@ -13,7 +13,7 @@ export const languages: Record< string, string > = {
 	cpp: 'C++',
 	dotnet: '.NET',
 	go: 'Go',
-	legacy_unknown: 'Unsupported legacy',
+	legacy_unknown: 'Unsupported',
 };
 
 export const hooks: Record< string, string > = {
