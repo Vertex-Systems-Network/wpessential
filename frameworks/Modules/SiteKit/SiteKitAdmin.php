@@ -9,14 +9,13 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use WPEssential\Modules\CustomCode\CustomCodeEditorConfig;
-use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportAjaxHandler;
 use WPEssential\Modules\CustomCode\Persistence\CustomCodeLegacyImportBatchService;
 use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
+use WPEssential\Platform\Admin\Ui\BuilderListActions;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
-use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Icon;
 use WPEssential\Platform\Admin\Ui\Notice;
 use WPEssential\Platform\Admin\Ui\PageHeader;
@@ -100,20 +99,18 @@ final class SiteKitAdmin {
 		if ( ! current_user_can( SiteKitAbilities::CAPABILITY ) ) {
 			wp_die( esc_html__( 'You are not allowed to manage custom code.', 'wpessential' ), 'WPEssential', [ 'response' => 403 ] );
 		}
-		$html = PageHeader::render( __( 'Custom Code', 'wpessential' ), __( 'Manage code snippets', 'wpessential' ), __( 'Browse managed snippets in the shared list table. The legacy editor remains available below.', 'wpessential' ) );
+		$html  = '<section class="wpe-ui-builder" data-wpessential-surface="custom-code">';
 		$html .= $this->customCodeListTable();
 		if ( current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null ) {
-			$html .= '<div data-wpe-managed-editor hidden>' . BuilderEditorScreen::render( CustomCodeEditorConfig::make() ) . '<p data-wpe-managed-editor-feedback role="status" aria-live="polite"></p></div>';
+			$html .= '<div data-wpe-managed-editor hidden>';
+			$html .= '<div class="wpe-ui-page-header"><div class="wpe-ui-page-title-row"><h1>' . esc_html__( 'Custom Code', 'wpessential' ) . '</h1>';
+			$html .= '<button type="button" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-builder-back" data-wpe-builder-back>';
+			$html .= Icon::render( 'back', 20 ) . esc_html__( 'All snippets', 'wpessential' ) . '</button></div></div>';
+			$html .= '<p data-wpe-managed-editor-feedback role="status" aria-live="polite"></p>';
+			$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--editor">';
+			$html .= BuilderEditorScreen::render( CustomCodeEditorConfig::make() ) . '</div></div>';
 		}
-		$html .= '<details class="wpe-ui-panel wpe-custom-code-legacy"><summary>' . esc_html__( 'Legacy Site Tools snippets and editor', 'wpessential' ) . '</summary>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'These snippets still use the existing legacy storage and runtime. They are kept separate until a reviewed, verified cutover is available.', 'wpessential' ) . '</p>';
-		$html .= $this->legacyImportPanel();
-		$html .= '<div class="wpe-ui-sitekit wpe-ui-sitekit--standalone"><div class="wpe-ui-sitekit__panels">' . $this->snippetsPanel( true, true ) . '</div></div>';
-		$html .= self::controlsConfig();
-		$html .= '</details>';
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only saved notice.
-		$saved = isset( $_GET['wpe-notice'] ) && sanitize_key( wp_unslash( (string) $_GET['wpe-notice'] ) ) === 'saved';
-		Screen::render( self::CODE_PAGE_SLUG, $html, $saved ? Notice::render( 'success', __( 'Snippets saved.', 'wpessential' ) ) : '', 'site-kit' );
+		Screen::render( self::CODE_PAGE_SLUG, $html . '</section>', '', 'custom-code' );
 	}
 
 	/** Render the database-backed Custom Code rows through the shared admin table toolkit. */
@@ -135,49 +132,20 @@ final class SiteKitAdmin {
 			'created_at'       => __( 'Created At', 'wpessential' ),
 		];
 
-		$html  = '<section class="wpe-ui-panel wpe-custom-code-list" data-wpe-custom-code-list-panel aria-labelledby="wpe-custom-code-list-title">';
-		$html .= '<div class="wpe-ui-panel__head"><div><h2 id="wpe-custom-code-list-title">' . esc_html__( 'Managed snippets', 'wpessential' ) . '</h2>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'This table reads managed Custom Code records. It does not expose snippet source or change execution state.', 'wpessential' ) . '</p></div>';
-		if ( current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null ) {
-			$html .= '<button type="button" class="button button-primary" data-wpe-managed-add>' . esc_html__( 'Add managed draft', 'wpessential' ) . '</button>';
-		}
-		$html .= '<button type="button" class="button" data-wpe-table-settings-button aria-expanded="false">' . esc_html__( 'Screen options', 'wpessential' ) . '</button></div>';
-		$html .= '<div class="wpe-ui-builder__list"><table id="wpe-custom-code-list" class="wpe-ui-table widefat" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
+		$html  = '<section data-wpe-custom-code-list-panel aria-labelledby="wpe-custom-code-list-title">';
+		$html .= '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Site tools', 'wpessential' ) . '</p>';
+		$html .= '<div class="wpe-ui-page-title-row"><h1 id="wpe-custom-code-list-title">' . esc_html__( 'Custom Code', 'wpessential' ) . '</h1>';
+		$canCreate = current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null;
+		$html     .= BuilderListActions::render( 'custom-code', $canCreate ? null : false );
+		$html     .= '</div></div></div>';
+		$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--list">';
+		$html .= '<div class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list"><table id="wpe-custom-code-list" class="widefat striped" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
 		$html .= '<thead><tr>';
 		foreach ( $columns as $key => $label ) {
 			$html .= '<th scope="col" data-wpe-column="' . esc_attr( $key ) . '">' . esc_html( $label ) . '</th>';
 		}
 		$html .= '</tr></thead><tbody><tr data-wpessential-cpt-empty><td colspan="' . count( $columns ) . '">' . esc_html__( 'Enable JavaScript to load managed snippets.', 'wpessential' ) . '</td></tr></tbody>';
-		$html .= '</table></div><div data-wpe-table-settings-panel hidden></div></section>';
-
-		return $html;
-	}
-
-	/** Explicit, read-only preview followed by bounded resume controls; never imports automatically. */
-	private function legacyImportPanel(): string {
-		if ( $this->legacyImporter === null || ! current_user_can( 'unfiltered_html' ) ) {
-			return '';
-		}
-
-		$html  = '<section class="wpe-ui-panel wpe-custom-code-import" data-wpe-legacy-import data-wpe-legacy-import-route="' . esc_attr( CustomCodeLegacyImportAjaxHandler::TYPE ) . '" aria-labelledby="wpe-legacy-import-title">';
-		$html .= '<div class="wpe-ui-panel__head"><div><h2 id="wpe-legacy-import-title">' . esc_html__( 'Legacy snippet import', 'wpessential' ) . '</h2>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'Preview existing Site Tools Kit snippets, then copy them to Custom Code in resumable batches.', 'wpessential' ) . '</p></div></div>';
-		$html .= '<p class="wpe-ui-muted">' . esc_html__( 'Preview does not write data. Imported rows remain in the legacy source and continue using the current runtime until a separate migration is reviewed.', 'wpessential' ) . '</p>';
-		$html .= '<button type="button" class="button" data-wpe-legacy-import-preview>' . esc_html__( 'Preview legacy snippets', 'wpessential' ) . '</button>';
-		$html .= '<p class="wpe-custom-code-import__status" data-wpe-legacy-import-status role="status" aria-live="polite"></p>';
-		$html .= '<div class="wpe-custom-code-import__summary" data-wpe-legacy-import-summary hidden>';
-		$html .= '<dl><div><dt>' . esc_html__( 'Source rows', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-count></dd></div>';
-		$html .= '<div><dt>' . esc_html__( 'Supported rows', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-supported></dd></div>';
-		$html .= '<div><dt>' . esc_html__( 'PHP or unsupported rows kept inactive', 'wpessential' ) . '</dt><dd data-wpe-legacy-import-inert></dd></div></dl>';
-		$html .= '<progress data-wpe-legacy-import-progress max="1" value="0" aria-label="' . esc_attr__( 'Legacy import progress', 'wpessential' ) . '"></progress>';
-		$html .= '<span data-wpe-legacy-import-progress-label></span>';
-		$html .= '<div class="wpe-custom-code-import__actions">';
-		$html .= '<button type="button" class="button button-primary" data-wpe-legacy-import-start hidden>' . esc_html__( 'Start import', 'wpessential' ) . '</button>';
-		$html .= '<button type="button" class="button button-primary" data-wpe-legacy-import-resume hidden>' . esc_html__( 'Resume import', 'wpessential' ) . '</button>';
-		$html .= '<button type="button" class="button" data-wpe-legacy-import-restart hidden>' . esc_html__( 'Restart with current source', 'wpessential' ) . '</button>';
-		$html .= '<button type="button" class="button" data-wpe-legacy-import-verify hidden>' . esc_html__( 'Verify copied rows', 'wpessential' ) . '</button>';
-		$html .= '<button type="button" class="button" data-wpe-legacy-import-pause hidden>' . esc_html__( 'Pause after current batch', 'wpessential' ) . '</button>';
-		$html .= '</div></div></section>';
+		$html .= '</table></div></div></section>';
 
 		return $html;
 	}
@@ -510,16 +478,6 @@ final class SiteKitAdmin {
 			. '<input type="hidden" class="wpec__value" name="' . esc_attr( 'values[' . $key . ']' ) . '" value="' . esc_attr( $string ) . '"></div>';
 	}
 
-	/** @param array<string,string> $choices */
-	private static function select( string $id, string $name, array $choices, string $value ): string {
-		$html = '<select id="' . esc_attr( $id ) . '" name="' . esc_attr( $name ) . '">';
-		foreach ( $choices as $key => $label ) {
-			$html .= '<option value="' . esc_attr( (string) $key ) . '"' . ( (string) $key === $value ? ' selected' : '' ) . '>' . esc_html( (string) $label ) . '</option>';
-		}
-
-		return $html . '</select>';
-	}
-
 	/** Palette, theme fonts and the Google Fonts list for the controls. */
 	public static function controlsConfig(): string {
 		$palette  = [];
@@ -590,129 +548,5 @@ final class SiteKitAdmin {
 		$config['typographyTokens'] = (object) $typography;
 
 		return '<script type="application/json" id="wpe-controls-config">' . (string) wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ) . '</script>';
-	}
-
-	private function snippetsPanel( bool $active, bool $standalone = false ): string {
-		$canJs  = current_user_can( 'unfiltered_html' );
-		$rows   = $this->snippets->all();
-		$rows[] = [
-			'id'       => '',
-			'title'    => '',
-			'type'     => 'css',
-			'scope'    => 'all',
-			'location' => 'footer',
-			'enabled'  => false,
-			'code'     => '',
-		];
-		$html   = '<section id="wpe-sk-snippets" class="wpe-ui-panel wpe-ui-sitekit__panel" role="' . ( $standalone ? 'region' : 'tabpanel' ) . '"' . ( $standalone ? ' aria-label="' . esc_attr__( 'Custom code snippets', 'wpessential' ) . '"' : ' aria-labelledby="wpe-sk-tab-snippets" data-wpe-panel' ) . ( $active ? '' : ' hidden' ) . '>';
-		$html  .= '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" data-wpe-ajax-form="' . esc_attr( self::AJAX_SNIPPETS ) . '">';
-		$html  .= wp_nonce_field( self::SNIPPETS_ACTION, '_wpnonce', true, false ) . '<input type="hidden" name="action" value="' . esc_attr( self::SNIPPETS_ACTION ) . '">';
-		$html  .= '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'code', 20 ) . '</span><div><h2>' . esc_html__( 'Custom code', 'wpessential' ) . '</h2>';
-		$html  .= '<p class="wpe-ui-muted">' . esc_html__( 'Create, find and manage code that survives theme changes.', 'wpessential' ) . '</p></div></div>';
-		$html .= '<div class="wpe-custom-code__toolbar"><label>' . esc_html__( 'Search snippets', 'wpessential' ) . '<input type="search" data-wpe-snippet-search autocomplete="off" placeholder="' . esc_attr__( 'Search by title or type', 'wpessential' ) . '"></label>';
-		$html .= '<label>' . esc_html__( 'Status', 'wpessential' ) . '<select aria-label="' . esc_attr__( 'Status', 'wpessential' ) . '" data-wpe-snippet-status><option value="all">' . esc_html__( 'All snippets', 'wpessential' ) . '</option><option value="active">' . esc_html__( 'Active', 'wpessential' ) . '</option><option value="inactive">' . esc_html__( 'Inactive', 'wpessential' ) . '</option></select></label>';
-		$html .= '<label>' . esc_html__( 'Type', 'wpessential' ) . '<select aria-label="' . esc_attr__( 'Type', 'wpessential' ) . '" data-wpe-snippet-type><option value="all">' . esc_html__( 'All types', 'wpessential' ) . '</option><option value="css">CSS</option><option value="scss">SCSS-lite</option><option value="html">HTML</option><option value="js">JavaScript</option></select></label>';
-		$html .= '<label>' . esc_html__( 'Location', 'wpessential' ) . '<select aria-label="' . esc_attr__( 'Location', 'wpessential' ) . '" data-wpe-snippet-location><option value="all">' . esc_html__( 'All locations', 'wpessential' ) . '</option><option value="head">' . esc_html__( 'Head', 'wpessential' ) . '</option><option value="body_open">' . esc_html__( 'Body open', 'wpessential' ) . '</option><option value="before_content">' . esc_html__( 'Before content', 'wpessential' ) . '</option><option value="after_content">' . esc_html__( 'After content', 'wpessential' ) . '</option><option value="footer">' . esc_html__( 'Footer', 'wpessential' ) . '</option><option value="admin">' . esc_html__( 'Admin', 'wpessential' ) . '</option><option value="login">' . esc_html__( 'Login', 'wpessential' ) . '</option></select></label>';
-		$html .= '<button type="button" class="button" data-wpe-snippet-filter-reset hidden>' . esc_html__( 'Clear filters', 'wpessential' ) . '</button>';
-		$html .= '<span class="wpe-ui-muted" data-wpe-snippet-count aria-live="polite"></span></div>';
-		$html .= '<p class="wpe-ui-muted" data-wpe-snippet-empty hidden>' . esc_html__( 'No saved snippets match these filters.', 'wpessential' ) . '</p>';
-		$html .= '<p class="wpe-ui-muted" data-wpe-snippet-dirty role="status" hidden>' . esc_html__( 'Unsaved snippet changes. Save to keep your edits.', 'wpessential' ) . '</p>';
-		$html .= '<details class="wpe-custom-code__help"><summary>' . esc_html__( 'How snippets work and safe mode', 'wpessential' ) . '</summary><p>' . esc_html__( 'CSS, SCSS-lite, HTML and JavaScript can be placed in supported site locations. SCSS-lite accepts literal variables and flat rules. Admin and login require All pages. Mark Remove on save, then save to delete. Add ?wpe-safe-mode=1 to a page URL to skip snippets.', 'wpessential' ) . ( $canJs ? '' : ' ' . esc_html__( 'Your role can add CSS and SCSS-lite only.', 'wpessential' ) ) . '</p><p>' . esc_html__( 'Stored PHP and unsupported-language snippets are preserved but never run or edited here.', 'wpessential' ) . '</p></details>';
-		$template = '';
-		foreach ( $rows as $index => $row ) {
-			$prefix = 'snippets[' . $index . ']';
-			$isNew  = $row['id'] === '';
-			if ( ! SiteKitSnippets::isFreeType( $row['type'] ?? null ) || ( ! $canJs && SiteKitSnippets::privileged( $row ) ) ) {
-				continue;
-			}
-			$rowStart = strlen( $html );
-			$html  .= '<fieldset class="wpe-ui-sitekit__snippet" data-wpe-snippet-row' . ( $isNew ? ' data-wpe-snippet-new' : '' ) . '><legend>' . esc_html( $isNew ? __( 'New snippet', 'wpessential' ) : (string) $row['title'] ) . '</legend>';
-			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[id]' ) . '" value="' . esc_attr( (string) $row['id'] ) . '">';
-			$html  .= '<div class="wpe-custom-code__editor-actions"><button type="button" class="button" data-wpe-snippet-focus data-edit-label="' . esc_attr__( 'Focus editor', 'wpessential' ) . '" data-back-label="' . esc_attr__( 'Back to snippets', 'wpessential' ) . '" aria-pressed="false" hidden>' . esc_html__( 'Focus editor', 'wpessential' ) . '</button><button type="button" class="button" data-wpe-snippet-syntax data-on-label="' . esc_attr__( 'Enable syntax highlighting', 'wpessential' ) . '" data-off-label="' . esc_attr__( 'Plain text editor', 'wpessential' ) . '" aria-pressed="false" hidden>' . esc_html__( 'Enable syntax highlighting', 'wpessential' ) . '</button><span class="wpe-ui-muted">' . esc_html__( 'Ctrl/Command + S to save', 'wpessential' ) . '</span></div>';
-			$html  .= '<div class="wpe-ui-sitekit__row">';
-			$html  .= '<span class="wpe-ui-sitekit__mini wpe-ui-sitekit__grow"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Title', 'wpessential' ) . '</span><input type="text" name="' . esc_attr( $prefix . '[title]' ) . '" value="' . esc_attr( (string) $row['title'] ) . '" aria-label="' . esc_attr__( 'Snippet title', 'wpessential' ) . '"></span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Type', 'wpessential' ) . '</span>' . self::select(
-				'wpe-sk-snippet-' . $index . '-type',
-				$prefix . '[type]',
-				$canJs ? [
-					'css'  => 'CSS',
-					'scss' => 'SCSS-lite',
-					'js'   => 'JavaScript',
-					'html' => 'HTML',
-				] : [
-					'css'  => 'CSS',
-					'scss' => 'SCSS-lite',
-				],
-				(string) $row['type']
-			) . '</span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Devices', 'wpessential' ) . '</span>' . self::select(
-				'wpe-sk-snippet-' . $index . '-scope',
-				$prefix . '[scope]',
-				[
-					'all'     => __( 'All', 'wpessential' ),
-					'desktop' => __( 'Desktop', 'wpessential' ),
-					'tablet'  => __( 'Tablet', 'wpessential' ),
-					'mobile'  => __( 'Phone', 'wpessential' ),
-				],
-				(string) $row['scope']
-			) . '</span>';
-			$html  .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Location', 'wpessential' ) . '</span>' . self::select(
-				'wpe-sk-snippet-' . $index . '-location',
-				$prefix . '[location]',
-				[
-					'footer' => __( 'Footer', 'wpessential' ),
-					'head'   => __( 'Head', 'wpessential' ),
-					'body_open' => __( 'Body open', 'wpessential' ),
-					'before_content' => __( 'Before content', 'wpessential' ),
-					'after_content' => __( 'After content', 'wpessential' ),
-				] + ( $canJs ? [
-					'admin' => __( 'Admin', 'wpessential' ),
-					'login' => __( 'Login', 'wpessential' ),
-				] : [] ),
-				(string) $row['location']
-			) . '</span>';
-			$html .= '<span class="wpe-ui-sitekit__mini"><span class="wpe-ui-sitekit__unit">' . esc_html__( 'Condition', 'wpessential' ) . '</span>' . self::select(
-				'wpe-sk-snippet-' . $index . '-condition',
-				$prefix . '[condition]',
-				[
-					'all'   => __( 'All pages', 'wpessential' ),
-					'front' => __( 'Front page', 'wpessential' ),
-					'pages' => __( 'Specific page IDs', 'wpessential' ),
-				],
-				(string) ( $row['condition'] ?? 'all' )
-			) . '</span>';
-			$html .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Page IDs (comma separated)', 'wpessential' ) . '<input type="text" name="' . esc_attr( $prefix . '[page_ids]' ) . '" value="' . esc_attr( implode( ',', (array) ( $row['page_ids'] ?? [] ) ) ) . '"></label>';
-			$html .= '<label class="wpe-ui-sitekit__mini">' . esc_html__( 'Priority', 'wpessential' ) . '<input type="number" min="0" max="1000" name="' . esc_attr( $prefix . '[priority]' ) . '" value="' . esc_attr( (string) ( $row['priority'] ?? 10 ) ) . '"></label>';
-			$html  .= '<input type="hidden" name="' . esc_attr( $prefix . '[enabled]' ) . '" value="">' . Check::render(
-				__( 'Enabled', 'wpessential' ),
-				[
-					'name'  => $prefix . '[enabled]',
-					'value' => '1',
-				],
-				(bool) $row['enabled']
-			);
-			if ( ! $isNew ) {
-				$html .= '<label class="wpe-ui-sitekit__mini"><input type="checkbox" name="' . esc_attr( $prefix . '[remove]' ) . '" value="1"> ' . esc_html__( 'Remove on save', 'wpessential' ) . '</label>';
-			}
-			$html  .= '</div><textarea class="wpe-ui-sitekit__code" name="' . esc_attr( $prefix . '[code]' ) . '" rows="6" spellcheck="false" aria-label="' . esc_attr__( 'Code', 'wpessential' ) . '">' . esc_textarea( (string) $row['code'] ) . '</textarea></fieldset>';
-			if ( $isNew ) {
-				$template = str_replace(
-					[ 'snippets[' . $index . ']', 'wpe-sk-snippet-' . $index . '-' ],
-					[ 'snippets[__index__]', 'wpe-sk-snippet-__index__-' ],
-					substr( $html, $rowStart )
-				);
-			}
-		}
-		$html .= '<template data-wpe-snippet-template data-next-index="' . esc_attr( (string) count( $rows ) ) . '">' . $template . '</template>';
-		$html .= '<div class="wpe-ui-builder__actions">' . Button::button(
-			__( 'Add snippet', 'wpessential' ),
-			'secondary',
-			[
-				'data-wpe-add-snippet' => true,
-				'hidden'               => true,
-			]
-		) . Button::button( __( 'Save snippets', 'wpessential' ), 'primary', [ 'type' => 'submit' ] ) . '</div></form></section>';
-
-		return $html;
 	}
 }

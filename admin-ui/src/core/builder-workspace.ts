@@ -17,7 +17,7 @@ function groupTitle( node: HTMLElement ): string {
 	return headingOf( node )?.textContent?.trim() ?? '';
 }
 
-export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' ): void {
+export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' | 'custom-code' ): void {
 	if ( form.hasAttribute( 'data-wpe-builder-workspace' ) ) return;
 	const levels = form.querySelector< HTMLElement >( ':scope > .wpe-ui-levels' );
 	const heading = form.querySelector< HTMLElement >( ':scope > h3.wpe-ui-builder__section' );
@@ -25,9 +25,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const status = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-status' )?.closest( '.wpe-ui-field' );
 	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
-	if ( ! levels || ! heading || ! basicsGrid || ! status || ! lock || ! actions ) return;
+	const draftOnly = prefix === 'custom-code';
+	if ( !levels || !heading || !basicsGrid || !actions ) return;
+	if ( !draftOnly && ( !status || !lock ) ) return;
 
-	bindBuilderLabels( form );
+	if ( !draftOnly ) bindBuilderLabels( form );
 	form.dataset.wpeBuilderWorkspace = '';
 	const layout = document.createElement( 'div' );
 	layout.className = 'wpe-ui-builder-workspace';
@@ -64,8 +66,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	const tools = card( 'tools', 'Export & tools' );
 	const levelHint = document.getElementById( 'wpessential-' + prefix + '-tier-status' );
 	// Move the existing lock explanation into a focusable tooltip.
-	const lockHint = lock.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
-	const lockLabel = lock.querySelector< HTMLElement >( '.wpe-ui-check' );
+	const lockHint = lock?.querySelector< HTMLElement >( '.wpe-ui-checks__hint' );
+	const lockLabel = lock?.querySelector< HTMLElement >( '.wpe-ui-check' );
 	if ( lockLabel ) {
 		const help = document.createElement( 'span' );
 		help.className = 'wpe-ui-builder-help';
@@ -80,7 +82,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		tip.className = 'wpe-ui-builder-help__tooltip';
 		tip.setAttribute( 'role', 'tooltip' );
 		icon.setAttribute( 'aria-describedby', tip.id );
-		lock.querySelector( 'input, select' )?.setAttribute( 'aria-describedby', tip.id );
+		lock?.querySelector( 'input, select' )?.setAttribute( 'aria-describedby', tip.id );
 		help.append( icon, tip );
 		lockLabel.after( help );
 		lockHint?.remove();
@@ -102,7 +104,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	type RevisionBootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: { type: string; nonce: string } } };
 	let bootstrap: RevisionBootstrap = {};
 	try {
-		bootstrap = JSON.parse( document.getElementById( prefix === 'cpt' ? 'wpessential-admin-bootstrap' : 'wpessential-taxonomy-bootstrap' )?.textContent ?? '{}' ) as RevisionBootstrap;
+		if ( !draftOnly ) bootstrap = JSON.parse( document.getElementById( prefix === 'cpt' ? 'wpessential-admin-bootstrap' : 'wpessential-taxonomy-bootstrap' )?.textContent ?? '{}' ) as RevisionBootstrap;
 	} catch { /* The existing revision number remains available. */ }
 	const route = bootstrap.routes?.revisionInfo;
 	const idInput = form.querySelector< HTMLInputElement >( '#wpessential-' + prefix + '-id' );
@@ -162,48 +164,58 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 	form.addEventListener( 'change', () => { void refreshDates(); } );
 	form.addEventListener( 'reset', () => window.setTimeout( () => { void refreshDates(); } ) );
 	void refreshDates();
-	const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
-	const refreshSaveLabel = (): void => {
-		if ( save ) save.textContent = idInput?.value ? ( prefix === 'cpt' ? 'Save custom post type' : 'Save taxonomy' ) : ( prefix === 'cpt' ? 'Activate Custom Post Type' : 'Activate Taxonomy' );
-	};
-	form.addEventListener( 'change', refreshSaveLabel );
-	idInput?.addEventListener( 'input', refreshSaveLabel );
-	idInput?.addEventListener( 'change', refreshSaveLabel );
-	refreshSaveLabel();
-	new MutationObserver( refreshSaveLabel ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
-	const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
-	const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
-	const reset = document.createElement( 'button' );
-	reset.type = 'button';
-	reset.className = 'wpe-ui-button wpe-ui-button--secondary';
-	reset.textContent = 'Reset to Default';
-	reset.addEventListener( 'click', () => {
-		if ( prefix === 'taxonomy' ) form.closest< HTMLElement >( '[data-wpessential-surface="taxonomies"]' )?.setAttribute( 'data-wpessential-taxonomy-dirty', 'false' );
-		window.location.reload();
-	} );
-	// Preserve the original elements and listeners; primary action comes first.
-	for ( const control of [ save, reset, validate, cancel ] ) {
-		if ( control ) actions.append( control );
+	if ( !draftOnly ) {
+		const save = actions.querySelector( '#wpessential-' + prefix + '-save' );
+		const refreshSaveLabel = (): void => {
+			if ( save ) save.textContent = idInput?.value ? ( prefix === 'cpt' ? 'Save custom post type' : 'Save taxonomy' ) : ( prefix === 'cpt' ? 'Activate Custom Post Type' : 'Activate Taxonomy' );
+		};
+		form.addEventListener( 'change', refreshSaveLabel );
+		idInput?.addEventListener( 'input', refreshSaveLabel );
+		idInput?.addEventListener( 'change', refreshSaveLabel );
+		refreshSaveLabel();
+		new MutationObserver( refreshSaveLabel ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+		const validate = actions.querySelector( '#wpessential-' + prefix + '-validate' );
+		const cancel = actions.querySelector( '#wpessential-' + prefix + '-cancel' );
+		const reset = document.createElement( 'button' );
+		reset.type = 'button';
+		reset.className = 'wpe-ui-button wpe-ui-button--secondary';
+		reset.textContent = 'Reset to Default';
+		reset.addEventListener( 'click', () => {
+			if ( prefix === 'taxonomy' ) form.closest< HTMLElement >( '[data-wpessential-surface="taxonomies"]' )?.setAttribute( 'data-wpessential-taxonomy-dirty', 'false' );
+			window.location.reload();
+		} );
+		// Preserve the original elements and listeners; primary action comes first.
+		for ( const control of [ save, reset, validate, cancel ] ) {
+			if ( control ) actions.append( control );
+		}
 	}
 	actions.classList.add( 'wpe-ui-builder-workspace__publishing-actions' );
 	const settings = document.createElement( 'div' );
 	settings.className = 'wpe-ui-cpt-publishing-settings';
-	const protection = lock.querySelector( '.wpe-ui-field' );
-	if ( protection ) settings.append( status, protection );
-	lock.remove();
+	const protection = lock?.querySelector( '.wpe-ui-field' );
+	if ( status && protection ) settings.append( status, protection );
+	const note = form.querySelector( '[data-wpe-publishing-note]' );
+	if ( note ) settings.append( note );
+	lock?.remove();
 	publishing.append( settings, actions );
 	preferences.append( levels );
 	if ( levelHint ) preferences.append( levelHint );
 	activity.append( revision, dates );
-	bindBuilderHistory( form, prefix, activity );
-	bindBuilderExport( form, prefix, tools );
+	if ( prefix !== 'custom-code' ) {
+		bindBuilderHistory( form, prefix, activity );
+		bindBuilderExport( form, prefix, tools );
+	} else {
+		levels.hidden = true;
+		preferences.hidden = true;
+		form.addEventListener( 'wpe:builder-loaded', refreshRevision );
+	}
 	// An absent export route must not leave an empty tools card.
 	tools.hidden = tools.childElementCount === 1;
 	sidebar.append( preferences, publishing, activity, tools );
 
 	const basics = document.createElement( 'section' );
 	basics.dataset.wpeBuilderBasics = '';
-	basics.dataset.wpeEditorDescription = 'Choose the plural and singular names, the permanent WordPress key, and a description for this content type.';
+	basics.dataset.wpeEditorDescription = draftOnly ? 'Name and describe the snippet.' : 'Choose the plural and singular names, the permanent WordPress key, and a description for this content type.';
 	basics.dataset.wpeBuilderStep = heading.textContent?.trim() ?? 'Basics';
 	let child: Element | null = heading;
 	while ( child ) {
@@ -376,9 +388,9 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 		layout.append( column, rail );
 	} else layout.append( content, rail );
 	form.append( layout );
-	bindBuilderReport( form, prefix );
+	if ( prefix !== 'custom-code' ) bindBuilderReport( form, prefix );
 	bindBuilderHelp( form );
-	bindBuilderDescriptions( form, prefix );
+	if ( prefix !== 'custom-code' ) bindBuilderDescriptions( form, prefix );
 
 	bindSchemaVisibility( form );
 
@@ -415,6 +427,11 @@ export function bindBuilderWorkspace( form: HTMLFormElement, prefix: 'cpt' | 'ta
 			entry.accordion.hidden = ! workspaceAvailability( entry.panel );
 		}
 	};
+	// Loading a revision assigns values without firing native input or change events.
+	form.addEventListener( 'wpe:builder-loaded', () => {
+		bindSchemaVisibility( form );
+		refresh();
+	} );
 	form.addEventListener( 'wpe:builder-level', refresh );
 	form.addEventListener( 'change', refresh );
 	const syncMenuIconPicker = (): void => {

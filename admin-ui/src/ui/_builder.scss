@@ -1567,7 +1567,7 @@ tbody tr:focus-within .wpe-ui-row-actions {
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > .description,
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > .wpe-ui-field__help,
 .wpe-ui.wrap .wpe-ui-builder-workspace__option-panels .wpe-ui-field > .wpe-ui-builder-option-description { max-width: 62ch; font-size: 12px; line-height: 1.5; }
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form) {
 	.wpessential-cpt-grid > .wpe-ui-field,
 	.wpe-ui-builder-workspace__option-panels .wpe-ui-field-grid > .wpe-ui-field {
 		row-gap: var(--wpe-space-1);
@@ -2451,7 +2451,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	}
 }
 
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form) {
 	.wpe-ui-cpt-wizard-control {
 		display: flex;
 		align-items: center;
@@ -2473,7 +2473,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	.wpessential-cpt-grid > .wpe-ui-field:has(#wpessential-cpt-description) { border-bottom: 1px solid var(--wpe-line); }
 }
 
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form) {
 	.wpe-ui-cpt-main-column { min-width: 0; }
 	.wpe-cpt-assignment-group {
 		min-width: 0;
@@ -2508,7 +2508,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	}
 }
 
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) .wpe-ui-panel__head {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form) .wpe-ui-panel__head {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
 	align-items: center;
@@ -2518,7 +2518,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	.wpe-ui-cpt-wizard-control { justify-self: end; margin-inline-start: 0; }
 }
 
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form).is-wizard {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form).is-wizard {
 	.wpe-ui-cpt-wizard-layout {
 		display: grid;
 		grid-template-columns: minmax(156px, 1fr) minmax(0, 3fr);
@@ -2697,7 +2697,7 @@ body.wpe-ui-screen #wpcontent { padding-left: 0; }
 	display: block; width: 100%; max-width: none; min-width: 0; box-sizing: border-box;
 	> .wpe-ui-field-grid { width: 100%; min-width: 0; box-sizing: border-box; }
 }
-.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form) .wpessential-cpt-options--supports > .wpe-ui-field-grid > .wpessential-cpt-custom-support {
+.wpe-ui.wrap :is(#wpessential-cpt-form, #wpessential-taxonomy-form, #wpessential-custom-code-form) .wpessential-cpt-options--supports > .wpe-ui-field-grid > .wpessential-cpt-custom-support {
 	grid-column: 1 / -1; display: block; width: 100%; max-width: none; box-sizing: border-box;
 	> label { display: block; margin-bottom: 8px; }
 	> .wpe-ui-field__help { margin: 0 0 12px; }
