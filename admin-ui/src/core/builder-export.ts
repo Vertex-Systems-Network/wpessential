@@ -27,7 +27,7 @@ export function highlightPhp( source: string ): HTMLElement {
 	return code;
 }
 
-export function emailPanel( dialog: HTMLDialogElement, actions: HTMLElement, format: 'PHP' | 'JSON', deliver: ( values: {recipient:string;subject:string;message:string} ) => Promise<boolean> ): void {
+export function emailPanel( dialog: HTMLDialogElement, actions: HTMLElement, format: 'PHP' | 'JSON', deliver: ( values: {recipient:string;subject:string;message:string} ) => Promise<boolean>, kind = 'Custom Code' ): void {
 	const toggle = document.createElement( 'button' );
 	toggle.type = 'button';
 	toggle.className = 'wpe-ui-button wpe-ui-button--secondary';
@@ -52,7 +52,7 @@ export function emailPanel( dialog: HTMLDialogElement, actions: HTMLElement, for
 	subject.type = 'text';
 	subject.required = true;
 	subject.maxLength = 160;
-	subject.value = 'WPEssential ' + format + ' export';
+	subject.value = 'WPEssential ' + format + ' ' + kind + ' export';
 	field( 'Subject', subject );
 	const note = document.createElement( 'textarea' );
 	note.maxLength = 1000;
@@ -97,7 +97,7 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 		}, 'Email could not be sent.' ) as { sent?: boolean; error?: string } | undefined;
 		if ( !data?.sent ) throw new Error( data?.error ?? 'Email could not be sent.' );
 		return true;
-	} );
+	}, 'registration' );
 }
 
 export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement, bootstrapId: string ): void {

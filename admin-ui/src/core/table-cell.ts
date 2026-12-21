@@ -49,7 +49,8 @@ registerCellRenderer( 'copyable', ( config, value ) => {
 				manual.focus();
 				manual.select();
 				copy.textContent = 'Ctrl/Cmd+C';
-				manual.onblur = () => { manual.remove(); copy.textContent = 'Copy'; };
+				copy.setAttribute( 'aria-label', 'Press Ctrl or Cmd+C to copy ' + ( config.copyLabel ?? 'value' ) );
+				manual.onblur = () => { manual.remove(); copy.textContent = 'Copy'; copy.setAttribute( 'aria-label', 'Copy ' + ( config.copyLabel ?? 'value' ) + ' ' + value ); };
 			}
 		} );
 		cell.append( document.createTextNode( ' ' ), copy );

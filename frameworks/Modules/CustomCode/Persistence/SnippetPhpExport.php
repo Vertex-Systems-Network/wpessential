@@ -19,7 +19,7 @@ final class SnippetPhpExport {
 		if ( ( $record['language'] ?? '' ) === 'php' ) {
 			$result = CustomCodePhpCheck::inspect( $source );
 			if ( ! $result['valid'] ) {
-				throw new InvalidArgumentException( $result['message'] );
+				throw new InvalidArgumentException( esc_html( $result['message'] ) );
 			}
 			$source = (string) preg_replace( '/^\s*<\?php\s/i', '', $source );
 			// A closing tag can act as the final statement terminator.

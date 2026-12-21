@@ -627,9 +627,13 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedEditor.getByLabel('Language').selectOption('php');
       const phpEditor = managedEditor.locator('.wpe-source-block .CodeMirror');
       await expect(phpEditor).toBeVisible();
-      await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
-      await expect(managedEditor.getByRole('button', { name: 'add_action()', exact: true })).toBeVisible();
-      await managedEditor.getByRole('button', { name: 'Suggestions', exact: true }).click();
+      await phpEditor.locator('.CodeMirror-lines').click();
+      await page.keyboard.type('add_act');
+      await expect(managedEditor.getByRole('option', { name: 'add_action()', exact: true })).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('add_action()');
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Backspace');
       await expect(managedEditor.locator('#wpessential-custom-code-status option[value="active"]')).toBeDisabled();
       await phpEditor.locator('.CodeMirror-lines').click();
       await page.keyboard.insertText('<?php echo "inert"');

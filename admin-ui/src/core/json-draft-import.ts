@@ -80,7 +80,6 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		editor.append( toolbar, code );
 		const status = document.createElement( 'p' );
 		status.className = 'wpe-ui-cptui-import__status';
-		bindImportFile( dialog, source, status, toolbar );
 		status.setAttribute( 'role', 'status' );
 		const report = document.createElement( 'pre' );
 		report.tabIndex = 0;
@@ -93,6 +92,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		const actions = document.createElement( 'div' );
 		actions.className = 'wpe-ui-cptui-import__actions';
 		actions.append( preview, create, close );
+		bindImportFile( dialog, source, status, actions );
 		create.disabled = true;
 		preview.disabled = true;
 		const guard = importPreviewGuard( source );

@@ -332,6 +332,7 @@ test('shared copyable cell reports clipboard success and failure', async ({ page
           window.fixtureCopied = value;
         }
       }});
+      if (fails) document.execCommand = () => false;
       document.querySelector('#copy-fixture')?.remove();
       const cell = window.wpessentialUi.renderTableCell({key:'shortcode_key',type:'copyable',copyLabel:'shortcode key'}, 'wpecc_fixture');
       const table = document.createElement('table');
@@ -341,9 +342,14 @@ test('shared copyable cell reports clipboard success and failure', async ({ page
     }, fails);
     const button = page.locator('#copy-fixture button');
     await button.click();
-    await expect(button).toHaveText(fails ? 'Copy failed' : 'Copied');
-    await expect(button).toHaveAttribute('aria-label', fails ? 'Could not copy shortcode key wpecc_fixture' : 'Copied shortcode key wpecc_fixture');
+    await expect(button).toHaveText(fails ? 'Ctrl/Cmd+C' : 'Copied');
+    await expect(button).toHaveAttribute('aria-label', fails ? 'Press Ctrl or Cmd+C to copy shortcode key' : 'Copied shortcode key wpecc_fixture');
     if (!fails) expect(await page.evaluate(() => window.fixtureCopied)).toBe('wpecc_fixture');
+    else {
+      const input = page.locator('#copy-fixture input');
+      await expect(input).toBeFocused();
+      expect(await input.evaluate(node => node.value.slice(node.selectionStart, node.selectionEnd))).toBe('wpecc_fixture');
+    }
   }
 });
 

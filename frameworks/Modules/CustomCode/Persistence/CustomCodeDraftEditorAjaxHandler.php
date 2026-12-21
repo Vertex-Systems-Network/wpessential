@@ -55,7 +55,7 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			if ( ( $input['language'] ?? '' ) === 'php' ) {
 				$result = CustomCodePhpCheck::inspect( $input['source_code'] ?? null );
 				if ( ! $result['valid'] ) {
-					throw new InvalidArgumentException( $result['message'] );
+					throw new InvalidArgumentException( esc_html( $result['message'] ) );
 				}
 			}
 			return [ 'valid' => true ];
