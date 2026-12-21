@@ -7,6 +7,7 @@ import { icon } from './controls';
 import { createDateRangePicker } from './date-range-picker';
 import { createPagination } from './pagination';
 
+import { listingPreferences } from './listing-preferences';
 import { listingStorageKey, readListingSettings } from './listing-storage';
 
 export interface TableOptions {
@@ -130,6 +131,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		ranges: new Map< string, { min: string; max: string } >(),
 	};
 	const { userSettings } = window as Window & { userSettings?: { uid?: unknown } };
+	const preferences = listingPreferences( table );
 	const settingsKey = listingStorageKey( id, userSettings?.uid, window.location.pathname );
 	const defaultRowsToggle = options.defaultRowsToggle;
 	if ( defaultRowsToggle ) {
@@ -168,7 +170,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	};
 	try {
-		const saved = JSON.parse(readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; tabs?: Record<string, boolean>; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		const saved = JSON.parse(preferences.saved ?? readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; tabs?: Record<string, boolean>; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if ( options.remote ) state.mode = 'pagination';
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;
@@ -187,7 +189,11 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// Preserve legacy Name behavior while allowing every module to declare required columns.
 	const requiredColumn = ( col: { key: string; required?: boolean } ): boolean => col.required === true || col.key === 'name';
 	for ( const col of options.columns ?? [] ) if ( requiredColumn( col ) ) columnPrefs[ col.key ] = true;
-	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,tabs:tabPrefs,columns:columnPrefs,filters:filterPrefs})); } catch {} };
+	const saveSettings = (): void => {
+		const value = JSON.stringify( { mode: state.mode, size: state.size, showDefaults, tabs: tabPrefs, columns: columnPrefs, filters: filterPrefs } );
+		try { window.localStorage.setItem( settingsKey, value ); } catch {}
+		preferences.save( value );
+	};
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
@@ -321,6 +327,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			syncFilterVisibility();
 			sync();
 			try { window.localStorage.removeItem( settingsKey ); } catch {}
+			preferences.save( 'null' );
 		} );
 		settingsPanel.append( perPageLabel, reset );
 		options.settingsButton?.addEventListener( 'click', () => setSettingsOpen( Boolean( settingsPanel.hidden ) ) );

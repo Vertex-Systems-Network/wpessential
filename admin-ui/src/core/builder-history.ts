@@ -1,4 +1,4 @@
-import { builderRequest } from './builder-request';
+import { builderRead, builderRequest } from './builder-request';
 type Route = { type: string; nonce: string };
 type Bootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: Route; restoreRevision?: Route } };
 type Summary = { revision: number; status: string; author: string; saved_at: string };
@@ -16,7 +16,8 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 	const action = bootstrap.ajaxAction;
 	if ( ! info || ! restoreRoute || ! url || ! action ) return;
 	const request = async ( route: Route, payload: Record<string, unknown> ): Promise<Reply> => {
-		const data = await builderRequest( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
+		const send = route === info ? builderRead : builderRequest;
+		const data = await send( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
 		if ( !data || data.error ) throw new Error( data?.error ?? 'Revision request failed.' );
 		return data;
 	};
