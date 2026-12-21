@@ -1,5 +1,5 @@
 import { ajax } from './ajax';
-import { confirmDialog } from './dialog';
+import { bindCorrections, type Checker } from './editor-corrections';
 import type { CodeEditor } from './snippet-source';
 
 const properties = new Set( 'background background-color color display position padding padding-top padding-bottom margin margin-top margin-bottom width height max-width max-height font-family font-weight font-size border border-radius line-height text-align overflow opacity visibility transform transition cursor box-shadow'.split( ' ' ) );
@@ -48,70 +48,27 @@ export function corrections( language: string, source: string ): string {
 	return source;
 }
 
-export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement, language: HTMLSelectElement, current: () => CodeEditor | null ) {
-	const check = document.createElement( 'button' );
-	const undo = document.createElement( 'button' );
-	const note = document.createElement( 'span' );
-	note.setAttribute( 'role', 'status' );
-	for ( const button of [ check, undo ] ) {
-		button.type = 'button';
-		button.className = 'wpe-ui-button wpe-ui-button--secondary';
-	}
-	check.textContent = 'Check & fix';
-	undo.textContent = 'Undo fix';
-	parent.append( check, undo, note );
+export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement, language: HTMLSelectElement, current: () => CodeEditor | null, enabled: readonly string[] ) {
 	const read = () => current()?.getValue() ?? area.value;
 	const write = ( value: string ) => {
 		current()?.setValue( value );
 		area.value = value;
 		area.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 	};
-	let version = 0;
-	const reset = () => {
-		version++;
-		check.hidden = ![ 'php', 'css', 'javascript' ].includes( language.value );
-		check.disabled = false;
-		undo.hidden = true;
-		undo.onclick = null;
-		note.textContent = '';
-	};
-	check.onclick = async () => {
-		const request = ++version;
-		const original = read();
-		const mode = language.value;
-		const unchanged = () => request === version && mode === language.value && read() === original;
-		check.disabled = true;
-		note.textContent = 'Checking code…';
-		try {
-			let proposal = corrections( mode, original );
-			if ( mode === 'php' ) {
-				const result = await ajax<{valid:boolean;message:string;line:number;semicolon:boolean}>( 'custom-code.editor', { operation: 'php-check', source: original.trimEnd() } );
-				if ( !unchanged() ) { if ( version === request ) note.textContent = 'Code changed. Check again.'; return; }
-				note.textContent = result.valid ? result.message : 'Line ' + result.line + ': ' + result.message;
-				if ( !result.semicolon ) return;
-				proposal = original.trimEnd() + ';' + original.slice( original.trimEnd().length );
-			}
-			if ( proposal === original ) { note.textContent = 'No supported automatic fixes found.'; return; }
-			const before = original.split( '\n' );
-			const edits = proposal.split( '\n' ).flatMap( ( line, index ) => line === before[ index ] ? [] : [ 'Line ' + ( index + 1 ) + ': ' + before[ index ] + ' → ' + line ] );
-			const message = edits.join( '\n' );
-			if ( message.length > 4096 ) { note.textContent = 'Too many changes to preview. Review the code manually.'; return; }
-			const apply = await confirmDialog( { title: 'Apply suggested corrections?', message, confirmLabel: 'Apply fixes' } );
-			if ( !apply || !unchanged() ) {
-				if ( request === version ) note.textContent = apply ? 'Code changed. Check again.' : 'No changes applied.';
-				return;
-			}
-			write( proposal );
-			note.textContent = 'Changes applied in the editor. Review before saving.';
-			undo.hidden = false;
-			undo.onclick = () => {
-				if ( read() !== proposal ) { note.textContent = 'Code changed. Use the editor undo command instead.'; return; }
-				write( original );
-				reset();
+	const checks = new Map<string, Checker>();
+	for ( const mode of enabled ) {
+		if ( mode === 'php' ) checks.set( mode, async original => {
+			const source = original.trimEnd();
+			const result = await ajax<{valid:boolean;message:string;line:number;semicolon:boolean}>( 'custom-code.editor', { operation: 'php-check', source } );
+			return {
+				message: result.valid ? result.message : 'Line ' + result.line + ': ' + result.message,
+				...( result.semicolon ? { proposal: source + ';' + original.slice( source.length ) } : {} ),
 			};
-		} catch ( error ) {
-			if ( version === request ) note.textContent = error instanceof Error && error.message ? error.message : 'Check unavailable.';
-		} finally { if ( request === version ) check.disabled = false; }
-	};
-	return reset;
+		} );
+		else if ( mode === 'css' || mode === 'javascript' ) checks.set( mode, original => {
+			const proposal = corrections( mode, original );
+			return { proposal, message: proposal === original ? 'No supported automatic fixes found.' : 'Review the suggested changes.' };
+		} );
+	}
+	return bindCorrections( parent, language, checks, read, write );
 }

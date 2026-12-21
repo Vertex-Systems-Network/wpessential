@@ -1,3 +1,4 @@
+import { preferenceSwitch } from './editor-preferences';
 // Wizard mode for builder editors: the same form, one section per step, each with a plain
 // explanation and an illustration, Back / Next and a step list. Sections hidden by the settings
 // level (Essential / Advanced / Expert) are skipped. Turning the wizard off shows the full form
@@ -84,19 +85,14 @@ function button( label: string, variant: string ): HTMLButtonElement {
 }
 
 export function bindWizard( form: HTMLFormElement, options: WizardOptions ): void {
-	const storageKey = `wpessential.${ options.prefix }.wizard`;
 	const all = collectSteps( form, options.explanations ?? {} );
 	if ( all.length < 2 ) {
 		return;
 	}
 
 	// Mode switch beside the settings levels.
-	const toggleWrap = document.createElement( 'label' );
-	toggleWrap.className = 'wpe-ui-check wpe-ui-wizard-switch';
-	const toggle = document.createElement( 'input' );
-	toggle.type = 'checkbox';
-	toggle.setAttribute( 'role', 'switch' );
-	toggleWrap.append( toggle, document.createTextNode( ' Wizard mode' ) );
+	const { label: toggleWrap, toggle } = preferenceSwitch( options.prefix, { key: 'wizard', title: ' Wizard mode', initial: false } );
+	toggleWrap.classList.add( 'wpe-ui-wizard-switch' );
 	const levels = form.querySelector( '.wpe-ui-levels' );
 	const sidebar = form.querySelector( '[data-wpe-builder-card="preferences"]' ) ?? form.querySelector( '.wpe-ui-builder-workspace__sidebar' );
 	const header = form.querySelector( '.wpe-ui-panel__head' );
@@ -279,11 +275,6 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		render( true );
 	} );
 	toggle.addEventListener( 'change', () => {
-		try {
-			window.localStorage.setItem( storageKey, toggle.checked ? '1' : '0' );
-		} catch {
-			// Storage blocked: the mode lasts for this visit only.
-		}
 		index = 0;
 		completed.clear();
 		render();
@@ -301,10 +292,5 @@ export function bindWizard( form: HTMLFormElement, options: WizardOptions ): voi
 		window.setTimeout( () => render() );
 	} );
 
-	try {
-		toggle.checked = window.localStorage.getItem( storageKey ) === '1';
-	} catch {
-		toggle.checked = false;
-	}
 	render();
 }

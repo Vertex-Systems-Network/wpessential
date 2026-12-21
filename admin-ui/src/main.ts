@@ -12,9 +12,8 @@ import { bindBuilderWorkspace } from './core/builder-workspace';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { bindEditorTrash, type LifecycleAction, runLifecycle } from './core/lifecycle';
+import { bindEditorTrash, type LifecycleAction, runLifecycle, sendRegistrationAction, lifecycleResult } from './core/lifecycle';
 import { enhanceTable } from './core/table';
-import { bindWizard } from './core/wizard';
 import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
@@ -703,7 +702,6 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
 		bindBuilderWorkspace( cptForm, registrations.cpt );
-		bindWizard( cptForm, { prefix: 'cpt' } );
 	}
 	const previewRoute = bootstrap.routes.importPreview;
 	const commitRoute = bootstrap.routes.importCommit;
@@ -810,27 +808,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 
 	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: CptDefinition ): Promise< void > => {
-		const base = { id: definition.id, expected_revision: definition.revision };
-		const routes = bootstrap.routes;
-		if ( action === 'duplicate' ) throw new Error( 'Duplicate uses the draft-copy workflow.' );
-		const route =
-			action === 'publish' || action === 'disable'
-				? routes.status
-				: action === 'unlock'
-					? routes.lock
-					: routes[ action ];
-		if ( ! route ) {
-			throw new Error( 'This action is not available.' );
-		}
-		const extra =
-			action === 'publish'
-				? { status: 'published' }
-				: action === 'disable'
-					? { status: 'disabled' }
-					: action === 'lock' || action === 'unlock'
-						? { locked: action === 'lock' }
-						: {};
-		await postCptRoute( bootstrap, route, { ...base, ...extra } );
+		await sendRegistrationAction( action, definition, bootstrap.routes, ( route, payload ) => postCptRoute( bootstrap, route, payload ) );
 	};
 	const duplicateCpt = async ( source: CptDefinition ): Promise<void> => {
 		const usedKeys = new Set( definitions.map( item => String( item.payload.post_type_key ?? '' ) ) );
@@ -839,16 +817,6 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
 		if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
 		await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
-	};
-	const DONE: Record< LifecycleAction, string > = {
-		trash: 'moved to the Trash',
-		restore: 'restored',
-		delete: 'deleted permanently',
-		lock: 'locked',
-		unlock: 'unlocked',
-		publish: 'published',
-		disable: 'disabled',
-		duplicate: 'duplicated',
 	};
 	const lifecycle = async ( action: LifecycleAction, ids: string[] ): Promise< void > => {
 		const chosen = definitions.filter( ( definition ) => ids.includes( definition.id ) );
@@ -867,7 +835,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 			}
 			await refresh();
 			if ( action === 'trash' && bootstrap.view === 'editor' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
-			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ DONE[ action ] }.` );
+			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ lifecycleResult[ action ] }.` );
 		} );
 	};
 

@@ -10,10 +10,9 @@ import { bindBuilderWorkspace } from './core/builder-workspace';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels } from './core/levels';
-import { bindEditorTrash, type LifecycleAction, runLifecycle } from './core/lifecycle';
+import { bindEditorTrash, type LifecycleAction, runLifecycle, sendRegistrationAction, lifecycleResult } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { duplicatePayload } from './core/duplicate';
-import { bindWizard } from './core/wizard';
 import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import './admin.scss';
 import {
@@ -1171,26 +1170,7 @@ function boot(): void {
 
 	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
 	const send = async ( action: LifecycleAction, definition: TaxonomyDefinition ): Promise< void > => {
-		const routes = bootstrap.routes;
-		if ( action === 'duplicate' ) throw new Error( 'Duplicate uses the draft-copy workflow.' );
-		const route =
-			action === 'publish' || action === 'disable'
-				? routes.status
-				: action === 'unlock'
-					? routes.lock
-					: routes[ action ];
-		if ( ! route ) {
-			throw new Error( 'This action is not available.' );
-		}
-		const extra =
-			action === 'publish'
-				? { status: 'published' }
-				: action === 'disable'
-					? { status: 'disabled' }
-					: action === 'lock' || action === 'unlock'
-						? { locked: action === 'lock' }
-						: {};
-		await postRoute( bootstrap, route, { id: definition.id, expected_revision: definition.revision, ...extra } );
+		await sendRegistrationAction( action, definition, bootstrap.routes, ( route, payload ) => postRoute( bootstrap, route, payload ) );
 	};
 	const duplicateTaxonomy = async ( source: TaxonomyDefinition ): Promise<void> => {
 		const usedKeys = new Set( definitions.map( item => String( item.payload.taxonomy_key ?? '' ) ) );
@@ -1200,16 +1180,6 @@ function boot(): void {
 		const report = parseReport( await postRoute( bootstrap, bootstrap.routes.validate, mutationRequest( editor, true ) ) );
 		if ( ! report?.valid ) throw new Error( 'The copied taxonomy did not pass validation.' );
 		await postRoute( bootstrap, bootstrap.routes.save, mutationRequest( editor ) );
-	};
-	const DONE: Record< LifecycleAction, string > = {
-		trash: 'moved to the Trash',
-		restore: 'restored',
-		delete: 'deleted permanently',
-		lock: 'locked',
-		unlock: 'unlocked',
-		publish: 'published',
-		disable: 'disabled',
-		duplicate: 'duplicated',
 	};
 	const lifecycle = async ( action: LifecycleAction, ids: string[] ): Promise< void > => {
 		const chosen = definitions.filter( ( definition ) => ids.includes( definition.id ) );
@@ -1231,7 +1201,7 @@ function boot(): void {
 				resetForm();
 				editorSafety?.acceptBaseline();
 			}
-			setNotice( `${ changed } ${ changed === 1 ? 'taxonomy' : 'taxonomies' } ${ DONE[ action ] }.` );
+			setNotice( `${ changed } ${ changed === 1 ? 'taxonomy' : 'taxonomies' } ${ lifecycleResult[ action ] }.` );
 		} );
 	};
 
@@ -1312,7 +1282,6 @@ function boot(): void {
 		traceBoot( 'counters bound' );
 		bindBuilderWorkspace( taxonomyForm, registrations.taxonomy );
 		traceBoot( 'workspace bound' );
-		bindWizard( taxonomyForm, { prefix: 'taxonomy' } );
 		traceBoot( 'wizard bound' );
 	}
 	setObjectTypes( [ 'post' ] );

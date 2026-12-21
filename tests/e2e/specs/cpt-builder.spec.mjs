@@ -997,6 +997,11 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
       { revision_no: 1, reason: 'create', created_at: '2026-12-20 09:00:00' },
     ] });
     if (payload.operation === 'compare') return reply({ ...draft, revision_no: 1, description: 'Initial revision' });
+    if (payload.operation === 'restore') {
+      expect(payload).toMatchObject({ id: draft.id, expected_revision: 2, number: 1, confirmed: true });
+      draft = { ...draft, status: 'draft', revision_no: 3, description: 'Initial revision' };
+      return reply(draft);
+    }
     if (payload.operation === 'email') throw new Error('Cancelled email must not be sent');
     if (payload.operation === 'save') {
       expect(payload.record.expected_revision).toBe(draft?.revision_no);
@@ -1005,7 +1010,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
         expect(payload.record).not.toHaveProperty('display_rules');
         expect(payload.record).not.toHaveProperty('breakpoint_ids');
       }
-      draft = { ...draft, ...payload.record, id: 'browser1', status: 'draft', revision_no: (draft?.revision_no ?? 0) + 1, is_locked: false };
+      draft = { ...draft, ...payload.record, id: 'browser1', status: payload.record.save_status, revision_no: (draft?.revision_no ?? 0) + 1, is_locked: payload.record.lock_on_save === true };
     } else {
       expect(payload.id).toBe(draft.id);
     }
@@ -1075,6 +1080,10 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(form.getByRole('option', { name: 'background:', exact: true })).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(field('source')).toHaveValue('background:');
+  const suggestions = form.getByRole('switch', { name: 'Suggest while typing' });
+  await suggestions.uncheck();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('wpessential.custom-code.suggest'))).toBe('0');
+  await suggestions.check();
   await field('name').fill('Discard me');
   await cancelDraft.click();
   await expect(discard.getByRole('button', { name: 'Keep editing' })).toBeFocused();
@@ -1154,16 +1163,16 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(field('description')).toHaveValue('Second revision');
   await form.getByRole('button', { name: 'Revision history' }).click();
   const history = page.getByRole('dialog', { name: 'Revision history' });
-  await expect(history).toContainText('#2 · edit');
+  await expect(history).toContainText('Revision 2 · edit');
   await history.getByRole('button', { name: 'View revision 2' }).click();
-  await expect(history.locator('pre')).toHaveText(draft.source_code);
-  await history.getByRole('button', { name: 'Compare #1' }).click();
-  const comparison = page.getByRole('dialog', { name: 'Compare saved revisions' });
-  await expect(comparison).toContainText('Initial revision');
-  await expect(comparison).toContainText('Second revision');
-  await comparison.getByRole('button', { name: 'Restore as draft' }).click();
+  await expect(history.locator('.wpe-ui-builder-history__compare pre').first()).toContainText('Second revision');
+  await expect(history.getByRole('button', { name: 'Restore as draft' })).toHaveCount(0);
+  await history.getByRole('button', { name: 'View revision 1' }).click();
+  await expect(history.locator('.wpe-ui-builder-history__old')).toContainText(['Initial revision']);
+  await expect(history.locator('.wpe-ui-builder-history__new')).toContainText(['Second revision']);
+  await history.getByRole('button', { name: 'Restore as draft' }).click();
   await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Cancel' }).click();
-  await comparison.getByRole('button', { name: 'Close' }).click();
+  expect(draft.revision_no).toBe(2);
   await history.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Validate', exact: true }).click();
   await expect(field('validation')).toContainText('Validation passed');
@@ -1182,6 +1191,16 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await exported.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(add).toBeFocused();
+
+  await edit();
+  await form.getByRole('button', { name: 'Revision history' }).click();
+  await history.getByRole('button', { name: 'View revision 1' }).click();
+  await history.getByRole('button', { name: 'Restore as draft' }).click();
+  await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Restore draft' }).click();
+  await expect(form).toBeHidden();
+  await expect(row).toContainText('Initial revision');
+  expect(draft.revision_no).toBe(3);
+  expect(draft.status).toBe('draft');
 
   draft.breakpoint_ids = ['mobile', 'wide-screen', 'wide-screen'];
   await edit();
@@ -1213,7 +1232,18 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(row.locator('[data-wpe-row-action="publish"]')).toHaveCount(1);
   expect(draft.status).toBe('inactive');
   await edit();
-  await form.getByRole('button', { name: 'Lock this entry' }).click();
+  const protection = form.locator('[data-wpe-builder-card="publishing"] #wpessential-custom-code-locked');
+  await expect(protection).toHaveValue('');
+  await protection.selectOption('locked');
+  await expect(form.getByRole('button', { name: 'Move to Trash' })).toBeDisabled();
+  await protection.selectOption('');
+  await expect(form.getByRole('button', { name: 'Move to Trash' })).toBeEnabled();
+  await protection.selectOption('locked');
+  const beforeLock = draft.revision_no;
+  await form.getByRole('button', { name: 'Save inactive', exact: true }).click();
+  await expect(form).toBeHidden();
+  expect(draft.revision_no).toBe(beforeLock + 1);
+  expect(draft.is_locked).toBe(true);
   await expect(row.locator('[data-wpe-row-action="unlock"]')).toHaveCount(1);
   await row.locator('[data-wpe-column="name"]').hover();
   await row.locator('[data-wpe-row-action="unlock"]').click();

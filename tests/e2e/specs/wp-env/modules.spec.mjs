@@ -529,6 +529,11 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           if ($mail['message'] !== $php) throw new RuntimeException('Email must match saved PHP export');
           $handler->handle(['operation'=>'validate','record'=>$data]);
           if ($editor->read($id)['revision_no'] !== 3) throw new RuntimeException('Validation changed the record');
+          $locked = $editor->save(['lock_on_save'=>true,'expected_revision'=>3,'id'=>$id] + $data, get_current_user_id());
+          if (!$locked['is_locked'] || $locked['revision_no'] !== 4) throw new RuntimeException('Protection must share the saved revision');
+          $rejected = false;
+          try { $editor->save(['lock_on_save'=>false,'expected_revision'=>4,'id'=>$id] + $data, get_current_user_id()); } catch (RuntimeException $e) { $rejected = true; }
+          if (!$rejected || $editor->read($id)['revision_no'] !== 4) throw new RuntimeException('Saving cannot bypass a stored lock');
           $functions = $handler->handle(['operation'=>'completions']);
           $lint = $handler->handle(['operation'=>'php-check','source'=>'echo "never run"']);
           $valid = $handler->handle(['operation'=>'php-check','source'=>'echo "never run";']);
