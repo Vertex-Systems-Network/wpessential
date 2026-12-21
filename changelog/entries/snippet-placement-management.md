@@ -6,3 +6,4 @@
 - Exercise draft duplication, stale deletion and permanent removal in the WordPress integration suite.
 - Export standalone shortcode registration with targeting checks and verify a native Shortcode block, safe mode and export parsing in WordPress.
 - Use standard PHP strings for the exported shortcode so the Free ZIP meets WordPress.org Plugin Check requirements.
+- Match the coding standard for the literal closing brace in the exported callback.

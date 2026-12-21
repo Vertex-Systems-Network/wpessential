@@ -120,7 +120,7 @@ final class SnippetPhpExport {
 					"\t\t\$html = wp_kses_post( {$html} );",
 					"\t\treturn \$class === '' ? \$html : '<div class=\"' . esc_attr( \$class ) . '\">' . \$html . '</div>';",
 					"\t} );",
-					"}",
+					'}',
 				]
 			);
 		}
