@@ -21,7 +21,18 @@ final class SnippetPhpExport {
 			if ( ! $result['valid'] ) {
 				throw new InvalidArgumentException( $result['message'] );
 			}
-			return (string) preg_replace( '/^\s*<\?php\s|\?>\s*$/i', '', $source );
+			$source = (string) preg_replace( '/^\s*<\?php\s/i', '', $source );
+			// A closing tag can act as the final statement terminator.
+			if ( preg_match( '/\?>\s*$/D', $source ) ) {
+				$source = (string) preg_replace( '/\?>\s*$/D', '', $source );
+				if ( ! CustomCodePhpCheck::inspect( $source )['valid'] ) {
+					$source .= ';';
+				}
+			}
+			if ( ! CustomCodePhpCheck::inspect( $source )['valid'] ) {
+				throw new InvalidArgumentException( 'Check PHP syntax before exporting.' );
+			}
+			return $source;
 		}
 		$rules = $record['display_rules'] ?? [];
 		unset( $rules['source'] );
@@ -64,7 +75,11 @@ final class SnippetPhpExport {
 		} elseif ( $row['condition'] === 'pages' ) {
 			$checks[] = 'is_page( ' . wp_json_encode( $row['page_ids'] ) . ' )';
 		}
-		foreach ( [ 'starts' => '>=', 'ends' => '<' ] as $key => $operator ) {
+		$bounds = [
+			'starts' => '>=',
+			'ends'   => '<',
+		];
+		foreach ( $bounds as $key => $operator ) {
 			if ( ! empty( $rules[ $key ] ) ) {
 				$checks[] = 'time() ' . $operator . ' ' . (int) $rules[ $key ];
 			}

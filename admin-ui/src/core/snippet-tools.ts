@@ -26,14 +26,14 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 	if ( trigger ) bindJsonDraftImport( trigger, {
 		id: 'wpe-snippet-import', title: 'Import Custom Code', description: 'Drop a Custom Code JSON export or paste it below. Review the source before creating an inactive draft.',
 		sourceLabel: 'Custom Code JSON source', validMessage: 'Valid JSON. Preview to check the snippet.',
-		readyMessage: 'Preview to check the snippet.', formattedMessage: 'JSON formatted.', maxLength: 2097152,
+		readyMessage: 'Preview to check the snippet.', formattedMessage: 'JSON formatted.', maxLength: 2097152, localPreview: true,
 	}, async ( commit, payload ) => {
 		const record = transfer.parse( String( payload.source ) );
 		record.priority = Number( record.priority );
 		if ( Array.isArray( record.display_rules ) && !record.display_rules.length ) record.display_rules = {};
 		if ( !commit ) {
 			const result = await ajax<{valid:boolean}>( endpoint, { operation: 'validate', record } );
-			return { valid: result.valid, source_hash: 'reviewed', record };
+			return { valid: result.valid, record };
 		}
 		return { definition: await ajax( endpoint, { operation: 'save', record } ) };
 	}, () => {

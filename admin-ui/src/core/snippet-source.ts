@@ -77,6 +77,35 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	overview.frame.append( menu );
 	menu.setAttribute( 'role', 'listbox' );
 	menu.setAttribute( 'aria-label', 'Code completions' );
+	let automaticEnabled = true;
+	const preferences = ( panel: HTMLElement ) => {
+		for ( const [ key, title ] of [ [ 'overview', 'Code overview' ], [ 'suggest', 'Suggest while typing' ] ] as const ) {
+			const label = document.createElement( 'label' );
+			label.className = 'wpe-ui-check';
+			const toggle = document.createElement( 'input' );
+			toggle.type = 'checkbox';
+			toggle.setAttribute( 'role', 'switch' );
+			const storage = 'wpessential.custom-code.' + key;
+			toggle.checked = true;
+			try { toggle.checked = localStorage.getItem( storage ) !== 'off'; } catch { /* Use session defaults. */ }
+			const apply = () => {
+				if ( key === 'overview' ) {
+					overview.frame.classList.toggle( 'is-compact', !toggle.checked );
+					overview.update();
+				} else {
+					automaticEnabled = toggle.checked;
+					menu.hidden = true;
+				}
+			};
+			toggle.onchange = () => {
+				apply();
+				try { localStorage.setItem( storage, toggle.checked ? 'on' : 'off' ); } catch { /* Storage is optional. */ }
+			};
+			label.append( toggle, title );
+			panel.append( label );
+			apply();
+		}
+	};
 	let active = 0;
 	let timer = 0;
 	const button = ( parent: HTMLElement, title: string, run: () => void ) => {
@@ -127,7 +156,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		const prefix = before.match( /[\w.$@:-]+$/ )?.[ 0 ] ?? '';
 		menu.replaceChildren();
 		active = 0;
-		if ( automatic && ( prefix.length < 2 || !overview.frame.contains( document.activeElement ) ) ) { menu.hidden = true; return; }
+		if ( automatic && ( !automaticEnabled || prefix.length < 2 || !overview.frame.contains( document.activeElement ) ) ) { menu.hidden = true; return; }
 		const bounds = overview.frame.getBoundingClientRect();
 		const cursor = pos && cm?.cursorCoords?.( pos, 'window' );
 		const y = cursor ? cursor.bottom - bounds.top : before.split( '\n' ).length * ( parseFloat( getComputedStyle( area ).lineHeight ) || 18 ) - area.scrollTop + 8;
@@ -191,8 +220,8 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		const entries = Array.from( menu.querySelectorAll<HTMLElement>( '[role="option"]' ) );
 		if ( event.key === 'Enter' || event.key === 'Tab' ) { entries[ active ]?.click(); return; }
 		active = ( active + entries.length + ( event.key === 'ArrowDown' ? 1 : -1 ) ) % entries.length;
-		entries.forEach( ( entry, i ) => entry.setAttribute( 'aria-selected', String( i === active ) ) );
+		entries.forEach( ( entry, i ) => { entry.setAttribute( 'aria-selected', String( i === active ) ); } );
 		entries[ active ]?.scrollIntoView( { block: 'nearest' } );
 	}, true );
-	return { refresh, normalize, suggest, changed };
+	return { refresh, normalize, suggest, changed, preferences };
 }

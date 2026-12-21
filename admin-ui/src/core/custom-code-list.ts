@@ -193,7 +193,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const date = ( value: unknown ) => typeof value === 'number' && value > 0 ? new Date( value * 1000 ).toISOString().slice( 0, 16 ) : '';
 	const saveLabel = () => {
 		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
-		if ( button ) button.textContent = status.value === 'active' ? 'Save active snippet' : status.value === 'inactive' ? 'Save inactive' : 'Save draft';
+		if ( button ) button.textContent = status.value === 'active' ? ( selected?.status === 'active' ? 'Save active snippet' : 'Publish' ) : status.value === 'inactive' ? 'Save inactive' : 'Save draft';
 	};
 	const syncLanguage = () => {
 		const active = status.querySelector<HTMLOptionElement>( 'option[value="active"]' );
@@ -328,6 +328,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			bindLevels( 'custom-code' );
 			bindBuilderWorkspace( form, snippetWorkspace );
 			bindBuilderReport( form, 'custom-code' );
+			const preferences = form.querySelector<HTMLElement>( '[data-wpe-builder-card="preferences"]' );
+			if ( preferences ) code.preferences( preferences );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
 		tools( form, record, feedback, () => {

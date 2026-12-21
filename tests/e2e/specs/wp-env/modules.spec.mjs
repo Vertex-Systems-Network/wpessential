@@ -517,6 +517,16 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           }, PHP_INT_MAX, 2);
           $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
           $payload = json_decode($mail['message'], true);
+          $php = $handler->handle(['operation'=>'export-php','revision'=>3,'id'=>$id])['code'];
+          token_get_all('<?php ' . $php, TOKEN_PARSE);
+          if (!str_contains($php, 'wp_head') || !str_contains($php, 'body{color:red}') || !str_contains($php, 'is_singular') || !str_contains($php, 'administrator')) {
+            throw new RuntimeException('Missing PHP output or targeting');
+          }
+          delete_transient('wpe_cc_mail_' . get_current_user_id());
+          $handler->handle(['operation'=>'email','format'=>'php','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          if ($mail['message'] !== $php) throw new RuntimeException('Email must match saved PHP export');
+          $handler->handle(['operation'=>'validate','record'=>$data]);
+          if ($editor->read($id)['revision_no'] !== 3) throw new RuntimeException('Validation changed the record');
           $functions = $handler->handle(['operation'=>'completions']);
           $lint = $handler->handle(['operation'=>'php-check','source'=>'echo "never run"']);
           $valid = $handler->handle(['operation'=>'php-check','source'=>'echo "never run";']);

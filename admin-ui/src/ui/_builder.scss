@@ -2767,8 +2767,7 @@ dialog.wpe-ui-dialog.wpe-snippet-compare {
 }
 
 // Keep toolkit buttons aligned when WordPress or an admin theme changes link styles.
-.wpe-ui.wrap .wpe-ui-builder-export .wpe-ui-dialog__actions,
-.wpe-ui.wrap .wpe-ui-list-heading__actions {
+.wpe-ui.wrap .wpe-ui-builder-export .wpe-ui-dialog__actions {
 	align-items: center;
 	gap: 8px;
 	> :is(button, a).wpe-ui-button { display: inline-flex; align-items: center; justify-content: center; margin: 0; box-sizing: border-box; text-decoration: none; line-height: 1.25; }
@@ -2808,4 +2807,8 @@ dialog.wpe-ui-dialog.wpe-snippet-compare {
 @media (max-width: 720px) {
 	.js .wpe-ui-builder .wpe-ui-builder__layout .wpe-ui-builder-loading { grid-template-columns: 1fr; }
 	.wpe-ui-builder-loading__sidebar { display: none; }
+}
+.wpe-ui.wrap [data-wpessential-surface="custom-code"] .wpe-code-frame.is-compact {
+	grid-template-columns: minmax(0, 1fr);
+	canvas { display: none; }
 }
