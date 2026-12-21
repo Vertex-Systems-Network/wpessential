@@ -63,14 +63,25 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			}
 			return [ 'items' => $this->editor->history( $payload['id'], $before ) ];
 		}
-		if ( $operation === 'validate' && is_array( $payload['record'] ?? null ) ) {
+		if ( in_array( $operation, [ 'validate', 'import-draft' ], true ) && is_array( $payload['record'] ?? null ) ) {
 			$input = $payload['record'];
+			$import = $operation === 'import-draft' || ( $payload['importing'] ?? false ) === true;
+			if ( $import ) {
+				$input = array_intersect_key( $input, array_flip( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] ) );
+				$input['save_status'] = 'draft';
+			}
 			$this->editor->validate( $input, get_current_user_id() );
+			if ( $import ) {
+				$this->editor->checkImport( $input );
+			}
 			if ( ( $input['language'] ?? '' ) === 'php' ) {
 				$result = CustomCodePhpCheck::inspect( $input['source_code'] ?? null );
 				if ( ! $result['valid'] ) {
 					throw new InvalidArgumentException( esc_html( $result['message'] ) );
 				}
+			}
+			if ( $operation === 'import-draft' ) {
+				return $this->editor->save( $input, get_current_user_id() );
 			}
 			return [ 'valid' => true ];
 		}

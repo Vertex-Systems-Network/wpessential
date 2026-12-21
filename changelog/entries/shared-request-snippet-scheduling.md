@@ -5,3 +5,4 @@
 - Suggest document symbols and HTML tokens and extend supported CSS and JavaScript spelling corrections.
 - Route builder and module AJAX calls through the same origin and envelope validation.
 - Exercise schedule conversion and dynamic shortcode output in the WordPress suite.
+- Fix the blocked local import confirmation, add capped JSON batch export and draft import, recheck name conflicts before writing and exercise repeat imports in WordPress.

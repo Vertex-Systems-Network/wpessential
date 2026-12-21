@@ -139,6 +139,15 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		return $row === null ? null : $this->hydrate( $row );
 	}
 
+	public function hasName( string $name ): bool {
+		$sql = "SELECT COUNT(*) FROM `{$this->tables->snippets}` WHERE network_id = %d AND site_id = %d AND name = %s";
+		$count = $this->database->getVar( $this->database->prepare( $sql, $this->networkId, $this->siteId, $name ) );
+		if ( ! is_numeric( $count ) ) {
+			throw new RuntimeException( 'Could not check snippet names.' );
+		}
+		return (int) $count > 0;
+	}
+
 	/** Imported IDs remain reserved by the legacy cutover checkpoint. */
 	public function deleteTrashed( string $id, int $revision ): void {
 		if ( $revision < 1 || $id === '' || $this->cleanId( $id ) !== $id ) {

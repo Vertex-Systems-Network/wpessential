@@ -24,6 +24,15 @@ final readonly class CustomCodeDraftEditor {
 		return $this->view( $record );
 	}
 
+	/** @param array<string,mixed> $input */
+	public function checkImport( array $input ): void {
+		$name = $input['name'] ?? null;
+		if ( ! is_string( $name ) || ! $this->repository instanceof WpdbCustomCodeRepository
+			|| $this->repository->hasName( wp_strip_all_tags( trim( $name ) ) ) ) {
+			throw new InvalidArgumentException( 'Name conflict. Rename the snippet before importing and preview again.' );
+		}
+	}
+
 	/** @param array<string,mixed> $input @return array<string,mixed> */
 	public function save( array $input, int $authorId ): array {
 		$record = $this->prepare( $input, $authorId );

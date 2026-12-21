@@ -3,7 +3,7 @@ import { bindLevels } from './levels';
 import { revealBuilderReport } from './builder-polish';
 import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
-import { snippetTools } from './snippet-tools';
+import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
@@ -601,6 +601,7 @@ export function initCustomCodeList(): void {
 		( table.closest( '.wpe-ui-builder__layout' ) ?? table ).before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
+			action === 'export' ? !definition.payload.trashed :
 			action === 'delete' ? definition.payload.trashed === true && !definition.payload.locked && !definition.payload.imported :
 			action === 'duplicate' ? !definition.payload.trashed && !definition.payload.locked :
 			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
@@ -609,7 +610,7 @@ export function initCustomCodeList(): void {
 			action === 'restore' ? definition.payload.trashed === true && definition.payload.locked !== true :
 			( action === 'lock' || action === 'trash' ) && definition.payload.trashed !== true && definition.payload.locked !== true;
 		const execute = async ( action: string, ids: string[] ): Promise<void> => {
-			if ( busy || ![ 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ) return;
+			if ( busy || ![ 'export', 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ) return;
 			busy = true;
 			table.setAttribute( 'aria-busy', 'true' );
 			try {
@@ -618,6 +619,10 @@ export function initCustomCodeList(): void {
 					.filter( ( row ) => ! row.hidden )
 					.map( ( row ) => records.get( row ) )
 					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
+				if ( action === 'export' ) {
+					await exportSnippets( table.parentElement?.querySelector<HTMLButtonElement>( 'button:focus' ) ?? panel!.querySelector<HTMLButtonElement>( '[data-wpe-cptui-import]' )!, selected );
+					return;
+				}
 				if ( action === 'publish' && ( selected.length !== 1 || !await confirmDialog( {
 					title: 'Activate this snippet?', message: 'The saved revision will run on matching pages. Review the code and targeting before activation.',
 					confirmLabel: 'Activate', cancelLabel: 'Cancel', tone: 'danger',
@@ -650,7 +655,11 @@ export function initCustomCodeList(): void {
 			configureStatusTabs: true,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
-				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ),
+				actions: ( view: string ): [string, string][] => {
+					const choices: [string, string][] = BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) );
+					if ( view !== 'trash' ) choices.push( [ 'export', 'Export JSON' ] );
+					return choices;
+				},
 				run: execute,
 				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
 				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {

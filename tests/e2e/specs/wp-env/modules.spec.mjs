@@ -746,6 +746,38 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
         $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
       `;
+      const importNames = ['Import A ', 'Import B '].map(name => name + Date.now());
+      try {
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        const importer = page.getByRole('dialog', { name: 'Import Custom Code' });
+        const batch = JSON.stringify({ version: 1, module: 'custom-code', records: importNames.map(name => ({
+          name, description: 'QA', priority: 10, hook_location: 'header_before', language: 'css', source_code: 'body{color:red}',
+          status: 'active', save_status: 'active', confirm_activation: true, display_rules: {}, breakpoint_ids: [],
+        })) });
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer.getByRole('button', { name: 'Create drafts' })).toBeEnabled();
+        page.once('dialog', prompt => prompt.accept());
+        await importer.getByRole('button', { name: 'Create drafts' }).click();
+        await expect(importer).toBeHidden();
+        await expect(managedPanel).toContainText('Imported 2 inactive drafts.');
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer).toContainText('Name conflict');
+        await importer.getByRole('button', { name: 'Close', exact: true }).click();
+      } finally {
+        run(database + String.raw`
+          foreach (${JSON.stringify(importNames)} as $name) {
+            foreach ($repo->query(['search'=>$name]) as $entry) {
+              if ($entry['name'] !== $name) continue;
+              $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+              $wpdb->delete($tables->revisions, ['snippet_id'=>$entry['id']] + $scope);
+              $wpdb->delete($tables->snippets, ['id'=>$entry['id']] + $scope);
+            }
+          }
+        `);
+      }
       const manual = JSON.parse(run(database + String.raw`
         $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
           'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
