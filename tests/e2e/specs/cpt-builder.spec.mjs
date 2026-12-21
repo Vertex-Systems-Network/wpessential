@@ -978,7 +978,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
     const payload = JSON.parse(body.get('payload_json'));
     const reply = data => route.fulfill({ json: { success: true, data } });
     if (body.get('type') === 'custom-code.list') {
-      return reply({ items: draft ? [draft] : [], total: draft ? 1 : 0, page: 1, total_pages: 1, views: { all: draft ? 1 : 0 } });
+      return reply({ items: draft ? [{ ...draft, shortcode_key: 'wpecc_browser1' }] : [], total: draft ? 1 : 0, page: 1, total_pages: 1, views: { all: draft ? 1 : 0 } });
     }
     if (body.get('type') === 'custom-code.lifecycle') {
       expect(payload.id).toBe(draft.id);
@@ -989,6 +989,8 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
       return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
     }
     expect(body.get('type')).toBe('custom-code.editor');
+    if (payload.operation === 'validate') return reply({ valid: true });
+    if (payload.operation === 'export-php') return reply({ code: "add_action( 'wp_head', static function () {} );" });
     if (payload.operation === 'history') return reply({ items: [
       { revision_no: 2, reason: 'edit', created_at: '2026-12-20 10:00:00' },
       { revision_no: 1, reason: 'create', created_at: '2026-12-20 09:00:00' },
@@ -1017,6 +1019,19 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   const save = form.getByRole('button', { name: 'Save draft', exact: true });
   await expect(page.locator('[data-wpe-custom-code-list]')).toHaveAttribute('data-wpe-custom-code-lifecycle', 'ready');
   await expect(add).toBeVisible();
+  const importButton = page.locator('[data-wpe-custom-code-list-panel] [data-wpe-cptui-import]');
+  await importButton.click();
+  const importer = page.getByRole('dialog', { name: 'Import Custom Code' });
+  const json = JSON.stringify({ module: 'custom-code', version: 1, record: { name: 'Dropped', language: 'css', source_code: 'body { color: red; }', priority: 10 } });
+  await importer.evaluate((dialog, value) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([value], 'snippet.json', { type: 'application/json' }));
+    dialog.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+  }, json);
+  await expect(importer.locator('textarea')).toHaveValue(json);
+  await importer.getByRole('button', { name: 'Preview import' }).click();
+  await expect(importer.getByRole('button', { name: 'Create draft' })).toBeEnabled();
+  await importer.getByRole('button', { name: 'Close' }).click();
   await add.click();
   await expect(form).toBeVisible();
   await expect(field('name')).toBeFocused();
@@ -1049,6 +1064,16 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
     await resetDialog.getByRole('button', { name: 'Reset draft', exact: true }).click();
     await expect(field('name')).toBeFocused();
   };
+  await expect(form.locator('[data-wpe-builder-card="preferences"]')).toBeVisible();
+  const codePanel = field('source').locator('xpath=ancestor::details[1]');
+  if (!(await codePanel.evaluate(node => node.open))) await codePanel.locator('summary').first().click();
+  await expect(form.locator('canvas[aria-label="Code overview"]')).toBeVisible();
+  const codePane = form.locator('.wpe-code-pane');
+  await codePane.click();
+  await page.keyboard.type('backg');
+  await expect(form.getByRole('option', { name: 'background:', exact: true })).toBeVisible();
+  await page.keyboard.press('Enter');
+  await expect(field('source')).toHaveValue('background:');
   await field('name').fill('Discard me');
   await cancelDraft.click();
   await expect(discard.getByRole('button', { name: 'Keep editing' })).toBeFocused();
@@ -1090,6 +1115,12 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(form).toBeHidden();
   const row = page.locator('[data-wpe-custom-code-row]').filter({ hasText: title });
   await expect(row).toHaveCount(1);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+    document.addEventListener('copy', () => { window.wpeTestCopy = document.activeElement.value; }, { once: true });
+  });
+  await row.locator('.wpe-copy').click();
+  await expect.poll(() => page.evaluate(() => window.wpeTestCopy)).toBe('wpecc_browser1');
   const edit = async () => {
     await row.locator('[data-wpe-column="name"]').hover();
     await row.locator('[data-wpe-row-action="edit"]').click();
@@ -1121,23 +1152,31 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expectTargeting();
   await expect(field('description')).toHaveValue('Second revision');
   await form.getByRole('button', { name: 'Revision history' }).click();
-  await expect(form.locator('[data-wpe-builder-card="activity"]')).toContainText('#2 · edit');
-  await form.getByRole('button', { name: 'Compare #1' }).click();
+  const history = page.getByRole('dialog', { name: 'Revision history' });
+  await expect(history).toContainText('#2 · edit');
+  await history.getByRole('button', { name: 'Compare #1' }).click();
   const comparison = page.getByRole('dialog', { name: 'Compare saved revisions' });
   await expect(comparison).toContainText('Initial revision');
   await expect(comparison).toContainText('Second revision');
   await comparison.getByRole('button', { name: 'Restore as draft' }).click();
   await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Cancel' }).click();
   await comparison.getByRole('button', { name: 'Close' }).click();
+  await history.getByRole('button', { name: 'Close', exact: true }).click();
+  await form.getByRole('button', { name: 'Validate', exact: true }).click();
+  await expect(field('validation')).toContainText('Validation passed');
+  await form.getByRole('button', { name: 'Export PHP code' }).click();
+  const php = page.getByRole('dialog', { name: 'Export PHP code' });
+  await expect(php).toContainText('wp_head');
+  await expect(php.getByRole('button', { name: 'Send via email' })).toBeVisible();
+  await php.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Export JSON' }).click();
   const exported = page.getByRole('dialog', { name: 'Custom Code export' });
   await expect(exported.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('download', 'custom-code-browser1.json');
-  await exported.getByRole('button', { name: 'Close', exact: true }).click();
-  const email = form.getByRole('button', { name: 'Send via email' });
-  await email.click();
-  await form.getByLabel('Email recipient').fill('test@example.com');
-  await email.click();
+  await exported.getByRole('button', { name: 'Send via email' }).click();
+  await exported.getByLabel('Recipient email').fill('test@example.com');
+  await exported.getByRole('button', { name: 'Send email' }).click();
   await page.getByRole('dialog', { name: 'Email saved code?' }).getByRole('button', { name: 'Cancel' }).click();
+  await exported.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(add).toBeFocused();
 

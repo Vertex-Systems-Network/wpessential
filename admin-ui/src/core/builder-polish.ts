@@ -1,12 +1,12 @@
 // Shared presentation only; no changes to the save or validation contracts.
-export function revealBuilderReport( prefix: 'cpt' | 'taxonomy' ): void {
+export function revealBuilderReport( prefix: string ): void {
 	const report = document.getElementById( 'wpessential-' + prefix + '-validation' );
 	if ( ! report || report.hidden ) return;
 	report.focus( { preventScroll: true } );
 	report.scrollIntoView( { block: 'start', behavior: window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ? 'auto' : 'smooth' } );
 }
 
-export function bindBuilderReport( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy' ): void {
+export function bindBuilderReport( form: HTMLFormElement, prefix: string ): void {
 	const report = form.querySelector<HTMLElement>( '#wpessential-' + prefix + '-validation' );
 	if ( ! report ) return;
 	report.tabIndex = -1;

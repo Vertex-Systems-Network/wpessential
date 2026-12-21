@@ -1,3 +1,4 @@
+import { bindImportFile } from './import-file';
 import { commitTransfer, readTransfer } from './transfer-json';
 import { importPreviewGuard } from './import-preview';
 
@@ -9,6 +10,8 @@ export interface JsonDraftImportConfig {
 	validMessage: string;
 	readyMessage: string;
 	formattedMessage: string;
+	maxLength?: number;
+	localPreview?: boolean;
 }
 
 export type ImportRequest = ( commit: boolean, payload: Record< string, unknown > ) => Promise< unknown >;
@@ -67,7 +70,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		const source = document.createElement( 'textarea' );
 		source.id = label.htmlFor;
 		source.rows = 18;
-		source.maxLength = 262144;
+		source.maxLength = config.maxLength ?? 262144;
 		source.className = 'wpe-ui-cptui-json-editor__input';
 		source.setAttribute( 'spellcheck', 'false' );
 		source.setAttribute( 'autocapitalize', 'off' );
@@ -89,10 +92,12 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		const actions = document.createElement( 'div' );
 		actions.className = 'wpe-ui-cptui-import__actions';
 		actions.append( preview, create, close );
+		bindImportFile( dialog, source, status, actions );
 		create.disabled = true;
 		preview.disabled = true;
 		const guard = importPreviewGuard( source );
 		let hash = '';
+		let accepted = false;
 		let reviewed = '';
 		let busy = false;
 		let jsonValid = false;
@@ -121,13 +126,14 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 
 		const sync = (): void => {
 			preview.disabled = busy || ! jsonValid;
-			create.disabled = busy || hash === '' || reviewed !== source.value;
+			create.disabled = busy || !accepted || reviewed !== source.value;
 			close.disabled = busy;
 			validateJson.disabled = busy || source.value.trim() === '';
 			formatJson.disabled = busy || source.value.trim() === '';
 			source.readOnly = busy;
 		};
 		const changed = (): void => {
+			accepted = false;
 			hash = '';
 			reviewed = '';
 			report.hidden = true;
@@ -194,6 +200,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		preview.addEventListener( 'click', async () => {
 			if ( busy || ! inspectJson( true ) ) return;
 			busy = true;
+			accepted = false;
 			hash = '';
 			reviewed = '';
 			report.hidden = true;
@@ -206,8 +213,9 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 				if ( ! record( result ) || typeof result.valid !== 'boolean' ) throw new Error( 'Invalid preview response.' );
 				report.textContent = JSON.stringify( result, null, 2 );
 				report.hidden = false;
-				if ( result.valid && typeof result.source_hash === 'string' ) {
-					hash = result.source_hash;
+				if ( result.valid && ( config.localPreview || ( typeof result.source_hash === 'string' && result.source_hash ) ) ) {
+					accepted = true;
+					hash = typeof result.source_hash === 'string' ? result.source_hash : '';
 					reviewed = attempt.value;
 					status.textContent = 'Preview valid. Review all mapped and unsupported fields before creating the draft.';
 				} else {
@@ -238,6 +246,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 				status.textContent = error instanceof Error ? error.message : 'Import failed.';
 			} finally {
 				busy = false;
+				accepted = false;
 				hash = '';
 				sync();
 			}

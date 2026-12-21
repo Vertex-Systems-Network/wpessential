@@ -18,7 +18,7 @@ const definitions = {
 	},
 } as const;
 
-export const snippetWorkspace = { prefix: 'custom-code', basics: 'Name and describe the snippet.' } as const;
+export const snippetWorkspace = { prefix: 'custom-code', showLevels: true, basics: 'Name and describe the snippet.' } as const;
 
 export const registrations = {
 	cpt: { ...definitions.cpt, registration: definitions.cpt },

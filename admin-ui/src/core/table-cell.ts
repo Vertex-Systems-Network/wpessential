@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 export interface CellConfig {
 	key: string;
 	type: string;
@@ -32,17 +33,24 @@ registerCellRenderer( 'copyable', ( config, value ) => {
 	if ( value !== '' ) {
 		const copy = document.createElement( 'button' );
 		copy.type = 'button';
-		copy.className = 'button button-link';
+		copy.className = 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm wpe-copy';
 		copy.textContent = 'Copy';
 		copy.setAttribute( 'aria-label', `Copy ${ config.copyLabel ?? 'value' } ${ value }` );
 		copy.addEventListener( 'click', async () => {
-			try {
-				await navigator.clipboard.writeText( value );
+			if ( await copyText( copy, value ) ) {
 				copy.textContent = 'Copied';
 				copy.setAttribute( 'aria-label', `Copied ${ config.copyLabel ?? 'value' } ${ value }` );
-			} catch {
-				copy.textContent = 'Copy failed';
-				copy.setAttribute( 'aria-label', `Could not copy ${ config.copyLabel ?? 'value' } ${ value }` );
+			} else {
+				const manual = document.createElement( 'input' );
+				manual.readOnly = true;
+				manual.value = value;
+				manual.setAttribute( 'aria-label', 'Press Ctrl or Cmd+C to copy' );
+				cell.prepend( manual );
+				manual.focus();
+				manual.select();
+				copy.textContent = 'Ctrl/Cmd+C';
+				copy.setAttribute( 'aria-label', 'Press Ctrl or Cmd+C to copy ' + ( config.copyLabel ?? 'value' ) );
+				manual.onblur = () => { manual.remove(); copy.textContent = 'Copy'; copy.setAttribute( 'aria-label', 'Copy ' + ( config.copyLabel ?? 'value' ) + ' ' + value ); };
 			}
 		} );
 		cell.append( document.createTextNode( ' ' ), copy );

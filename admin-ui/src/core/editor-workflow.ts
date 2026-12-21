@@ -21,7 +21,7 @@ export function editorRunner( root: HTMLElement, notice: ( message: string, erro
 interface EditorWorkflow<T> {
 	run: Run;
 	prepare: () => T | null;
-	validate: ( input: T ) => Promise<boolean> | boolean;
+	validate: ( input: T, saving: boolean ) => Promise<boolean> | boolean;
 	save: ( input: T ) => Promise<void>;
 	clear?: () => void;
 	reveal?: () => void;
@@ -42,7 +42,7 @@ export function bindEditorWorkflow<T>( form: HTMLFormElement, workflow: EditorWo
 			const input = workflow.prepare();
 			if ( input === null ) return;
 			const started = version;
-			const result = workflow.validate( input );
+			const result = workflow.validate( input, save );
 			const valid = typeof result === 'boolean' ? result : await result;
 			if ( version !== started ) {
 				workflow.clear?.();

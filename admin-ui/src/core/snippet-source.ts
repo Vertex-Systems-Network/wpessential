@@ -1,3 +1,4 @@
+import { codeOverview } from './code-overview';
 import { correctionTools } from './snippet-corrections';
 import { ajax } from './ajax';
 
@@ -37,6 +38,9 @@ function nearMatch( token: string, candidate: string ): boolean {
 
 type Position = { line: number; ch: number };
 export type CodeEditor = {
+	getScrollerElement?(): HTMLElement;
+	scrollTo?( left: number | null, top: number ): void;
+	cursorCoords?( pos: Position, mode: 'window' ): { left: number; top: number; bottom: number };
 	on( event: 'change', callback: ( editor: CodeEditor ) => void ): void;
 	save(): void; toTextArea(): void; getValue(): string; setValue( value: string ): void;
 	lineCount(): number; indentLine( line: number, how: string ): void; operation( fn: () => void ): void;
@@ -68,7 +72,42 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	menu.className = 'wpe-code-suggestions';
 	menu.hidden = true;
 	bar.className = 'wpe-code-actions';
-	area.before( guide, bar, menu );
+	area.before( guide, bar );
+	const overview = codeOverview( area, current );
+	overview.frame.append( menu );
+	menu.setAttribute( 'role', 'listbox' );
+	menu.setAttribute( 'aria-label', 'Code completions' );
+	let automaticEnabled = true;
+	const preferences = ( panel: HTMLElement ) => {
+		for ( const [ key, title ] of [ [ 'overview', 'Code overview' ], [ 'suggest', 'Suggest while typing' ] ] as const ) {
+			const label = document.createElement( 'label' );
+			label.className = 'wpe-ui-check';
+			const toggle = document.createElement( 'input' );
+			toggle.type = 'checkbox';
+			toggle.setAttribute( 'role', 'switch' );
+			const storage = 'wpessential.custom-code.' + key;
+			toggle.checked = true;
+			try { toggle.checked = localStorage.getItem( storage ) !== 'off'; } catch { /* Use session defaults. */ }
+			const apply = () => {
+				if ( key === 'overview' ) {
+					overview.frame.classList.toggle( 'is-compact', !toggle.checked );
+					overview.update();
+				} else {
+					automaticEnabled = toggle.checked;
+					menu.hidden = true;
+				}
+			};
+			toggle.onchange = () => {
+				apply();
+				try { localStorage.setItem( storage, toggle.checked ? 'on' : 'off' ); } catch { /* Storage is optional. */ }
+			};
+			label.append( toggle, title );
+			panel.append( label );
+			apply();
+		}
+	};
+	let active = 0;
+	let timer = 0;
 	const button = ( parent: HTMLElement, title: string, run: () => void ) => {
 		const control = document.createElement( 'button' );
 		control.type = 'button';
@@ -81,6 +120,8 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	let candidates: string[] = [];
 	let generation = 0;
 	const refresh = () => {
+		window.clearTimeout( timer );
+		overview.update();
 		const version = ++generation;
 		resetCorrections();
 		candidates = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
@@ -89,7 +130,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 			if ( version === generation ) candidates.push( ...names );
 		} );
 		menu.hidden = true;
-		guide.textContent = ( guides[ language.value ]?.[ 0 ] ?? '' ) + ( [ 'css', 'scss', 'html', 'javascript', 'php' ].includes( language.value ) ? '' : ' Storage only.' ) + ' Type a prefix or a misspelled name and press Ctrl+Space to review matches.';
+		guide.textContent = ( guides[ language.value ]?.[ 0 ] ?? '' ) + ( [ 'css', 'scss', 'html', 'javascript', 'php' ].includes( language.value ) ? '' : ' Storage only.' ) + ' Type to see matches. Use arrows and Enter to complete, Escape to dismiss or Ctrl+Space to open.';
 	};
 	const normalize = () => {
 		const cm = current();
@@ -107,30 +148,45 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		}
 		return value;
 	};
-	const suggest = () => {
+	const suggest = ( automatic = false ) => {
 		const cm = current();
 		const pos = cm?.getCursor();
 		const end = area.selectionEnd;
 		const before = cm && pos ? cm.getLine( pos.line ).slice( 0, pos.ch ) : area.value.slice( 0, end );
 		const prefix = before.match( /[\w.$@:-]+$/ )?.[ 0 ] ?? '';
 		menu.replaceChildren();
+		active = 0;
+		if ( automatic && ( !automaticEnabled || prefix.length < 2 || !overview.frame.contains( document.activeElement ) ) ) { menu.hidden = true; return; }
+		const bounds = overview.frame.getBoundingClientRect();
+		const cursor = pos && cm?.cursorCoords?.( pos, 'window' );
+		const y = cursor ? cursor.bottom - bounds.top : before.split( '\n' ).length * ( parseFloat( getComputedStyle( area ).lineHeight ) || 18 ) - area.scrollTop + 8;
+		menu.style.left = Math.max( 0, Math.min( bounds.width - 280, cursor ? cursor.left - bounds.left : 12 ) ) + 'px';
+		menu.style.top = Math.max( 0, y > bounds.height - 184 ? y - 200 : y ) + 'px';
 		menu.hidden = false;
 		const entries = Array.from( new Set( candidates ) );
 		const matches = entries.filter( entry => entry.toLowerCase().startsWith( prefix.toLowerCase() ) );
 		const proposals = matches.length ? matches : entries.filter( entry => nearMatch( prefix, entry ) );
 		for ( const word of proposals.slice( 0, 24 ) ) {
-			button( menu, word, () => {
+			const option = document.createElement( 'div' );
+			option.setAttribute( 'role', 'option' );
+			option.setAttribute( 'aria-selected', String( !menu.childElementCount ) );
+			option.textContent = word;
+			option.onmousedown = event => event.preventDefault();
+			menu.append( option );
+			option.onclick = () => {
 				if ( cm && pos ) {
 					cm.replaceRange( word, { line: pos.line, ch: pos.ch - prefix.length }, pos );
 					cm.focus();
 				} else {
 					area.setRangeText( word, end - prefix.length, end, 'end' );
 					area.focus();
+					area.dispatchEvent( new Event( 'input', { bubbles: true } ) );
 				}
+				window.clearTimeout( timer );
 				menu.hidden = true;
-			} );
+			};
 		}
-		if ( !menu.childElementCount ) menu.textContent = 'No matching suggestions.';
+		if ( !menu.childElementCount ) menu.hidden = true;
 	};
 	button( bar, 'Format', () => {
 		normalize();
@@ -144,11 +200,28 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 			area.value = clean;
 		}
 	} );
-	button( bar, 'Suggestions', () => { if ( menu.hidden ) suggest(); else menu.hidden = true; } );
-	area.addEventListener( 'keydown', event => {
-		if ( event.ctrlKey && event.code === 'Space' ) { event.preventDefault(); suggest(); }
-	} );
-	field.addEventListener( 'input', () => { menu.hidden = true; } );
-	field.addEventListener( 'keydown', event => { if ( event.key === 'Escape' ) menu.hidden = true; } );
-	return { refresh, normalize, suggest };
+	const changed = () => {
+		menu.hidden = true;
+		overview.update();
+		window.clearTimeout( timer );
+		timer = window.setTimeout( () => suggest( true ), 110 );
+	};
+	area.addEventListener( 'input', changed );
+	overview.frame.addEventListener( 'focusout', () => { menu.hidden = true; } );
+	overview.frame.addEventListener( 'keydown', event => {
+		if ( event.isComposing ) return;
+		const manual = ( event.ctrlKey || event.metaKey ) && event.code === 'Space';
+		if ( !manual && ( menu.hidden || ![ 'Escape', 'ArrowDown', 'ArrowUp', 'Enter', 'Tab' ].includes( event.key ) ) ) return;
+		event.preventDefault();
+		event.stopPropagation();
+		window.clearTimeout( timer );
+		if ( manual ) { suggest(); return; }
+		if ( event.key === 'Escape' ) { menu.hidden = true; return; }
+		const entries = Array.from( menu.querySelectorAll<HTMLElement>( '[role="option"]' ) );
+		if ( event.key === 'Enter' || event.key === 'Tab' ) { entries[ active ]?.click(); return; }
+		active = ( active + entries.length + ( event.key === 'ArrowDown' ? 1 : -1 ) ) % entries.length;
+		entries.forEach( ( entry, i ) => { entry.setAttribute( 'aria-selected', String( i === active ) ); } );
+		entries[ active ]?.scrollIntoView( { block: 'nearest' } );
+	}, true );
+	return { refresh, normalize, suggest, changed, preferences };
 }

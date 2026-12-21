@@ -49,6 +49,24 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 		if ( $operation === 'history' && is_string( $payload['id'] ?? null ) ) {
 			return [ 'items' => $this->editor->history( $payload['id'] ) ];
 		}
+		if ( $operation === 'validate' && is_array( $payload['record'] ?? null ) ) {
+			$input = $payload['record'];
+			$this->editor->validate( $input, get_current_user_id() );
+			if ( ( $input['language'] ?? '' ) === 'php' ) {
+				$result = CustomCodePhpCheck::inspect( $input['source_code'] ?? null );
+				if ( ! $result['valid'] ) {
+					throw new InvalidArgumentException( esc_html( $result['message'] ) );
+				}
+			}
+			return [ 'valid' => true ];
+		}
+		if ( $operation === 'export-php' && is_string( $payload['id'] ?? null ) ) {
+			$record = $this->editor->read( $payload['id'] );
+			if ( ( $payload['revision'] ?? null ) !== $record['revision_no'] ) {
+				throw new InvalidArgumentException( 'Reload the latest revision before exporting.' );
+			}
+			return [ 'code' => SnippetPhpExport::build( $record ) ];
+		}
 		if ( $operation === 'email' && is_string( $payload['id'] ?? null ) ) {
 			$record = $this->editor->read( $payload['id'] );
 			$recipient = $payload['recipient'] ?? null;
@@ -70,8 +88,19 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			if ( ! is_string( $json ) ) {
 				throw new InvalidArgumentException( 'Could not encode export.' );
 			}
+			$php     = ( $payload['format'] ?? 'json' ) === 'php';
+			$subject = $payload['subject'] ?? ( $php ? 'WPEssential Custom Code PHP' : 'WPEssential Custom Code JSON' );
+			$note    = $payload['message'] ?? '';
+			if ( ! is_string( $subject ) || trim( $subject ) === '' || strlen( $subject ) > 160 || preg_match( '/[\r\n]/', $subject )
+				|| ! is_string( $note ) || strlen( $note ) > 4000 ) {
+				throw new InvalidArgumentException( 'Check the email subject and message.' );
+			}
+			$body = $php ? SnippetPhpExport::build( $record ) : $json;
+			if ( $note !== '' ) {
+				$body = sanitize_textarea_field( $note ) . "\n\n" . $body;
+			}
 			set_transient( $key, 1, 60 );
-			return [ 'sent' => wp_mail( $recipient, 'WPEssential Custom Code JSON', $json ) ];
+			return [ 'sent' => wp_mail( $recipient, sanitize_text_field( $subject ), $body, [ 'Content-Type: text/plain; charset=UTF-8' ] ) ];
 		}
 		if ( $operation === 'read' ) {
 			if ( ! is_string( $payload['id'] ?? null ) ) {

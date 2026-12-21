@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace WPEssential\Modules\CustomCode\Persistence;
+
+use InvalidArgumentException;
+use WPEssential\Modules\SiteKit\SiteKitSnippets;
+
+if ( ! defined( 'ABSPATH' ) ) {
+	exit;
+}
+
+/** Build portable source from a saved revision. Never evaluate it on the exporting site. */
+final class SnippetPhpExport {
+	/** @param array<string,mixed> $record */
+	public static function build( array $record ): string {
+		$source = (string) ( $record['source_code'] ?? '' );
+		if ( ( $record['language'] ?? '' ) === 'php' ) {
+			$result = CustomCodePhpCheck::inspect( $source );
+			if ( ! $result['valid'] ) {
+				throw new InvalidArgumentException( esc_html( $result['message'] ) );
+			}
+			$source = (string) preg_replace( '/^\s*<\?php\s/i', '', $source );
+			// A closing tag can act as the final statement terminator.
+			if ( preg_match( '/\?>\s*$/D', $source ) ) {
+				$source = (string) preg_replace( '/\?>\s*$/D', '', $source );
+				if ( ! CustomCodePhpCheck::inspect( $source )['valid'] ) {
+					$source .= ';';
+				}
+			}
+			if ( ! CustomCodePhpCheck::inspect( $source )['valid'] ) {
+				throw new InvalidArgumentException( 'Check PHP syntax before exporting.' );
+			}
+			return $source;
+		}
+		$rules = $record['display_rules'] ?? [];
+		unset( $rules['source'] );
+		$record['display_rules'] = $rules;
+		$row = CustomCodeRuntime::convert( $record );
+		if ( ! $row ) {
+			throw new InvalidArgumentException( 'PHP export requires PHP, HTML, JavaScript, CSS or supported SCSS and valid targeting.' );
+		}
+		$type = $row['type'];
+		$code = $row['code'];
+		if ( $type === 'scss' ) {
+			$code = SiteKitSnippets::compileScssLite( $code );
+			if ( $code === null ) {
+				throw new InvalidArgumentException( 'Unsupported SCSS syntax.' );
+			}
+		}
+		if ( $type === 'css' || $type === 'scss' ) {
+			if ( $row['managed_media'] !== '' ) {
+				$code = '@media ' . $row['managed_media'] . ' {' . $code . '}';
+			}
+			$code = '<style>' . $code . '</style>';
+		} elseif ( $type === 'js' ) {
+			$code = "<script>\n" . $code . "\n</script>";
+		}
+		$hook = match ( $row['location'] ) {
+			'head' => 'wp_head',
+			'admin' => 'admin_head',
+			'login' => 'login_head',
+			'body_open' => 'wp_body_open',
+			'before_content', 'after_content' => 'the_content',
+			default => 'wp_footer',
+		};
+		$filter = $hook === 'the_content';
+		$checks = [];
+		if ( $filter ) {
+			$checks[] = 'is_main_query() && in_the_loop()';
+		}
+		if ( $row['condition'] === 'front' ) {
+			$checks[] = 'is_front_page()';
+		} elseif ( $row['condition'] === 'pages' ) {
+			$checks[] = 'is_page( ' . wp_json_encode( $row['page_ids'] ) . ' )';
+		}
+		$bounds = [
+			'starts' => '>=',
+			'ends'   => '<',
+		];
+		foreach ( $bounds as $key => $operator ) {
+			if ( ! empty( $rules[ $key ] ) ) {
+				$checks[] = 'time() ' . $operator . ' ' . (int) $rules[ $key ];
+			}
+		}
+		if ( ( $rules['audience'] ?? 'all' ) !== 'all' ) {
+			$checks[] = $rules['audience'] === 'in' ? 'is_user_logged_in()' : '! is_user_logged_in()';
+		}
+		if ( ! empty( $rules['roles'] ) ) {
+			$checks[] = 'array_intersect( wp_get_current_user()->roles, ' . var_export( $rules['roles'], true ) . ' )';
+		}
+		if ( ! empty( $rules['post_types'] ) ) {
+			$checks[] = 'is_singular( ' . var_export( $rules['post_types'], true ) . ' )';
+		}
+		if ( ! empty( $rules['exclude_ids'] ) ) {
+			$checks[] = '! ( is_singular() && in_array( get_queried_object_id(), ' . var_export( $rules['exclude_ids'], true ) . ', true ) )';
+		}
+		$output = ( $filter ? 'add_filter' : 'add_action' ) . "( '" . $hook . "', static function (" . ( $filter ? ' $content ' : '' ) . ") {\n";
+		if ( $checks !== [] ) {
+			$output .= "\tif ( ! ( " . implode( ' && ', $checks ) . " ) ) {\n\t\t" . ( $filter ? 'return $content;' : 'return;' ) . "\n\t}\n";
+		}
+		$literal = var_export( $code, true );
+		$body = $filter ? 'return ' . ( $row['location'] === 'before_content' ? $literal . ' . $content' : '$content . ' . $literal ) : 'echo ' . $literal;
+		return $output . "\t" . $body . ";\n}, " . (int) $row['priority'] . ' );';
+	}
+}

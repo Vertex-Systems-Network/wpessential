@@ -14,6 +14,7 @@ use WPEssential\Platform\Admin\Core\CoreAjaxRoutes;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderLoading;
 use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Button;
 use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
@@ -117,6 +118,7 @@ final class SiteKitAdmin {
 			$html .= Icon::render( 'back', 20 ) . esc_html__( 'All snippets', 'wpessential' ) . '</button></div></div>';
 			$html .= '<p data-wpe-managed-editor-feedback role="status" aria-live="polite"></p>';
 			$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--editor">';
+			$html .= BuilderLoading::render();
 			$html .= BuilderEditorScreen::render( CustomCodeEditorConfig::make() ) . '</div></div>';
 		}
 		Screen::render( self::CODE_PAGE_SLUG, $html . '</section>', '', 'custom-code' );
@@ -145,9 +147,10 @@ final class SiteKitAdmin {
 		$html .= '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Site tools', 'wpessential' ) . '</p>';
 		$html .= '<div class="wpe-ui-page-title-row"><h1 id="wpe-custom-code-list-title">' . esc_html__( 'Custom Code', 'wpessential' ) . '</h1>';
 		$canCreate = current_user_can( 'unfiltered_html' ) && $this->legacyImporter !== null;
-		$html     .= BuilderListActions::render( 'custom-code', $canCreate ? null : false );
+		$html     .= BuilderListActions::render( 'custom-code', $canCreate ? null : false, '', __( 'Import JSON', 'wpessential' ) );
 		$html     .= '</div></div></div>';
 		$html .= '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--list">';
+		$html .= BuilderLoading::render();
 		$html .= '<div class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list"><table id="wpe-custom-code-list" class="widefat striped" data-wpe-custom-code-list aria-label="' . esc_attr__( 'Managed Custom Code snippets', 'wpessential' ) . '">';
 		$html .= BuilderListHeader::render( $columns );
 		$html .= '<tbody><tr data-wpessential-cpt-empty><td colspan="' . count( $columns ) . '">' . esc_html__( 'Enable JavaScript to load managed snippets.', 'wpessential' ) . '</td></tr></tbody>';

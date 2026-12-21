@@ -1,3 +1,4 @@
+import { copyText } from './clipboard';
 interface ExportPreview {
 	id: string;
 	title: string;
@@ -66,10 +67,9 @@ export function showExportPreview( trigger: HTMLButtonElement, options: ExportPr
 	copy.className = 'wpe-ui-button wpe-ui-button--primary';
 	copy.textContent = options.copyLabel;
 	copy.addEventListener( 'click', async () => {
-		try {
-			await navigator.clipboard.writeText( editor.value );
+		if ( await copyText( copy, editor.value ) ) {
 			result.textContent = options.copiedMessage;
-		} catch {
+		} else {
 			showPlain( true );
 			editor.focus();
 			editor.select();
@@ -87,6 +87,7 @@ export function showExportPreview( trigger: HTMLButtonElement, options: ExportPr
 }
 
 interface JsonExportConfig {
+	email?: ExportPreview['extend'];
 	id: string;
 	title: string;
 	description: string;
@@ -117,6 +118,7 @@ export function showJsonExport( trigger: HTMLButtonElement, config: JsonExportCo
 			download.href = url;
 			dialog.addEventListener( 'close', () => URL.revokeObjectURL( url ), { once: true } );
 			actions.prepend( download );
+			config.email?.( dialog, actions );
 		},
 	} );
 }

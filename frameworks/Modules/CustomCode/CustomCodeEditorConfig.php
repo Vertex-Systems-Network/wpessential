@@ -98,7 +98,7 @@ final class CustomCodeEditorConfig {
 								'rows'       => 18,
 								'spellcheck' => 'false',
 							],
-							'description' => __( 'Use Format to adjust indentation. Press Ctrl+Space for suggestions.', 'wpessential' ),
+							'description' => __( 'Use Format to adjust indentation. Type to see suggestions or press Ctrl+Space.', 'wpessential' ),
 						],
 					],
 				],
@@ -261,6 +261,14 @@ final class CustomCodeEditorConfig {
 					'label'      => __( 'Reset to Default', 'wpessential' ),
 					'style'      => 'secondary',
 					'attributes' => [ 'type' => 'reset' ],
+				],
+				[
+					'label'      => __( 'Validate', 'wpessential' ),
+					'style'      => 'secondary',
+					'attributes' => [
+						'type' => 'button',
+						'id'   => $prefix . 'validate',
+					],
 				],
 				[
 					'label'      => __( 'Cancel', 'wpessential' ),

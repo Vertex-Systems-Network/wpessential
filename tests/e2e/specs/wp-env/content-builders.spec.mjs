@@ -110,6 +110,26 @@ for (const builder of [
       if (builder.cli === 'taxonomy') expect(Array.isArray(registration.objectTypes)).toBe(true);
       const download = jsonDialog.getByRole('link', { name: 'Download JSON' });
       expect(await download.evaluate(link => fetch(link.href).then(response => response.text()))).toBe(source);
+      await jsonDialog.getByRole('button', { name: 'Send via email' }).click();
+      const jsonMail = jsonDialog.getByRole('form', { name: 'Email JSON export' });
+      await jsonMail.getByLabel('Recipient email').fill('qa@example.invalid');
+      const endpoint = '**/admin-ajax.php*';
+      let captured;
+      const intercept = async route => {
+        const body = new URLSearchParams(route.request().postData() ?? '');
+        if (!body.get('type')?.endsWith('.email_php')) return route.fallback();
+        captured = { type: body.get('type'), ...JSON.parse(body.get('payload_json')) };
+        await route.fulfill({ json: { success: true, data: { sent: true } } });
+      };
+      await page.route(endpoint, intercept);
+      try {
+        await jsonMail.getByRole('button', { name: 'Send email' }).click();
+        await expect(jsonMail.getByRole('status')).toContainText('Email accepted');
+        expect(captured).toMatchObject({
+          type: builder.cli === 'taxonomy' ? 'taxonomy.email_php' : 'cpt.email_php',
+          recipient: 'qa@example.invalid', format: 'json', expected_revision: registration.revision,
+        });
+      } finally { await page.unroute(endpoint, intercept); }
       await jsonDialog.getByRole('button', { name: 'Close', exact: true }).click();
       await page.getByRole('button', { name: 'Export PHP code' }).click();
       const exported = page.getByRole('dialog', { name: 'Export PHP code' });
