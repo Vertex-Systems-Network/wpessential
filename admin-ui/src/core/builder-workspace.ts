@@ -17,6 +17,21 @@ function groupTitle( node: HTMLElement ): string {
 	return headingOf( node )?.textContent?.trim() ?? '';
 }
 
+export function activityRow( label: string, timestamp?: string, author?: string ): HTMLElement {
+	const row = document.createElement( 'span' );
+	row.className = 'wpe-ui-builder-workspace__activity-row';
+	const caption = document.createElement( 'strong' );
+	caption.textContent = label;
+	const date = document.createElement( 'span' );
+	date.textContent = timestamp ?? '';
+	const byline = document.createElement( 'span' );
+	byline.className = 'wpe-ui-builder-workspace__byline';
+	byline.textContent = 'By: ' + ( author ?? 'Unknown' );
+	row.append( caption, date );
+	if ( author !== undefined ) row.append( byline );
+	return row;
+}
+
 interface WorkspaceOptions {
 	showLevels?: boolean;
 	prefix: string;
@@ -153,17 +168,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 				[ 'Created:', data.created_at, data.created_by ],
 				[ 'Updated:', data.updated_at, data.updated_by ],
 			] as const ) {
-				const row = document.createElement( 'span' );
-				row.className = 'wpe-ui-builder-workspace__activity-row';
-				const caption = document.createElement( 'strong' );
-				caption.textContent = label;
-				const date = document.createElement( 'span' );
-				date.textContent = timestamp ?? '';
-				const byline = document.createElement( 'span' );
-				byline.className = 'wpe-ui-builder-workspace__byline';
-				byline.textContent = 'By: ' + ( author ?? 'Unknown' );
-				row.append( caption, date, byline );
-				dates.append( row );
+				dates.append( activityRow( label, timestamp, author ) );
 			}
 		} catch {
 			if ( request !== requestNumber ) return;

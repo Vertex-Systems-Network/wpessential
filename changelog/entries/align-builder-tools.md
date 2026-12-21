@@ -5,3 +5,4 @@
 - Align Custom Code publishing and activity with registration editors.
 - Verify saved PHP and email output, editor preferences, typing, file drops and fallback copying.
 - Keep import toolbar geometry, preserve registration subjects and test manual clipboard recovery.
+- Share activity metadata layout and verify JSON email requests for CPT and Taxonomy.

@@ -1,3 +1,4 @@
+import { activityRow } from './builder-workspace';
 import { bindJsonDraftImport } from './json-draft-import';
 import { emailPanel, highlightPhp } from './builder-export';
 import { showExportPreview } from './export-preview';
@@ -40,7 +41,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		message( 'Imported one inactive draft.' );
 	} );
-	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;language?:string} | null, feedback: HTMLElement, restored: () => void, dirty: () => boolean ) => {
+	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string} | null, feedback: HTMLElement, restored: () => void, dirty: () => boolean ) => {
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );
 		const activity = form.querySelector<HTMLElement>( '[data-wpe-builder-card="activity"]' );
 		if ( !tools || !activity ) return;
@@ -97,18 +98,17 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		box.append( hint );
 		for ( const [ label, value ] of [ [ 'Created', saved.created_at ], [ 'Updated', saved.updated_at ] ] ) {
 			if ( !value ) continue;
-			const line = document.createElement( 'span' );
-			line.className = 'wpe-ui-builder-workspace__activity-row';
-			line.textContent = label + ': ' + value;
-			history.append( line );
+			history.append( activityRow( label + ':', value, label === 'Created' && saved.author_id ? 'User #' + saved.author_id : undefined ) );
 		}
 		action( history, 'Revision history', button => {
 			button.disabled = true;
-			void ajax<{items:{revision_no:number;created_at:string;reason:string}[]}>( endpoint, { operation: 'history', id } ).then( result => {
-				const list = document.createElement( 'ol' );
+			void ajax<{items:{revision_no:number;created_at:string;reason:string;author_id?:number|string}[]}>( endpoint, { operation: 'history', id } ).then( result => {
+				const list = document.createElement( 'ul' );
 				for ( const item of result.items ) {
 					const line = document.createElement( 'li' );
-					line.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + item.created_at + ' UTC';
+					const label = document.createElement( 'span' );
+					label.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + ( item.author_id ? 'User #' + item.author_id + ' · ' : '' ) + item.created_at + ' UTC';
+					line.append( label );
 					const number = Number( item.revision_no );
 					if ( number < revision ) action( line, 'Compare #' + number, compare => {
 						compare.disabled = true;
@@ -122,7 +122,9 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 				dialog.setAttribute( 'aria-label', 'Revision history' );
 				const title = document.createElement( 'h2' );
 				title.textContent = 'Revision history';
-				dialog.append( title, list );
+				const help = document.createElement( 'p' );
+				help.textContent = 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.';
+				dialog.append( title, help, list );
 				action( dialog, 'Close', () => dialog.close() );
 				dialog.onclose = () => { dialog.remove(); button.focus(); };
 				button.disabled = false;

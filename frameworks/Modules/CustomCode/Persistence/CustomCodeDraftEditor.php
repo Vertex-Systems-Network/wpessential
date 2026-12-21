@@ -245,7 +245,7 @@ final readonly class CustomCodeDraftEditor {
 			$record['breakpoint_ids'] = $device === 'all' ? [] : [ $device ];
 			$record['display_rules']['scope'] = $record['display_rules']['legacy_context'] ?? 'public';
 		}
-		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'created_at', 'updated_at', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
+		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'author_id', 'created_at', 'updated_at', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
 		$view = array_intersect_key( $record, array_fill_keys( $keys, true ) );
 		$view['is_locked'] = ! empty( $record['is_locked'] );
 		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );
