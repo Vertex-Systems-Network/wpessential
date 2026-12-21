@@ -57,16 +57,18 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			names.add( key );
 			record.priority = Number( record.priority );
 			if ( Array.isArray( record.display_rules ) && !record.display_rules.length ) record.display_rules = {};
-			const result = await ajax<{valid:boolean}>( endpoint, { operation: 'validate', importing: true, record } );
+			const result = await ajax<{valid:boolean;conflict?:boolean}>( endpoint, { operation: 'validate', importing: true, record } );
+			if ( result.conflict ) throw new Error( 'Name conflict. Rename ' + record.name + ' before importing.' );
 			if ( result.valid !== true ) throw new Error( 'Cannot validate ' + record.name + '.' );
 			records.push( record );
 		}
 		if ( !commit ) return records.length === 1 ? { valid: true, record: records[ 0 ] } : { valid: true, records };
 		imported = 0;
-		let definition: { id: string; status: string } | undefined;
+		let definition: { id: string; status: string; conflict?: boolean } | undefined;
 		try {
 			for ( const record of records ) {
-				definition = await ajax<{id:string;status:string}>( endpoint, { operation: 'import-draft', record } );
+				definition = await ajax<{id:string;status:string;conflict?:boolean}>( endpoint, { operation: 'import-draft', record } );
+				if ( definition.conflict ) throw new Error( 'Name conflict. Rename ' + record.name + ' before retrying.' );
 				if ( !definition.id || definition.status !== 'draft' ) throw new Error( 'Unexpected response.' );
 				imported++;
 			}

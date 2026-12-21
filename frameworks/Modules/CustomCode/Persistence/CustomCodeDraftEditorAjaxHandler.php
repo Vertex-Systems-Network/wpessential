@@ -72,7 +72,14 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			}
 			$this->editor->validate( $input, get_current_user_id() );
 			if ( $import ) {
-				$this->editor->checkImport( $input );
+				try {
+					$this->editor->checkImport( $input );
+				} catch ( InvalidArgumentException $error ) {
+					return [
+						'valid'    => false,
+						'conflict' => true,
+					];
+				}
 			}
 			if ( ( $input['language'] ?? '' ) === 'php' ) {
 				$result = CustomCodePhpCheck::inspect( $input['source_code'] ?? null );
