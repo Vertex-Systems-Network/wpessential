@@ -1,0 +1,6 @@
+# Configured builder controls and revision requests
+
+- Resolve typed fields through a shared registry with a versioned registration event for trusted extensions. Reject duplicate keys and unknown explicit controls.
+- Respect optional create and edit permissions on configured screens while retaining server authorization.
+- Share concurrent CPT and Taxonomy revision reads and reject cross-origin builder requests. Keep save and restore independent.
+- Cover extension registration and collisions in the configured builder browser test.

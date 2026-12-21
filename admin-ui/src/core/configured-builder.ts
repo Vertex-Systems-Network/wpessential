@@ -7,32 +7,12 @@ import { parseListingSchema } from './listing-schema';
 import { enhanceTable } from './table';
 import { appendTableCells } from './table-cell';
 
-type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-type Value = string | string[] | boolean | number;
+import { builderAllows, builderControl, registerBuilderControl, type Field, type Value } from './builder-registry';
 type Item = { id: string; revision: number; payload: Record<string, Value> };
 type Config = {
-	listing: unknown; basics: string; records: Item[];
+	permissions?: unknown; listing: unknown; basics: string; records: Item[];
 	route: { ajaxUrl: string; ajaxAction: string; type: string; nonce: string };
 };
-
-function read( field: Field ): Value {
-	if ( field instanceof HTMLInputElement ) {
-		if ( field.type === 'checkbox' ) return field.checked;
-		if ( field.type === 'number' && field.value !== '' ) return field.valueAsNumber;
-	}
-	if ( field instanceof HTMLSelectElement && field.multiple ) {
-		return Array.from( field.selectedOptions, option => option.value );
-	}
-	return field.value;
-}
-
-function write( field: Field, value: Value ): void {
-	if ( field instanceof HTMLInputElement && field.type === 'checkbox' ) {
-		field.checked = value === true;
-	} else if ( field instanceof HTMLSelectElement && field.multiple ) {
-		for ( const option of field.options ) option.selected = Array.isArray( value ) && value.includes( option.value );
-	} else field.value = String( value );
-}
 
 function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void {
 	const schema = parseListingSchema( config.listing );
@@ -49,13 +29,19 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		new URL( route.ajaxUrl, location.href ).origin !== location.origin ) throw new Error( 'Invalid builder configuration.' );
 	const attribute = 'data-wpessential-' + prefix + '-field';
 	const fields = Array.from( form.querySelectorAll<Field>( '[' + attribute + ']' ), field => ( {
-		field, key: field.getAttribute( attribute )!, initial: read( field ),
+		field, key: field.getAttribute( attribute )!, control: builderControl( field ), initial: builderControl( field ).read( field ),
 	} ) );
+	const keys = new Set( fields.map( entry => entry.key ) );
+	if ( keys.size !== fields.length || keys.has( '' ) ) throw new Error( 'Invalid field keys.' );
+	const allowed = ( item?: Item ) => builderAllows( config.permissions, item ? 'edit' : 'create' );
+	add.hidden = !allowed();
+	add.disabled = !allowed();
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-id' );
 	const revision = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-revision' );
 	let current: Item | undefined;
 	let trigger: HTMLButtonElement = add;
 	const open = ( button: HTMLButtonElement, item?: Item ): void => {
+		if ( !allowed( item ) ) return;
 		current = item;
 		trigger = button;
 		feedback.textContent = '';
@@ -63,7 +49,7 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		editor.hidden = false;
 		if ( identity ) identity.value = item?.id ?? '';
 		if ( revision ) revision.value = String( item?.revision ?? '' );
-		for ( const { field, key, initial } of fields ) write( field, item?.payload[ key ] ?? initial );
+		for ( const { field, key, initial, control } of fields ) control.write( field, item?.payload[ key ] ?? initial );
 		bindBuilderWorkspace( form, { prefix, basics: config.basics, showLevels: true, wizard: true } );
 		if ( !form.dataset.wpeConfiguredReady ) {
 			bindLevels( prefix );
@@ -88,6 +74,7 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 			const value = item.payload[ key ];
 			return Array.isArray( value ) ? value.join( ', ' ) : String( value ?? '' );
 		} );
+		if ( !allowed( item ) ) continue;
 		const edit = document.createElement( 'button' );
 		edit.type = 'button';
 		edit.className = 'button-link';
@@ -100,10 +87,11 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		run: editorRunner( root, message => { feedback.textContent = message; } ),
 		prepare: () => ( {
 			id: current?.id ?? '', expected_revision: current?.revision ?? 0,
-			payload: Object.fromEntries( fields.map( ( { key, field } ) => [ key, read( field ) ] ) ),
+			payload: Object.fromEntries( fields.map( ( { key, field, control } ) => [ key, control.read( field ) ] ) ),
 		} ),
-		validate: () => form.reportValidity(),
+		validate: () => !editor.hidden && allowed( current ) && form.reportValidity(),
 		save: async request => {
+			if ( editor.hidden || !allowed( current ) ) throw new Error( 'Action unavailable.' );
 			form.inert = true;
 			try {
 				const result = await builderRequest( route, route, request ) as { definition?: Item } | null;
@@ -117,6 +105,9 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 }
 
 export function bootConfiguredBuilders(): void {
+	window.dispatchEvent( new CustomEvent( 'wpessential:builder-controls', {
+		detail: Object.freeze( { version: 1, register: registerBuilderControl } ),
+	} ) );
 	for ( const root of document.querySelectorAll<HTMLElement>( '[data-wpe-configured-builder]' ) ) {
 		const feedback = root.querySelector<HTMLElement>( '[data-wpe-feedback]' );
 		if ( !feedback || root.dataset.wpeMounted ) continue;

@@ -1260,9 +1260,19 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
 
 test('configuration alone renders another builder and round-trips typed fields', async ({ page }) => {
   test.setTimeout(60000);
+  await page.addInitScript(() => {
+    window.addEventListener('wpessential:builder-controls', ({ detail }) => {
+      const adapter = { read: input => input.value, write: (input, value) => { input.value = String(value); } };
+      window.registryChecks = [
+        detail.version, detail.register('example:book', adapter),
+        detail.register('example:book', adapter), detail.register('number', adapter),
+      ];
+    }, { once: true });
+  });
   await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1');
   const root = page.locator('[data-wpe-configured-builder]');
   await expect(root).toHaveAttribute('data-wpe-mounted', '1');
+  expect(await page.evaluate(() => window.registryChecks)).toEqual([1, true, false, false]);
   const list = root.locator('[data-wpe-list]');
   const editor = root.locator('[data-wpe-editor]');
   const name = editor.locator('#wpessential-example-books-field-name');
