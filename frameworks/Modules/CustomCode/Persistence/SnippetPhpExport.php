@@ -104,22 +104,25 @@ final class SnippetPhpExport {
 			$checks[] = "! is_admin() && ! is_feed() && did_action( 'wp' )";
 			$guard = implode( ' && ', $checks );
 			$html = var_export( $code, true );
-			return <<<PHP
-// Place [{$tag}] in a Shortcode block. An optional class is supported.
-if ( ! shortcode_exists( '{$tag}' ) ) {
-	add_shortcode( '{$tag}', static function ( \$attributes ) {
-		if ( ! ( {$guard} ) ) {
-			return '';
-		}
-		\$class = \$attributes['class'] ?? '';
-		if ( ! is_string( \$class ) || ! preg_match( '/^[a-zA-Z0-9_-]{0,64}$/D', \$class ) ) {
-			return '';
-		}
-		\$html = wp_kses_post( {$html} );
-		return \$class === '' ? \$html : '<div class="' . esc_attr( \$class ) . '">' . \$html . '</div>';
-	} );
-}
-PHP;
+			return implode(
+				"\n",
+				[
+					"// Place [{$tag}] in a Shortcode block. An optional class is supported.",
+					"if ( ! shortcode_exists( '{$tag}' ) ) {",
+					"\tadd_shortcode( '{$tag}', static function ( \$attributes ) {",
+					"\t\tif ( ! ( {$guard} ) ) {",
+					"\t\t\treturn '';",
+					"\t\t}",
+					"\t\t\$class = \$attributes['class'] ?? '';",
+					"\t\tif ( ! is_string( \$class ) || ! preg_match( '/^[a-zA-Z0-9_-]{0,64}$/D', \$class ) ) {",
+					"\t\t\treturn '';",
+					"\t\t}",
+					"\t\t\$html = wp_kses_post( {$html} );",
+					"\t\treturn \$class === '' ? \$html : '<div class=\"' . esc_attr( \$class ) . '\">' . \$html . '</div>';",
+					"\t} );",
+					"}",
+				]
+			);
 		}
 		$output = ( $filter ? 'add_filter' : 'add_action' ) . "( '" . $hook . "', static function (" . ( $filter ? ' $content ' : '' ) . ") {\n";
 		if ( $checks !== [] ) {
