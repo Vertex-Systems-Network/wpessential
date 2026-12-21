@@ -18,6 +18,7 @@ function groupTitle( node: HTMLElement ): string {
 }
 
 interface WorkspaceOptions {
+	showLevels?: boolean;
 	prefix: string;
 	basics: string;
 	registration?: {
@@ -219,8 +220,8 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 		bindBuilderHistory( form, registration.prefix, activity, registration.bootstrapId );
 		bindBuilderExport( form, registration.prefix, tools, registration.bootstrapId );
 	} else {
-		levels.hidden = true;
-		preferences.hidden = true;
+		levels.hidden = !config.showLevels;
+		preferences.hidden = !config.showLevels;
 		form.addEventListener( 'wpe:builder-loaded', refreshRevision );
 	}
 	// An absent export route must not leave an empty tools card.

@@ -1,3 +1,4 @@
+import { bootConfiguredBuilders } from './core/configured-builder';
 import { builderRequest as postCptRoute } from './core/builder-request';
 import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
 import { clearReport, renderReport } from './core/editor-report';
@@ -1499,6 +1500,7 @@ function bootAdmin(): void {
 }
 
 function bootWPEssentialAdmin(): void {
+	bootConfiguredBuilders();
 	bootAdmin();
 	bootDashboardFormActions();
 	bootDashboardManualRefresh();
