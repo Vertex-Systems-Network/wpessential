@@ -114,8 +114,8 @@ final class CoreAdminController {
 	public function saveListingSettings(): void {
 		$this->requireCapability();
 		check_admin_referer( 'wpessential_listing_settings' );
-		$id = is_string( $_POST['table'] ?? null ) ? wp_unslash( $_POST['table'] ) : '';
-		$json = is_string( $_POST['settings'] ?? null ) ? wp_unslash( $_POST['settings'] ) : '';
+		$id = is_string( $_POST['table'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['table'] ) ) : '';
+		$json = is_string( $_POST['settings'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['settings'] ) ) : '';
 		$settings = $this->listingSettings();
 		if ( ! preg_match( '/^[a-zA-Z][a-zA-Z0-9_-]{0,95}$/D', $id ) || strlen( $json ) > 8192
 			|| ( ! isset( $settings[ $id ] ) && count( $settings ) >= 100 ) ) {
@@ -246,11 +246,15 @@ final class CoreAdminController {
 		wp_enqueue_script( 'wpessential-ui', $entry['script'], $entry['dependencies'], $version, true );
 
 		if ( function_exists( 'wp_localize_script' ) && current_user_can( PlatformAdminController::CAPABILITY ) ) {
-			wp_localize_script( 'wpessential-ui', 'wpeListingPreferences', [
-				'url' => admin_url( 'admin-post.php' ),
-				'nonce' => wp_create_nonce( 'wpessential_listing_settings' ),
-				'values' => $this->listingSettings(),
-			] );
+			wp_localize_script(
+				'wpessential-ui',
+				'wpeListingPreferences',
+				[
+					'url'    => admin_url( 'admin-post.php' ),
+					'nonce'  => wp_create_nonce( 'wpessential_listing_settings' ),
+					'values' => $this->listingSettings(),
+				]
+			);
 		}
 
 		// The React dashboard app (Dashboard, Modules, Demo Library, Elements). WordPress 6.9+
