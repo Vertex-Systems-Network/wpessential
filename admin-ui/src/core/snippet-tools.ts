@@ -109,42 +109,56 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			history.append( activityRow( label + ':', value, label === 'Created' && saved.author_id ? 'User #' + saved.author_id : undefined ) );
 		}
 		action( history, 'Revision history', button => {
-			button.disabled = true;
-			void ajax<{items:{revision_no:number;created_at:string;reason:string;author_id?:number|string}[]}>( endpoint, { operation: 'history', id } ).then( result => {
-				const { dialog, heading, help, status, list } = historyDialog();
-				for ( const item of result.items ) {
-					const line = document.createElement( 'li' );
-					const label = document.createElement( 'span' );
-					label.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + ( item.author_id ? 'User #' + item.author_id + ' · ' : '' ) + item.created_at + ' UTC';
-					line.append( label );
-					const number = Number( item.revision_no );
-					if ( number === revision ) action( line, 'View revision ' + number, view => {
-						view.disabled = true;
-						void ajax<Record<string, unknown>>( endpoint, { operation: 'read', id } ).then( latest => {
-							if ( latest.id !== id || Number( latest.revision_no ) !== revision ) throw new Error( 'Revision changed. Reload the editor.' );
-							const source = document.createElement( 'pre' );
-							source.tabIndex = 0;
-							source.textContent = String( latest.source_code ?? '' );
-							status.replaceChildren( source );
-							source.focus();
-						} ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Preview unavailable.'; } ).finally( () => { view.disabled = false; } );
-					} );
-					if ( number < revision ) action( line, 'Compare #' + number, compare => {
-						compare.disabled = true;
-						void compareSnippet( compare, id, revision, number, () => { compare.closest( 'dialog' )?.close(); restored(); }, dirty ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Comparison unavailable.'; } ).finally( () => { compare.disabled = false; } );
-					} );
-					list.append( line );
-				}
-				if ( !result.items.length ) list.textContent = 'No revisions available.';
-				help.textContent = 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.';
-				dialog.append( heading, help, status, list );
-				action( dialog, 'Close', () => dialog.close() );
-				dialog.onclose = () => { dialog.remove(); button.focus(); };
-				button.disabled = false;
-				if ( !button.isConnected ) return;
-				( button.closest( '.wpe-ui' ) ?? document.body ).append( dialog );
-				dialog.showModal();
-			} ).catch( error => { button.disabled = false; failed( error ); } );
+			const { dialog, heading, help, status, list } = historyDialog();
+			help.textContent = 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.';
+			dialog.append( heading, help, status, list );
+			let before: number | undefined;
+			const more = action( dialog, 'Load older revisions', () => { void load(); } );
+			const load = async () => {
+				more.disabled = true;
+				more.textContent = 'Load older revisions';
+				status.textContent = 'Loading revisions…';
+				try {
+					const result = await ajax<{items:{revision_no:number|string;created_at:string;reason:string;author_id?:number|string}[]}>( endpoint, { operation: 'history', id, before } );
+					if ( !dialog.open ) return;
+					status.textContent = '';
+					for ( const item of result.items ) {
+						const line = document.createElement( 'li' );
+						const label = document.createElement( 'span' );
+						label.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + ( item.author_id ? 'User #' + item.author_id + ' · ' : '' ) + item.created_at + ' UTC';
+						line.append( label );
+						const number = Number( item.revision_no );
+						if ( number === revision ) action( line, 'View revision ' + number, view => {
+							view.disabled = true;
+							void ajax<Record<string, unknown>>( endpoint, { operation: 'read', id } ).then( latest => {
+								if ( latest.id !== id || Number( latest.revision_no ) !== revision ) throw new Error( 'Revision changed. Reload the editor.' );
+								const source = document.createElement( 'pre' );
+								source.tabIndex = 0;
+								source.textContent = String( latest.source_code ?? '' );
+								status.replaceChildren( source );
+								source.focus();
+							} ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Preview unavailable.'; } ).finally( () => { view.disabled = false; } );
+						} );
+						if ( number < revision ) action( line, 'Compare #' + number, compare => {
+							compare.disabled = true;
+							void compareSnippet( compare, id, revision, number, () => { compare.closest( 'dialog' )?.close(); restored(); }, dirty ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Comparison unavailable.'; } ).finally( () => { compare.disabled = false; } );
+						} );
+						list.append( line );
+					}
+					const last = Number( result.items[ result.items.length - 1 ]?.revision_no );
+					more.hidden = result.items.length < 30 || !Number.isSafeInteger( last ) || last <= 1 || last >= ( before ?? Infinity );
+					before = last;
+					if ( !list.childElementCount ) status.textContent = 'No revisions available.';
+				} catch ( error ) {
+					status.textContent = error instanceof Error ? error.message : 'History unavailable.';
+					more.textContent = 'Retry';
+				} finally { more.disabled = false; }
+			};
+			action( dialog, 'Close', () => dialog.close() );
+			dialog.onclose = () => { dialog.remove(); button.focus(); };
+			( button.closest( '.wpe-ui' ) ?? document.body ).append( dialog );
+			dialog.showModal();
+			void load();
 		} );
 	};
 }

@@ -360,7 +360,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 		tools( form, record, feedback, () => finishAction( 'Revision restored as a new draft.' ), dirty );
 		const actions = form.querySelector<HTMLElement>( '.wpe-ui-builder-workspace__publishing-actions' );
-		actions?.querySelectorAll( '[data-editor-action]' ).forEach( node => node.remove() );
+		actions?.querySelectorAll( '[data-editor-action]' ).forEach( node => { node.remove(); } );
 		if ( actions && record && ajaxConfig()?.nonces[ 'custom-code.lifecycle' ] ) {
 			const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
 			editorLifecycleActions( actions, definition, async action => {

@@ -6,3 +6,5 @@
 - Share the revision dialog with CPT and Taxonomy, preview the latest saved source and show comparison failures inside the dialog.
 - Share PHP export presentation and report empty responses and request errors next to the tools.
 - Extend browser coverage for tab visibility, latest revision preview, locking, unlocking and moving to Trash.
+- Page through older snapshots and preserve PHP statement terminators and trailing whitespace in editor fixes.
+- Use a reserved marker for protected text and a void callback for editor cleanup to satisfy the architecture lint checks.

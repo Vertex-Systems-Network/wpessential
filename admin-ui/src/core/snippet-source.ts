@@ -139,7 +139,12 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		const match = tag ? original.match( new RegExp( '^\\s*<' + tag + '>([\\s\\S]*)</' + tag + '>\\s*$', 'i' ) ) : null;
 		let value = original;
 		if ( match?.[ 1 ] && !new RegExp( '</?' + tag + '\\b', 'i' ).test( match[ 1 ] ) ) value = match[ 1 ];
-		if ( language.value === 'php' && /^\s*<\?php\s/i.test( original ) && !original.trim().slice( 5, -2 ).includes( '?>' ) ) value = original.replace( /^\s*<\?php\s/i, '' ).replace( /\?>\s*$/, '' );
+		if ( language.value === 'php' && /^\s*<\?php\s/i.test( original ) ) {
+			const body = original.replace( /^\s*<\?php\s/i, '' );
+			// A closing tag may terminate a statement. Leave that block intact for server parsing.
+			if ( !body.includes( '?>' ) ) value = body;
+			else if ( /;\s*\?>\s*$/.test( body ) && !body.trimEnd().slice( 0, -2 ).includes( '?>' ) ) value = body.replace( /\?>\s*$/, '' );
+		}
 		if ( value !== original ) {
 			if ( cm ) cm.setValue( value );
 			area.value = value;

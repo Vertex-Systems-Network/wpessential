@@ -516,6 +516,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
             return true;
           }, PHP_INT_MAX, 2);
           $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          $older = $handler->handle(['operation'=>'history','id'=>$id,'before'=>3])['items'];
+          if (array_map('intval', array_column($older, 'revision_no')) !== [2, 1]) throw new RuntimeException('Unexpected revision page');
           $payload = json_decode($mail['message'], true);
           $php = $handler->handle(['operation'=>'export-php','revision'=>3,'id'=>$id])['code'];
           token_get_all('<?php ' . $php, TOKEN_PARSE);

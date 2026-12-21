@@ -109,12 +109,12 @@ final readonly class CustomCodeDraftEditor {
 	}
 
 	/** @return list<array<string,mixed>> */
-	public function history( string $id ): array {
+	public function history( string $id, int $before = PHP_INT_MAX ): array {
 		$this->existing( $id );
 		if ( ! $this->repository instanceof WpdbCustomCodeRepository ) {
 			return [];
 		}
-		return $this->repository->history( $id );
+		return $this->repository->history( $id, $before );
 	}
 
 	/** @return array<string,mixed> */

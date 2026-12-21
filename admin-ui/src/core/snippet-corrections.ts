@@ -11,16 +11,16 @@ const spelling: Record<string, string> = {
 
 // Mask literals and comments before matching typos. Decline ambiguous literals.
 function protectedSource( source: string, js: boolean ) {
-	if ( source.includes( '\u0000' ) ) return null;
+	if ( source.includes( '\uE000' ) ) return null;
 	const tokens: string[] = [];
 	const masked = source.replace( /\/\*[\s\S]*?\*\/|\/\/[^\r\n]*|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'/g, token => {
 		tokens.push( token );
-		return '\u0000';
+		return '\uE000';
 	} );
 	if ( /["'\x60\\/]/.test( masked ) || ( !js && tokens.some( token => token.startsWith( '//' ) ) ) ) return null;
 	return { masked, restore: ( value: string ) => {
 		let index = 0;
-		return value.replace( /\u0000/g, () => tokens[ index++ ] ?? '' );
+		return value.replace( /\uE000/g, () => tokens[ index++ ] ?? '' );
 	} };
 }
 
@@ -30,12 +30,12 @@ export function corrections( language: string, source: string ): string {
 	const { masked, restore } = safe;
 	if ( language === 'css' && !/url\s*\(|--[\w-]+\s*:/i.test( masked ) ) {
 		return restore( masked.replace( /\{([^{}]*)\}/g, ( _block, body: string ) => {
-			const fixed = body.replace( /(^|[;\n])([ \t\u0000]*)([a-z-]+)([ \t]*):/gi, ( original, separator: string, space: string, property: string, gap: string ) => {
+			const fixed = body.replace( /(^|[;\n])([ \t\uE000]*)([a-z-]+)([ \t]*):/gi, ( original, separator: string, space: string, property: string, gap: string ) => {
 				const key = property.toLowerCase();
 				const name = Object.hasOwn( spelling, key ) ? spelling[ key ] : key;
 				if ( !name || !properties.has( name ) ) return original;
 				return separator + space + name + gap + ':';
-			} ).replace( /([^;\s\u0000])([ \t]*\r?\n[ \t]*)([a-z-]+)\s*:/gi, ( original, end: string, space: string, name: string ) =>
+			} ).replace( /([^;\s\uE000])([ \t]*\r?\n[ \t]*)([a-z-]+)\s*:/gi, ( original, end: string, space: string, name: string ) =>
 				properties.has( name ) ? end + ';' + space + name + ':' : original );
 			return '{' + fixed + '}';
 		} ) );
@@ -85,11 +85,11 @@ export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement,
 		try {
 			let proposal = corrections( mode, original );
 			if ( mode === 'php' ) {
-				const result = await ajax<{valid:boolean;message:string;line:number;semicolon:boolean}>( 'custom-code.editor', { operation: 'php-check', source: original } );
+				const result = await ajax<{valid:boolean;message:string;line:number;semicolon:boolean}>( 'custom-code.editor', { operation: 'php-check', source: original.trimEnd() } );
 				if ( !unchanged() ) { if ( version === request ) note.textContent = 'Code changed. Check again.'; return; }
 				note.textContent = result.valid ? result.message : 'Line ' + result.line + ': ' + result.message;
 				if ( !result.semicolon ) return;
-				proposal = original + ';';
+				proposal = original.trimEnd() + ';' + original.slice( original.trimEnd().length );
 			}
 			if ( proposal === original ) { note.textContent = 'No supported automatic fixes found.'; return; }
 			const before = original.split( '\n' );
