@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\SiteKit;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -428,6 +430,15 @@ final class SiteKitSnippets {
 		}
 		$css = '';
 		foreach ( $this->eligible( $context ) as $snippet ) {
+			if ( isset( $snippet['diagnostic_key'] ) ) {
+				wp_enqueue_script(
+					'wpessential-snippet-diagnostics',
+					plugins_url( 'kit/editor/snippet-diagnostics.js', dirname( __DIR__, 3 ) . '/wpessential.php' ),
+					[],
+					defined( 'WPE_VERSION' ) ? WPE_VERSION : '1.0.0',
+					false
+				);
+			}
 			if ( ! in_array( $snippet['type'], [ 'css', 'scss' ], true ) || ! $snippet['enabled'] || trim( $snippet['code'] ) === '' ) {
 				continue;
 			}
@@ -488,7 +499,11 @@ final class SiteKitSnippets {
 				continue;
 			}
 			if ( $snippet['type'] === 'js' ) {
-				$out .= wp_get_inline_script_tag( $snippet['code'], [ 'id' => 'wpe-snippet-' . self::id( $snippet['id'] ) ] );
+				$attributes = [ 'id' => 'wpe-snippet-' . self::id( $snippet['id'] ) ];
+				if ( isset( $snippet['diagnostic_key'] ) && BuilderPermissions::canManageSource() ) {
+					$attributes['data-wpe-diagnostic'] = $snippet['diagnostic_key'];
+				}
+				$out .= wp_get_inline_script_tag( $snippet['code'], $attributes );
 			} elseif ( $snippet['type'] === 'html' ) {
 				$out .= wp_kses_post( $snippet['code'] );
 			}

@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomCode\Persistence;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
 use InvalidArgumentException;
+use WPEssential\Platform\Admin\Core\PromptRuntime;
 use WPEssential\Platform\WordPress\Ajax\AjaxHandlerInterface;
 
 /** Dispatcher enforces authenticated update nonce and unfiltered_html. */
@@ -20,6 +23,9 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'generate' && is_string( $payload['prompt'] ?? null ) ) {
+			return ( new PromptRuntime() )->generate( $payload['prompt'], ( $payload['confirmed'] ?? false ) === true );
+		}
 		if ( $operation === 'review' && is_string( $payload['id'] ?? null ) && is_int( $payload['expected_revision'] ?? null )
 			&& is_string( $payload['decision'] ?? null ) && ( $payload['confirmed'] ?? false ) === true ) {
 			return $this->editor->review( $payload['id'], $payload['expected_revision'], $payload['decision'], get_current_user_id() );
@@ -33,6 +39,23 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			$copy['name'] = 'Copy of ' . wp_html_excerpt( (string) $copy['name'], 28 );
 			$copy['save_status'] = 'draft';
 			return $this->editor->save( $copy, get_current_user_id() );
+		}
+		if ( $operation === 'inspect' && is_string( $payload['source'] ?? null ) && strlen( $payload['source'] ) <= 262144 ) {
+			$source = $payload['source'];
+			if ( ( $payload['mode'] ?? '' ) === 'html' ) {
+				$clean = wp_kses_post( $source );
+				if ( $source === $clean ) {
+					return [ 'message' => 'WordPress permits this markup.' ];
+				}
+				return [
+					'message'  => 'WordPress filters this markup. Review the sanitized version.',
+					'proposal' => $clean,
+				];
+			}
+			if ( ( $payload['mode'] ?? '' ) === 'scss' ) {
+				$css = \WPEssential\Modules\SiteKit\SiteKitSnippets::compileScssLite( $source );
+				return [ 'message' => $css === null ? 'Unsupported SCSS Lite syntax.' : 'SCSS Lite compiled successfully.' ];
+			}
 		}
 		if ( $operation === 'php-check' ) {
 			return CustomCodePhpCheck::inspect( $payload['source'] ?? null );
@@ -110,7 +133,7 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			$record = $this->editor->read( $payload['id'] );
 			$recipient = $payload['recipient'] ?? null;
 			if ( ! is_string( $recipient ) || ! is_email( $recipient ) || ( $payload['revision'] ?? null ) !== $record['revision_no']
-				|| ( $payload['confirmed'] ?? false ) !== true || ! current_user_can( 'manage_options' ) ) {
+				|| ( $payload['confirmed'] ?? false ) !== true || ! BuilderPermissions::canManageSource() ) {
 				throw new InvalidArgumentException( 'Check the recipient, permissions and saved revision.' );
 			}
 			$key = 'wpe_cc_mail_' . get_current_user_id();

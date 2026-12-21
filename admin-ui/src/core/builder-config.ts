@@ -26,7 +26,7 @@ export const snippetWorkspace = {
 		{ key: 'overview', title: 'Code overview', initial: true },
 		{ key: 'suggest', title: 'Suggest while typing', initial: true },
 	],
-	checks: [ 'php', 'css', 'javascript' ],
+	checks: [ 'php', 'css', 'javascript', 'html', 'scss' ],
 	statusLabels: { active: 'Publish', inactive: 'Save inactive', draft: 'Save draft' },
 } as const;
 

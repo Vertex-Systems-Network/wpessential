@@ -1,3 +1,4 @@
+import { delimiterIssue } from './source-analysis';
 import { ajax } from './ajax';
 import { bindCorrections, type Checker } from './editor-corrections';
 import type { CodeEditor } from './snippet-source';
@@ -69,7 +70,13 @@ export function correctionTools( parent: HTMLElement, area: HTMLTextAreaElement,
 				...( result.semicolon ? { proposal: source + ';' + original.slice( source.length ) } : {} ),
 			};
 		} );
+		else if ( mode === 'html' || mode === 'scss' ) checks.set( mode, async original => {
+			const result = await ajax<{message:string;proposal?:string}>( 'custom-code.editor', { operation: 'inspect', mode, source: original } );
+			return result;
+		} );
 		else if ( mode === 'css' || mode === 'javascript' ) checks.set( mode, original => {
+			const issue = delimiterIssue( original, mode === 'javascript' );
+			if ( issue ) return { message: issue };
 			const proposal = corrections( mode, original );
 			return { proposal, message: proposal === original ? 'No supported automatic fixes found.' : 'Review the suggested changes.' };
 		} );

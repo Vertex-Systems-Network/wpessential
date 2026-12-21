@@ -1,0 +1,7 @@
+# Custom Code checks, provider proposals and browser diagnostics
+
+- Use a shared WordPress AI Client adapter with administrator consent, rate limiting and read-only output. Never send saved source automatically.
+- Consolidate source editing and management capability checks across Custom Code operations.
+- Extend Check & fix to HTML and SCSS Lite and add CSS and JavaScript delimiter diagnostics and complete removal diffs.
+- Record synchronous managed script failures in the authorized administrator's current tab without transmitting source, URLs or error details.
+- Exercise consent and throttling with a test provider, markup sanitization and Arabic input in a right-to-left dialog.

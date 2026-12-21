@@ -43,7 +43,10 @@ export function bindCorrections(
 			note.textContent = result;
 			if ( !proposal || proposal === original ) return;
 			const before = original.split( '\n' );
-			const edits = proposal.split( '\n' ).flatMap( ( line, index ) => line === before[ index ] ? [] : [ 'Line ' + ( index + 1 ) + ': ' + before[ index ] + ' → ' + line ] );
+			const after = proposal.split( '\n' );
+			const edits = Array.from( { length: Math.max( before.length, after.length ) }, ( _, i ) => i )
+				.filter( i => before[ i ] !== after[ i ] )
+				.map( i => 'Line ' + ( i + 1 ) + ': ' + ( before[ i ] ?? '' ) + ' → ' + ( after[ i ] ?? '' ) );
 			const message = edits.join( '\n' );
 			if ( message.length > 4096 ) { note.textContent = 'Too many changes to preview. Review the code manually.'; return; }
 			const apply = await confirmDialog( { title: 'Apply suggested corrections?', message, confirmLabel: 'Apply fixes' } );

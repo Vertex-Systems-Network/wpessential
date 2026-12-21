@@ -89,6 +89,9 @@ final class CustomCodeRuntime {
 						SnippetIncidents::pause( $record );
 					}
 					if ( $row !== null ) {
+						if ( $managed && $row['type'] === 'js' && \WPEssential\Platform\Admin\Core\BuilderPermissions::canManageSource() ) {
+							$row['diagnostic_key'] = $this->siteId . ':' . get_current_user_id() . ':' . $id . ':' . (int) $record['revision_no'];
+						}
 						if ( isset( $imports[ $id ] ) ) {
 							$ordered[ $imports[ $id ] ] = $row;
 						} else {

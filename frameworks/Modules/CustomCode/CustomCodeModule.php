@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomCode;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -93,10 +95,10 @@ final class CustomCodeModule implements ModuleInterface {
 						CustomCodeLifecycleAjaxHandler::TYPE,
 						new CustomCodeLifecycleAjaxHandler( $lifecycle ),
 						NonceOperation::Update,
-						'unfiltered_html',
+						BuilderPermissions::EDIT_SOURCE,
 					)
 				);
-				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
+				if ( BuilderPermissions::canEditSource() ) {
 					CoreAjaxRoutes::expose( CustomCodeLifecycleAjaxHandler::TYPE );
 				}
 				$routes->register(
@@ -104,10 +106,10 @@ final class CustomCodeModule implements ModuleInterface {
 						CustomCodeDraftEditorAjaxHandler::TYPE,
 						new CustomCodeDraftEditorAjaxHandler( $editor ),
 						NonceOperation::Update,
-						'unfiltered_html',
+						BuilderPermissions::EDIT_SOURCE,
 					)
 				);
-				if ( function_exists( 'current_user_can' ) && current_user_can( 'unfiltered_html' ) ) {
+				if ( BuilderPermissions::canEditSource() ) {
 					CoreAjaxRoutes::expose( CustomCodeDraftEditorAjaxHandler::TYPE );
 				}
 				$routes->register(
@@ -115,7 +117,7 @@ final class CustomCodeModule implements ModuleInterface {
 						self::AJAX_LEGACY_IMPORT,
 						new CustomCodeLegacyImportAjaxHandler( $importer ),
 						NonceOperation::Apply,
-						'unfiltered_html',
+						BuilderPermissions::EDIT_SOURCE,
 					)
 				);
 				CoreAjaxRoutes::expose( self::AJAX_LEGACY_IMPORT );

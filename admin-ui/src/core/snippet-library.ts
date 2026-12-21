@@ -1,3 +1,4 @@
+import { promptProposal } from './prompt-proposal';
 import { confirmDialog } from './dialog';
 import type { CodeEditor } from './snippet-source';
 
@@ -28,7 +29,8 @@ export function snippetLibrary( bar: HTMLElement, source: HTMLTextAreaElement, l
 	const library = create( 'Templates' );
 	const preview = create( 'Preview' );
 	const size = document.createElement( 'span' );
-	bar.append( library, preview, size );
+	const ai = create( 'Generate with AI' );
+	bar.append( library, preview, ai, size );
 	const open = ( label: string ) => {
 		const dialog = document.createElement( 'dialog' );
 		dialog.className = 'wpe-ui-dialog wpe-ui-builder-export';
@@ -41,6 +43,7 @@ export function snippetLibrary( bar: HTMLElement, source: HTMLTextAreaElement, l
 		dialog.showModal();
 		return dialog;
 	};
+	ai.onclick = () => promptProposal( open( 'Generate a code proposal' ), language.value, create );
 	library.onclick = () => {
 		const mode = language.value;
 		const dialog = open( 'Snippet templates' );

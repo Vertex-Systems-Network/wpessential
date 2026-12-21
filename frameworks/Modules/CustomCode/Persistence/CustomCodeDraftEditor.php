@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomCode\Persistence;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -22,6 +24,9 @@ final readonly class CustomCodeDraftEditor {
 	public function read( string $id ): array {
 		$record = $this->existing( $id );
 		$view = $this->view( $record );
+		if ( $view['language'] === 'javascript' && BuilderPermissions::canManageSource() ) {
+			$view['diagnostic_key'] = get_current_blog_id() . ':' . get_current_user_id() . ':' . $id . ':' . $view['revision_no'];
+		}
 		$incident = SnippetIncidents::last( $id );
 		if ( $incident !== null ) {
 			$view['incident'] = $incident;
@@ -61,7 +66,7 @@ final readonly class CustomCodeDraftEditor {
 		} elseif ( $pending && $decision === 'withdraw' && $actor === $requester ) {
 			$state = 'withdrawn';
 		} elseif ( $pending && $actor !== $requester && $actor !== (int) $record['author_id']
-			&& in_array( $decision, [ 'approve', 'reject' ], true ) && current_user_can( 'manage_options' ) ) {
+			&& in_array( $decision, [ 'approve', 'reject' ], true ) && BuilderPermissions::canManageSource() ) {
 			$state = $decision === 'approve' ? 'approved' : 'rejected';
 		} else {
 			throw new RuntimeException( 'This review requires a different administrator or a fresh draft.' );
@@ -371,7 +376,7 @@ final readonly class CustomCodeDraftEditor {
 			unset( $view['display_rules']['review'] );
 			$actor = get_current_user_id();
 			$view['can_withdraw'] = $actor === (int) ( $view['review']['requester'] ?? 0 );
-			$view['can_review'] = ! $view['can_withdraw'] && $actor !== (int) ( $view['author_id'] ?? 0 ) && current_user_can( 'manage_options' );
+			$view['can_review'] = ! $view['can_withdraw'] && $actor !== (int) ( $view['author_id'] ?? 0 ) && BuilderPermissions::canManageSource();
 		}
 		if ( isset( $view['display_rules']['organization'] ) ) {
 			$view['organization'] = $view['display_rules']['organization'];

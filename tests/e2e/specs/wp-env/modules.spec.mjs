@@ -494,6 +494,23 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
         $id = $editor->save($data, get_current_user_id())['id'];
         try {
+          $inspection = $handler->handle(['operation'=>'inspect','mode'=>'html','source'=>'<p onclick="remove()">Hello</p>']);
+          if ($inspection['proposal'] !== '<p>Hello</p>') throw new RuntimeException('Unsafe attribute retained');
+          $calls = [];
+          $runtime = new \WPEssential\Platform\Admin\Core\PromptRuntime(static function($prompt) use (&$calls) {
+            $calls[] = $prompt;
+            return new class {
+              public function generate_text() { return 'body { color: green; }'; }
+            };
+          });
+          $limit = 'wpe_prompt_' . get_current_user_id();
+          delete_transient($limit);
+          try {
+            try { $runtime->generate('unconfirmed', false); } catch (InvalidArgumentException $e) {}
+            $answer = $runtime->generate('CSS example', true);
+            $repeat = $runtime->generate('duplicate', true);
+            if ($calls !== ['CSS example'] || !isset($repeat['error']) || $answer['text'] !== 'body { color: green; }') throw new RuntimeException('Prompt consent or rate limit failed');
+          } finally { delete_transient($limit); }
           $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
           if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
           $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
@@ -683,6 +700,18 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedEditor.getByLabel('Language').selectOption('php');
       const phpEditor = managedEditor.locator('.wpe-source-block .CodeMirror');
       await expect(phpEditor).toBeVisible();
+      const oldDirection = await page.evaluate(() => document.documentElement.dir);
+      try {
+        await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+        await managedEditor.getByRole('button', { name: 'Generate with AI' }).click();
+        const promptDialog = page.getByRole('dialog', { name: 'Generate a code proposal' });
+        await expect(promptDialog).toBeVisible();
+        await promptDialog.getByLabel('Prompt to send').fill('مثال');
+        await promptDialog.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(promptDialog).toHaveCount(0);
+      } finally {
+        await page.evaluate(dir => { document.documentElement.dir = dir; }, oldDirection);
+      }
       await phpEditor.locator('.CodeMirror-lines').click();
       await page.keyboard.type('add_act');
       await expect(managedEditor.getByRole('option', { name: 'add_action()', exact: true })).toBeVisible();
