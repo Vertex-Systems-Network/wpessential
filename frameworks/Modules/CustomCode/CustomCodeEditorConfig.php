@@ -235,6 +235,7 @@ final class CustomCodeEditorConfig {
 						),
 					],
 				],
+				BuilderEditorSchema::protection( 'custom-code' ),
 			],
 			'publishing'  => [
 				BuilderEditorSchema::select(

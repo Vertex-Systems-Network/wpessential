@@ -1,12 +1,11 @@
 import { bindLevels } from './levels';
-import { bindBuilderReport, revealBuilderReport } from './builder-polish';
+import { revealBuilderReport } from './builder-polish';
 import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
 import { snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
-import { bindWizard } from './wizard';
 import { builderListing } from './builder-listing';
 import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
@@ -175,8 +174,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-id' );
 	const revision = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-revision' );
-	const editable = ( record: ManagedDraft ): boolean => !!record && typeof record.id === 'string'
-		&& /^[a-z0-9]{1,32}$/.test( record.id ) && record.is_locked === false
+	const editable = ( record: ManagedDraft, locked = false ): boolean => !!record && typeof record.id === 'string'
+		&& /^[a-z0-9]{1,32}$/.test( record.id ) && record.is_locked === locked
 		&& [ 'draft', 'inactive', 'active' ].includes( record.status )
 		&& Number.isSafeInteger( record.revision_no ) && Number( record.revision_no ) > 0;
 	const native = window as unknown as {
@@ -185,8 +184,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	let editor: CodeEditor | null = null;
 	const tools = snippetTools( panel, table, text => table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: text } ) ) );
-	const code = sourceTools( source, language, () => editor );
+	const code = sourceTools( source, language, () => editor, snippetWorkspace.checks );
 	const status = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-status' )!;
+	const protection = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-locked' )!;
 	const audience = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-audience' )!;
 	const roles = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-roles' )!;
 	const postTypes = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-post-types' )!;
@@ -212,7 +212,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const date = ( value: unknown ) => typeof value === 'number' && value > 0 ? new Date( value * 1000 ).toISOString().slice( 0, 16 ) : '';
 	const saveLabel = () => {
 		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
-		if ( button ) button.textContent = status.value === 'active' ? ( selected?.status === 'active' ? 'Save active snippet' : 'Publish' ) : status.value === 'inactive' ? 'Save inactive' : 'Save draft';
+		const labels: Record<string, string> = snippetWorkspace.statusLabels;
+		if ( button ) button.textContent = status.value === 'active' && selected?.status === 'active' ? 'Save active snippet' : labels[ status.value ] ?? 'Save draft';
 	};
 	const syncLanguage = () => {
 		const active = status.querySelector<HTMLOptionElement>( 'option[value="active"]' );
@@ -270,7 +271,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		editor?.save();
 		return JSON.stringify( [
 			name.value, description.value, language.value, editor?.getValue() ?? source.value,
-			priority.value, hook.value, status.value, deviceValues(), ruleValues(),
+			priority.value, hook.value, status.value, protection.value, deviceValues(), ruleValues(),
 		] );
 	};
 	const dirty = (): boolean => !wrapper.hidden && baseline !== '' && snapshot() !== baseline;
@@ -315,19 +316,19 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		add.focus();
 	};
-	const changeState = async ( action: 'lock' | 'trash' ) => {
+	const trashSaved = async () => {
 		const record = selected;
-		if ( pending || !record || wrapper.hidden ) return;
+		if ( pending || !record || wrapper.hidden || protection.value === 'locked' ) return;
 		const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
 		if ( dirty() ) {
-			feedback.textContent = 'Save or reset your edits before locking or moving this snippet to Trash.';
+			feedback.textContent = 'Save or reset your edits before moving this snippet to Trash.';
 			feedback.scrollIntoView( { block: 'nearest' } );
 			return;
 		}
 		setPending( true );
 		try {
-			if ( await runLifecycle( action, [ definition ], snippetLifecycle ) ) {
-				finishAction( action === 'lock' ? 'Snippet locked. Unlock it from the list to edit again.' : 'Snippet moved to Trash.' );
+			if ( await runLifecycle( 'trash', [ definition ], snippetLifecycle ) ) {
+				finishAction( 'Snippet moved to Trash.' );
 			}
 		} catch ( error ) {
 			feedback.textContent = error instanceof Error ? error.message : 'Action failed. Reload the snippet.';
@@ -335,17 +336,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		} finally { setPending( false ); }
 	};
 	if ( ajaxConfig()?.nonces[ 'custom-code.lifecycle' ] ) {
-		bindEditorTrash( 'custom-code', id => { if ( selected?.id === id ) void changeState( 'trash' ); } );
-		const lock = document.createElement( 'button' );
-		lock.type = 'button';
-		lock.className = 'wpe-ui-button wpe-ui-button--secondary';
-		lock.textContent = 'Lock this entry';
-		lock.onclick = () => { void changeState( 'lock' ); };
-		form.addEventListener( 'wpe:builder-loaded', () => {
-			lock.hidden = !selected;
-			form.querySelector( '.wpe-ui-cpt-publishing-settings' )?.append( lock );
-		} );
-	}
+		bindEditorTrash( snippetWorkspace.prefix, id => { if ( selected?.id === id ) void trashSaved(); } );
+	} else protection.disabled = true;
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
@@ -360,6 +352,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		hook.value = record?.hook_location ?? 'header_before';
 		const storedRules = record?.display_rules ?? {};
 		status.value = record?.status ?? 'draft';
+		protection.value = record?.is_locked ? 'locked' : '';
 		syncLanguage();
 		audience.value = String( storedRules.audience ?? 'all' );
 		loadKeys( roles, storedRules.roles );
@@ -383,11 +376,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		view( record ? record.id : 'new' );
 		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
 			bindLevels( 'custom-code' );
-			bindBuilderWorkspace( form, snippetWorkspace );
-			bindBuilderReport( form, 'custom-code' );
-			const preferences = form.querySelector<HTMLElement>( '[data-wpe-builder-card="preferences"]' );
-			if ( preferences ) code.preferences( preferences );
-			bindWizard( form, { prefix: 'custom-code' } );
+			bindBuilderWorkspace( form, { ...snippetWorkspace, onPreference: code.onPreference } );
 		}
 		tools( form, record, feedback, () => finishAction( 'Revision restored as a new draft.' ), dirty );
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
@@ -458,7 +447,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				return null;
 			}
 			const record: Record<string, unknown> = {
-				save_status: status.value, confirm_activation: status.value === 'active',
+				lock_on_save: protection.value === 'locked', save_status: status.value, confirm_activation: status.value === 'active',
 				name: name.value, description: description.value, language: language.value,
 				source_code: contents, priority: numericPriority, hook_location: hook.value,
 			};
@@ -505,14 +494,14 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
 			} ) ) { openCode(); return; }
 			const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
-			if ( !editable( saved ) || saved.status !== status.value || ( selected
+			if ( !editable( saved, record.lock_on_save === true ) || saved.status !== status.value || ( selected
 				? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
 				: Number( saved.revision_no ) !== 1 ) ) {
 				throw new Error( 'Unexpected editor response. Refresh and retry.' );
 			}
 			selected = saved;
 			feedback.textContent = 'Snippet saved.';
-			announce( 'Snippet saved.' );
+			announce( saved.is_locked ? 'Snippet saved and locked. Unlock it from the list to edit again.' : 'Snippet saved.' );
 			hide();
 			add.focus();
 			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );

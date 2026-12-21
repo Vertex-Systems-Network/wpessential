@@ -101,22 +101,7 @@ final class CustomPostTypeEditorConfig {
 						],
 					],
 				],
-				[
-					'title'  => __( 'Protection', 'wpessential' ),
-					'class'  => 'wpessential-cpt-options wpe-ui-checks',
-					'fields' => [
-						[
-							'type'    => 'select',
-							'id'      => 'wpessential-cpt-locked',
-							'label'   => __( 'Protection', 'wpessential' ),
-							'choices' => [
-								''       => __( 'Unlocked', 'wpessential' ),
-								'locked' => __( 'Locked', 'wpessential' ),
-							],
-							'help'    => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ),
-						],
-					],
-				],
+				BuilderEditorSchema::protection( 'cpt' ),
 				...self::advanced( $menuChoices, $providerCatalog, $icons ),
 			],
 			'auxiliary'   => [

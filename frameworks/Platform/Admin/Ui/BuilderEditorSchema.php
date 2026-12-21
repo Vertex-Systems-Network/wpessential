@@ -10,6 +10,26 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /** Data constructors only. Both editor configurations use the same field vocabulary. */
 final class BuilderEditorSchema {
+	/** @return array<string,mixed> */
+	public static function protection( string $surface ): array {
+		return [
+			'title'  => __( 'Protection', 'wpessential' ),
+			'class'  => 'wpessential-cpt-options wpe-ui-checks',
+			'fields' => [
+				[
+					'type'    => 'select',
+					'id'      => 'wpessential-' . $surface . '-locked',
+					'label'   => __( 'Protection', 'wpessential' ),
+					'choices' => [
+						''       => __( 'Unlocked', 'wpessential' ),
+						'locked' => __( 'Locked', 'wpessential' ),
+					],
+					'help'    => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ),
+				],
+			],
+		];
+	}
+
 	/** @param array<string,string|int|bool|null> $attributes @return array<string,mixed> */
 	public static function input( string $id, string $label, array $attributes = [], string $help = '' ): array {
 		return compact( 'id', 'label', 'attributes', 'help' ) + [ 'type' => $attributes['type'] ?? 'text' ];

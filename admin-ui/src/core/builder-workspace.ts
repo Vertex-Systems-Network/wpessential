@@ -1,3 +1,5 @@
+import { preferenceSwitch, type EditorPreference } from './editor-preferences';
+import { bindWizard } from './wizard';
 import { bindSchemaVisibility, schemaVisible } from './builder-schema';
 import { bindBuilderLabels } from './builder-labels';
 import { bindBuilderExport } from './builder-export';
@@ -34,6 +36,11 @@ export function activityRow( label: string, timestamp?: string, author?: string 
 
 interface WorkspaceOptions {
 	showLevels?: boolean;
+	wizard?: boolean;
+	validation?: boolean;
+	protection?: boolean;
+	preferences?: readonly EditorPreference[];
+	onPreference?: ( key: string, enabled: boolean ) => void;
 	prefix: string;
 	basics: string;
 	registration?: {
@@ -56,7 +63,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 	const lock = form.querySelector< HTMLElement >( '#wpessential-' + prefix + '-locked' )?.closest( 'fieldset' );
 	const actions = form.querySelector< HTMLElement >( ':scope > .wpe-ui-builder__actions' );
 	if ( !levels || !heading || !basicsGrid || !actions ) return;
-	if ( registration && ( !status || !lock ) ) return;
+	if ( config.protection && ( !status || !lock ) ) return;
 
 	if ( registration ) bindBuilderLabels( form );
 	form.dataset.wpeBuilderWorkspace = '';
@@ -408,7 +415,7 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 		layout.append( column, rail );
 	} else layout.append( content, rail );
 	form.append( layout );
-	if ( registration ) bindBuilderReport( form, registration.prefix );
+	if ( config.validation ) bindBuilderReport( form, prefix );
 	bindBuilderHelp( form );
 	if ( registration ) bindBuilderDescriptions( form, registration.prefix, registration.subject );
 
@@ -549,4 +556,12 @@ export function bindBuilderWorkspace( form: HTMLFormElement, config: WorkspaceOp
 		if ( records.some( ( record ) => record.type === 'childList' && ( record.addedNodes.length || record.removedNodes.length ) && record.target instanceof Element && record.target.closest( '[data-wpe-builder-section]' ) ) ) refresh();
 	} ).observe( content, { childList: true, subtree: true } );
 	refresh();
+	for ( const setting of config.preferences ?? [] ) {
+		const { label, toggle } = preferenceSwitch( prefix, setting );
+		const apply = () => config.onPreference?.( setting.key, toggle.checked );
+		toggle.addEventListener( 'change', apply );
+		preferences.append( label );
+		apply();
+	}
+	if ( config.wizard ) bindWizard( form, { prefix } );
 }

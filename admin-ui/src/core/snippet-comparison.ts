@@ -1,78 +1,53 @@
 import { ajax } from './ajax';
+import type { Preview, RevisionAdapter } from './builder-history';
 import { confirmDialog } from './dialog';
 
 type Snapshot = Record<string, unknown>;
-const fields: Record<string, string> = {
-	name: 'Name', description: 'Description', status: 'Status', language: 'Language', priority: 'Priority',
-	hook_location: 'Placement', breakpoint_ids: 'Devices', display_rules: 'Targeting', source_code: 'Source code',
-};
+type Entry = { revision_no: number | string; created_at: string; reason: string; author_id?: number | string };
+const route = 'custom-code.editor';
+const fields = [ 'name', 'description', 'language', 'priority', 'hook_location', 'breakpoint_ids', 'display_rules', 'source_code' ];
 
-export async function compareSnippet( trigger: HTMLButtonElement, id: string, revision: number, number: number, restored: () => void, dirty: () => boolean ) {
-	const route = 'custom-code.editor';
-	const request = { id, expected_revision: revision, number };
-	const [ previous, current ] = await Promise.all( [
-		ajax<Snapshot>( route, { ...request, operation: 'compare' } ),
-		ajax<Snapshot>( route, { id, operation: 'read' } ),
-	] );
-	if ( !trigger.isConnected ) return;
-	if ( Number( current.revision_no ) !== revision || previous.id !== id || current.id !== id || Number( previous.revision_no ) !== number ) throw new Error( 'The saved revision changed. Reload before comparing.' );
-	const dialog = document.createElement( 'dialog' );
-	dialog.className = 'wpe-ui-dialog wpe-snippet-compare';
-	const title = document.createElement( 'h2' );
-	title.id = 'wpe-compare-title';
-	title.textContent = 'Compare saved revisions';
-	dialog.setAttribute( 'aria-labelledby', title.id );
-	const close = document.createElement( 'button' );
-	close.type = 'button';
-	close.className = 'wpe-ui-button wpe-ui-button--secondary';
-	close.textContent = 'Close';
-	close.onclick = () => dialog.close();
-	const table = document.createElement( 'table' );
-	table.className = 'widefat striped';
-	const head = table.createTHead().insertRow();
-	for ( const label of [ 'Changed field', 'Revision ' + number, 'Current #' + revision ] ) {
-		const cell = document.createElement( 'th' );
-		cell.textContent = label;
-		head.append( cell );
-	}
-	const body = table.createTBody();
-	for ( const [ key, label ] of Object.entries( fields ) ) {
-		const values = [ previous[ key ], current[ key ] ].map( value => typeof value === 'string' ? value : JSON.stringify( value ?? null, null, 2 ) );
-		if ( values[ 0 ] === values[ 1 ] ) continue;
-		const row = body.insertRow();
-		row.insertCell().textContent = label;
-		for ( const text of values ) {
-			const pre = document.createElement( 'pre' );
-			pre.textContent = text;
-			row.insertCell().append( pre );
-		}
-	}
-	const note = document.createElement( 'p' );
-	note.setAttribute( 'role', 'status' );
-	note.textContent = !body.rows.length ? 'No field changes.' : 'Restore creates a new draft and stops active output. Existing history is kept.';
-	const restore = document.createElement( 'button' );
-	restore.type = 'button';
-	restore.className = 'wpe-ui-button wpe-ui-button--primary';
-	restore.textContent = 'Restore as draft';
-	restore.disabled = !body.rows.length;
-	restore.onclick = async () => {
-		if ( dirty() ) { note.textContent = 'Save or reset your unsaved edits before restoring.'; return; }
-		restore.disabled = true;
-		try {
-			if ( !await confirmDialog( { title: 'Restore revision ' + number + '?', message: 'This will stop active output and create a new draft.', confirmLabel: 'Restore draft', tone: 'danger' } ) ) return;
-			close.disabled = true;
-			const result = await ajax<Snapshot>( route, { ...request, operation: 'restore', confirmed: true } );
-			if ( result.id !== id || result.status !== 'draft' || Number( result.revision_no ) !== revision + 1 ) throw new Error( 'Reload to verify the latest revision.' );
-			dialog.close();
-			restored();
-		} catch ( error ) {
-			note.textContent = error instanceof Error ? error.message : 'Restore failed.';
-		} finally { restore.disabled = close.disabled = false; }
+function snapshot( data: Snapshot, id: string, revision: number ): Preview {
+	if ( data.id !== id || Number( data.revision_no ) !== revision ) throw new Error( 'The saved revision changed. Reload before comparing.' );
+	return {
+		revision, status: String( data.status ), dependencies: [],
+		payload: Object.fromEntries( fields.map( key => [ key, data[ key ] ] ) ),
 	};
-	dialog.addEventListener( 'cancel', event => { if ( close.disabled ) event.preventDefault(); } );
-	dialog.addEventListener( 'close', () => { dialog.remove(); trigger.focus(); }, { once: true } );
-	dialog.append( title, table, note, restore, close );
-	document.body.append( dialog );
-	dialog.showModal();
-	close.focus();
+}
+
+export function snippetRevisions( dirty: () => boolean, restored: () => void ): RevisionAdapter {
+	return {
+		help: 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.',
+		restoreLabel: 'Restore as draft',
+		list: async ( { id, expected_revision }, before ) => {
+			const { items } = await ajax<{ items: Entry[] }>( route, { operation: 'history', id, before: before ?? undefined } );
+			const last = Number( items[ items.length - 1 ]?.revision_no );
+			return {
+				can_restore: true, next_before: items.length === 30 && last > 1 ? last : null,
+				items: items.map( entry => {
+					const revision = Number( entry.revision_no );
+					if ( !Number.isSafeInteger( revision ) || revision < 1 || revision > expected_revision ) throw new Error( 'Reload the latest snippet revision.' );
+					return { revision, status: entry.reason, author: entry.author_id ? 'User #' + entry.author_id : 'Unknown', saved_at: entry.created_at + ' UTC' };
+				} ),
+			};
+		},
+		preview: async ( identity, number ) => {
+			const { id, expected_revision } = identity;
+			const read = ajax<Snapshot>( route, { operation: 'read', id } );
+			const [ current, previous ] = await Promise.all( [
+				read, number === expected_revision ? read : ajax<Snapshot>( route, { ...identity, operation: 'compare', number } ),
+			] );
+			return { selected: snapshot( previous, id, number ), current: snapshot( current, id, expected_revision ) };
+		},
+		confirm: number => {
+			if ( dirty() ) throw new Error( 'Save or reset your unsaved edits before restoring.' );
+			return confirmDialog( { title: 'Restore revision ' + number + '?', message: 'This will stop active output and create a new draft.', confirmLabel: 'Restore draft', tone: 'danger' } );
+		},
+		restore: async ( identity, number ) => {
+			const result = await ajax<Snapshot>( route, { ...identity, operation: 'restore', number, confirmed: true } );
+			if ( result.id !== identity.id || result.status !== 'draft' ) throw new Error( 'Reload to verify the latest revision.' );
+			return Number( result.revision_no );
+		},
+		restored,
+	};
 }

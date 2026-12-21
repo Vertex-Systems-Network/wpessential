@@ -2,7 +2,7 @@ import { builderRequest } from './builder-request';
 type Route = { type: string; nonce: string };
 type Bootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: Route; restoreRevision?: Route } };
 type Summary = { revision: number; status: string; author: string; saved_at: string };
-type Preview = { revision: number; status: string; payload: Record<string, unknown>; dependencies: string[] };
+export type Preview = { revision: number; status: string; payload: Record<string, unknown>; dependencies: string[] };
 type Reply = { error?: string; items?: Summary[]; next_before?: number | null; can_restore?: boolean; selected?: Preview; current?: Preview; definition?: { revision?: number } };
 
 export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement, bootstrapId: string ): void {
@@ -15,6 +15,36 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 	const url = bootstrap.ajaxUrl;
 	const action = bootstrap.ajaxAction;
 	if ( ! info || ! restoreRoute || ! url || ! action ) return;
+	const request = async ( route: Route, payload: Record<string, unknown> ): Promise<Reply> => {
+		const data = await builderRequest( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
+		if ( !data || data.error ) throw new Error( data?.error ?? 'Revision request failed.' );
+		return data;
+	};
+	bindHistory( form, prefix, sidebar, {
+		help: 'Only recorded snapshots are available. Earlier overwritten revisions and unknown authors cannot be recovered. Restore changes settings only, not lifecycle, lock or dependencies.',
+		list: ( identity, cursor ) => request( info, { ...identity, history: true, ...( cursor === null ? {} : { before: cursor } ) } ),
+		preview: ( identity, revision ) => request( info, { ...identity, revision } ),
+		confirm: revision => window.confirm( 'Restore revision ' + revision + ' as a new revision? Unsaved editor changes will be discarded.' ),
+		restore: async ( identity, revision ) => {
+			const result = await request( restoreRoute, { ...identity, revision, confirmed: true } );
+			return result.definition?.revision;
+		},
+		restored: () => window.location.reload(),
+	} );
+}
+
+type Identity = { id: string; expected_revision: number };
+export interface RevisionAdapter {
+	help: string;
+	restoreLabel?: string;
+	list: ( identity: Identity, before: number | null ) => Promise<Reply>;
+	preview: ( identity: Identity, revision: number ) => Promise<Reply>;
+	confirm: ( revision: number ) => boolean | Promise<boolean>;
+	restore: ( identity: Identity, revision: number ) => Promise<number | undefined>;
+	restored: () => void;
+}
+
+export function bindHistory( form: HTMLElement, prefix: string, sidebar: HTMLElement, adapter: RevisionAdapter ): void {
 	const idInput = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-id' );
 	const revisionInput = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-revision' );
 	const makeButton = ( title: string ): HTMLButtonElement => {
@@ -24,13 +54,11 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 		button.textContent = title;
 		return button;
 	};
-	const request = async ( route: Route, payload: Record<string, unknown> ): Promise<Reply> => {
-		const data = await builderRequest( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
-		if ( !data || data.error ) throw new Error( data?.error ?? 'Revision request failed.' );
-		return data;
-	};
 	const trigger = makeButton( 'Revision history' );
-	const refresh = (): void => { trigger.disabled = ! idInput?.value || Number( revisionInput?.value ) < 1; };
+	const refresh = (): void => {
+		const revision = Number( revisionInput?.value );
+		trigger.disabled = !idInput?.value || !Number.isSafeInteger( revision ) || revision < 1;
+	};
 	const observer = new MutationObserver( refresh );
 	for ( const input of [ idInput, revisionInput ] ) {
 		if ( input ) observer.observe( input, { attributes: true, attributeFilter: [ 'value' ] } );
@@ -46,7 +74,7 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 		if ( ! id || ! Number.isInteger( expected_revision ) || expected_revision < 1 ) return;
 		const identity = { id, expected_revision };
 		const { dialog, heading, help, status, list } = historyDialog();
-		help.textContent = 'Only recorded snapshots are available. Earlier overwritten revisions and unknown authors cannot be recovered. Restore changes settings only, not lifecycle, lock or dependencies.';
+		help.textContent = adapter.help;
 		const details = document.createElement( 'div' );
 		const more = makeButton( 'Load older revisions' );
 		more.hidden = true;
@@ -62,8 +90,9 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 			details.replaceChildren();
 			status.textContent = 'Loading revision…';
 			try {
-				const data = await request( info, { ...identity, revision: item.revision } );
-				if ( ! data.selected || ! data.current ) throw new Error( 'Revision preview unavailable.' );
+				const data = await adapter.preview( identity, item.revision );
+				if ( !dialog.open ) return;
+				if ( !data.selected || !data.current || data.selected.revision !== item.revision || data.current.revision !== expected_revision ) throw new Error( 'Revision preview unavailable.' );
 				const selected = data.selected;
 				const current = data.current;
 				const columns = document.createElement( 'div' );
@@ -109,17 +138,19 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 				}
 				changes.after( diff );
 				if ( canRestore && item.revision < expected_revision ) {
-					const restore = makeButton( 'Restore these settings' );
+					const restore = makeButton( adapter.restoreLabel ?? 'Restore these settings' );
 					restore.addEventListener( 'click', async () => {
-						if ( busy || ! window.confirm( 'Restore revision ' + item.revision + ' as a new revision? Unsaved editor changes will be discarded.' ) ) return;
+						if ( busy ) return;
 						busy = true;
 						restore.disabled = true;
 						close.disabled = true;
-						status.textContent = 'Restoring revision…';
 						try {
-							const result = await request( restoreRoute, { ...identity, revision: item.revision, confirmed: true } );
-							if ( result.definition?.revision !== expected_revision + 1 ) throw new Error( 'Restore outcome uncertain; reload before retrying.' );
-							window.location.reload();
+							if ( !await adapter.confirm( item.revision ) || !dialog.open ) return;
+							status.textContent = 'Restoring revision…';
+							const saved = await adapter.restore( identity, item.revision );
+							if ( saved !== expected_revision + 1 ) throw new Error( 'Restore outcome uncertain. Reload before retrying.' );
+							dialog.close();
+							adapter.restored();
 						} catch ( error ) {
 							status.textContent = error instanceof Error ? error.message : 'Restore failed.';
 						} finally {
@@ -144,7 +175,8 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 			more.disabled = true;
 			status.textContent = 'Loading revisions…';
 			try {
-				const data = await request( info, { ...identity, history: true, ...( cursor === null ? {} : { before: cursor } ) } );
+				const data = await adapter.list( identity, cursor );
+				if ( !dialog.open ) return;
 				canRestore = data.can_restore === true;
 				for ( const item of data.items ?? [] ) {
 					const row = document.createElement( 'li' );
@@ -155,10 +187,12 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 					row.append( label, preview );
 					list.append( row );
 				}
-				cursor = data.next_before ?? null;
+				const next = data.next_before;
+				cursor = typeof next === 'number' && Number.isSafeInteger( next ) && next > 0 && next < ( cursor ?? Infinity ) ? next : null;
 				more.hidden = cursor === null;
 				status.textContent = list.childElementCount ? '' : 'No recorded revisions.';
 			} catch ( error ) {
+				more.hidden = false;
 				status.textContent = error instanceof Error ? error.message : 'History unavailable.';
 			} finally {
 				busy = false;
@@ -175,7 +209,7 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 	} );
 }
 
-export function historyDialog() {
+function historyDialog() {
 	const dialog = document.createElement( 'dialog' );
 	dialog.className = 'wpe-ui-dialog wpe-ui-builder-export wpe-ui-builder-history';
 	const heading = document.createElement( 'h2' );

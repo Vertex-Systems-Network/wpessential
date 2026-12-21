@@ -79,6 +79,13 @@ final readonly class CustomCodeDraftEditor {
 			$record['display_rules'] = self::displayRules( $view['display_rules'] );
 			$record['breakpoint_ids'] = $view['breakpoint_ids'];
 		}
+		// Store protection in the same revision as the edits. Unlocking uses the lifecycle route.
+		if ( array_key_exists( 'lock_on_save', $input ) ) {
+			if ( ! is_bool( $input['lock_on_save'] ) ) {
+				throw new InvalidArgumentException( 'Invalid protection setting.' );
+			}
+			$record['is_locked'] = $input['lock_on_save'];
+		}
 		$record['name'] = $name;
 		$record['description'] = $description;
 		$record['language'] = $language;

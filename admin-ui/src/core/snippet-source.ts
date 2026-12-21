@@ -62,7 +62,7 @@ const guides: Record<string, [string, string]> = {
 	go: [ 'Use Go syntax. Example: fmt.Println("Hello")', 'fmt.Println() func package import' ],
 };
 
-export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElement, current: () => CodeEditor | null ) {
+export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElement, current: () => CodeEditor | null, checks: readonly string[] ) {
 	const field = area.closest<HTMLElement>( '.wpe-ui-field' )!;
 	field.classList.add( 'wpe-source-block' );
 	const bar = document.createElement( 'div' );
@@ -78,32 +78,13 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	menu.setAttribute( 'role', 'listbox' );
 	menu.setAttribute( 'aria-label', 'Code completions' );
 	let automaticEnabled = true;
-	const preferences = ( panel: HTMLElement ) => {
-		for ( const [ key, title ] of [ [ 'overview', 'Code overview' ], [ 'suggest', 'Suggest while typing' ] ] as const ) {
-			const label = document.createElement( 'label' );
-			label.className = 'wpe-ui-check';
-			const toggle = document.createElement( 'input' );
-			toggle.type = 'checkbox';
-			toggle.setAttribute( 'role', 'switch' );
-			const storage = 'wpessential.custom-code.' + key;
-			toggle.checked = true;
-			try { toggle.checked = localStorage.getItem( storage ) !== 'off'; } catch { /* Use session defaults. */ }
-			const apply = () => {
-				if ( key === 'overview' ) {
-					overview.frame.classList.toggle( 'is-compact', !toggle.checked );
-					overview.update();
-				} else {
-					automaticEnabled = toggle.checked;
-					menu.hidden = true;
-				}
-			};
-			toggle.onchange = () => {
-				apply();
-				try { localStorage.setItem( storage, toggle.checked ? 'on' : 'off' ); } catch { /* Storage is optional. */ }
-			};
-			label.append( toggle, title );
-			panel.append( label );
-			apply();
+	const onPreference = ( key: string, enabled: boolean ) => {
+		if ( key === 'overview' ) {
+			overview.frame.classList.toggle( 'is-compact', !enabled );
+			overview.update();
+		} else if ( key === 'suggest' ) {
+			automaticEnabled = enabled;
+			menu.hidden = true;
 		}
 	};
 	let active = 0;
@@ -116,7 +97,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		control.onclick = run;
 		parent.append( control );
 	};
-	const resetCorrections = correctionTools( bar, area, language, current );
+	const resetCorrections = correctionTools( bar, area, language, current, checks );
 	let candidates: string[] = [];
 	let generation = 0;
 	const refresh = () => {
@@ -228,5 +209,5 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		entries.forEach( ( entry, i ) => { entry.setAttribute( 'aria-selected', String( i === active ) ); } );
 		entries[ active ]?.scrollIntoView( { block: 'nearest' } );
 	}, true );
-	return { refresh, normalize, suggest, changed, preferences };
+	return { refresh, normalize, suggest, changed, onPreference };
 }

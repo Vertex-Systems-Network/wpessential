@@ -230,3 +230,31 @@ export function bindEditorTrash( prefix: string, run: ( id: string ) => void ): 
 	form.addEventListener( 'wpe:builder-loaded', sync );
 	new MutationObserver( sync ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
 }
+
+export const lifecycleResult: Record< LifecycleAction, string > = {
+	trash: 'moved to the Trash',
+	restore: 'restored',
+	delete: 'deleted permanently',
+	lock: 'locked',
+	unlock: 'unlocked',
+	publish: 'published',
+	disable: 'disabled',
+	duplicate: 'duplicated',
+};
+
+type RegistrationRoute = { type: string; nonce: string };
+type RegistrationRoutes = Partial<Record<'status' | 'lock' | 'trash' | 'restore' | 'delete', RegistrationRoute>>;
+
+export async function sendRegistrationAction(
+	action: LifecycleAction, definition: Pick<LifecycleDefinition, 'id' | 'revision'>, routes: RegistrationRoutes,
+	post: ( route: RegistrationRoute, payload: Record<string, unknown> ) => Promise<unknown>,
+): Promise<void> {
+	if ( action === 'duplicate' ) throw new Error( 'Duplicate uses the draft-copy workflow.' );
+	const key = action === 'publish' || action === 'disable' ? 'status' : action === 'unlock' ? 'lock' : action;
+	const route = routes[ key ];
+	if ( !route ) throw new Error( 'This action is not available.' );
+	const payload: Record<string, unknown> = { id: definition.id, expected_revision: definition.revision };
+	if ( key === 'status' ) payload.status = action === 'publish' ? 'published' : 'disabled';
+	if ( key === 'lock' ) payload.locked = action === 'lock';
+	await post( route, payload );
+}

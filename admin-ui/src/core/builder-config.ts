@@ -18,9 +18,19 @@ const definitions = {
 	},
 } as const;
 
-export const snippetWorkspace = { prefix: 'custom-code', showLevels: true, basics: 'Name and describe the snippet.' } as const;
+const editorDefaults = { showLevels: true, wizard: true, validation: true, protection: true } as const;
+
+export const snippetWorkspace = {
+	...editorDefaults, prefix: 'custom-code', basics: 'Name and describe the snippet.',
+	preferences: [
+		{ key: 'overview', title: 'Code overview', initial: true },
+		{ key: 'suggest', title: 'Suggest while typing', initial: true },
+	],
+	checks: [ 'php', 'css', 'javascript' ],
+	statusLabels: { active: 'Publish', inactive: 'Save inactive', draft: 'Save draft' },
+} as const;
 
 export const registrations = {
-	cpt: { ...definitions.cpt, registration: definitions.cpt },
-	taxonomy: { ...definitions.taxonomy, registration: definitions.taxonomy },
+	cpt: { ...editorDefaults, ...definitions.cpt, registration: definitions.cpt },
+	taxonomy: { ...editorDefaults, ...definitions.taxonomy, registration: definitions.taxonomy },
 };

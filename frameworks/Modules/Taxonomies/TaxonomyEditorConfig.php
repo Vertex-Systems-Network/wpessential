@@ -88,22 +88,7 @@ final class TaxonomyEditorConfig {
 						],
 					],
 				],
-				[
-					'title'  => __( 'Protection', 'wpessential' ),
-					'class'  => 'wpessential-cpt-options wpe-ui-checks',
-					'fields' => [
-						[
-							'type'    => 'select',
-							'id'      => 'wpessential-taxonomy-locked',
-							'label'   => __( 'Protection', 'wpessential' ),
-							'choices' => [
-								''       => __( 'Unlocked', 'wpessential' ),
-								'locked' => __( 'Locked', 'wpessential' ),
-							],
-							'help'    => __( 'Locked entries cannot be deleted or moved to the Trash until they are unlocked.', 'wpessential' ),
-						],
-					],
-				],
+				BuilderEditorSchema::protection( 'taxonomy' ),
 				[
 					'id'     => 'wpessential-taxonomy-labels',
 					'title'  => __( 'Customize labels', 'wpessential' ),

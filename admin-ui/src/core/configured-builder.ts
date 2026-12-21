@@ -6,7 +6,6 @@ import { bindLevels } from './levels';
 import { parseListingSchema } from './listing-schema';
 import { enhanceTable } from './table';
 import { appendTableCells } from './table-cell';
-import { bindWizard } from './wizard';
 
 type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 type Value = string | string[] | boolean | number;
@@ -65,10 +64,9 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		if ( identity ) identity.value = item?.id ?? '';
 		if ( revision ) revision.value = String( item?.revision ?? '' );
 		for ( const { field, key, initial } of fields ) write( field, item?.payload[ key ] ?? initial );
-		bindBuilderWorkspace( form, { prefix, basics: config.basics, showLevels: true } );
+		bindBuilderWorkspace( form, { prefix, basics: config.basics, showLevels: true, wizard: true } );
 		if ( !form.dataset.wpeConfiguredReady ) {
 			bindLevels( prefix );
-			bindWizard( form, { prefix } );
 			form.dataset.wpeConfiguredReady = '1';
 		}
 		form.dispatchEvent( new Event( 'change', { bubbles: true } ) );
