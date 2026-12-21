@@ -221,6 +221,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 		field.dispatchEvent( new Event( 'change' ) );
 	};
+	const groups = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-groups' )!;
 	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;
 	const ends = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-ends' )!;
 	const timing = schedule( form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-timezone' )!, starts, ends, feedback );
@@ -286,7 +287,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	}, true );
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
-	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
+	const ruleValues = () => JSON.stringify( [ groups.value, displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
 	let baseline = '';
 	const snapshot = (): string => {
 		editor?.save();
@@ -382,6 +383,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		loadKeys( roles, storedRules.roles );
 		loadKeys( postTypes, storedRules.post_types );
 		exclusions.value = Array.isArray( storedRules.exclude_ids ) ? storedRules.exclude_ids.join( ', ' ) : '';
+		groups.value = String( storedRules.groups ?? '' );
 		timing.reset();
 		starts.value = date( storedRules.starts );
 		ends.value = date( storedRules.ends );
@@ -485,6 +487,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			}
 			if ( rulesChanged ) {
 				record.display_rules = {
+					groups: groups.value.trim(),
 					condition: displayCondition.value,
 					page_ids: ids.map( Number ),
 					roles: selectedKeys( roles ), post_types: selectedKeys( postTypes ), exclude_ids: excluded.map( Number ),

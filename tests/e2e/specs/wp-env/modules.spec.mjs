@@ -781,7 +781,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       const manual = JSON.parse(run(database + String.raw`
         $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
           'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
-          'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>[]], get_current_user_id());
+          'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>['groups'=>'guest & front | signed-in & type:page']], get_current_user_id());
         $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
           'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->']);
         echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
@@ -794,7 +794,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           $record = $editor->read('${manual.id}');
           $php = \WPEssential\Modules\CustomCode\Persistence\SnippetPhpExport::build($record);
           token_get_all('<?php ' . $php, TOKEN_PARSE);
-          echo str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
+          echo str_contains($php, 'is_singular') && str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
         `)).toBe('ok');
         await preview.goto(BASE + '/?page_id=' + manual.post);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');

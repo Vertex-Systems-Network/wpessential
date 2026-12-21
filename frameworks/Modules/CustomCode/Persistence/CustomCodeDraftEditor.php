@@ -250,6 +250,13 @@ final readonly class CustomCodeDraftEditor {
 			|| ( in_array( $scope, [ 'login', 'admin' ], true ) && ( $targets['post_types'] !== [] || $targets['exclude_ids'] !== [] ) ) ) {
 			throw new InvalidArgumentException( 'Roles require signed-in visitors. Post filters require the public site.' );
 		}
+		$groups = $value['groups'] ?? '';
+		if ( SnippetConditions::parse( $groups ) !== [] ) {
+			if ( ! in_array( $scope, [ 'all', 'public' ], true ) ) {
+				throw new InvalidArgumentException( 'Additional groups require a public placement.' );
+			}
+			$targets['groups'] = $groups;
+		}
 		return $targets + [
 			'audience' => $audience,
 			'starts' => $starts,

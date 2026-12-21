@@ -197,6 +197,12 @@ final class CustomCodeEditorConfig {
 							[ 'placeholder' => '42, 73' ],
 							__( 'Enter up to 100 comma-separated IDs. Exclusions override other matches.', 'wpessential' )
 						),
+						BuilderEditorSchema::input(
+							$prefix . 'groups',
+							__( 'Additional condition groups', 'wpessential' ),
+							[ 'maxlength' => 1000 ],
+							__( 'Public pages only. Use & for AND and | for OR. Example: role:editor & type:post | guest & page:42. Also supports front and signed-in. Existing restrictions still apply.', 'wpessential' )
+						),
 						BuilderEditorSchema::select(
 							$prefix . 'timezone',
 							__( 'Schedule time zone', 'wpessential' ),

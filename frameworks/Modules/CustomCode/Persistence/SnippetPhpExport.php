@@ -67,6 +67,12 @@ final class SnippetPhpExport {
 		};
 		$filter = $hook === 'the_content';
 		$checks = [];
+		if ( isset( $rules['groups'] ) ) {
+			$guard = SnippetConditions::exportGuard( $rules['groups'] );
+			if ( $guard !== '' ) {
+				$checks[] = $guard;
+			}
+		}
 		if ( $filter ) {
 			$checks[] = 'is_main_query() && in_the_loop()';
 		}
