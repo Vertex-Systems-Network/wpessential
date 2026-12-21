@@ -73,6 +73,9 @@ final class CustomCodeRuntime {
 					if ( ! empty( $rules['exclude_ids'] ) && is_singular() && in_array( get_queried_object_id(), $rules['exclude_ids'], true ) ) {
 						continue;
 					}
+					if ( isset( $rules['groups'] ) && ! SnippetConditions::matches( $rules['groups'] ) ) {
+						continue;
+					}
 					$row = self::convert( $record );
 					if ( $row !== null ) {
 						if ( isset( $imports[ $id ] ) ) {
@@ -114,7 +117,12 @@ final class CustomCodeRuntime {
 		$type = $type === 'javascript' ? 'js' : $type;
 		$devices = $record['breakpoint_ids'] ?? [];
 		$scope = $rules['scope'] ?? 'all';
+		$manual = ( $record['hook_location'] ?? '' ) === 'shortcode';
+		if ( $manual && ( $type !== 'html' || ! in_array( $scope, [ 'all', 'public' ], true ) ) ) {
+			return null;
+		}
 		$location = match ( $record['hook_location'] ?? '' ) {
+			'shortcode' => 'footer', // Use the existing HTML sanitizer before separating manual output.
 			'header_before', 'header_after' => 'head',
 			'footer_before', 'footer_after' => 'footer',
 			'body_before' => 'body_open',
@@ -138,7 +146,7 @@ final class CustomCodeRuntime {
 			$media[] = $ranges[ $device ]['media'];
 		}
 		$input = [
-			'id'        => $record['id'],
+			'id'        => $record['id'] ?? '',
 			'title'     => $record['name'] ?? '',
 			'type'      => $type,
 			'code'      => $record['source_code'] ?? '',
@@ -151,6 +159,10 @@ final class CustomCodeRuntime {
 		$row = SiteKitSnippets::clean( $input, true );
 		if ( $row === null || ( $row['condition'] === 'pages' && $row['page_ids'] !== ( $rules['page_ids'] ?? [] ) ) ) {
 			return null;
+		}
+		if ( $manual ) {
+			$row['location'] = 'shortcode';
+			$row['shortcode_key'] = (string) ( $record['shortcode_key'] ?? '' );
 		}
 		$row['managed_media'] = implode( ', ', $media );
 		return $row;

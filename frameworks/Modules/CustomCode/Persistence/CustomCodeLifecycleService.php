@@ -18,7 +18,7 @@ final readonly class CustomCodeLifecycleService {
 	/** @return array{id:string,revision:int,status:string,is_locked:bool} */
 	public function apply( string $id, int $revision, string $action ): array {
 		if ( preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 || $revision < 1
-			|| ! in_array( $action, [ 'lock', 'unlock', 'trash', 'restore', 'disable', 'draft', 'activate' ], true ) ) {
+			|| ! in_array( $action, [ 'lock', 'unlock', 'trash', 'restore', 'disable', 'draft', 'activate', 'delete' ], true ) ) {
 			throw new InvalidArgumentException( 'Invalid Custom Code lifecycle request.' );
 		}
 		$record = $this->repository->find( $id );
@@ -29,6 +29,18 @@ final readonly class CustomCodeLifecycleService {
 		$status = (string) $record['status'];
 		if ( $locked && $action !== 'unlock' ) {
 			throw new RuntimeException( 'Unlock this Custom Code record before changing it.' );
+		}
+		if ( $action === 'delete' ) {
+			if ( $status !== 'trash' || ! $this->repository instanceof WpdbCustomCodeRepository || isset( $record['legacy_record'] ) ) {
+				throw new RuntimeException( 'Permanent deletion is unavailable.' );
+			}
+			$this->repository->deleteTrashed( $id, $revision );
+			return [
+				'id'        => $id,
+				'revision'  => $revision,
+				'status'    => 'deleted',
+				'is_locked' => false,
+			];
 		}
 		if ( ( $status === 'trash' && $action !== 'restore' && $action !== 'unlock' )
 			|| ( $status !== 'trash' && $action === 'restore' )

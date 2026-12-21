@@ -215,6 +215,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 				report.hidden = false;
 				if ( result.valid && ( config.localPreview || ( typeof result.source_hash === 'string' && result.source_hash ) ) ) {
 					accepted = true;
+					create.textContent = config.localPreview && Array.isArray( result.records ) && result.records.length > 1 ? 'Create drafts' : 'Create draft';
 					hash = typeof result.source_hash === 'string' ? result.source_hash : '';
 					reviewed = attempt.value;
 					status.textContent = 'Preview valid. Review all mapped and unsupported fields before creating the draft.';
@@ -229,7 +230,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 			}
 		} );
 		create.addEventListener( 'click', async () => {
-			if ( busy || ! hash || reviewed !== source.value || ! window.confirm( 'Create a new draft from this reviewed mapping? Unsupported fields will not be imported.' ) ) return;
+			if ( busy || !accepted || ( !config.localPreview && !hash ) || reviewed !== source.value || ! window.confirm( config.localPreview ? 'Create the reviewed inactive drafts? Existing records will remain unchanged.' : 'Create a new draft from this reviewed mapping? Unsupported fields will not be imported.' ) ) return;
 			busy = true;
 			sync();
 			status.textContent = 'Creating draft…';
@@ -241,6 +242,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 					}
 					return { id: result.definition.id, status: result.definition.status };
 				} );
+				if ( config.localPreview ) dialog.close();
 				openEditor( saved.id );
 			} catch ( error ) {
 				status.textContent = error instanceof Error ? error.message : 'Import failed.';

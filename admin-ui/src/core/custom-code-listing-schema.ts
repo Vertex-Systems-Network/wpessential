@@ -17,6 +17,7 @@ export const languages: Record< string, string > = {
 };
 
 export const hooks: Record< string, string > = {
+	shortcode: 'Shortcode only (public HTML)',
 	header_before: 'Header — Before',
 	header_after: 'Header — After',
 	footer_before: 'Footer — Before',

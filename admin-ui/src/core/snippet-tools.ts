@@ -17,29 +17,69 @@ function action( parent: HTMLElement, label: string, run: ( button: HTMLButtonEl
 	return button;
 }
 
+const transfer = moduleTransfer( {
+	module: 'custom-code', label: 'Custom Code',
+	fields: [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'breakpoint_ids', 'display_rules' ],
+} );
+
+export async function exportSnippets( trigger: HTMLButtonElement, selected: {id:string;revision:number}[] ) {
+	if ( !selected.length || selected.length > 20 ) throw new Error( 'Select 1 to 20 snippets.' );
+	const records: Record<string, unknown>[] = [];
+	for ( const item of selected ) {
+		const record = await ajax<Record<string, unknown>>( 'custom-code.editor', { operation: 'read', id: item.id } );
+		if ( record.id !== item.id || Number( record.revision_no ) !== item.revision ) throw new Error( 'Reload before exporting changed records.' );
+		records.push( record );
+	}
+	transfer.exportBatch( trigger, records );
+}
+
 export function snippetTools( panel: HTMLElement, table: HTMLElement, message: ( text: string ) => void ) {
 	const endpoint = 'custom-code.editor';
-	const transfer = moduleTransfer( {
-		module: 'custom-code', label: 'Custom Code',
-		fields: [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'breakpoint_ids', 'display_rules' ],
-	} );
+	let imported = 0;
 	const trigger = panel.querySelector<HTMLButtonElement>( '[data-wpe-cptui-import]' );
 	if ( trigger ) bindJsonDraftImport( trigger, {
-		id: 'wpe-snippet-import', title: 'Import Custom Code', description: 'Drop a Custom Code JSON export or paste it below. Review the source before creating an inactive draft.',
+		id: 'wpe-snippet-import', title: 'Import Custom Code', description: 'Drop or paste a single export or a batch of up to 20 snippets. Rename conflicting entries before importing inactive drafts.',
 		sourceLabel: 'Custom Code JSON source', validMessage: 'Valid JSON. Preview to check the snippet.',
 		readyMessage: 'Preview to check the snippet.', formattedMessage: 'JSON formatted.', maxLength: 2097152, localPreview: true,
 	}, async ( commit, payload ) => {
-		const record = transfer.parse( String( payload.source ) );
-		record.priority = Number( record.priority );
-		if ( Array.isArray( record.display_rules ) && !record.display_rules.length ) record.display_rules = {};
-		if ( !commit ) {
-			const result = await ajax<{valid:boolean}>( endpoint, { operation: 'validate', record } );
-			return { valid: result.valid, record };
+		const source = String( payload.source );
+		const parsed = JSON.parse( source );
+		const batch = parsed?.records;
+		const items = batch === undefined ? [ source ] : Array.isArray( batch ) && !parsed.record
+			? batch.map( ( record: unknown ) => JSON.stringify( { module: parsed.module, version: parsed.version, record } ) ) : [];
+		if ( !items.length || items.length > 20 ) throw new Error( 'Expected 1 to 20 snippets.' );
+		const records: Record<string, unknown>[] = [];
+		const names = new Set<string>();
+		for ( const item of items ) {
+			const record = transfer.parse( item );
+			const key = String( record.name ).trim().toLowerCase();
+			if ( names.has( key ) ) throw new Error( 'Duplicate name in batch. Rename ' + record.name + '.' );
+			names.add( key );
+			record.priority = Number( record.priority );
+			if ( Array.isArray( record.display_rules ) && !record.display_rules.length ) record.display_rules = {};
+			const result = await ajax<{valid:boolean;conflict?:boolean}>( endpoint, { operation: 'validate', importing: true, record } );
+			if ( result.conflict ) throw new Error( 'Name conflict. Rename ' + record.name + ' before importing.' );
+			if ( result.valid !== true ) throw new Error( 'Cannot validate ' + record.name + '.' );
+			records.push( record );
 		}
-		return { definition: await ajax( endpoint, { operation: 'save', record } ) };
+		if ( !commit ) return records.length === 1 ? { valid: true, record: records[ 0 ] } : { valid: true, records };
+		imported = 0;
+		let definition: { id: string; status: string; conflict?: boolean } | undefined;
+		try {
+			for ( const record of records ) {
+				definition = await ajax<{id:string;status:string;conflict?:boolean}>( endpoint, { operation: 'import-draft', record } );
+				if ( definition.conflict ) throw new Error( 'Name conflict. Rename ' + record.name + ' before retrying.' );
+				if ( !definition.id || definition.status !== 'draft' ) throw new Error( 'Unexpected response.' );
+				imported++;
+			}
+		} catch ( error ) {
+			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+			throw new Error( imported + ' drafts confirmed. Check the list before retrying. ' + ( error instanceof Error ? error.message : '' ) );
+		}
+		return { definition };
 	}, () => {
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
-		message( 'Imported one inactive draft.' );
+		message( imported === 1 ? 'Imported one inactive draft.' : 'Imported ' + imported + ' inactive drafts.' );
 	} );
 	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string} | null, feedback: HTMLElement, restored: () => void, dirty: () => boolean ) => {
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );

@@ -494,6 +494,15 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
         $id = $editor->save($data, get_current_user_id())['id'];
         try {
+          $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
+          if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
+          $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
+          $life->apply($copy['id'], 1, 'trash');
+          $conflict = false;
+          try { $life->apply($copy['id'], 1, 'delete'); } catch (RuntimeException $e) { $conflict = true; }
+          if (!$conflict || !$repo->find($copy['id'])) throw new RuntimeException('Stale delete was accepted');
+          $life->apply($copy['id'], 2, 'delete');
+          if ($repo->find($copy['id']) !== null) throw new RuntimeException('Deletion failed');
           $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
           $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
           $prior = $handler->handle(['operation'=>'compare'] + $request);
@@ -626,6 +635,20 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedPanel.getByRole('button', { name: 'Add New' }).click();
       const managedEditor = page.locator('[data-wpe-managed-editor]');
       await expect(managedEditor).toBeVisible();
+      const converted = await managedEditor.evaluate(form => {
+        const zone = form.querySelector('#wpessential-custom-code-timezone');
+        const start = form.querySelector('#wpessential-custom-code-starts');
+        start.value = '2030-01-01T12:00';
+        zone.value = 'Asia/Karachi';
+        zone.dispatchEvent(new Event('change'));
+        const local = start.value;
+        zone.value = 'UTC';
+        zone.dispatchEvent(new Event('change'));
+        const utc = start.value;
+        start.value = '';
+        return [local, utc];
+      });
+      expect(converted).toEqual(['2030-01-01T17:00', '2030-01-01T12:00']);
       await managedEditor.getByLabel('Name').fill('New managed draft');
       await managedEditor.getByLabel('Description').fill('Draft only');
       await expect(managedPanel).toBeHidden();
@@ -716,6 +739,78 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('#wpessential-custom-code-table-settings')).toHaveAttribute('aria-expanded', 'false');
       await expectManagedOnly(page);
+      const database = String.raw`
+        global $wpdb;
+        $db = new \WPEssential\Platform\Database\NativeWpdbAdapter($wpdb);
+        $repo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($db, get_current_network_id(), get_current_blog_id());
+        $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
+        $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
+      `;
+      const importNames = ['Import A ', 'Import B '].map(name => name + Date.now());
+      try {
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        const importer = page.getByRole('dialog', { name: 'Import Custom Code' });
+        const batch = JSON.stringify({ version: 1, module: 'custom-code', records: importNames.map(name => ({
+          name, description: 'QA', priority: 10, hook_location: 'header_before', language: 'css', source_code: 'body{color:red}',
+          status: 'active', save_status: 'active', confirm_activation: true, display_rules: {}, breakpoint_ids: [],
+        })) });
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer.getByRole('button', { name: 'Create drafts' })).toBeEnabled();
+        page.once('dialog', prompt => prompt.accept());
+        await importer.getByRole('button', { name: 'Create drafts' }).click();
+        await expect(importer).toBeHidden();
+        await expect(managedPanel).toContainText('Imported 2 inactive drafts.');
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer).toContainText('Name conflict');
+        await importer.getByRole('button', { name: 'Close', exact: true }).click();
+      } finally {
+        run(database + String.raw`
+          foreach (${JSON.stringify(importNames)} as $name) {
+            foreach ($repo->query(['search'=>$name]) as $entry) {
+              if ($entry['name'] !== $name) continue;
+              $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+              $wpdb->delete($tables->revisions, ['snippet_id'=>$entry['id']] + $scope);
+              $wpdb->delete($tables->snippets, ['id'=>$entry['id']] + $scope);
+            }
+          }
+        `);
+      }
+      const manual = JSON.parse(run(database + String.raw`
+        $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
+          'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
+          'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>['groups'=>'guest & front | signed-in & type:page']], get_current_user_id());
+        $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
+          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->']);
+        echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
+      `));
+      const preview = await page.context().newPage();
+      try {
+        expect(manual.id).toMatch(/^[a-z0-9]{1,32}$/);
+        expect(manual.post).toBeGreaterThan(0);
+        expect(run(database + String.raw`
+          $record = $editor->read('${manual.id}');
+          $php = \WPEssential\Modules\CustomCode\Persistence\SnippetPhpExport::build($record);
+          token_get_all('<?php ' . $php, TOKEN_PARSE);
+          echo str_contains($php, 'is_singular') && str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
+        `)).toBe('ok');
+        await preview.goto(BASE + '/?page_id=' + manual.post);
+        await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
+        await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
+        await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(1);
+        await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
+        await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
+      } finally {
+        await preview.close();
+        run(database + String.raw`
+          wp_delete_post(${Number(manual.post)}, true);
+          $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.id}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.id}'] + $scope);
+        `);
+      }
       // Seed existing records without reintroducing a second editor or changing the runtime.
       run('update_option("wpessential_site_kit_snippets", [["id"=>"wp7audit","title"=>"WP7 audit CSS","type"=>"css","scope"=>"all","enabled"=>true,"condition"=>"all","page_ids"=>[],"location"=>"head","priority"=>10,"code"=>":root { ' + marker + '; }"]]);');
       const front = await page.context().newPage();

@@ -45,6 +45,7 @@ final class CustomCodeEditorConfig {
 			'go'         => 'Go',
 		];
 		$hooks = [
+			'shortcode'      => __( 'Shortcode only (public HTML)', 'wpessential' ),
 			'header_before'  => __( 'Before header', 'wpessential' ),
 			'header_after'   => __( 'After header', 'wpessential' ),
 			'footer_before'  => __( 'Before footer', 'wpessential' ),
@@ -197,14 +198,28 @@ final class CustomCodeEditorConfig {
 							__( 'Enter up to 100 comma-separated IDs. Exclusions override other matches.', 'wpessential' )
 						),
 						BuilderEditorSchema::input(
+							$prefix . 'groups',
+							__( 'Additional condition groups', 'wpessential' ),
+							[ 'maxlength' => 1000 ],
+							__( 'Public pages only. Use & for AND and | for OR. Example: role:editor & type:post | guest & page:42. Also supports front and signed-in. Existing restrictions still apply.', 'wpessential' )
+						),
+						BuilderEditorSchema::select(
+							$prefix . 'timezone',
+							__( 'Schedule time zone', 'wpessential' ),
+							[ 'UTC' => 'UTC' ],
+							'UTC',
+							[],
+							__( 'Switch zones to convert both times. Saved schedules reopen in UTC.', 'wpessential' )
+						),
+						BuilderEditorSchema::input(
 							$prefix . 'starts',
-							__( 'Start (UTC)', 'wpessential' ),
+							__( 'Schedule start', 'wpessential' ),
 							[ 'type' => 'datetime-local' ],
 							__( 'Earliest time an active snippet may run. Leave blank to start immediately.', 'wpessential' )
 						),
 						BuilderEditorSchema::input(
 							$prefix . 'ends',
-							__( 'End (UTC)', 'wpessential' ),
+							__( 'Schedule end', 'wpessential' ),
 							[ 'type' => 'datetime-local' ],
 							__( 'Stop output at this time without deleting the snippet. Leave blank for no expiry.', 'wpessential' )
 						),
@@ -232,6 +247,21 @@ final class CustomCodeEditorConfig {
 								'required' => true,
 							],
 							__( 'Lower values run first. Use 10 for normal priority.', 'wpessential' )
+						),
+					],
+				],
+				[
+					'title'  => __( 'Organization', 'wpessential' ),
+					'fields' => [
+						BuilderEditorSchema::input( $prefix . 'tags', __( 'Tags', 'wpessential' ), [ 'maxlength' => 600 ], __( 'Separate up to 12 tags with commas.', 'wpessential' ) ),
+						BuilderEditorSchema::input( $prefix . 'note', __( 'Internal note', 'wpessential' ), [ 'maxlength' => 500 ], __( 'Visible to snippet editors. Excluded from exports.', 'wpessential' ) ),
+						BuilderEditorSchema::select(
+							$prefix . 'pin',
+							__( 'Pin on this results page', 'wpessential' ),
+							[
+								''    => __( 'No', 'wpessential' ),
+								'yes' => __( 'Yes', 'wpessential' ),
+							]
 						),
 					],
 				],

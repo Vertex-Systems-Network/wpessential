@@ -30,6 +30,7 @@ final readonly class CustomCodeListReadModel {
 		'legacy_unknown',
 	];
 	private const HOOK_LOCATIONS = [
+		'shortcode',
 		'header_before',
 		'header_after',
 		'footer_before',
@@ -178,7 +179,11 @@ final readonly class CustomCodeListReadModel {
 	 * @return array<string,int|string|bool|list<string>|null>
 	 */
 	private function project( array $row, array $tags = [] ): array {
-		return [
+		$organization = $row['display_rules']['organization'] ?? [];
+		if ( is_array( $organization['tags'] ?? null ) ) {
+			$tags = array_merge( $tags, $organization['tags'] );
+		}
+		return ( ! empty( $organization['pin'] ) ? [ 'pinned' => true ] : [] ) + ( isset( $row['legacy_record'] ) ? [ 'imported' => true ] : [] ) + [
 			'id'               => (string) ( $row['id'] ?? '' ),
 			'name'             => (string) ( $row['name'] ?? '' ),
 			'description'      => (string) ( $row['description'] ?? '' ),

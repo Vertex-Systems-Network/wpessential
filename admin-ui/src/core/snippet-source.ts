@@ -1,3 +1,4 @@
+import { snippetLibrary } from './snippet-library';
 import { codeOverview } from './code-overview';
 import { correctionTools } from './snippet-corrections';
 import { ajax } from './ajax';
@@ -53,7 +54,7 @@ const guides: Record<string, [string, string]> = {
 	less: [ 'Use LESS variables and rules. Example: @brand: teal;', '@brand: color: background:' ],
 	javascript: [ 'Write JavaScript without script tags. WordPress suggestions require the corresponding scripts to be loaded.', 'document.querySelector() document.addEventListener() console.log() wp.domReady() wp.i18n.__() wp.apiFetch() wp.hooks.addFilter() wp.data.select()' ],
 	php: [ 'Write PHP without opening or closing tags. Stored for reference only. WordPress functions require WordPress.', 'add_action() add_filter() do_action() apply_filters() get_option() get_post() get_the_ID() get_permalink() wp_enqueue_script() wp_enqueue_style() esc_html() esc_attr() esc_url() sanitize_text_field() current_user_can() wp_nonce_field() wp_json_encode()' ],
-	html: [ 'Enter a body fragment. WordPress removes disallowed markup.', '<section></section> <div></div> <p></p> <strong></strong>' ],
+	html: [ 'Enter a body fragment. WordPress removes disallowed markup. Shortcode text supports {{label}}, {{site_name}} and {{year}}. Set label="Welcome" in the shortcode.', '<section></section> <div></div> <p></p> <strong></strong> {{label}} {{site_name}} {{year}}' ],
 	xml: [ 'Use one root element with balanced tags.', '<root></root>' ],
 	python: [ 'Use consistent indentation. Example: print("Hello")', 'print() range() len() import' ],
 	csharp: [ 'Write C# statements. Example: Console.WriteLine("Hello");', 'Console.WriteLine() using namespace public class' ],
@@ -97,6 +98,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		control.onclick = run;
 		parent.append( control );
 	};
+	const updateLibrary = snippetLibrary( bar, area, language, current );
 	const resetCorrections = correctionTools( bar, area, language, current, checks );
 	let candidates: string[] = [];
 	let generation = 0;
@@ -105,6 +107,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		overview.update();
 		const version = ++generation;
 		resetCorrections();
+		updateLibrary();
 		candidates = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
 		if ( language.value === 'javascript' ) candidates.push( ...wordpressScripts() );
 		if ( language.value === 'php' ) void wordpressFunctions().then( names => {
@@ -139,7 +142,8 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		const pos = cm?.getCursor();
 		const end = area.selectionEnd;
 		const before = cm && pos ? cm.getLine( pos.line ).slice( 0, pos.ch ) : area.value.slice( 0, end );
-		const prefix = before.match( /[\w.$@:-]+$/ )?.[ 0 ] ?? '';
+		const token = before.match( /[\w.$@:-]+$/ )?.[ 0 ] ?? '';
+		const prefix = language.value === 'html' ? before.match( /(?:<|\{\{)[\w-]*$/ )?.[ 0 ] ?? token : token;
 		menu.replaceChildren();
 		active = 0;
 		if ( automatic && ( !automaticEnabled || prefix.length < 2 || !overview.frame.contains( document.activeElement ) ) ) { menu.hidden = true; return; }
@@ -150,6 +154,19 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		menu.style.top = Math.max( 0, y > bounds.height - 184 ? y - 200 : y ) + 'px';
 		menu.hidden = false;
 		const entries = Array.from( new Set( candidates ) );
+		if ( prefix.length >= 2 ) {
+			const source = ( cm?.getValue() ?? area.value ).slice( 0, 100000 );
+			const symbols = language.value === 'php' ? /\$[a-zA-Z_]\w*/g :
+				language.value === 'javascript' ? /\b(?:let|const|var|function|class)\s+([a-zA-Z_$][\w$]*)/g :
+					[ 'css', 'scss' ].includes( language.value ) ? /--[\w-]+(?=\s*:)/g : null;
+			if ( symbols ) {
+				for ( const match of source.matchAll( symbols ) ) {
+					const word = match[ 1 ] ?? match[ 0 ];
+					if ( word !== prefix && word.startsWith( prefix ) && !entries.includes( word ) ) entries.push( word );
+					if ( entries.length >= candidates.length + 24 ) break;
+				}
+			}
+		}
 		const matches = entries.filter( entry => entry.toLowerCase().startsWith( prefix.toLowerCase() ) );
 		const proposals = matches.length ? matches : entries.filter( entry => nearMatch( prefix, entry ) );
 		for ( const word of proposals.slice( 0, 24 ) ) {
@@ -190,7 +207,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		menu.hidden = true;
 		overview.update();
 		window.clearTimeout( timer );
-		timer = window.setTimeout( () => suggest( true ), 110 );
+		timer = window.setTimeout( () => { updateLibrary(); suggest( true ); }, 110 );
 	};
 	area.addEventListener( 'input', changed );
 	overview.frame.addEventListener( 'focusout', () => { menu.hidden = true; } );

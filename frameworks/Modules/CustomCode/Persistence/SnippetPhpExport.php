@@ -67,6 +67,12 @@ final class SnippetPhpExport {
 		};
 		$filter = $hook === 'the_content';
 		$checks = [];
+		if ( isset( $rules['groups'] ) ) {
+			$guard = SnippetConditions::exportGuard( $rules['groups'] );
+			if ( $guard !== '' ) {
+				$checks[] = $guard;
+			}
+		}
 		if ( $filter ) {
 			$checks[] = 'is_main_query() && in_the_loop()';
 		}
@@ -95,6 +101,49 @@ final class SnippetPhpExport {
 		}
 		if ( ! empty( $rules['exclude_ids'] ) ) {
 			$checks[] = '! ( is_singular() && in_array( get_queried_object_id(), ' . var_export( $rules['exclude_ids'], true ) . ', true ) )';
+		}
+		if ( $row['location'] === 'shortcode' ) {
+			$tag = (string) ( $row['shortcode_key'] ?? '' );
+			if ( ! preg_match( '/^wpecc_[a-z0-9]{1,32}$/D', $tag ) ) {
+				throw new InvalidArgumentException( 'Save a valid shortcode key before exporting.' );
+			}
+			$checks[] = "! is_admin() && ! is_feed() && did_action( 'wp' )";
+			$guard = implode( ' && ', $checks );
+			$html = var_export( $code, true );
+			return implode(
+				"\n",
+				[
+					"// Place [{$tag}] in a Shortcode block. Optional attributes include class and label.",
+					"if ( ! shortcode_exists( '{$tag}' ) ) {",
+					"\tadd_shortcode( '{$tag}', static function ( \$attributes ) {",
+					"\t\tif ( ! ( {$guard} ) ) {",
+					"\t\t\treturn '';",
+					"\t\t}",
+					"\t\t\$class = \$attributes['class'] ?? '';",
+					"\t\tif ( ! is_string( \$class ) || ! preg_match( '/^[a-zA-Z0-9_-]{0,64}$/D', \$class ) ) {",
+					"\t\t\treturn '';",
+					"\t\t}",
+					"\t\t\$label = \$attributes['label'] ?? '';",
+					"\t\tif ( ! is_string( \$label ) || strlen( \$label ) > 240 ) {",
+					"\t\t\treturn '';",
+					"\t\t}",
+					"\t\t\$values = [",
+					"\t\t\t'{{label}}' => esc_html( sanitize_text_field( \$label ) ),",
+					"\t\t\t'{{site_name}}' => esc_html( get_bloginfo( 'name' ) ),",
+					"\t\t\t'{{year}}' => esc_html( wp_date( 'Y' ) ),",
+					"\t\t];",
+					"\t\t\$parts = wp_html_split( {$html} );",
+					"\t\tforeach ( \$parts as \$index => \$part ) {",
+					"\t\t\tif ( \$index % 2 === 0 ) {",
+					"\t\t\t\t\$parts[ \$index ] = strtr( \$part, \$values );",
+					"\t\t\t}",
+					"\t\t}",
+					"\t\t\$html = wp_kses_post( implode( '', \$parts ) );",
+					"\t\treturn \$class === '' ? \$html : '<div class=\"' . esc_attr( \$class ) . '\">' . \$html . '</div>';",
+					"\t} );",
+					'}',
+				]
+			);
 		}
 		$output = ( $filter ? 'add_filter' : 'add_action' ) . "( '" . $hook . "', static function (" . ( $filter ? ' $content ' : '' ) . ") {\n";
 		if ( $checks !== [] ) {

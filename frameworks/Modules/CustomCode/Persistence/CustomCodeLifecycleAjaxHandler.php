@@ -23,6 +23,9 @@ final readonly class CustomCodeLifecycleAjaxHandler implements AjaxHandlerInterf
 			|| ! is_string( $payload['operation'] ?? null ) ) {
 			throw new InvalidArgumentException( 'Invalid Custom Code lifecycle payload.' );
 		}
+		if ( $payload['operation'] === 'delete' && ( ( $payload['confirmed'] ?? false ) !== true || ! current_user_can( 'manage_options' ) ) ) {
+			throw new InvalidArgumentException( 'Permanent deletion requires administrator confirmation.' );
+		}
 		return $this->lifecycle->apply( $payload['id'], $payload['expected_revision'], $payload['operation'] );
 	}
 }

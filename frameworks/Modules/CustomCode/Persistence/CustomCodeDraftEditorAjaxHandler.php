@@ -20,6 +20,16 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'duplicate' && is_string( $payload['id'] ?? null ) ) {
+			$original = $this->editor->read( $payload['id'] );
+			if ( $original['is_locked'] || $original['status'] === 'trash' || $original['revision_no'] !== ( $payload['expected_revision'] ?? null ) ) {
+				throw new InvalidArgumentException( 'Reload the snippet and check its lock before copying.' );
+			}
+			$copy = array_intersect_key( $original, array_flip( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] ) );
+			$copy['name'] = 'Copy of ' . wp_html_excerpt( (string) $copy['name'], 28 );
+			$copy['save_status'] = 'draft';
+			return $this->editor->save( $copy, get_current_user_id() );
+		}
 		if ( $operation === 'php-check' ) {
 			return CustomCodePhpCheck::inspect( $payload['source'] ?? null );
 		}
@@ -53,14 +63,32 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			}
 			return [ 'items' => $this->editor->history( $payload['id'], $before ) ];
 		}
-		if ( $operation === 'validate' && is_array( $payload['record'] ?? null ) ) {
+		if ( in_array( $operation, [ 'validate', 'import-draft' ], true ) && is_array( $payload['record'] ?? null ) ) {
 			$input = $payload['record'];
+			$import = $operation === 'import-draft' || ( $payload['importing'] ?? false ) === true;
+			if ( $import ) {
+				$input = array_intersect_key( $input, array_flip( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] ) );
+				$input['save_status'] = 'draft';
+			}
 			$this->editor->validate( $input, get_current_user_id() );
+			if ( $import ) {
+				try {
+					$this->editor->checkImport( $input );
+				} catch ( InvalidArgumentException $error ) {
+					return [
+						'valid'    => false,
+						'conflict' => true,
+					];
+				}
+			}
 			if ( ( $input['language'] ?? '' ) === 'php' ) {
 				$result = CustomCodePhpCheck::inspect( $input['source_code'] ?? null );
 				if ( ! $result['valid'] ) {
 					throw new InvalidArgumentException( esc_html( $result['message'] ) );
 				}
+			}
+			if ( $operation === 'import-draft' ) {
+				return $this->editor->save( $input, get_current_user_id() );
 			}
 			return [ 'valid' => true ];
 		}
