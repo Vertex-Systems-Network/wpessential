@@ -9,3 +9,4 @@
 - Page through older snapshots and preserve PHP statement terminators and trailing whitespace in editor fixes.
 - Use a reserved marker for protected text and a void callback for editor cleanup to satisfy the architecture lint checks.
 - Use one Publishing header trash icon, visibility check and lock guard for CPT, Taxonomy and Custom Code, including workspaces that mount late.
+- Enable shared tab settings through Custom Code configuration only, preserving the existing CPT and Taxonomy drawer layouts.

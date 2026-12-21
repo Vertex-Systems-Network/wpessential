@@ -629,6 +629,7 @@ export function initCustomCodeList(): void {
 		} );
 		enhanceTable( table, builderListing( { schema: customCodeListingSchema, options: {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
+			configureStatusTabs: true,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
 				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore' ].includes( action ) ),

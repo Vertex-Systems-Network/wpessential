@@ -32,6 +32,8 @@ export interface TableOptions {
 	settingsPanel?: HTMLElement | null;
 	/** Toggles registered WordPress/theme/plugin rows while keeping custom definitions visible. */
 	defaultRowsToggle?: HTMLInputElement | null;
+	/** Allow this module to expose status tab visibility in listing settings. */
+	configureStatusTabs?: boolean;
 	/** Fixed views matched on row state (All / Published / Draft / Locked / Trash); replaces viewsColumn. */
 	views?: Array< { key: string; label: string; match: ( row: HTMLTableRowElement ) => boolean } >;
 	/** Bulk actions: adds a checkbox column with select-all, and a "Bulk actions" select with Apply. */
@@ -156,7 +158,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	for ( const range of options.ranges ?? [] ) filterPrefs[ `range:${ range.key }` ] = range.visible ?? true;
-	const tabPrefs: Record<string, boolean> = Object.fromEntries( ( options.views ?? [] ).slice( 1 ).map( view => [ view.key, true ] ) );
+	const tabPrefs: Record<string, boolean> = Object.fromEntries( ( options.configureStatusTabs ? options.views ?? [] : [] ).slice( 1 ).map( view => [ view.key, true ] ) );
 	const columnDefaults = { ...columnPrefs };
 	const filterDefaults = { ...filterPrefs };
 	const restoreFlags = ( target: Record<string, boolean>, saved: unknown ): void => {
@@ -229,7 +231,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
 			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
 		}
-		if ( options.views && options.views.length > 1 ) {
+		if ( options.configureStatusTabs && options.views && options.views.length > 1 ) {
 			settingsPanel.append( el( 'h4', {}, 'Status tabs' ) );
 			for ( const view of options.views.slice( 1 ) ) {
 				const label = el( 'label', { class: 'wpe-ui-table-settings__row' } );
