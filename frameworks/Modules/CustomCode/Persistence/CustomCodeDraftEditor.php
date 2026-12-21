@@ -21,7 +21,29 @@ final readonly class CustomCodeDraftEditor {
 	/** @return array<string,mixed> */
 	public function read( string $id ): array {
 		$record = $this->existing( $id );
-		return $this->view( $record );
+		$view = $this->view( $record );
+		$incident = SnippetIncidents::last( $id );
+		if ( $incident !== null ) {
+			$view['incident'] = $incident;
+		}
+		return $view;
+	}
+
+	/** @param array<string,mixed> $input @return array<string,mixed> */
+	public function propose( array $input, int $actor ): array {
+		if ( isset( $input['id'] ) || $actor < 1 ) {
+			throw new InvalidArgumentException( 'Only new draft proposals are accepted.' );
+		}
+		$input['save_status'] = 'draft';
+		$record = $this->prepare( $input, $actor );
+		$record['display_rules']['review'] = [
+			'state'     => 'pending',
+			'requester' => $actor,
+			'actor'     => $actor,
+			'time'      => time(),
+		];
+		$record['display_rules']['inert'] = true;
+		return $this->read( $this->repository->save( $record ) );
 	}
 
 	/** @return array<string,mixed> */

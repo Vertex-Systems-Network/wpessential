@@ -77,7 +77,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 
 	const tags = Array.isArray( item.tags ) ? item.tags.filter( ( tag ): tag is string => typeof tag === 'string' ) : [];
 	const presentation: Record<string, string> = {
-		name: ( item.pinned ? '★ ' : '' ) + value( item, 'name' ),
+		name: ( item.pinned ? '★ ' : '' ) + value( item, 'name' ) + ( item.paused ? ' (output paused)' : '' ) + ( item.review_state ? ' · Review: ' + value( item, 'review_state' ) : '' ),
 		shortcode_key: hook === 'shortcode' ? '[wpe_snippet key="' + value( item, 'shortcode_key' ) + '"]' : value( item, 'shortcode_key' ),
 		language: languages[ language ] ?? language,
 		devices: breakpoints > 0 ? `${ breakpoints } selected` : '—',
@@ -605,6 +605,8 @@ export function initCustomCodeList(): void {
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
 			action === 'export' ? !definition.payload.trashed :
+			definition.payload.review === 'pending' ? false :
+			action === 'publish' && definition.payload.review && definition.payload.review !== 'approved' ? false :
 			action === 'delete' ? definition.payload.trashed === true && !definition.payload.locked && !definition.payload.imported :
 			action === 'duplicate' ? !definition.payload.trashed && !definition.payload.locked :
 			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
@@ -677,7 +679,7 @@ export function initCustomCodeList(): void {
 					const definition: LifecycleDefinition = {
 						id: value( item, 'id' ), revision: Number( item.revision_no ),
 						status: item.status === 'active' ? 'published' : value( item, 'status' ),
-						payload: { imported: item.imported === true, runnable: [ 'css', 'scss', 'javascript', 'html' ].includes( value( item, 'language' ) ), locked: item.is_locked === true, trashed: item.status === 'trash' },
+						payload: { review: value( item, 'review_state' ), imported: item.imported === true, runnable: [ 'css', 'scss', 'javascript', 'html' ].includes( value( item, 'language' ) ), locked: item.is_locked === true, trashed: item.status === 'trash' },
 					};
 					records.set( row, definition );
 					if ( canMutate ) {

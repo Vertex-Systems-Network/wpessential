@@ -342,7 +342,7 @@ final class SiteKitSnippets {
 		register_block_type(
 			'wpessential/snippet',
 			[
-				'api_version'     => 3,
+				'api_version'     => '3',
 				'editor_script'   => $handle,
 				'render_callback' => [ $this, 'renderBlock' ],
 				'attributes'      => [

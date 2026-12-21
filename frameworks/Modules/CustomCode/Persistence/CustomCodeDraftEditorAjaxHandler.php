@@ -92,6 +92,9 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 				}
 			}
 			if ( $operation === 'import-draft' ) {
+				if ( ( $payload['proposal'] ?? false ) === true ) {
+					return $this->editor->propose( $input, get_current_user_id() );
+				}
 				return $this->editor->save( $input, get_current_user_id() );
 			}
 			return [ 'valid' => true ];

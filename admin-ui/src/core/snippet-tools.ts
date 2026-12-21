@@ -38,13 +38,15 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 	let imported = 0;
 	const trigger = panel.querySelector<HTMLButtonElement>( '[data-wpe-cptui-import]' );
 	if ( trigger ) bindJsonDraftImport( trigger, {
-		id: 'wpe-snippet-import', title: 'Import Custom Code', description: 'Drop or paste a single export or a batch of up to 20 snippets. Rename conflicting entries before importing inactive drafts.',
+		id: 'wpe-snippet-import', title: 'Import Custom Code', description: 'Drop or paste a single export or a batch of up to 20 snippets. Rename conflicts before importing. For AI or team proposals add "proposal": true at the top level to require independent review.',
 		sourceLabel: 'Custom Code JSON source', validMessage: 'Valid JSON. Preview to check the snippet.',
 		readyMessage: 'Preview to check the snippet.', formattedMessage: 'JSON formatted.', maxLength: 2097152, localPreview: true,
 	}, async ( commit, payload ) => {
 		const source = String( payload.source );
 		const parsed = JSON.parse( source );
 		const batch = parsed?.records;
+		if ( parsed.proposal !== undefined && typeof parsed.proposal !== 'boolean' ) throw new Error( 'Use true or false for proposal.' );
+		const proposal = parsed.proposal === true;
 		const items = batch === undefined ? [ source ] : Array.isArray( batch ) && !parsed.record
 			? batch.map( ( record: unknown ) => JSON.stringify( { module: parsed.module, version: parsed.version, record } ) ) : [];
 		if ( !items.length || items.length > 20 ) throw new Error( 'Expected 1 to 20 snippets.' );
@@ -62,12 +64,13 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			if ( result.valid !== true ) throw new Error( 'Cannot validate ' + record.name + '.' );
 			records.push( record );
 		}
+		if ( !commit && proposal ) return { valid: true, approval: 'Independent review required', records };
 		if ( !commit ) return records.length === 1 ? { valid: true, record: records[ 0 ] } : { valid: true, records };
 		imported = 0;
 		let definition: { id: string; status: string; conflict?: boolean } | undefined;
 		try {
 			for ( const record of records ) {
-				definition = await ajax<{id:string;status:string;conflict?:boolean}>( endpoint, { operation: 'import-draft', record } );
+				definition = await ajax<{id:string;status:string;conflict?:boolean}>( endpoint, { operation: 'import-draft', proposal, record } );
 				if ( definition.conflict ) throw new Error( 'Name conflict. Rename ' + record.name + ' before retrying.' );
 				if ( !definition.id || definition.status !== 'draft' ) throw new Error( 'Unexpected response.' );
 				imported++;
@@ -81,7 +84,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		message( imported === 1 ? 'Imported one inactive draft.' : 'Imported ' + imported + ' inactive drafts.' );
 	} );
-	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string;status?:string;is_locked?:boolean;review?:{state:string;actor?:number};can_review?:boolean;can_withdraw?:boolean} | null, feedback: HTMLElement, restored: ( message?: string ) => void, dirty: () => boolean ) => {
+	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string;status?:string;is_locked?:boolean;review?:{state:string;actor?:number};can_review?:boolean;can_withdraw?:boolean;incident?:{revision:number;time:number}} | null, feedback: HTMLElement, restored: ( message?: string ) => void, dirty: () => boolean ) => {
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );
 		const activity = form.querySelector<HTMLElement>( '[data-wpe-builder-card="activity"]' );
 		if ( !tools || !activity ) return;
@@ -117,6 +120,12 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			feedback.textContent = notice.textContent;
 			notice.scrollIntoView( { block: 'nearest' } );
 		};
+		if ( saved.incident ) {
+			const warning = document.createElement( 'p' );
+			warning.textContent = 'Render failure on revision ' + saved.incident.revision + ' at ' + new Date( saved.incident.time * 1000 ).toLocaleString() +
+				( saved.incident.revision === revision ? '. Output paused. Check placement, source and devices, then save a corrected revision.' : '.' );
+			history.append( warning );
+		}
 		if ( saved.review ) {
 			const state = document.createElement( 'p' );
 			state.textContent = 'Review: ' + saved.review.state + ( saved.review.actor ? ' · User #' + saved.review.actor : '' );

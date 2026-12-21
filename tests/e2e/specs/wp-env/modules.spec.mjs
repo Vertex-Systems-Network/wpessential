@@ -511,6 +511,24 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           if (!$conflict || !$repo->find($copy['id'])) throw new RuntimeException('Stale delete was accepted');
           $life->apply($copy['id'], 4, 'delete');
           if ($repo->find($copy['id']) !== null) throw new RuntimeException('Deletion failed');
+          $proposed = $handler->handle(['operation'=>'import-draft','proposal'=>true,'record'=>['name'=>'Team proposal','save_status'=>'active'] + $data]);
+          if ($proposed['status'] !== 'draft' || $proposed['review']['state'] !== 'pending') throw new RuntimeException('Proposal protection missing');
+          $owner = get_current_user_id();
+          $reviewer = wp_insert_user(['user_login'=>uniqid('wpe-review-'),'user_pass'=>wp_generate_password(),'role'=>'administrator']);
+          if (is_wp_error($reviewer)) throw new RuntimeException('Could not prepare reviewer');
+          try {
+            wp_set_current_user($reviewer);
+            $approved = $handler->handle(['operation'=>'review','id'=>$proposed['id'],'expected_revision'=>1,'decision'=>'approve','confirmed'=>true]);
+            if ($approved['status'] !== 'draft' || $approved['review']['state'] !== 'approved') throw new RuntimeException('Unexpected approval');
+            $changed = $editor->save(['id'=>$proposed['id'],'expected_revision'=>2] + $data, $reviewer);
+            if ($changed['review']['state'] !== 'changed') throw new RuntimeException('Edit retained approval');
+            $life->apply($proposed['id'], 3, 'trash');
+            $life->apply($proposed['id'], 4, 'delete');
+          } finally {
+            wp_set_current_user($owner);
+            require_once ABSPATH . 'wp-admin/includes/user.php';
+            wp_delete_user($reviewer, $owner);
+          }
           $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
           $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
           $prior = $handler->handle(['operation'=>'compare'] + $request);

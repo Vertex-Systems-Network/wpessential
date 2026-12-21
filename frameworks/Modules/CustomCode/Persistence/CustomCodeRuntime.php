@@ -76,7 +76,18 @@ final class CustomCodeRuntime {
 					if ( isset( $rules['groups'] ) && ! SnippetConditions::matches( $rules['groups'] ) ) {
 						continue;
 					}
-					$row = self::convert( $record );
+					$managed = ( $rules['source'] ?? '' ) === 'managed' && ! isset( $record['legacy_record'] );
+					if ( $managed && SnippetIncidents::paused( $record ) ) {
+						continue;
+					}
+					try {
+						$row = self::convert( $record );
+					} catch ( \Throwable ) {
+						$row = null;
+					}
+					if ( $row === null && $managed ) {
+						SnippetIncidents::pause( $record );
+					}
 					if ( $row !== null ) {
 						if ( isset( $imports[ $id ] ) ) {
 							$ordered[ $imports[ $id ] ] = $row;
