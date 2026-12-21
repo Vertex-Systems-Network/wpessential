@@ -497,12 +497,38 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
           if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
           $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
-          $life->apply($copy['id'], 1, 'trash');
+          $review = ['operation'=>'review','id'=>$copy['id'],'confirmed'=>true];
+          $pending = $handler->handle($review + ['expected_revision'=>1,'decision'=>'request']);
+          if (!$pending['can_withdraw'] || $pending['review']['state'] !== 'pending') throw new RuntimeException('Missing review');
+          $blocked = 0;
+          try { $life->apply($copy['id'], 2, 'activate'); } catch (RuntimeException $e) { $blocked++; }
+          try { $handler->handle($review + ['expected_revision'=>2,'decision'=>'approve']); } catch (RuntimeException $e) { $blocked++; }
+          if ($blocked !== 2) throw new RuntimeException('Review bypass');
+          $handler->handle($review + ['expected_revision'=>2,'decision'=>'withdraw']);
+          $life->apply($copy['id'], 3, 'trash');
           $conflict = false;
           try { $life->apply($copy['id'], 1, 'delete'); } catch (RuntimeException $e) { $conflict = true; }
           if (!$conflict || !$repo->find($copy['id'])) throw new RuntimeException('Stale delete was accepted');
-          $life->apply($copy['id'], 2, 'delete');
+          $life->apply($copy['id'], 4, 'delete');
           if ($repo->find($copy['id']) !== null) throw new RuntimeException('Deletion failed');
+          $proposed = $handler->handle(['operation'=>'import-draft','proposal'=>true,'record'=>['name'=>'Team proposal','save_status'=>'active'] + $data]);
+          if ($proposed['status'] !== 'draft' || $proposed['review']['state'] !== 'pending') throw new RuntimeException('Proposal protection missing');
+          $owner = get_current_user_id();
+          $reviewer = wp_insert_user(['user_login'=>uniqid('wpe-review-'),'user_pass'=>wp_generate_password(),'role'=>'administrator']);
+          if (is_wp_error($reviewer)) throw new RuntimeException('Could not prepare reviewer');
+          try {
+            wp_set_current_user($reviewer);
+            $approved = $handler->handle(['operation'=>'review','id'=>$proposed['id'],'expected_revision'=>1,'decision'=>'approve','confirmed'=>true]);
+            if ($approved['status'] !== 'draft' || $approved['review']['state'] !== 'approved') throw new RuntimeException('Unexpected approval');
+            $changed = $editor->save(['id'=>$proposed['id'],'expected_revision'=>2] + $data, $reviewer);
+            if ($changed['review']['state'] !== 'changed') throw new RuntimeException('Edit retained approval');
+            $life->apply($proposed['id'], 3, 'trash');
+            $life->apply($proposed['id'], 4, 'delete');
+          } finally {
+            wp_set_current_user($owner);
+            require_once ABSPATH . 'wp-admin/includes/user.php';
+            wp_delete_user($reviewer, $owner);
+          }
           $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
           $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
           $prior = $handler->handle(['operation'=>'compare'] + $request);
@@ -783,7 +809,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
           'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>['groups'=>'guest & front | signed-in & type:page']], get_current_user_id());
         $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
-          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->']);
+          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->' .
+            '<!-- wp:wpessential/snippet ' . wp_json_encode(['snippetKey'=>$record['shortcode_key'],'label'=>'Block','wrapperClass'=>'native-placement']) . ' /-->']);
         echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
       `));
       const preview = await page.context().newPage();
@@ -799,7 +826,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         await preview.goto(BASE + '/?page_id=' + manual.post);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
         await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
-        await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(1);
+        await expect(preview.locator('.native-placement span')).toHaveText(/^Block [0-9]{4}$/);
+        await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(2);
         await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
         await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
       } finally {

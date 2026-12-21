@@ -30,6 +30,10 @@ final readonly class CustomCodeLifecycleService {
 		if ( $locked && $action !== 'unlock' ) {
 			throw new RuntimeException( 'Unlock this Custom Code record before changing it.' );
 		}
+		$review = $record['display_rules']['review']['state'] ?? null;
+		if ( $review === 'pending' || ( $action === 'activate' && $review !== null && $review !== 'approved' ) ) {
+			throw new RuntimeException( 'Finish the review before changing the snippet status.' );
+		}
 		if ( $action === 'delete' ) {
 			if ( $status !== 'trash' || ! $this->repository instanceof WpdbCustomCodeRepository || isset( $record['legacy_record'] ) ) {
 				throw new RuntimeException( 'Permanent deletion is unavailable.' );

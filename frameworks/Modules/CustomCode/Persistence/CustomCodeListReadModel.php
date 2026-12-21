@@ -183,7 +183,14 @@ final readonly class CustomCodeListReadModel {
 		if ( is_array( $organization['tags'] ?? null ) ) {
 			$tags = array_merge( $tags, $organization['tags'] );
 		}
-		return ( ! empty( $organization['pin'] ) ? [ 'pinned' => true ] : [] ) + ( isset( $row['legacy_record'] ) ? [ 'imported' => true ] : [] ) + [
+		$flags = [];
+		if ( isset( $row['display_rules']['review']['state'] ) ) {
+			$flags['review_state'] = (string) $row['display_rules']['review']['state'];
+		}
+		if ( ( $row['status'] ?? '' ) === 'active' && SnippetIncidents::paused( $row ) ) {
+			$flags['paused'] = true;
+		}
+		return $flags + ( ! empty( $organization['pin'] ) ? [ 'pinned' => true ] : [] ) + ( isset( $row['legacy_record'] ) ? [ 'imported' => true ] : [] ) + [
 			'id'               => (string) ( $row['id'] ?? '' ),
 			'name'             => (string) ( $row['name'] ?? '' ),
 			'description'      => (string) ( $row['description'] ?? '' ),

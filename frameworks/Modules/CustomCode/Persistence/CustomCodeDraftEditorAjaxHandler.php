@@ -20,6 +20,10 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'review' && is_string( $payload['id'] ?? null ) && is_int( $payload['expected_revision'] ?? null )
+			&& is_string( $payload['decision'] ?? null ) && ( $payload['confirmed'] ?? false ) === true ) {
+			return $this->editor->review( $payload['id'], $payload['expected_revision'], $payload['decision'], get_current_user_id() );
+		}
 		if ( $operation === 'duplicate' && is_string( $payload['id'] ?? null ) ) {
 			$original = $this->editor->read( $payload['id'] );
 			if ( $original['is_locked'] || $original['status'] === 'trash' || $original['revision_no'] !== ( $payload['expected_revision'] ?? null ) ) {
@@ -88,6 +92,9 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 				}
 			}
 			if ( $operation === 'import-draft' ) {
+				if ( ( $payload['proposal'] ?? false ) === true ) {
+					return $this->editor->propose( $input, get_current_user_id() );
+				}
 				return $this->editor->save( $input, get_current_user_id() );
 			}
 			return [ 'valid' => true ];

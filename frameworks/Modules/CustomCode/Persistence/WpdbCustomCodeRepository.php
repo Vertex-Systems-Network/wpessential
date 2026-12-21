@@ -535,7 +535,8 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 				$activatedAt,
 				$legacyJson,
 			);
-			$this->saveRevisionRow( $id, $revisionNo, $snapshotJson, $checksum, $authorId, $reason, $now );
+			$actor = function_exists( 'get_current_user_id' ) ? get_current_user_id() : 0;
+			$this->saveRevisionRow( $id, $revisionNo, $snapshotJson, $checksum, $actor > 0 ? $actor : $authorId, $reason, $now );
 			$this->database->commit();
 		} catch ( \Throwable $exception ) {
 			try {
