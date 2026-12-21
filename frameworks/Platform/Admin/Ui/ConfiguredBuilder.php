@@ -42,6 +42,19 @@ final class ConfiguredBuilder {
 				throw new \InvalidArgumentException( 'Duplicate or reserved builder key.' );
 			}
 			$known[ $key ] = true;
+			if ( $type === 'multiselect' ) {
+				$field['attributes']['multiple'] = true;
+				$field['type']                   = 'select';
+			} elseif ( $type === 'toggle' ) {
+				$field['type']   = 'checkbox';
+				$field['switch'] = true;
+			} elseif ( $type === 'code' ) {
+				$field['type']                       = 'textarea';
+				$field['attributes']['spellcheck']   = 'false';
+				$field['attributes']['class']        = 'wpe-ui-input code large-text';
+				$field['attributes']['rows']         = 10;
+			}
+			$type = $field['type'] ?? 'text';
 			if ( ! in_array( BuilderFieldRegistry::component( $type ), [ 'input', 'textarea', 'select', 'checkbox', 'extension' ], true ) || $type === 'file' ) {
 				throw new \InvalidArgumentException( 'Unsupported record field.' );
 			}
@@ -51,7 +64,7 @@ final class ConfiguredBuilder {
 				$columns[]       = [
 					'key'      => $key,
 					'label'    => $field['label'],
-					'visible'  => true,
+					'visible'  => count( $headers ) === 1 || ( $field['column']['visible'] ?? true ),
 					'required' => count( $headers ) === 1,
 				] + $field['column'];
 			}
@@ -66,10 +79,14 @@ final class ConfiguredBuilder {
 		if ( $columns === [] || $basics === [] ) {
 			throw new \InvalidArgumentException( 'A builder requires basic fields and a list column.' );
 		}
-		foreach ( $records as &$record ) {
-			$record['payload'] = array_intersect_key( $record['payload'], $known );
+		$rows = [];
+		foreach ( $records as $record ) {
+			$rows[] = [
+				'id'       => $record['id'],
+				'revision' => $record['revision'],
+				'payload'  => array_intersect_key( $record['payload'], $known ),
+			];
 		}
-		unset( $record );
 		$config = [
 			'listing' => [
 				'schemaVersion' => 1,
@@ -81,7 +98,7 @@ final class ConfiguredBuilder {
 				'filters'       => $schema['filters'] ?? [],
 			],
 			'basics'  => $schema['description'] ?? '',
-			'records' => $records,
+			'records' => $rows,
 			'route'   => [ 'ajaxUrl' => admin_url( 'admin-ajax.php' ) ] + $route,
 		];
 		$editor = BuilderEditorScreen::render(
@@ -95,8 +112,18 @@ final class ConfiguredBuilder {
 				'publishing'  => [],
 				'validation'  => [],
 				'actions'     => [
-					[ 'label' => __( 'Save', 'wpessential' ), 'style' => 'primary', 'attributes' => [ 'type' => 'submit' ] ],
-					[ 'label' => __( 'Cancel', 'wpessential' ), 'attributes' => [ 'type' => 'button', 'data-wpe-return' => true ] ],
+					[
+						'label'      => __( 'Save', 'wpessential' ),
+						'style'      => 'primary',
+						'attributes' => [ 'type' => 'submit' ],
+					],
+					[
+						'label'      => __( 'Cancel', 'wpessential' ),
+						'attributes' => [
+							'type'            => 'button',
+							'data-wpe-return' => true,
+						],
+					],
 				],
 			]
 		);

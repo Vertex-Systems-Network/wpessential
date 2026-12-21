@@ -6,7 +6,7 @@ use WPEssential\Platform\Admin\Ui\ConfiguredBuilder;
 
 // Playground-only storage adapter. No module-specific rendering or JavaScript.
 add_action(
-	'admin_footer',
+	'in_admin_header',
 	static function (): void {
 		if ( ! isset( $_GET['wpe-builder-example'] ) || ! current_user_can( 'manage_options' ) ) {
 			return;
@@ -18,7 +18,12 @@ add_action(
 			'fields'   => [
 				[ 'key' => 'name', 'label' => 'Book name', 'required' => true, 'column' => [ 'sort' => 'text' ] ],
 				[ 'key' => 'pages', 'label' => 'Pages', 'type' => 'number', 'column' => [ 'sort' => 'number' ] ],
-				[ 'key' => 'featured', 'label' => 'Featured', 'type' => 'checkbox' ],
+				[ 'key' => 'featured', 'label' => 'Featured', 'type' => 'toggle' ],
+				[
+					'key' => 'formats', 'label' => 'Formats', 'type' => 'multiselect',
+					'options' => [ 'print' => 'Print', 'audio' => 'Audio' ],
+					'visibility' => [ 'field' => 'wpessential-example-books-field-featured', 'values' => [ true ] ],
+				],
 				[ 'key' => 'notes', 'label' => 'Notes', 'type' => 'textarea', 'section' => 'details' ],
 			],
 		];
@@ -55,6 +60,7 @@ add_action(
 				'name'     => sanitize_text_field( $data['name'] ),
 				'pages'    => $data['pages'],
 				'featured' => $data['featured'],
+				'formats'  => array_values( array_intersect( [ 'print', 'audio' ], $data['formats'] ) ),
 				'notes'    => sanitize_textarea_field( $data['notes'] ),
 			],
 		];

@@ -1173,6 +1173,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
 });
 
 test('configuration alone renders another builder and round-trips typed fields', async ({ page }) => {
+  test.setTimeout(60000);
   await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1');
   const root = page.locator('[data-wpe-configured-builder]');
   await expect(root).toHaveAttribute('data-wpe-mounted', '1');
@@ -1192,7 +1193,10 @@ test('configuration alone renders another builder and round-trips typed fields',
   await expect(name).toHaveAttribute('required', /.*/);
   await name.fill('A book');
   await editor.locator('#wpessential-example-books-field-pages').fill('42');
-  await featured.check({ force: true });
+  const formats = editor.locator('#wpessential-example-books-field-formats');
+  await expect(formats.locator('xpath=ancestor::*[contains(@class,"wpe-ui-field")][1]')).toHaveAttribute('hidden', /.*/);
+  await featured.evaluate(input => input.click());
+  await formats.selectOption(['print', 'audio'], { force: true });
   await save();
   const row = list.locator('[data-wpe-configured-row="book"]');
   await expect(row).toContainText('A book');
@@ -1200,6 +1204,7 @@ test('configuration alone renders another builder and round-trips typed fields',
   await row.getByRole('button', { name: 'Edit' }).click();
   await expect(name).toHaveValue('A book');
   await expect(featured).toBeChecked();
+  await expect(formats).toHaveValues(['print', 'audio']);
   await expect(editor.locator('#wpessential-example-books-revision')).toHaveValue('1');
   await name.fill('Updated book');
   await save();
