@@ -45,17 +45,8 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 		const expected_revision = Number( revisionInput?.value );
 		if ( ! id || ! Number.isInteger( expected_revision ) || expected_revision < 1 ) return;
 		const identity = { id, expected_revision };
-		const dialog = document.createElement( 'dialog' );
-		dialog.className = 'wpe-ui-dialog wpe-ui-builder-export wpe-ui-builder-history';
-		const heading = document.createElement( 'h2' );
-		heading.id = 'wpe-builder-history-title';
-		heading.textContent = 'Revision history';
-		dialog.setAttribute( 'aria-labelledby', heading.id );
-		const help = document.createElement( 'p' );
+		const { dialog, heading, help, status, list } = historyDialog();
 		help.textContent = 'Only recorded snapshots are available. Earlier overwritten revisions and unknown authors cannot be recovered. Restore changes settings only, not lifecycle, lock or dependencies.';
-		const status = document.createElement( 'p' );
-		status.setAttribute( 'role', 'status' );
-		const list = document.createElement( 'ul' );
 		const details = document.createElement( 'div' );
 		const more = makeButton( 'Load older revisions' );
 		more.hidden = true;
@@ -182,4 +173,18 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 		dialog.showModal();
 		void load();
 	} );
+}
+
+export function historyDialog() {
+	const dialog = document.createElement( 'dialog' );
+	dialog.className = 'wpe-ui-dialog wpe-ui-builder-export wpe-ui-builder-history';
+	const heading = document.createElement( 'h2' );
+	heading.id = 'wpe-builder-history-title';
+	heading.textContent = 'Revision history';
+	dialog.setAttribute( 'aria-labelledby', heading.id );
+	const help = document.createElement( 'p' );
+	const status = document.createElement( 'div' );
+	status.setAttribute( 'role', 'status' );
+	const list = document.createElement( 'ul' );
+	return { dialog, heading, help, status, list };
 }

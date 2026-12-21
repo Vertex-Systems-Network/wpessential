@@ -8,7 +8,7 @@ import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { bindWizard } from './wizard';
 import { builderListing } from './builder-listing';
-import { rowActions, runLifecycle, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
+import { BULK_ACTIONS, editorLifecycleActions, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
 import { snippetWorkspace } from './builder-config';
@@ -25,6 +25,25 @@ type CustomCodeListResponse = {
 	total: number;
 	total_pages: number;
 	views: Record< string, number >;
+};
+
+const snippetLifecycle: LifecycleContext = {
+	noun: { one: 'managed snippet', many: 'managed snippets' },
+	confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft.' },
+	send: async ( operation, record ) => {
+		const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
+			id: record.id, expected_revision: record.revision, operation: operation === 'publish' ? 'activate' : operation,
+		} );
+		const expectedStatus = operation === 'publish' ? 'active' : operation === 'disable' ? 'inactive' : operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status === 'published' ? 'active' : record.status;
+		const expectedLock = operation === 'lock' ? true : operation === 'unlock' ? false : record.payload.locked === true;
+		if ( !result || result.id !== record.id || !Number.isInteger( result.revision )
+			|| result.revision !== record.revision + 1 || result.status !== expectedStatus
+			|| result.is_locked !== expectedLock ) throw new Error( 'Invalid lifecycle response. Refresh and retry.' );
+		record.revision = result.revision;
+		record.status = result.status;
+		record.payload.locked = result.is_locked;
+		record.payload.trashed = result.status === 'trash';
+	},
 };
 
 const route = 'custom-code.list';
@@ -289,6 +308,13 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	let originalRules = '';
 	let originalDevices = '';
+	const finishAction = ( message: string ) => {
+		closeCode();
+		hide();
+		announce( message );
+		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
+		add.focus();
+	};
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
@@ -332,12 +358,29 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			if ( preferences ) code.preferences( preferences );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
-		tools( form, record, feedback, () => {
-			hide();
-			announce( 'Revision restored as a new draft.' );
-			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
-			add.focus();
-		}, dirty );
+		tools( form, record, feedback, () => finishAction( 'Revision restored as a new draft.' ), dirty );
+		const actions = form.querySelector<HTMLElement>( '.wpe-ui-builder-workspace__publishing-actions' );
+		actions?.querySelectorAll( '[data-editor-action]' ).forEach( node => node.remove() );
+		if ( actions && record && ajaxConfig()?.nonces[ 'custom-code.lifecycle' ] ) {
+			const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
+			editorLifecycleActions( actions, definition, async action => {
+				if ( pending || selected !== record ) return;
+				if ( dirty() ) {
+					feedback.textContent = 'Save or reset your edits before locking or moving this snippet to Trash.';
+					feedback.scrollIntoView( { block: 'nearest' } );
+					return;
+				}
+				setPending( true );
+				try {
+					if ( await runLifecycle( action, [ definition ], snippetLifecycle ) ) {
+						finishAction( action === 'lock' ? 'Snippet locked. Unlock it from the list to edit again.' : 'Snippet moved to Trash.' );
+					}
+				} catch ( error ) {
+					feedback.textContent = error instanceof Error ? error.message : 'Action failed. Reload the snippet.';
+					feedback.scrollIntoView( { block: 'nearest' } );
+				} finally { setPending( false ); }
+			} );
+		}
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
@@ -552,24 +595,7 @@ export function initCustomCodeList(): void {
 					title: 'Activate this snippet?', message: 'The saved revision will run on matching pages. Review the code and targeting before activation.',
 					confirmLabel: 'Activate', cancelLabel: 'Cancel', tone: 'danger',
 				} ) ) ) return;
-				const changed = await runLifecycle( action as LifecycleAction, selected, {
-					noun: { one: 'managed snippet', many: 'managed snippets' },
-					confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft.' },
-					send: async ( operation, record ) => {
-						const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
-							id: record.id, expected_revision: record.revision, operation: operation === 'publish' ? 'activate' : operation,
-						} );
-						const expectedStatus = operation === 'publish' ? 'active' : operation === 'disable' ? 'inactive' : operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status === 'published' ? 'active' : record.status;
-						const expectedLock = operation === 'lock' ? true : operation === 'unlock' ? false : record.payload.locked === true;
-						if ( !result || result.id !== record.id || !Number.isInteger( result.revision )
-							|| result.revision !== record.revision + 1 || result.status !== expectedStatus
-							|| result.is_locked !== expectedLock ) throw new Error( 'Invalid lifecycle response. Refresh and retry.' );
-						record.revision = result.revision;
-						record.status = result.status;
-						record.payload.locked = result.is_locked;
-						record.payload.trashed = result.status === 'trash';
-					},
-				} );
+				const changed = await runLifecycle( action as LifecycleAction, selected, snippetLifecycle );
 				feedback.textContent = changed > 0 ? `${ changed } managed records updated.` : 'No records changed.';
 			} catch ( error ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Action failed. Refresh and retry.';
@@ -596,7 +622,7 @@ export function initCustomCodeList(): void {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
-				actions: ( view: string ): Array<[string,string]> => view === 'trash' ? [['restore','Restore']] : [['lock','Lock'],['unlock','Unlock'],['trash','Move to Trash']],
+				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore' ].includes( action ) ),
 				run: execute,
 				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
 				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {
@@ -615,7 +641,7 @@ export function initCustomCodeList(): void {
 					};
 					records.set( row, definition );
 					if ( canMutate ) {
-						const actions = rowActions( definition );
+						const actions = rowActions( definition, [ 'edit', 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore' ] );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
 							const action = button.dataset.wpeRowAction ?? '';
 							if ( action === 'publish' ) button.textContent = 'Activate';

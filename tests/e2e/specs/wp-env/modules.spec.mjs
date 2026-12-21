@@ -683,6 +683,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
       await managedPanel.locator('#wpessential-custom-code-table-settings').click();
       const settings = page.locator('#wpessential-custom-code-table-settings-panel');
+      await settings.getByLabel('Show Locked tab').uncheck();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(0);
+      await settings.getByLabel('Show Locked tab').check();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(1);
       await settings.getByLabel('Priority range').check();
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await managedPanel.getByRole('spinbutton', { name: 'Priority range minimum' }).fill('10');

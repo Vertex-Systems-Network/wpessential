@@ -195,3 +195,17 @@ export const LIFECYCLE_VIEWS = [
 	{ key: 'locked', label: 'Locked', match: ( row: HTMLElement ) => row.dataset.wpeLocked === '1' },
 	{ key: 'trash', label: 'Trash', match: ( row: HTMLElement ) => row.dataset.wpeTrashed === '1' },
 ];
+
+/** Reuse list eligibility and labels without dispatching a row click from the editor. */
+export function editorLifecycleActions( parent: HTMLElement, record: LifecycleDefinition, run: ( action: 'lock' | 'trash' ) => Promise<void> ): void {
+	for ( const action of [ 'lock', 'trash' ] as const ) {
+		if ( !canRunLifecycle( action, record ) ) continue;
+		const control = document.createElement( 'button' );
+		control.type = 'button';
+		control.dataset.editorAction = action;
+		control.className = 'wpe-ui-button wpe-ui-button--' + ( action === 'trash' ? 'danger' : 'secondary' );
+		control.textContent = action === 'trash' ? 'Move to Trash' : actions.lock.label + ' this entry';
+		control.onclick = () => { void run( action ); };
+		parent.append( control );
+	}
+}

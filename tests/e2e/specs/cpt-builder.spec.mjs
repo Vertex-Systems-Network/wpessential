@@ -983,10 +983,11 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
     if (body.get('type') === 'custom-code.lifecycle') {
       expect(payload.id).toBe(draft.id);
       expect(payload.expected_revision).toBe(draft.revision_no);
-      expect(['activate', 'disable']).toContain(payload.operation);
-      draft.status = payload.operation === 'activate' ? 'active' : 'inactive';
+      expect(['activate', 'disable', 'lock', 'unlock', 'trash']).toContain(payload.operation);
+      if (['lock', 'unlock'].includes(payload.operation)) draft.is_locked = payload.operation === 'lock';
+      else draft.status = { activate: 'active', disable: 'inactive', trash: 'trash' }[payload.operation];
       draft.revision_no++;
-      return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
+      return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: draft.is_locked });
     }
     expect(body.get('type')).toBe('custom-code.editor');
     if (payload.operation === 'validate') return reply({ valid: true });
@@ -1154,6 +1155,8 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await form.getByRole('button', { name: 'Revision history' }).click();
   const history = page.getByRole('dialog', { name: 'Revision history' });
   await expect(history).toContainText('#2 · edit');
+  await history.getByRole('button', { name: 'View revision 2' }).click();
+  await expect(history.locator('pre')).toHaveText(draft.source_code);
   await history.getByRole('button', { name: 'Compare #1' }).click();
   const comparison = page.getByRole('dialog', { name: 'Compare saved revisions' });
   await expect(comparison).toContainText('Initial revision');
@@ -1209,6 +1212,20 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expect(row.locator('[data-wpe-row-action="edit"]')).toHaveCount(1);
   await expect(row.locator('[data-wpe-row-action="publish"]')).toHaveCount(1);
   expect(draft.status).toBe('inactive');
+  await edit();
+  await form.getByRole('button', { name: 'Lock this entry' }).click();
+  await expect(row.locator('[data-wpe-row-action="unlock"]')).toHaveCount(1);
+  await row.locator('[data-wpe-column="name"]').hover();
+  await row.locator('[data-wpe-row-action="unlock"]').click();
+  await edit();
+  await form.getByRole('button', { name: 'Move to Trash' }).click();
+  const trashDialog = page.getByRole('dialog', { name: /Move this managed snippet/ });
+  await trashDialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(form).toBeVisible();
+  await form.getByRole('button', { name: 'Move to Trash' }).click();
+  await trashDialog.getByRole('button', { name: 'Move to Trash' }).click();
+  await expect(form).toBeHidden();
+  expect(draft.status).toBe('trash');
 });
 
 test('configuration alone renders another builder and round-trips typed fields', async ({ page }) => {
