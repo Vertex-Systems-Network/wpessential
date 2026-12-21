@@ -24,6 +24,47 @@ final readonly class CustomCodeDraftEditor {
 		return $this->view( $record );
 	}
 
+	/** @return array<string,mixed> */
+	public function review( string $id, int $expected, string $decision, int $actor ): array {
+		$record = $this->existing( $id );
+		if ( $actor < 1 || (int) $record['revision_no'] !== $expected || ! empty( $record['is_locked'] ) || $record['status'] !== 'draft' ) {
+			throw new RuntimeException( 'Reload an unlocked draft before reviewing.' );
+		}
+		$prior = $record['display_rules']['review'] ?? [];
+		$pending = ( $prior['state'] ?? '' ) === 'pending';
+		$requester = (int) ( $prior['requester'] ?? 0 );
+		if ( $decision === 'request' && ! $pending ) {
+			$requester = $actor;
+			$state = 'pending';
+		} elseif ( $pending && $decision === 'withdraw' && $actor === $requester ) {
+			$state = 'withdrawn';
+		} elseif ( $pending && $actor !== $requester && $actor !== (int) $record['author_id']
+			&& in_array( $decision, [ 'approve', 'reject' ], true ) && current_user_can( 'manage_options' ) ) {
+			$state = $decision === 'approve' ? 'approved' : 'rejected';
+		} else {
+			throw new RuntimeException( 'This review requires a different administrator or a fresh draft.' );
+		}
+		$record['display_rules']['review'] = [
+			'state'     => $state,
+			'requester' => $requester,
+			'actor'     => $actor,
+			'time'      => time(),
+		];
+		$record['display_rules']['inert'] = true;
+		$record['expected_revision'] = $expected;
+		$this->repository->save( $record );
+		return $this->read( $id );
+	}
+
+	/** @param array<string,mixed> $input */
+	public function checkImport( array $input ): void {
+		$name = $input['name'] ?? null;
+		if ( ! is_string( $name ) || ! $this->repository instanceof WpdbCustomCodeRepository
+			|| $this->repository->hasName( wp_strip_all_tags( trim( $name ) ) ) ) {
+			throw new InvalidArgumentException( 'Name conflict. Rename the snippet before importing and preview again.' );
+		}
+	}
+
 	/** @param array<string,mixed> $input @return array<string,mixed> */
 	public function save( array $input, int $authorId ): array {
 		$record = $this->prepare( $input, $authorId );
@@ -66,6 +107,9 @@ final readonly class CustomCodeDraftEditor {
 		if ( $existing !== null && ( (int) $existing['revision_no'] !== $input['expected_revision']
 			|| ! empty( $existing['is_locked'] ) || ! in_array( $existing['status'], [ 'draft', 'inactive', 'active' ], true ) ) ) {
 			throw new RuntimeException( 'Managed snippet is locked, unavailable or has changed. Reload before editing.' );
+		}
+		if ( ( $existing['display_rules']['review']['state'] ?? '' ) === 'pending' ) {
+			throw new RuntimeException( 'Withdraw or finish the review before editing.' );
 		}
 		$record = $existing ?? [
 			'status' => 'draft',
@@ -131,6 +175,12 @@ final readonly class CustomCodeDraftEditor {
 		if ( $status === 'active' && ( ( $input['confirm_activation'] ?? false ) !== true || CustomCodeRuntime::convert( $record ) === null ) ) {
 			throw new InvalidArgumentException( 'Confirm activation and check the language, source and targeting. Device rules require styles.' );
 		}
+		if ( isset( $existing['display_rules']['review'] ) ) {
+			if ( $status === 'active' ) {
+				throw new RuntimeException( 'Activate the approved revision from the list. Changes require a new review.' );
+			}
+			$record['display_rules']['review'] = [ 'state' => 'changed' ];
+		}
 		$record['status'] = $status;
 		if ( isset( $input['save_status'] ) ) {
 			$record['display_rules']['inert'] = $status !== 'active';
@@ -159,8 +209,15 @@ final readonly class CustomCodeDraftEditor {
 		if ( ! $restore ) {
 			return $this->view( $snapshot );
 		}
+		$recordReview = $current['display_rules']['review'] ?? null;
 		foreach ( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] as $field ) {
 			$current[ $field ] = $snapshot[ $field ];
+		}
+		if ( ( $recordReview['state'] ?? '' ) === 'pending' ) {
+			throw new RuntimeException( 'Finish the review before restoring.' );
+		}
+		if ( $recordReview !== null || isset( $current['display_rules']['review'] ) ) {
+			$current['display_rules']['review'] = [ 'state' => 'changed' ];
 		}
 		$current['status'] = 'draft';
 		$current['display_rules']['inert'] = true;
@@ -241,6 +298,13 @@ final readonly class CustomCodeDraftEditor {
 			|| ( in_array( $scope, [ 'login', 'admin' ], true ) && ( $targets['post_types'] !== [] || $targets['exclude_ids'] !== [] ) ) ) {
 			throw new InvalidArgumentException( 'Roles require signed-in visitors. Post filters require the public site.' );
 		}
+		$groups = $value['groups'] ?? '';
+		if ( SnippetConditions::parse( $groups ) !== [] ) {
+			if ( ! in_array( $scope, [ 'all', 'public' ], true ) ) {
+				throw new InvalidArgumentException( 'Additional groups require a public placement.' );
+			}
+			$targets['groups'] = $groups;
+		}
 		return $targets + [
 			'audience' => $audience,
 			'starts' => $starts,
@@ -280,6 +344,13 @@ final readonly class CustomCodeDraftEditor {
 		$view['is_locked'] = ! empty( $record['is_locked'] );
 		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );
 		$view['priority'] = (int) ( $record['priority'] ?? 10 );
+		if ( isset( $view['display_rules']['review'] ) ) {
+			$view['review'] = $view['display_rules']['review'];
+			unset( $view['display_rules']['review'] );
+			$actor = get_current_user_id();
+			$view['can_withdraw'] = $actor === (int) ( $view['review']['requester'] ?? 0 );
+			$view['can_review'] = ! $view['can_withdraw'] && $actor !== (int) ( $view['author_id'] ?? 0 ) && current_user_can( 'manage_options' );
+		}
 		if ( isset( $view['display_rules']['organization'] ) ) {
 			$view['organization'] = $view['display_rules']['organization'];
 			unset( $view['display_rules']['organization'] );

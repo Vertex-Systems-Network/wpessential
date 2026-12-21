@@ -30,6 +30,11 @@ final class SiteKitSnippets {
 	public function register(): void {
 		if ( $this->runtime !== null && function_exists( 'add_shortcode' ) && ! shortcode_exists( 'wpe_snippet' ) ) {
 			add_shortcode( 'wpe_snippet', [ $this, 'shortcode' ] );
+			if ( did_action( 'init' ) ) {
+				$this->registerBlock();
+			} else {
+				add_action( 'init', [ $this, 'registerBlock' ] );
+			}
 		}
 		add_action( 'wp_enqueue_scripts', [ $this, 'styles' ], 100 );
 		add_action( 'wp_head', [ $this, 'headScripts' ], 99 );
@@ -318,6 +323,52 @@ final class SiteKitSnippets {
 		);
 	}
 
+	public function registerBlock(): void {
+		if ( ! function_exists( 'register_block_type' ) || \WP_Block_Type_Registry::get_instance()->is_registered( 'wpessential/snippet' ) ) {
+			return;
+		}
+		$handle = 'wpessential-snippet-editor';
+		wp_register_script(
+			$handle,
+			plugins_url( 'kit/editor/custom-code.js', dirname( __DIR__, 3 ) . '/wpessential.php' ),
+			[ 'wp-blocks', 'wp-i18n', 'wp-element', 'wp-components', 'wp-block-editor' ],
+			defined( 'WPE_VERSION' ) ? WPE_VERSION : '1.0.0',
+			true
+		);
+		$text = [
+			'type'    => 'string',
+			'default' => '',
+		];
+		register_block_type(
+			'wpessential/snippet',
+			[
+				'api_version'     => 3,
+				'editor_script'   => $handle,
+				'render_callback' => [ $this, 'renderBlock' ],
+				'attributes'      => [
+					'snippetKey'   => $text,
+					'label'        => $text,
+					'wrapperClass' => $text,
+				],
+			]
+		);
+	}
+
+	/** @param array<string,mixed> $attributes */
+	public function renderBlock( array $attributes ): string {
+		$key = $attributes['snippetKey'] ?? '';
+		if ( is_string( $key ) && preg_match( '/^\[wpe_snippet key="(wpecc_[a-z0-9]{1,32})"\]$/D', trim( $key ), $matches ) ) {
+			$key = $matches[1];
+		}
+		return $this->shortcode(
+			[
+				'key'   => $key,
+				'label' => $attributes['label'] ?? '',
+				'class' => $attributes['wrapperClass'] ?? '',
+			]
+		);
+	}
+
 	/** Render only explicitly placed, active public HTML. Never expand nested shortcodes. */
 	public function shortcode( mixed $attributes ): string {
 		if ( ! is_array( $attributes ) || $this->runtime === null || self::safeMode() || is_admin() || is_feed() || ! did_action( 'wp' ) ) {
@@ -334,7 +385,22 @@ final class SiteKitSnippets {
 				|| ( $row['type'] ?? null ) !== 'html' || ! self::matches( $row, is_front_page(), is_page() ? get_queried_object_id() : 0 ) ) {
 				continue;
 			}
-			$html = wp_kses_post( (string) $row['code'] );
+			$label = $attributes['label'] ?? '';
+			if ( ! is_string( $label ) || strlen( $label ) > 240 ) {
+				return '';
+			}
+			$values = [
+				'{{label}}'     => esc_html( sanitize_text_field( $label ) ),
+				'{{site_name}}' => esc_html( get_bloginfo( 'name' ) ),
+				'{{year}}'      => esc_html( wp_date( 'Y' ) ),
+			];
+			$parts = wp_html_split( (string) $row['code'] );
+			foreach ( $parts as $index => $part ) {
+				if ( $index % 2 === 0 ) {
+					$parts[ $index ] = strtr( $part, $values );
+				}
+			}
+			$html = wp_kses_post( implode( '', $parts ) );
 			return $class === '' ? $html : '<div class="' . esc_attr( $class ) . '">' . $html . '</div>';
 		}
 		return '';

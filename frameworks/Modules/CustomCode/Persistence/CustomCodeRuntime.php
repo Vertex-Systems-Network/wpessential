@@ -73,6 +73,9 @@ final class CustomCodeRuntime {
 					if ( ! empty( $rules['exclude_ids'] ) && is_singular() && in_array( get_queried_object_id(), $rules['exclude_ids'], true ) ) {
 						continue;
 					}
+					if ( isset( $rules['groups'] ) && ! SnippetConditions::matches( $rules['groups'] ) ) {
+						continue;
+					}
 					$row = self::convert( $record );
 					if ( $row !== null ) {
 						if ( isset( $imports[ $id ] ) ) {

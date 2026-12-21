@@ -1,8 +1,9 @@
+import { schedule } from './schedule';
 import { bindLevels } from './levels';
 import { revealBuilderReport } from './builder-polish';
 import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
-import { snippetTools } from './snippet-tools';
+import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
@@ -220,9 +221,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 		field.dispatchEvent( new Event( 'change' ) );
 	};
+	const groups = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-groups' )!;
 	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;
 	const ends = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-ends' )!;
-	const stamp = ( field: HTMLInputElement ) => field.value ? Date.parse( field.value + 'Z' ) / 1000 : 0;
+	const timing = schedule( form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-timezone' )!, starts, ends, feedback );
+	const stamp = timing.stamp;
 	const date = ( value: unknown ) => typeof value === 'number' && value > 0 ? new Date( value * 1000 ).toISOString().slice( 0, 16 ) : '';
 	const saveLabel = () => {
 		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
@@ -284,7 +287,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	}, true );
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
-	const ruleValues = () => JSON.stringify( [ displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
+	const ruleValues = () => JSON.stringify( [ groups.value, displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
 	let baseline = '';
 	const snapshot = (): string => {
 		editor?.save();
@@ -380,6 +383,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		loadKeys( roles, storedRules.roles );
 		loadKeys( postTypes, storedRules.post_types );
 		exclusions.value = Array.isArray( storedRules.exclude_ids ) ? storedRules.exclude_ids.join( ', ' ) : '';
+		groups.value = String( storedRules.groups ?? '' );
+		timing.reset();
 		starts.value = date( storedRules.starts );
 		ends.value = date( storedRules.ends );
 		const storedCondition = storedRules.condition ?? 'all';
@@ -400,7 +405,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			bindLevels( 'custom-code' );
 			bindBuilderWorkspace( form, { ...snippetWorkspace, onPreference: code.onPreference } );
 		}
-		tools( form, record, feedback, () => finishAction( 'Revision restored as a new draft.' ), dirty );
+		tools( form, record, feedback, message => finishAction( message ?? 'Revision restored as a new draft.' ), dirty );
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
@@ -441,6 +446,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			}
 		},
 		prepare: () => {
+			if ( !timing.valid() ) return null;
 			sequence++;
 			const contents = code.normalize();
 			closeCode();
@@ -481,6 +487,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			}
 			if ( rulesChanged ) {
 				record.display_rules = {
+					groups: groups.value.trim(),
 					condition: displayCondition.value,
 					page_ids: ids.map( Number ),
 					roles: selectedKeys( roles ), post_types: selectedKeys( postTypes ), exclude_ids: excluded.map( Number ),
@@ -514,7 +521,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		save: async record => {
 			setPending( true );
 			if ( status.value === 'active' && !await confirmDialog( {
-				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
+				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected schedule window.', confirmLabel: 'Save active', tone: 'danger',
 			} ) ) { openCode(); return; }
 			const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
 			if ( !editable( saved, record.lock_on_save === true ) || saved.status !== status.value || ( selected
@@ -597,6 +604,7 @@ export function initCustomCodeList(): void {
 		( table.closest( '.wpe-ui-builder__layout' ) ?? table ).before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
+			action === 'export' ? !definition.payload.trashed :
 			action === 'delete' ? definition.payload.trashed === true && !definition.payload.locked && !definition.payload.imported :
 			action === 'duplicate' ? !definition.payload.trashed && !definition.payload.locked :
 			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
@@ -605,7 +613,7 @@ export function initCustomCodeList(): void {
 			action === 'restore' ? definition.payload.trashed === true && definition.payload.locked !== true :
 			( action === 'lock' || action === 'trash' ) && definition.payload.trashed !== true && definition.payload.locked !== true;
 		const execute = async ( action: string, ids: string[] ): Promise<void> => {
-			if ( busy || ![ 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ) return;
+			if ( busy || ![ 'export', 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ) return;
 			busy = true;
 			table.setAttribute( 'aria-busy', 'true' );
 			try {
@@ -614,6 +622,10 @@ export function initCustomCodeList(): void {
 					.filter( ( row ) => ! row.hidden )
 					.map( ( row ) => records.get( row ) )
 					.filter( ( record ): record is LifecycleDefinition => !!record && selectedIds.has( record.id ) && allowed( action, record ) );
+				if ( action === 'export' ) {
+					await exportSnippets( table.parentElement?.querySelector<HTMLButtonElement>( 'button:focus' ) ?? panel!.querySelector<HTMLButtonElement>( '[data-wpe-cptui-import]' )!, selected );
+					return;
+				}
 				if ( action === 'publish' && ( selected.length !== 1 || !await confirmDialog( {
 					title: 'Activate this snippet?', message: 'The saved revision will run on matching pages. Review the code and targeting before activation.',
 					confirmLabel: 'Activate', cancelLabel: 'Cancel', tone: 'danger',
@@ -646,7 +658,11 @@ export function initCustomCodeList(): void {
 			configureStatusTabs: true,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
-				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ),
+				actions: ( view: string ): [string, string][] => {
+					const choices: [string, string][] = BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) );
+					if ( view !== 'trash' ) choices.push( [ 'export', 'Export JSON' ] );
+					return choices;
+				},
 				run: execute,
 				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
 				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {

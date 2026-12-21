@@ -7,6 +7,8 @@ const spelling: Record<string, string> = {
 	colro: 'color', colour: 'color', backgroud: 'background', 'backgroud-color': 'background-color',
 	paddding: 'padding', margn: 'margin', widht: 'width', heigth: 'height', diplay: 'display',
 	'font-szie': 'font-size', 'border-raduis': 'border-radius', postion: 'position',
+	'font-weigth': 'font-weight', 'line-heigth': 'line-height', 'text-algin': 'text-align',
+	'backgound-color': 'background-color', opactiy: 'opacity', 'box-shdow': 'box-shadow',
 };
 
 // Mask literals and comments before matching typos. Decline ambiguous literals.
@@ -43,6 +45,8 @@ export function corrections( language: string, source: string ): string {
 	if ( language === 'javascript' ) {
 		return restore( masked.replace( /\bdocument\.querySelecotr(?=\s*\()/g, 'document.querySelector' )
 			.replace( /\b([A-Za-z_$][\w$]*)\.addEventListner(?=\s*\()/g, '$1.addEventListener' )
+			.replace( /\bdocument\.getElementByID(?=\s*\()/g, 'document.getElementById' )
+			.replace( /\bdocument\.querySelecotrAll(?=\s*\()/g, 'document.querySelectorAll' )
 			.replace( /\bconsole\.logg(?=\s*\()/g, 'console.log' ) );
 	}
 	return source;

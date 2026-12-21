@@ -131,8 +131,8 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		ranges: new Map< string, { min: string; max: string } >(),
 	};
 	const { userSettings } = window as Window & { userSettings?: { uid?: unknown } };
-	const preferences = listingPreferences( table );
 	const settingsKey = listingStorageKey( id, userSettings?.uid, window.location.pathname );
+	const preferences = listingPreferences( table, settingsKey );
 	const defaultRowsToggle = options.defaultRowsToggle;
 	if ( defaultRowsToggle ) {
 		const label = defaultRowsToggle.closest( 'label' );
