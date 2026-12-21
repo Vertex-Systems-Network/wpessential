@@ -54,6 +54,7 @@ final class CoreAdminController {
 		add_action( 'admin_init', [ $this, 'enforceAccountRoute' ], 2 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
 		add_action( 'admin_post_' . self::TOGGLE_ACTION, [ $this, 'handleToggle' ] );
+		add_action( 'admin_post_wpessential_listing_settings', [ $this, 'saveListingSettings' ] );
 		add_action( 'admin_post_' . Shell::MODE_ACTION, [ $this, 'handleMode' ] );
 		if ( function_exists( 'add_filter' ) ) {
 			add_filter( 'admin_body_class', [ $this, 'bodyClass' ] );
@@ -98,6 +99,54 @@ final class CoreAdminController {
 
 		wp_safe_redirect( AdminUrl::page( Shell::DASHBOARD_SLUG ) );
 		exit;
+	}
+
+	private function listingMetaKey(): string {
+		return '_wpessential_listings_' . get_current_blog_id();
+	}
+
+	/** @return array<string,mixed> */
+	private function listingSettings(): array {
+		$value = get_user_meta( get_current_user_id(), $this->listingMetaKey(), true );
+		return is_array( $value ) ? $value : [];
+	}
+
+	public function saveListingSettings(): void {
+		$this->requireCapability();
+		check_admin_referer( 'wpessential_listing_settings' );
+		$id = is_string( $_POST['table'] ?? null ) ? wp_unslash( $_POST['table'] ) : '';
+		$json = is_string( $_POST['settings'] ?? null ) ? wp_unslash( $_POST['settings'] ) : '';
+		$settings = $this->listingSettings();
+		if ( ! preg_match( '/^[a-zA-Z][a-zA-Z0-9_-]{0,95}$/D', $id ) || strlen( $json ) > 8192
+			|| ( ! isset( $settings[ $id ] ) && count( $settings ) >= 100 ) ) {
+			wp_send_json_error( null, 400 );
+		}
+		$value = json_decode( $json, true, 5 );
+		if ( $json === 'null' ) {
+			unset( $settings[ $id ] );
+		} elseif ( is_array( $value ) && in_array( $value['mode'] ?? '', [ 'pagination', 'infinite' ], true )
+			&& is_int( $value['size'] ?? null ) && $value['size'] >= 1 && $value['size'] <= 1000
+			&& is_bool( $value['showDefaults'] ?? null ) ) {
+			$clean = array_intersect_key( $value, array_flip( [ 'mode', 'size', 'showDefaults' ] ) );
+			foreach ( [ 'filters', 'tabs', 'columns' ] as $group ) {
+				if ( ! is_array( $value[ $group ] ?? null ) ) {
+					wp_send_json_error( null, 400 );
+				}
+				foreach ( $value[ $group ] as $key => $flag ) {
+					if ( ! is_bool( $flag ) || ! preg_match( '/^[a-zA-Z0-9_:.\-]{1,96}$/D', (string) $key ) ) {
+						wp_send_json_error( null, 400 );
+					}
+					$clean[ $group ][ $key ] = $flag;
+				}
+			}
+			$settings[ $id ] = $clean;
+		} else {
+			wp_send_json_error( null, 400 );
+		}
+		if ( ! update_user_meta( get_current_user_id(), $this->listingMetaKey(), $settings ) && $this->listingSettings() !== $settings ) {
+			wp_send_json_error( null, 500 );
+		}
+		wp_send_json_success();
 	}
 
 	public function handleMode(): void {
@@ -195,6 +244,14 @@ final class CoreAdminController {
 			wp_enqueue_style( 'wpessential-ui-' . $index, $style, [ 'dashicons' ], $version );
 		}
 		wp_enqueue_script( 'wpessential-ui', $entry['script'], $entry['dependencies'], $version, true );
+
+		if ( function_exists( 'wp_localize_script' ) && current_user_can( PlatformAdminController::CAPABILITY ) ) {
+			wp_localize_script( 'wpessential-ui', 'wpeListingPreferences', [
+				'url' => admin_url( 'admin-post.php' ),
+				'nonce' => wp_create_nonce( 'wpessential_listing_settings' ),
+				'values' => $this->listingSettings(),
+			] );
+		}
 
 		// The React dashboard app (Dashboard, Modules, Demo Library, Elements). WordPress 6.9+
 		// provides React; without it the server-rendered screens keep working on their own.
