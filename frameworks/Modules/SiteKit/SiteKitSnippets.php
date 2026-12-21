@@ -28,6 +28,9 @@ final class SiteKitSnippets {
 	public function __construct( private readonly ?\WPEssential\Modules\CustomCode\Persistence\CustomCodeRuntime $runtime = null ) {}
 
 	public function register(): void {
+		if ( $this->runtime !== null && function_exists( 'add_shortcode' ) && ! shortcode_exists( 'wpe_snippet' ) ) {
+			add_shortcode( 'wpe_snippet', [ $this, 'shortcode' ] );
+		}
 		add_action( 'wp_enqueue_scripts', [ $this, 'styles' ], 100 );
 		add_action( 'wp_head', [ $this, 'headScripts' ], 99 );
 		add_action( 'wp_footer', [ $this, 'footerScripts' ], 99 );
@@ -313,6 +316,28 @@ final class SiteKitSnippets {
 				}
 			)
 		);
+	}
+
+	/** Render only explicitly placed, active public HTML. Never expand nested shortcodes. */
+	public function shortcode( mixed $attributes ): string {
+		if ( ! is_array( $attributes ) || $this->runtime === null || self::safeMode() || is_admin() || is_feed() || ! did_action( 'wp' ) ) {
+			return '';
+		}
+		$key = $attributes['key'] ?? '';
+		$class = $attributes['class'] ?? '';
+		if ( ! is_string( $key ) || ! preg_match( '/^wpecc_[a-z0-9]{1,32}$/D', $key )
+			|| ! is_string( $class ) || ! preg_match( '/^[a-zA-Z0-9_-]{0,64}$/D', $class ) ) {
+			return '';
+		}
+		foreach ( $this->runtime->rows( $this->all() ) as $row ) {
+			if ( ( $row['location'] ?? null ) !== 'shortcode' || ( $row['shortcode_key'] ?? null ) !== $key
+				|| ( $row['type'] ?? null ) !== 'html' || ! self::matches( $row, is_front_page(), is_page() ? get_queried_object_id() : 0 ) ) {
+				continue;
+			}
+			$html = wp_kses_post( (string) $row['code'] );
+			return $class === '' ? $html : '<div class="' . esc_attr( $class ) . '">' . $html . '</div>';
+		}
+		return '';
 	}
 
 	private static function safeMode(): bool {

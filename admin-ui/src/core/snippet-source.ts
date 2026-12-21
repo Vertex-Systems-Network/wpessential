@@ -1,3 +1,4 @@
+import { snippetLibrary } from './snippet-library';
 import { codeOverview } from './code-overview';
 import { correctionTools } from './snippet-corrections';
 import { ajax } from './ajax';
@@ -97,6 +98,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		control.onclick = run;
 		parent.append( control );
 	};
+	const updateLibrary = snippetLibrary( bar, area, language, current );
 	const resetCorrections = correctionTools( bar, area, language, current, checks );
 	let candidates: string[] = [];
 	let generation = 0;
@@ -105,6 +107,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		overview.update();
 		const version = ++generation;
 		resetCorrections();
+		updateLibrary();
 		candidates = guides[ language.value ]?.[ 1 ].split( ' ' ) ?? [];
 		if ( language.value === 'javascript' ) candidates.push( ...wordpressScripts() );
 		if ( language.value === 'php' ) void wordpressFunctions().then( names => {
@@ -190,7 +193,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		menu.hidden = true;
 		overview.update();
 		window.clearTimeout( timer );
-		timer = window.setTimeout( () => suggest( true ), 110 );
+		timer = window.setTimeout( () => { updateLibrary(); suggest( true ); }, 110 );
 	};
 	area.addEventListener( 'input', changed );
 	overview.frame.addEventListener( 'focusout', () => { menu.hidden = true; } );

@@ -494,6 +494,15 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
         $id = $editor->save($data, get_current_user_id())['id'];
         try {
+          $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
+          if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
+          $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
+          $life->apply($copy['id'], 1, 'trash');
+          $conflict = false;
+          try { $life->apply($copy['id'], 1, 'delete'); } catch (RuntimeException $e) { $conflict = true; }
+          if (!$conflict || !$repo->find($copy['id'])) throw new RuntimeException('Stale delete was accepted');
+          $life->apply($copy['id'], 2, 'delete');
+          if ($repo->find($copy['id']) !== null) throw new RuntimeException('Deletion failed');
           $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
           $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
           $prior = $handler->handle(['operation'=>'compare'] + $request);

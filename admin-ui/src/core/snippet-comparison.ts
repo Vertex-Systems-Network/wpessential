@@ -5,7 +5,7 @@ import { confirmDialog } from './dialog';
 type Snapshot = Record<string, unknown>;
 type Entry = { revision_no: number | string; created_at: string; reason: string; author_id?: number | string };
 const route = 'custom-code.editor';
-const fields = [ 'name', 'description', 'language', 'priority', 'hook_location', 'breakpoint_ids', 'display_rules', 'source_code' ];
+const fields = [ 'name', 'description', 'language', 'priority', 'hook_location', 'breakpoint_ids', 'display_rules', 'organization', 'source_code' ];
 
 function snapshot( data: Snapshot, id: string, revision: number ): Preview {
 	if ( data.id !== id || Number( data.revision_no ) !== revision ) throw new Error( 'The saved revision changed. Reload before comparing.' );

@@ -14,7 +14,7 @@ use RuntimeException;
 /** Revision-checked authoring of managed snippets; never writes the legacy execution store. */
 final readonly class CustomCodeDraftEditor {
 	private const LANGUAGES = [ 'php', 'css', 'javascript', 'less', 'scss', 'xml', 'html', 'python', 'csharp', 'cpp', 'dotnet', 'go' ];
-	private const HOOKS = [ 'header_before', 'header_after', 'footer_before', 'footer_after', 'body_before', 'body_after', 'content_before', 'content_after' ];
+	private const HOOKS = [ 'shortcode', 'header_before', 'header_after', 'footer_before', 'footer_after', 'body_before', 'body_after', 'content_before', 'content_after' ];
 
 	public function __construct( private CustomCodeRepositoryInterface $repository ) {}
 
@@ -100,6 +100,29 @@ final readonly class CustomCodeDraftEditor {
 		}
 		if ( $existing !== null ) {
 			$record['expected_revision'] = $input['expected_revision'];
+		}
+		$organization = $input['organization'] ?? $existing['display_rules']['organization'] ?? null;
+		if ( $organization !== null ) {
+			if ( ! is_array( $organization ) || ! is_string( $organization['note'] ?? null ) || strlen( $organization['note'] ) > 2000
+				|| ! is_bool( $organization['pin'] ?? null ) || ! is_array( $organization['tags'] ?? null )
+				|| ! array_is_list( $organization['tags'] ) || count( $organization['tags'] ) > 12 ) {
+				throw new InvalidArgumentException( 'Check the note and provide up to 12 tags.' );
+			}
+			$tags = [];
+			foreach ( $organization['tags'] as $tag ) {
+				if ( ! is_string( $tag ) || strlen( $tag ) > 160 || trim( $tag ) === '' || str_contains( $tag, ',' ) ) {
+					throw new InvalidArgumentException( 'Check the snippet tags.' );
+				}
+				$tags[] = sanitize_text_field( $tag );
+			}
+			$record['display_rules']['organization'] = [
+				'note' => sanitize_text_field( $organization['note'] ),
+				'pin'  => $organization['pin'],
+				'tags' => array_values( array_unique( $tags ) ),
+			];
+		}
+		if ( $hook === 'shortcode' && ( $language !== 'html' || ! in_array( $record['display_rules']['scope'] ?? 'all', [ 'public', 'all' ], true ) || $record['breakpoint_ids'] !== [] ) ) {
+			throw new InvalidArgumentException( 'Shortcode placement requires public HTML without device restrictions.' );
 		}
 		$status = $input['save_status'] ?? $record['status'];
 		if ( ! in_array( $status, [ 'draft', 'inactive', 'active' ], true ) ) {
@@ -257,6 +280,10 @@ final readonly class CustomCodeDraftEditor {
 		$view['is_locked'] = ! empty( $record['is_locked'] );
 		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );
 		$view['priority'] = (int) ( $record['priority'] ?? 10 );
+		if ( isset( $view['display_rules']['organization'] ) ) {
+			$view['organization'] = $view['display_rules']['organization'];
+			unset( $view['display_rules']['organization'] );
+		}
 		return $view;
 	}
 }

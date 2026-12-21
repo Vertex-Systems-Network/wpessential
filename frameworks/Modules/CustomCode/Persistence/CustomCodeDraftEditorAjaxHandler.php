@@ -20,6 +20,16 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 	/** @param array<string,mixed> $payload @return array<string,mixed> */
 	public function handle( array $payload ): array {
 		$operation = $payload['operation'] ?? null;
+		if ( $operation === 'duplicate' && is_string( $payload['id'] ?? null ) ) {
+			$original = $this->editor->read( $payload['id'] );
+			if ( $original['is_locked'] || $original['status'] === 'trash' || $original['revision_no'] !== ( $payload['expected_revision'] ?? null ) ) {
+				throw new InvalidArgumentException( 'Reload the snippet and check its lock before copying.' );
+			}
+			$copy = array_intersect_key( $original, array_flip( [ 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'display_rules', 'breakpoint_ids' ] ) );
+			$copy['name'] = 'Copy of ' . wp_html_excerpt( (string) $copy['name'], 28 );
+			$copy['save_status'] = 'draft';
+			return $this->editor->save( $copy, get_current_user_id() );
+		}
 		if ( $operation === 'php-check' ) {
 			return CustomCodePhpCheck::inspect( $payload['source'] ?? null );
 		}

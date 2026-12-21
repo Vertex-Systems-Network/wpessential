@@ -40,6 +40,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	];
 
 	private const HOOK_LOCATIONS = [
+		'shortcode',
 		'header_before',
 		'header_after',
 		'footer_before',
@@ -136,6 +137,38 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 		);
 
 		return $row === null ? null : $this->hydrate( $row );
+	}
+
+	/** Imported IDs remain reserved by the legacy cutover checkpoint. */
+	public function deleteTrashed( string $id, int $revision ): void {
+		if ( $revision < 1 || $id === '' || $this->cleanId( $id ) !== $id ) {
+			throw new RuntimeException( 'Invalid deletion request.' );
+		}
+		$this->database->beginTransaction();
+		try {
+			$deleted = $this->database->query(
+				$this->database->prepare(
+					"DELETE FROM `{$this->tables->snippets}` WHERE network_id = %d AND site_id = %d AND id = %s AND revision_no = %d AND status = 'trash' AND is_locked = 0 AND legacy_record_json IS NULL",
+					$this->networkId,
+					$this->siteId,
+					$id,
+					$revision,
+				)
+			);
+			if ( $deleted !== 1 ) {
+				throw new RuntimeException( 'Only unlocked native snippets in Trash can be deleted at their current revision.' );
+			}
+			foreach ( [ $this->tables->revisions, $this->tables->tagRelations ] as $table ) {
+				$sql = "DELETE FROM `{$table}` WHERE network_id = %d AND site_id = %d AND snippet_id = %s";
+				if ( $this->database->query( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id ) ) === false ) {
+					throw new RuntimeException( 'Snippet history could not be deleted.' );
+				}
+			}
+			$this->database->commit();
+		} catch ( \Throwable $error ) {
+			$this->database->rollBack();
+			throw $error;
+		}
 	}
 
 	/**

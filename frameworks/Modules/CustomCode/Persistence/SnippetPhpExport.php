@@ -41,6 +41,9 @@ final class SnippetPhpExport {
 		if ( ! $row ) {
 			throw new InvalidArgumentException( 'PHP export requires PHP, HTML, JavaScript, CSS or supported SCSS and valid targeting.' );
 		}
+		if ( $row['location'] === 'shortcode' ) {
+			throw new InvalidArgumentException( 'Manual placement uses the WPEssential shortcode. Export JSON to preserve its targeting.' );
+		}
 		$type = $row['type'];
 		$code = $row['code'];
 		if ( $type === 'scss' ) {

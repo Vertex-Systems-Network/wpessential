@@ -27,12 +27,20 @@ type CustomCodeListResponse = {
 };
 
 const snippetLifecycle: LifecycleContext = {
+	duplicate: async record => {
+		const copy = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'duplicate', id: record.id, expected_revision: record.revision } );
+		if ( !copy.id || copy.id === record.id || copy.status !== 'draft' || Number( copy.revision_no ) !== 1 ) throw new Error( 'Reload to verify the new draft.' );
+	},
 	noun: { one: 'managed snippet', many: 'managed snippets' },
 	confirmationMessage: { trash: 'This managed record moves to the Trash and can be restored as a draft.' },
 	send: async ( operation, record ) => {
 		const result = await ajax<{id:string;revision:number;status:string;is_locked:boolean}>( 'custom-code.lifecycle', {
-			id: record.id, expected_revision: record.revision, operation: operation === 'publish' ? 'activate' : operation,
+			id: record.id, expected_revision: record.revision, ...( operation === 'delete' ? { confirmed: true } : {} ), operation: operation === 'publish' ? 'activate' : operation,
 		} );
+		if ( operation === 'delete' ) {
+			if ( result?.status !== 'deleted' || result.id !== record.id || result.revision !== record.revision ) throw new Error( 'Reload to verify deletion.' );
+			return;
+		}
 		const expectedStatus = operation === 'publish' ? 'active' : operation === 'disable' ? 'inactive' : operation === 'trash' ? 'trash' : operation === 'restore' ? 'draft' : record.status === 'published' ? 'active' : record.status;
 		const expectedLock = operation === 'lock' ? true : operation === 'unlock' ? false : record.payload.locked === true;
 		if ( !result || result.id !== record.id || !Number.isInteger( result.revision )
@@ -68,6 +76,8 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 
 	const tags = Array.isArray( item.tags ) ? item.tags.filter( ( tag ): tag is string => typeof tag === 'string' ) : [];
 	const presentation: Record<string, string> = {
+		name: ( item.pinned ? '★ ' : '' ) + value( item, 'name' ),
+		shortcode_key: hook === 'shortcode' ? '[wpe_snippet key="' + value( item, 'shortcode_key' ) + '"]' : value( item, 'shortcode_key' ),
 		language: languages[ language ] ?? language,
 		devices: breakpoints > 0 ? `${ breakpoints } selected` : '—',
 		hook_location: hooks[ hook ] ?? hook,
@@ -75,7 +85,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 		tags: tags.join( ', ' ),
 		by: authorId !== '' ? `User #${ authorId }` : '—',
 		status: statusLabels.get( status ) ?? status,
-		date: value( item, 'activated_at' ),
+		date: value( item, 'activated_at' ) || value( item, 'updated_at' ) || value( item, 'created_at' ),
 	};
 	appendTableCells( row, customCodeListingSchema.columns, key => presentation[ key ] ?? value( item, key ) );
 	return row;
@@ -117,7 +127,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 async function loadPage( request: RemoteTableRequest ): Promise< RemoteTableResult > {
 	const result = await ajax< CustomCodeListResponse >( route, requestPayload( request ) );
 	return {
-		items: result.items,
+		items: request.sort ? result.items : result.items.slice().sort( ( a, b ) => Number( !!b.pinned ) - Number( !!a.pinned ) ),
 		total: result.total,
 		page: result.page,
 		perPage: result.per_page,
@@ -128,6 +138,7 @@ async function loadPage( request: RemoteTableRequest ): Promise< RemoteTableResu
 
 
 type ManagedDraft = {
+	organization?: { tags: string[]; pin: boolean; note: string };
 	id: string;
 	name: string;
 	description: string;
@@ -186,6 +197,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const tools = snippetTools( panel, table, text => table.dispatchEvent( new CustomEvent( 'wpe-managed-editor-feedback', { detail: text } ) ) );
 	const code = sourceTools( source, language, () => editor, snippetWorkspace.checks );
 	const status = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-status' )!;
+	const tags = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-tags' )!;
+	const note = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-note' )!;
+	const pin = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-pin' )!;
 	const protection = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-locked' )!;
 	const audience = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-audience' )!;
 	const roles = form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-roles' )!;
@@ -260,6 +274,11 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
 		}
 	};
+	form.addEventListener( 'keydown', event => {
+		if ( !( event.ctrlKey || event.metaKey ) || event.key.toLowerCase() !== 's' || event.altKey || event.shiftKey ) return;
+		event.preventDefault();
+		if ( !event.repeat && !pending && !wrapper.hidden ) form.requestSubmit();
+	}, true );
 	form.addEventListener( 'toggle', ( event ) => {
 		if ( event.target instanceof HTMLDetailsElement && event.target.contains( source ) && event.target.open && !editor && !wrapper.hidden ) openCode();
 	}, true );
@@ -271,7 +290,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		editor?.save();
 		return JSON.stringify( [
 			name.value, description.value, language.value, editor?.getValue() ?? source.value,
-			priority.value, hook.value, status.value, protection.value, deviceValues(), ruleValues(),
+			priority.value, hook.value, status.value, protection.value, tags.value, note.value, pin.value, deviceValues(), ruleValues(),
 		] );
 	};
 	const dirty = (): boolean => !wrapper.hidden && baseline !== '' && snapshot() !== baseline;
@@ -352,6 +371,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		hook.value = record?.hook_location ?? 'header_before';
 		const storedRules = record?.display_rules ?? {};
 		status.value = record?.status ?? 'draft';
+		tags.value = record?.organization?.tags.join( ', ' ) ?? '';
+		note.value = record?.organization?.note ?? '';
+		pin.value = record?.organization?.pin ? 'yes' : '';
 		protection.value = record?.is_locked ? 'locked' : '';
 		syncLanguage();
 		audience.value = String( storedRules.audience ?? 'all' );
@@ -447,6 +469,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				return null;
 			}
 			const record: Record<string, unknown> = {
+				organization: { tags: tags.value.split( ',' ).map( tag => tag.trim() ).filter( Boolean ), note: note.value, pin: pin.value === 'yes' },
 				lock_on_save: protection.value === 'locked', save_status: status.value, confirm_activation: status.value === 'active',
 				name: name.value, description: description.value, language: language.value,
 				source_code: contents, priority: numericPriority, hook_location: hook.value,
@@ -574,13 +597,15 @@ export function initCustomCodeList(): void {
 		( table.closest( '.wpe-ui-builder__layout' ) ?? table ).before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
+			action === 'delete' ? definition.payload.trashed === true && !definition.payload.locked && !definition.payload.imported :
+			action === 'duplicate' ? !definition.payload.trashed && !definition.payload.locked :
 			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
 			action === 'disable' ? !definition.payload.locked && definition.status === 'published' :
 			action === 'unlock' ? definition.payload.locked === true :
 			action === 'restore' ? definition.payload.trashed === true && definition.payload.locked !== true :
 			( action === 'lock' || action === 'trash' ) && definition.payload.trashed !== true && definition.payload.locked !== true;
 		const execute = async ( action: string, ids: string[] ): Promise<void> => {
-			if ( busy || ![ 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore' ].includes( action ) ) return;
+			if ( busy || ![ 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ) return;
 			busy = true;
 			table.setAttribute( 'aria-busy', 'true' );
 			try {
@@ -621,7 +646,7 @@ export function initCustomCodeList(): void {
 			configureStatusTabs: true,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
 			...( canMutate ? { bulk: {
-				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore' ].includes( action ) ),
+				actions: ( view: string ) => BULK_ACTIONS( view ).filter( ( [ action ] ) => [ 'lock', 'unlock', 'disable', 'trash', 'restore', 'duplicate', 'delete' ].includes( action ) ),
 				run: execute,
 				idOf: ( row: HTMLTableRowElement ): string => row.dataset.wpeId ?? '',
 				canApply: ( action: string, row: HTMLTableRowElement ): boolean => {
@@ -636,12 +661,17 @@ export function initCustomCodeList(): void {
 					const definition: LifecycleDefinition = {
 						id: value( item, 'id' ), revision: Number( item.revision_no ),
 						status: item.status === 'active' ? 'published' : value( item, 'status' ),
-						payload: { runnable: [ 'css', 'scss', 'javascript', 'html' ].includes( value( item, 'language' ) ), locked: item.is_locked === true, trashed: item.status === 'trash' },
+						payload: { imported: item.imported === true, runnable: [ 'css', 'scss', 'javascript', 'html' ].includes( value( item, 'language' ) ), locked: item.is_locked === true, trashed: item.status === 'trash' },
 					};
 					records.set( row, definition );
 					if ( canMutate ) {
-						const actions = rowActions( definition, [ 'edit', 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore' ] );
+						const actions = rowActions( definition, [ 'edit', 'publish', 'disable', 'lock', 'unlock', 'trash', 'restore', 'duplicate', 'delete' ] );
 						actions.querySelectorAll<HTMLButtonElement>( 'button' ).forEach( ( button ) => {
+							if ( button.dataset.wpeDuplicate ) {
+								delete button.dataset.wpeDuplicate;
+								button.dataset.wpeRowAction = 'duplicate';
+								button.dataset.wpeRowId = definition.id;
+							}
 							const action = button.dataset.wpeRowAction ?? '';
 							if ( action === 'publish' ) button.textContent = 'Activate';
 							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive', 'published' ].includes( definition.status ) ) ) button.remove();
