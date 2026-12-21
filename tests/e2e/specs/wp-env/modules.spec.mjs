@@ -635,6 +635,20 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedPanel.getByRole('button', { name: 'Add New' }).click();
       const managedEditor = page.locator('[data-wpe-managed-editor]');
       await expect(managedEditor).toBeVisible();
+      const converted = await managedEditor.evaluate(form => {
+        const zone = form.querySelector('#wpessential-custom-code-timezone');
+        const start = form.querySelector('#wpessential-custom-code-starts');
+        start.value = '2030-01-01T12:00';
+        zone.value = 'Asia/Karachi';
+        zone.dispatchEvent(new Event('change'));
+        const local = start.value;
+        zone.value = 'UTC';
+        zone.dispatchEvent(new Event('change'));
+        const utc = start.value;
+        start.value = '';
+        return [local, utc];
+      });
+      expect(converted).toEqual(['2030-01-01T17:00', '2030-01-01T12:00']);
       await managedEditor.getByLabel('Name').fill('New managed draft');
       await managedEditor.getByLabel('Description').fill('Draft only');
       await expect(managedPanel).toBeHidden();
@@ -734,10 +748,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       `;
       const manual = JSON.parse(run(database + String.raw`
         $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
-          'source_code'=>'<strong>WPEManualAudit</strong>','save_status'=>'active','confirm_activation'=>true,
+          'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
           'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>[]], get_current_user_id());
         $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
-          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement"]<!-- /wp:shortcode -->']);
+          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->']);
         echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
       `));
       const preview = await page.context().newPage();
@@ -752,6 +766,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         `)).toBe('ok');
         await preview.goto(BASE + '/?page_id=' + manual.post);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
+        await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
         await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(1);
         await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
         await expect(preview.locator('body')).not.toContainText('WPEManualAudit');

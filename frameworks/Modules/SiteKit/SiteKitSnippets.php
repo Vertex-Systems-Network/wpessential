@@ -334,7 +334,22 @@ final class SiteKitSnippets {
 				|| ( $row['type'] ?? null ) !== 'html' || ! self::matches( $row, is_front_page(), is_page() ? get_queried_object_id() : 0 ) ) {
 				continue;
 			}
-			$html = wp_kses_post( (string) $row['code'] );
+			$label = $attributes['label'] ?? '';
+			if ( ! is_string( $label ) || strlen( $label ) > 240 ) {
+				return '';
+			}
+			$values = [
+				'{{label}}'     => esc_html( sanitize_text_field( $label ) ),
+				'{{site_name}}' => esc_html( get_bloginfo( 'name' ) ),
+				'{{year}}'      => esc_html( wp_date( 'Y' ) ),
+			];
+			$parts = wp_html_split( (string) $row['code'] );
+			foreach ( $parts as $index => $part ) {
+				if ( $index % 2 === 0 ) {
+					$parts[ $index ] = strtr( $part, $values );
+				}
+			}
+			$html = wp_kses_post( implode( '', $parts ) );
 			return $class === '' ? $html : '<div class="' . esc_attr( $class ) . '">' . $html . '</div>';
 		}
 		return '';

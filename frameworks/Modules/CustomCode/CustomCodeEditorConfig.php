@@ -197,15 +197,23 @@ final class CustomCodeEditorConfig {
 							[ 'placeholder' => '42, 73' ],
 							__( 'Enter up to 100 comma-separated IDs. Exclusions override other matches.', 'wpessential' )
 						),
+						BuilderEditorSchema::select(
+							$prefix . 'timezone',
+							__( 'Schedule time zone', 'wpessential' ),
+							[ 'UTC' => 'UTC' ],
+							'UTC',
+							[],
+							__( 'Switch zones to convert both times. Saved schedules reopen in UTC.', 'wpessential' )
+						),
 						BuilderEditorSchema::input(
 							$prefix . 'starts',
-							__( 'Start (UTC)', 'wpessential' ),
+							__( 'Schedule start', 'wpessential' ),
 							[ 'type' => 'datetime-local' ],
 							__( 'Earliest time an active snippet may run. Leave blank to start immediately.', 'wpessential' )
 						),
 						BuilderEditorSchema::input(
 							$prefix . 'ends',
-							__( 'End (UTC)', 'wpessential' ),
+							__( 'Schedule end', 'wpessential' ),
 							[ 'type' => 'datetime-local' ],
 							__( 'Stop output at this time without deleting the snippet. Leave blank for no expiry.', 'wpessential' )
 						),

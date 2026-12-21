@@ -1,3 +1,4 @@
+import { schedule } from './schedule';
 import { bindLevels } from './levels';
 import { revealBuilderReport } from './builder-polish';
 import { clearReport, renderReport } from './editor-report';
@@ -222,7 +223,8 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	const starts = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-starts' )!;
 	const ends = form.querySelector<HTMLInputElement>( '#wpessential-custom-code-ends' )!;
-	const stamp = ( field: HTMLInputElement ) => field.value ? Date.parse( field.value + 'Z' ) / 1000 : 0;
+	const timing = schedule( form.querySelector<HTMLSelectElement>( '#wpessential-custom-code-timezone' )!, starts, ends, feedback );
+	const stamp = timing.stamp;
 	const date = ( value: unknown ) => typeof value === 'number' && value > 0 ? new Date( value * 1000 ).toISOString().slice( 0, 16 ) : '';
 	const saveLabel = () => {
 		const button = form.querySelector<HTMLButtonElement>( 'button[type="submit"]' );
@@ -380,6 +382,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		loadKeys( roles, storedRules.roles );
 		loadKeys( postTypes, storedRules.post_types );
 		exclusions.value = Array.isArray( storedRules.exclude_ids ) ? storedRules.exclude_ids.join( ', ' ) : '';
+		timing.reset();
 		starts.value = date( storedRules.starts );
 		ends.value = date( storedRules.ends );
 		const storedCondition = storedRules.condition ?? 'all';
@@ -441,6 +444,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			}
 		},
 		prepare: () => {
+			if ( !timing.valid() ) return null;
 			sequence++;
 			const contents = code.normalize();
 			closeCode();
@@ -514,7 +518,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		save: async record => {
 			setPending( true );
 			if ( status.value === 'active' && !await confirmDialog( {
-				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
+				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected schedule window.', confirmLabel: 'Save active', tone: 'danger',
 			} ) ) { openCode(); return; }
 			const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
 			if ( !editable( saved, record.lock_on_save === true ) || saved.status !== status.value || ( selected
