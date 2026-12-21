@@ -41,9 +41,6 @@ final class SnippetPhpExport {
 		if ( ! $row ) {
 			throw new InvalidArgumentException( 'PHP export requires PHP, HTML, JavaScript, CSS or supported SCSS and valid targeting.' );
 		}
-		if ( $row['location'] === 'shortcode' ) {
-			throw new InvalidArgumentException( 'Manual placement uses the WPEssential shortcode. Export JSON to preserve its targeting.' );
-		}
 		$type = $row['type'];
 		$code = $row['code'];
 		if ( $type === 'scss' ) {
@@ -98,6 +95,31 @@ final class SnippetPhpExport {
 		}
 		if ( ! empty( $rules['exclude_ids'] ) ) {
 			$checks[] = '! ( is_singular() && in_array( get_queried_object_id(), ' . var_export( $rules['exclude_ids'], true ) . ', true ) )';
+		}
+		if ( $row['location'] === 'shortcode' ) {
+			$tag = (string) ( $row['shortcode_key'] ?? '' );
+			if ( ! preg_match( '/^wpecc_[a-z0-9]{1,32}$/D', $tag ) ) {
+				throw new InvalidArgumentException( 'Save a valid shortcode key before exporting.' );
+			}
+			$checks[] = "! is_admin() && ! is_feed() && did_action( 'wp' )";
+			$guard = implode( ' && ', $checks );
+			$html = var_export( $code, true );
+			return <<<PHP
+// Place [{$tag}] in a Shortcode block. An optional class is supported.
+if ( ! shortcode_exists( '{$tag}' ) ) {
+	add_shortcode( '{$tag}', static function ( \$attributes ) {
+		if ( ! ( {$guard} ) ) {
+			return '';
+		}
+		\$class = \$attributes['class'] ?? '';
+		if ( ! is_string( \$class ) || ! preg_match( '/^[a-zA-Z0-9_-]{0,64}$/D', \$class ) ) {
+			return '';
+		}
+		\$html = wp_kses_post( {$html} );
+		return \$class === '' ? \$html : '<div class="' . esc_attr( \$class ) . '">' . \$html . '</div>';
+	} );
+}
+PHP;
 		}
 		$output = ( $filter ? 'add_filter' : 'add_action' ) . "( '" . $hook . "', static function (" . ( $filter ? ' $content ' : '' ) . ") {\n";
 		if ( $checks !== [] ) {

@@ -4,3 +4,4 @@
 - Store tags, notes and pinned state, duplicate as a draft and permanently delete eligible native records from Trash with a revision check.
 - Offer starter templates, a restricted preview, source size and an editor save shortcut.
 - Exercise draft duplication, stale deletion and permanent removal in the WordPress integration suite.
+- Export standalone shortcode registration with targeting checks and verify a native Shortcode block, safe mode and export parsing in WordPress.

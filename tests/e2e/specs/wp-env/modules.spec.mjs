@@ -725,6 +725,45 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await expect(settings).toBeHidden();
       await expect(managedPanel.locator('#wpessential-custom-code-table-settings')).toHaveAttribute('aria-expanded', 'false');
       await expectManagedOnly(page);
+      const database = String.raw`
+        global $wpdb;
+        $db = new \WPEssential\Platform\Database\NativeWpdbAdapter($wpdb);
+        $repo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($db, get_current_network_id(), get_current_blog_id());
+        $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
+        $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
+      `;
+      const manual = JSON.parse(run(database + String.raw`
+        $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
+          'source_code'=>'<strong>WPEManualAudit</strong>','save_status'=>'active','confirm_activation'=>true,
+          'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>[]], get_current_user_id());
+        $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
+          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement"]<!-- /wp:shortcode -->']);
+        echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
+      `));
+      const preview = await page.context().newPage();
+      try {
+        expect(manual.id).toMatch(/^[a-z0-9]{1,32}$/);
+        expect(manual.post).toBeGreaterThan(0);
+        expect(run(database + String.raw`
+          $record = $editor->read('${manual.id}');
+          $php = \WPEssential\Modules\CustomCode\Persistence\SnippetPhpExport::build($record);
+          token_get_all('<?php ' . $php, TOKEN_PARSE);
+          echo str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
+        `)).toBe('ok');
+        await preview.goto(BASE + '/?page_id=' + manual.post);
+        await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
+        await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(1);
+        await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
+        await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
+      } finally {
+        await preview.close();
+        run(database + String.raw`
+          wp_delete_post(${Number(manual.post)}, true);
+          $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.id}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.id}'] + $scope);
+        `);
+      }
       // Seed existing records without reintroducing a second editor or changing the runtime.
       run('update_option("wpessential_site_kit_snippets", [["id"=>"wp7audit","title"=>"WP7 audit CSS","type"=>"css","scope"=>"all","enabled"=>true,"condition"=>"all","page_ids"=>[],"location"=>"head","priority"=>10,"code"=>":root { ' + marker + '; }"]]);');
       const front = await page.context().newPage();
