@@ -8,7 +8,7 @@ import { confirmDialog } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { bindWizard } from './wizard';
 import { builderListing } from './builder-listing';
-import { BULK_ACTIONS, editorLifecycleActions, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
+import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
 import { snippetWorkspace } from './builder-config';
@@ -315,6 +315,37 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		add.focus();
 	};
+	const changeState = async ( action: 'lock' | 'trash' ) => {
+		const record = selected;
+		if ( pending || !record || wrapper.hidden ) return;
+		const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
+		if ( dirty() ) {
+			feedback.textContent = 'Save or reset your edits before locking or moving this snippet to Trash.';
+			feedback.scrollIntoView( { block: 'nearest' } );
+			return;
+		}
+		setPending( true );
+		try {
+			if ( await runLifecycle( action, [ definition ], snippetLifecycle ) ) {
+				finishAction( action === 'lock' ? 'Snippet locked. Unlock it from the list to edit again.' : 'Snippet moved to Trash.' );
+			}
+		} catch ( error ) {
+			feedback.textContent = error instanceof Error ? error.message : 'Action failed. Reload the snippet.';
+			feedback.scrollIntoView( { block: 'nearest' } );
+		} finally { setPending( false ); }
+	};
+	if ( ajaxConfig()?.nonces[ 'custom-code.lifecycle' ] ) {
+		bindEditorTrash( 'custom-code', id => { if ( selected?.id === id ) void changeState( 'trash' ); } );
+		const lock = document.createElement( 'button' );
+		lock.type = 'button';
+		lock.className = 'wpe-ui-button wpe-ui-button--secondary';
+		lock.textContent = 'Lock this entry';
+		lock.onclick = () => { void changeState( 'lock' ); };
+		form.addEventListener( 'wpe:builder-loaded', () => {
+			lock.hidden = !selected;
+			form.querySelector( '.wpe-ui-cpt-publishing-settings' )?.append( lock );
+		} );
+	}
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
@@ -359,28 +390,6 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
 		tools( form, record, feedback, () => finishAction( 'Revision restored as a new draft.' ), dirty );
-		const actions = form.querySelector<HTMLElement>( '.wpe-ui-builder-workspace__publishing-actions' );
-		actions?.querySelectorAll( '[data-editor-action]' ).forEach( node => { node.remove(); } );
-		if ( actions && record && ajaxConfig()?.nonces[ 'custom-code.lifecycle' ] ) {
-			const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
-			editorLifecycleActions( actions, definition, async action => {
-				if ( pending || selected !== record ) return;
-				if ( dirty() ) {
-					feedback.textContent = 'Save or reset your edits before locking or moving this snippet to Trash.';
-					feedback.scrollIntoView( { block: 'nearest' } );
-					return;
-				}
-				setPending( true );
-				try {
-					if ( await runLifecycle( action, [ definition ], snippetLifecycle ) ) {
-						finishAction( action === 'lock' ? 'Snippet locked. Unlock it from the list to edit again.' : 'Snippet moved to Trash.' );
-					}
-				} catch ( error ) {
-					feedback.textContent = error instanceof Error ? error.message : 'Action failed. Reload the snippet.';
-					feedback.scrollIntoView( { block: 'nearest' } );
-				} finally { setPending( false ); }
-			} );
-		}
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();

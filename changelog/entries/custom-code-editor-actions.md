@@ -8,3 +8,4 @@
 - Extend browser coverage for tab visibility, latest revision preview, locking, unlocking and moving to Trash.
 - Page through older snapshots and preserve PHP statement terminators and trailing whitespace in editor fixes.
 - Use a reserved marker for protected text and a void callback for editor cleanup to satisfy the architecture lint checks.
+- Use one Publishing header trash icon, visibility check and lock guard for CPT, Taxonomy and Custom Code, including workspaces that mount late.
