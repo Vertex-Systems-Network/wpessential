@@ -582,10 +582,10 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 	}
 
 	/** @return list<array<string,mixed>> */
-	public function history( string $id ): array {
+	public function history( string $id, int $before = PHP_INT_MAX ): array {
 		$sql = "SELECT revision_no, reason, created_at, author_id FROM `{$this->tables->revisions}` "
-			. 'WHERE network_id = %d AND site_id = %d AND snippet_id = %s ORDER BY revision_no DESC LIMIT 30';
-		return array_values( $this->database->getResults( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id ) ) );
+			. 'WHERE network_id = %d AND site_id = %d AND snippet_id = %s AND revision_no < %d ORDER BY revision_no DESC LIMIT 30';
+		return array_values( $this->database->getResults( $this->database->prepare( $sql, $this->networkId, $this->siteId, $id, $before ) ) );
 	}
 
 	/** @return array<string,mixed> */

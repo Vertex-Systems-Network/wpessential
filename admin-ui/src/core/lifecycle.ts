@@ -1,3 +1,4 @@
+import { icon } from './controls';
 // Shared row actions for builder lists (Post Types, Taxonomies), WordPress-style: Edit, Publish /
 // Deactivate, Lock / Unlock, Trash; in the Trash: Restore and Delete permanently. Destructive actions
 // confirm in the toolkit dialog. Buttons use the toolkit button colours for their state.
@@ -195,3 +196,37 @@ export const LIFECYCLE_VIEWS = [
 	{ key: 'locked', label: 'Locked', match: ( row: HTMLElement ) => row.dataset.wpeLocked === '1' },
 	{ key: 'trash', label: 'Trash', match: ( row: HTMLElement ) => row.dataset.wpeTrashed === '1' },
 ];
+
+// The publishing header can mount after the form, particularly for Taxonomy.
+export function bindEditorTrash( prefix: string, run: ( id: string ) => void ): void {
+	const base = 'wpessential-' + prefix + '-';
+	const form = document.getElementById( base + 'form' );
+	if ( !form ) return;
+	const trash = document.createElement( 'button' );
+	trash.type = 'button';
+	trash.className = 'wpe-ui-button wpe-ui-button--danger';
+	trash.innerHTML = icon( 'trash', 14 );
+	trash.title = 'Move to Trash';
+	trash.setAttribute( 'aria-label', trash.title );
+	const currentId = () => form.querySelector<HTMLInputElement>( '#' + base + 'id' )?.value;
+	const sync = () => {
+		trash.hidden = !currentId();
+		trash.disabled = form.querySelector<HTMLSelectElement>( '#' + base + 'locked' )?.value === 'locked';
+	};
+	trash.onclick = () => {
+		const id = currentId();
+		if ( id && !trash.disabled ) run( id );
+	};
+	const attach = () => {
+		const slot = form.querySelector( '[data-wpe-builder-publishing-header-actions]' );
+		if ( !slot ) return false;
+		slot.append( trash );
+		sync();
+		return true;
+	};
+	const observer = new MutationObserver( () => { if ( attach() ) observer.disconnect(); } );
+	if ( !attach() ) observer.observe( form, { childList: true, subtree: true } );
+	form.addEventListener( 'change', sync );
+	form.addEventListener( 'wpe:builder-loaded', sync );
+	new MutationObserver( sync ).observe( form, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
+}

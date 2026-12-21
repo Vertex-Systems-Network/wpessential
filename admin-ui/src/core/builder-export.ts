@@ -162,15 +162,11 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 				}, data.json );
 				return;
 			}
-			if ( typeof data.code !== 'string' ) throw new Error( 'Invalid PHP export response.' );
-			showExportPreview( button, {
+			showPhpExport( button, data.code, {
 				id: 'wpe-builder-export', title: 'Export PHP code',
 				description: 'Saved revision ' + revision + '. Paste into the existing PHP block of a child theme functions.php or site plugin. Disable the original registration on the destination first.',
 				warning: Array.isArray( data.warnings ) ? data.warnings.join( ' ' ) : '',
 				label: 'PHP registration code', previewLabel: 'Highlighted PHP registration code',
-				source: data.code, preview: highlightPhp( data.code ), showToggle: true,
-				copyLabel: 'Copy code', copiedMessage: 'PHP code copied.',
-				fallbackMessage: 'Clipboard unavailable. Press Ctrl/Cmd+C to copy the selected code.',
 				extend: ( dialog, actions ) => bindEmail( bootstrap, dialog, actions, id, revision ),
 			} );
 		} catch ( error ) {
@@ -182,4 +178,15 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 	};
 	button.addEventListener( 'click', () => { void requestExport( false ); } );
 	jsonButton.addEventListener( 'click', () => { void requestExport( true ); } );
+}
+
+type PhpPreview = Pick<Parameters<typeof showExportPreview>[1], 'id' | 'title' | 'description' | 'warning' | 'label' | 'previewLabel' | 'extend'>;
+
+export function showPhpExport( trigger: HTMLButtonElement, source: unknown, options: PhpPreview ): void {
+	if ( typeof source !== 'string' || !source.trim() ) throw new Error( 'No PHP returned. Check the saved source and export permissions.' );
+	showExportPreview( trigger, {
+		...options, source, preview: highlightPhp( source ), showToggle: true,
+		copyLabel: 'Copy code', copiedMessage: 'PHP code copied.',
+		fallbackMessage: 'Clipboard unavailable. Press Ctrl/Cmd+C to copy the selected code.',
+	} );
 }

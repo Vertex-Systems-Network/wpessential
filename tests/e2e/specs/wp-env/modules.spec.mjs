@@ -516,6 +516,8 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
             return true;
           }, PHP_INT_MAX, 2);
           $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          $older = $handler->handle(['operation'=>'history','id'=>$id,'before'=>3])['items'];
+          if (array_map('intval', array_column($older, 'revision_no')) !== [2, 1]) throw new RuntimeException('Unexpected revision page');
           $payload = json_decode($mail['message'], true);
           $php = $handler->handle(['operation'=>'export-php','revision'=>3,'id'=>$id])['code'];
           token_get_all('<?php ' . $php, TOKEN_PARSE);
@@ -683,6 +685,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
       await managedPanel.locator('#wpessential-custom-code-table-settings').click();
       const settings = page.locator('#wpessential-custom-code-table-settings-panel');
+      await settings.getByLabel('Show Locked tab').uncheck();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(0);
+      await settings.getByLabel('Show Locked tab').check();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(1);
       await settings.getByLabel('Priority range').check();
       await settings.getByRole('button', { name: 'Close', exact: true }).click();
       await managedPanel.getByRole('spinbutton', { name: 'Priority range minimum' }).fill('10');

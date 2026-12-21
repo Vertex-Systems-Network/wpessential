@@ -1,7 +1,7 @@
+import { historyDialog } from './builder-history';
 import { activityRow } from './builder-workspace';
 import { bindJsonDraftImport } from './json-draft-import';
-import { emailPanel, highlightPhp } from './builder-export';
-import { showExportPreview } from './export-preview';
+import { emailPanel, showPhpExport } from './builder-export';
 import { compareSnippet } from './snippet-comparison';
 import { ajax } from './ajax';
 import { confirmDialog } from './dialog';
@@ -62,7 +62,15 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		}
 		const id = saved.id;
 		const revision = Number( saved.revision_no );
-		const failed = ( error: unknown ) => { if ( box.isConnected ) feedback.textContent = error instanceof Error ? error.message : 'Request failed.'; };
+		const notice = document.createElement( 'p' );
+		notice.setAttribute( 'role', 'status' );
+		box.append( notice );
+		const failed = ( error: unknown ) => {
+			if ( !box.isConnected ) return;
+			notice.textContent = error instanceof Error ? error.message : 'Request failed.';
+			feedback.textContent = notice.textContent;
+			notice.scrollIntoView( { block: 'nearest' } );
+		};
 		const mail = ( format: 'PHP' | 'JSON' ) => ( dialog: HTMLDialogElement, actions: HTMLElement ) => {
 			emailPanel( dialog, actions, format, async values => {
 				if ( !await confirmDialog( { title: 'Email saved code?', message: 'Send saved revision ' + revision + ' as ' + format + ' to ' + values.recipient + '?', confirmLabel: 'Send email', tone: 'danger' } ) || !box.isConnected ) return false;
@@ -72,16 +80,16 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			} );
 		};
 		action( box, 'Export PHP code', button => {
+			notice.textContent = 'Preparing PHP…';
 			button.disabled = true;
 			void ajax<{code:string}>( endpoint, { operation: 'export-php', id, revision } ).then( result => {
-				if ( !button.isConnected || !result.code ) return;
-				showExportPreview( button, {
+				if ( !button.isConnected ) return;
+				notice.textContent = '';
+				showPhpExport( button, result?.code, {
 					id: 'wpe-snippet-php', title: 'Export PHP code',
-					description: 'Saved revision ' + revision + '. Review before pasting inside the PHP block of a child theme functions.php. Disable the original snippet to prevent duplicate output.',
+					description: ( dirty() ? 'Unsaved changes are excluded. ' : '' ) + 'Saved revision ' + revision + '. Review before pasting inside the PHP block of a child theme functions.php. Disable the original snippet to prevent duplicate output.',
 					warning: saved.language === 'php' ? 'Raw PHP runs in the scope where you paste it. Apply any required hooks and conditions there.' : '',
-					label: 'PHP code', previewLabel: 'Highlighted PHP code', source: result.code, preview: highlightPhp( result.code ),
-					showToggle: true, copyLabel: 'Copy code', copiedMessage: 'PHP code copied.',
-					fallbackMessage: 'Press Ctrl/Cmd+C to copy the selected code.', extend: mail( 'PHP' ),
+					label: 'PHP code', previewLabel: 'Highlighted PHP code', extend: mail( 'PHP' ),
 				} );
 			} ).catch( failed ).finally( () => { button.disabled = false; } );
 		} );
@@ -101,37 +109,56 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			history.append( activityRow( label + ':', value, label === 'Created' && saved.author_id ? 'User #' + saved.author_id : undefined ) );
 		}
 		action( history, 'Revision history', button => {
-			button.disabled = true;
-			void ajax<{items:{revision_no:number;created_at:string;reason:string;author_id?:number|string}[]}>( endpoint, { operation: 'history', id } ).then( result => {
-				const list = document.createElement( 'ul' );
-				for ( const item of result.items ) {
-					const line = document.createElement( 'li' );
-					const label = document.createElement( 'span' );
-					label.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + ( item.author_id ? 'User #' + item.author_id + ' · ' : '' ) + item.created_at + ' UTC';
-					line.append( label );
-					const number = Number( item.revision_no );
-					if ( number < revision ) action( line, 'Compare #' + number, compare => {
-						compare.disabled = true;
-						void compareSnippet( compare, id, revision, number, () => { compare.closest( 'dialog' )?.close(); restored(); }, dirty ).catch( failed ).finally( () => { compare.disabled = false; } );
-					} );
-					list.append( line );
-				}
-				if ( !result.items.length ) list.textContent = 'No revisions available.';
-				const dialog = document.createElement( 'dialog' );
-				dialog.className = 'wpe-ui-dialog wpe-ui-builder-export wpe-ui-builder-history';
-				dialog.setAttribute( 'aria-label', 'Revision history' );
-				const title = document.createElement( 'h2' );
-				title.textContent = 'Revision history';
-				const help = document.createElement( 'p' );
-				help.textContent = 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.';
-				dialog.append( title, help, list );
-				action( dialog, 'Close', () => dialog.close() );
-				dialog.onclose = () => { dialog.remove(); button.focus(); };
-				button.disabled = false;
-				if ( !button.isConnected ) return;
-				( button.closest( '.wpe-ui' ) ?? document.body ).append( dialog );
-				dialog.showModal();
-			} ).catch( error => { button.disabled = false; failed( error ); } );
+			const { dialog, heading, help, status, list } = historyDialog();
+			help.textContent = 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.';
+			dialog.append( heading, help, status, list );
+			let before: number | undefined;
+			const more = action( dialog, 'Load older revisions', () => { void load(); } );
+			const load = async () => {
+				more.disabled = true;
+				more.textContent = 'Load older revisions';
+				status.textContent = 'Loading revisions…';
+				try {
+					const result = await ajax<{items:{revision_no:number|string;created_at:string;reason:string;author_id?:number|string}[]}>( endpoint, { operation: 'history', id, before } );
+					if ( !dialog.open ) return;
+					status.textContent = '';
+					for ( const item of result.items ) {
+						const line = document.createElement( 'li' );
+						const label = document.createElement( 'span' );
+						label.textContent = '#' + item.revision_no + ' · ' + item.reason + ' · ' + ( item.author_id ? 'User #' + item.author_id + ' · ' : '' ) + item.created_at + ' UTC';
+						line.append( label );
+						const number = Number( item.revision_no );
+						if ( number === revision ) action( line, 'View revision ' + number, view => {
+							view.disabled = true;
+							void ajax<Record<string, unknown>>( endpoint, { operation: 'read', id } ).then( latest => {
+								if ( latest.id !== id || Number( latest.revision_no ) !== revision ) throw new Error( 'Revision changed. Reload the editor.' );
+								const source = document.createElement( 'pre' );
+								source.tabIndex = 0;
+								source.textContent = String( latest.source_code ?? '' );
+								status.replaceChildren( source );
+								source.focus();
+							} ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Preview unavailable.'; } ).finally( () => { view.disabled = false; } );
+						} );
+						if ( number < revision ) action( line, 'Compare #' + number, compare => {
+							compare.disabled = true;
+							void compareSnippet( compare, id, revision, number, () => { compare.closest( 'dialog' )?.close(); restored(); }, dirty ).catch( error => { status.textContent = error instanceof Error ? error.message : 'Comparison unavailable.'; } ).finally( () => { compare.disabled = false; } );
+						} );
+						list.append( line );
+					}
+					const last = Number( result.items[ result.items.length - 1 ]?.revision_no );
+					more.hidden = result.items.length < 30 || !Number.isSafeInteger( last ) || last <= 1 || last >= ( before ?? Infinity );
+					before = last;
+					if ( !list.childElementCount ) status.textContent = 'No revisions available.';
+				} catch ( error ) {
+					status.textContent = error instanceof Error ? error.message : 'History unavailable.';
+					more.textContent = 'Retry';
+				} finally { more.disabled = false; }
+			};
+			action( dialog, 'Close', () => dialog.close() );
+			dialog.onclose = () => { dialog.remove(); button.focus(); };
+			( button.closest( '.wpe-ui' ) ?? document.body ).append( dialog );
+			dialog.showModal();
+			void load();
 		} );
 	};
 }

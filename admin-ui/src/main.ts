@@ -9,11 +9,10 @@ import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
-import { type LifecycleAction, runLifecycle } from './core/lifecycle';
+import { bindEditorTrash, type LifecycleAction, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { bindWizard } from './core/wizard';
 import { bindCptDefaults } from './cpt-defaults';
@@ -872,20 +871,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	};
 
-	const editorForm = document.getElementById( 'wpessential-cpt-form' );
-	if ( editorForm ) {
-		const trash = document.createElement( 'button' );
-		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 );
-		trash.setAttribute( 'aria-label', 'Move to Trash' ); trash.title = 'Move to Trash';
-		const syncTrash = (): void => {
-			trash.hidden = ! textInput( 'wpessential-cpt-id' )?.value;
-			trash.disabled = selectInput( 'wpessential-cpt-locked' )?.value === 'locked';
-		};
-		editorForm.addEventListener( 'change', syncTrash );
-		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
-		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-cpt-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
-		editorForm.querySelector( '[data-wpe-builder-publishing-header-actions]' )?.append( trash ); syncTrash();
-	}
+	bindEditorTrash( 'cpt', id => { void lifecycle( 'trash', [ id ] ); } );
 
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;

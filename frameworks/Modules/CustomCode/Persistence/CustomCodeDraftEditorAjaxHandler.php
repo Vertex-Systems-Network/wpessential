@@ -47,7 +47,11 @@ final readonly class CustomCodeDraftEditorAjaxHandler implements AjaxHandlerInte
 			return $this->editor->revision( $payload['id'], $payload['number'], $payload['expected_revision'], $operation === 'restore' );
 		}
 		if ( $operation === 'history' && is_string( $payload['id'] ?? null ) ) {
-			return [ 'items' => $this->editor->history( $payload['id'] ) ];
+			$before = $payload['before'] ?? PHP_INT_MAX;
+			if ( ! is_int( $before ) || $before < 1 ) {
+				throw new InvalidArgumentException( 'Invalid history cursor.' );
+			}
+			return [ 'items' => $this->editor->history( $payload['id'], $before ) ];
 		}
 		if ( $operation === 'validate' && is_array( $payload['record'] ?? null ) ) {
 			$input = $payload['record'];

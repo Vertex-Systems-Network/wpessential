@@ -32,6 +32,8 @@ export interface TableOptions {
 	settingsPanel?: HTMLElement | null;
 	/** Toggles registered WordPress/theme/plugin rows while keeping custom definitions visible. */
 	defaultRowsToggle?: HTMLInputElement | null;
+	/** Allow this module to expose status tab visibility in listing settings. */
+	configureStatusTabs?: boolean;
 	/** Fixed views matched on row state (All / Published / Draft / Locked / Trash); replaces viewsColumn. */
 	views?: Array< { key: string; label: string; match: ( row: HTMLTableRowElement ) => boolean } >;
 	/** Bulk actions: adds a checkbox column with select-all, and a "Bulk actions" select with Apply. */
@@ -156,6 +158,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( options.dateFilter ) filterPrefs.date = options.dateFilter.visible ?? true;
 	if ( options.dateRange ) filterPrefs.dateRange = options.dateRange.visible ?? true;
 	for ( const range of options.ranges ?? [] ) filterPrefs[ `range:${ range.key }` ] = range.visible ?? true;
+	const tabPrefs: Record<string, boolean> = Object.fromEntries( ( options.configureStatusTabs ? options.views ?? [] : [] ).slice( 1 ).map( view => [ view.key, true ] ) );
 	const columnDefaults = { ...columnPrefs };
 	const filterDefaults = { ...filterPrefs };
 	const restoreFlags = ( target: Record<string, boolean>, saved: unknown ): void => {
@@ -165,12 +168,13 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 	};
 	try {
-		const saved = JSON.parse(readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
+		const saved = JSON.parse(readListingSettings( window.localStorage, settingsKey, id ) ?? '{}') as {mode?: string; size?: number; showDefaults?: boolean; tabs?: Record<string, boolean>; columns?: Record<string, boolean>; filters?: Record<string, boolean>};
 		if (saved.mode === 'infinite') state.mode = 'infinite';
 		if ( options.remote ) state.mode = 'pagination';
 		if (Number.isInteger(saved.size) && saved.size! >= 1 && saved.size! <= maxSize) state.size = saved.size!;
 		if ( typeof saved.showDefaults === 'boolean' ) showDefaults = saved.showDefaults;
 		restoreFlags( columnPrefs, saved.columns );
+		restoreFlags( tabPrefs, saved.tabs );
 		// Read positional settings until the next save writes stable schema keys.
 		for ( const [ column, key ] of selectKeys ) {
 			const legacy = saved.filters?.[ `column:${ column }` ];
@@ -183,7 +187,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	// Preserve legacy Name behavior while allowing every module to declare required columns.
 	const requiredColumn = ( col: { key: string; required?: boolean } ): boolean => col.required === true || col.key === 'name';
 	for ( const col of options.columns ?? [] ) if ( requiredColumn( col ) ) columnPrefs[ col.key ] = true;
-	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,columns:columnPrefs,filters:filterPrefs})); } catch {} };
+	const saveSettings = (): void => { try { window.localStorage.setItem(settingsKey, JSON.stringify({mode:state.mode,size:state.size,showDefaults,tabs:tabPrefs,columns:columnPrefs,filters:filterPrefs})); } catch {} };
 	const applyColumnVisibility = (): void => {
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
@@ -226,6 +230,28 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			check.dataset.wpeColumnSetting = col.key;
 			check.addEventListener('change',()=>{columnPrefs[col.key]=check.checked;saveSettings();applyColumnVisibility();});
 			label.append(check,document.createTextNode(col.label)); settingsPanel.append(label);
+		}
+		if ( options.configureStatusTabs && options.views && options.views.length > 1 ) {
+			settingsPanel.append( el( 'h4', {}, 'Status tabs' ) );
+			for ( const view of options.views.slice( 1 ) ) {
+				const label = el( 'label', { class: 'wpe-ui-table-settings__row' } );
+				const check = document.createElement( 'input' );
+				check.type = 'checkbox';
+				check.dataset.wpeTabSetting = view.key;
+				check.checked = tabPrefs[ view.key ] !== false;
+				check.addEventListener( 'change', () => {
+					tabPrefs[ view.key ] = check.checked;
+					saveSettings();
+					if ( !check.checked && state.view === view.key ) {
+						state.view = options.views?.[ 0 ]?.key ?? '';
+						state.page = 1;
+						state.shown = state.size;
+					}
+					apply();
+				} );
+				label.append( check, document.createTextNode( 'Show ' + view.label + ' tab' ) );
+				settingsPanel.append( label );
+			}
 		}
 		settingsPanel.append(el('h4',{},'Filters'));
 		const addFilterSetting = ( key: string, labelText: string ): void => {
@@ -272,6 +298,10 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		reset.addEventListener( 'click', () => {
 			Object.assign( columnPrefs, columnDefaults );
 			Object.assign( filterPrefs, filterDefaults );
+			for ( const check of settingsPanel.querySelectorAll<HTMLInputElement>( '[data-wpe-tab-setting]' ) ) {
+				tabPrefs[ check.dataset.wpeTabSetting! ] = true;
+				check.checked = true;
+			}
 			for ( const column of options.columns ?? [] ) {
 				if ( requiredColumn( column ) ) columnPrefs[ column.key ] = true;
 			}
@@ -613,7 +643,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	};
 
 	function renderFixedViews( all: HTMLTableRowElement[] ): void {
-		const list = options.views ?? [];
+		const list = ( options.views ?? [] ).filter( view => tabPrefs[ view.key ] !== false );
 		if ( ! list.some( ( view ) => view.key === state.view ) ) {
 			state.view = list[ 0 ]?.key ?? '';
 		}

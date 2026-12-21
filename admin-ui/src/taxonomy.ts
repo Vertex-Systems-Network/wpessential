@@ -7,11 +7,10 @@ import { registrationListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import { revealBuilderReport } from './core/builder-polish';
 import { bindBuilderWorkspace } from './core/builder-workspace';
-import { icon } from './core/controls';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels } from './core/levels';
-import { type LifecycleAction, runLifecycle } from './core/lifecycle';
+import { bindEditorTrash, type LifecycleAction, runLifecycle } from './core/lifecycle';
 import { enhanceTable } from './core/table';
 import { duplicatePayload } from './core/duplicate';
 import { bindWizard } from './core/wizard';
@@ -1236,28 +1235,7 @@ function boot(): void {
 		} );
 	};
 
-	const editorForm = document.getElementById( 'wpessential-taxonomy-form' );
-	if ( editorForm ) {
-		const trash = document.createElement( 'button' );
-		trash.type = 'button'; trash.className = 'wpe-ui-button wpe-ui-button--danger'; trash.innerHTML = icon( 'trash', 14 );
-		trash.setAttribute( 'aria-label', 'Move to Trash' ); trash.title = 'Move to Trash';
-		const syncTrash = (): void => {
-			trash.hidden = ! textInput( 'wpessential-taxonomy-id' )?.value;
-			trash.disabled = selectInput( 'wpessential-taxonomy-locked' )?.value === 'locked';
-		};
-		editorForm.addEventListener( 'change', syncTrash );
-		new MutationObserver( syncTrash ).observe( editorForm, { attributes: true, subtree: true, attributeFilter: [ 'value' ] } );
-		trash.addEventListener( 'click', () => { const id = textInput( 'wpessential-taxonomy-id' )?.value; if ( id ) void lifecycle( 'trash', [ id ] ); } );
-		const attachTrash = (): boolean => {
-			const slot = editorForm.querySelector( '[data-wpe-builder-publishing-header-actions]' );
-			if ( ! slot ) return false;
-			slot.append( trash );
-			return true;
-		};
-		const workspaceObserver = new MutationObserver( () => { if ( attachTrash() ) workspaceObserver.disconnect(); } );
-		if ( ! attachTrash() ) workspaceObserver.observe( editorForm, { childList: true, subtree: true } );
-		syncTrash();
-	}
+	bindEditorTrash( 'taxonomy', id => { void lifecycle( 'trash', [ id ] ); } );
 
 	root.addEventListener( 'click', ( event ) => {
 		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;
