@@ -26,6 +26,17 @@ final readonly class CustomCodeDraftEditor {
 
 	/** @param array<string,mixed> $input @return array<string,mixed> */
 	public function save( array $input, int $authorId ): array {
+		$record = $this->prepare( $input, $authorId );
+		return $this->read( $this->repository->save( $record ) );
+	}
+
+	/** @param array<string,mixed> $input */
+	public function validate( array $input, int $authorId ): void {
+		$this->prepare( $input, $authorId );
+	}
+
+	/** @param array<string,mixed> $input @return array<string,mixed> */
+	private function prepare( array $input, int $authorId ): array {
 		$id = $input['id'] ?? null;
 		$create = $id === null;
 		if ( ! $create && ( ! is_string( $id ) || preg_match( '/^[a-z0-9]{1,32}$/D', $id ) !== 1 ) ) {
@@ -94,8 +105,7 @@ final readonly class CustomCodeDraftEditor {
 		if ( isset( $input['save_status'] ) ) {
 			$record['display_rules']['inert'] = $status !== 'active';
 		}
-		$savedId = $this->repository->save( $record );
-		return $this->read( $savedId );
+		return $record;
 	}
 
 	/** @return list<array<string,mixed>> */
@@ -235,7 +245,7 @@ final readonly class CustomCodeDraftEditor {
 			$record['breakpoint_ids'] = $device === 'all' ? [] : [ $device ];
 			$record['display_rules']['scope'] = $record['display_rules']['legacy_context'] ?? 'public';
 		}
-		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
+		$keys = [ 'id', 'name', 'description', 'language', 'source_code', 'priority', 'hook_location', 'status', 'is_locked', 'revision_no', 'created_at', 'updated_at', 'shortcode_key', 'display_rules', 'breakpoint_ids' ];
 		$view = array_intersect_key( $record, array_fill_keys( $keys, true ) );
 		$view['is_locked'] = ! empty( $record['is_locked'] );
 		$view['revision_no'] = (int) ( $record['revision_no'] ?? 0 );

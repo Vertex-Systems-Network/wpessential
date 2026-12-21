@@ -989,6 +989,8 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
       return reply({ id: draft.id, revision: draft.revision_no, status: draft.status, is_locked: false });
     }
     expect(body.get('type')).toBe('custom-code.editor');
+    if (payload.operation === 'validate') return reply({ valid: true });
+    if (payload.operation === 'export-php') return reply({ code: "add_action( 'wp_head', static function () {} );" });
     if (payload.operation === 'history') return reply({ items: [
       { revision_no: 2, reason: 'edit', created_at: '2026-12-20 10:00:00' },
       { revision_no: 1, reason: 'create', created_at: '2026-12-20 09:00:00' },
@@ -1121,23 +1123,31 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
   await expectTargeting();
   await expect(field('description')).toHaveValue('Second revision');
   await form.getByRole('button', { name: 'Revision history' }).click();
-  await expect(form.locator('[data-wpe-builder-card="activity"]')).toContainText('#2 · edit');
-  await form.getByRole('button', { name: 'Compare #1' }).click();
+  const history = page.getByRole('dialog', { name: 'Revision history' });
+  await expect(history).toContainText('#2 · edit');
+  await history.getByRole('button', { name: 'Compare #1' }).click();
   const comparison = page.getByRole('dialog', { name: 'Compare saved revisions' });
   await expect(comparison).toContainText('Initial revision');
   await expect(comparison).toContainText('Second revision');
   await comparison.getByRole('button', { name: 'Restore as draft' }).click();
   await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Cancel' }).click();
   await comparison.getByRole('button', { name: 'Close' }).click();
+  await history.getByRole('button', { name: 'Close', exact: true }).click();
+  await form.getByRole('button', { name: 'Validate', exact: true }).click();
+  await expect(field('validation')).toContainText('Validation passed');
+  await form.getByRole('button', { name: 'Export PHP code' }).click();
+  const php = page.getByRole('dialog', { name: 'Export PHP code' });
+  await expect(php).toContainText('wp_head');
+  await expect(php.getByRole('button', { name: 'Send via email' })).toBeVisible();
+  await php.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Export JSON' }).click();
   const exported = page.getByRole('dialog', { name: 'Custom Code export' });
   await expect(exported.getByRole('link', { name: 'Download JSON' })).toHaveAttribute('download', 'custom-code-browser1.json');
-  await exported.getByRole('button', { name: 'Close', exact: true }).click();
-  const email = form.getByRole('button', { name: 'Send via email' });
-  await email.click();
-  await form.getByLabel('Email recipient').fill('test@example.com');
-  await email.click();
+  await exported.getByRole('button', { name: 'Send via email' }).click();
+  await exported.getByLabel('Recipient email').fill('test@example.com');
+  await exported.getByRole('button', { name: 'Send email' }).click();
   await page.getByRole('dialog', { name: 'Email saved code?' }).getByRole('button', { name: 'Cancel' }).click();
+  await exported.getByRole('button', { name: 'Close', exact: true }).click();
   await form.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(add).toBeFocused();
 

@@ -1,3 +1,4 @@
+import { bindImportFile } from './core/import-file';
 import { builderRequest } from './core/builder-request';
 import { readTransfer } from './core/transfer-json';
 import { importPreviewGuard } from './core/import-preview';
@@ -460,6 +461,7 @@ function ensureSection(): void {
 	invalidatePreview();
 	const source = previewSource();
 	if ( source ) {
+		bindImportFile( section, source, document.getElementById( STATUS_ID )!, document.getElementById( PREVIEW_ID )!.parentElement! );
 		Object.defineProperty( source, 'wpeImportReviewed', {
 			get: () => Boolean( lastReport?.valid && reviewed?.() ),
 		} );

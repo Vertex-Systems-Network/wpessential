@@ -1,3 +1,6 @@
+import { bindLevels } from './levels';
+import { bindBuilderReport, revealBuilderReport } from './builder-polish';
+import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
 import { snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
@@ -233,7 +236,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			// Create one instance per language. Avoid stale WordPress form listeners from earlier modes.
 			const options = settings.codemirror as Record<string, unknown> | undefined;
 			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, lineNumbers: true, autoCloseBrackets: true, matchBrackets: true, autoCloseTags: [ 'html', 'xml' ].includes( language.value ), lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
-			editor.on( 'change', instance => { if ( instance === editor ) source.value = instance.getValue(); } );
+			editor.on( 'change', instance => { if ( instance === editor ) { source.value = instance.getValue(); code.changed(); clearReport( 'custom-code' ); } } );
 			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
 		}
 	};
@@ -289,6 +292,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
+		clearReport( 'custom-code' );
 		if ( identity ) identity.value = record?.id ?? '';
 		if ( revision ) revision.value = record ? String( record.revision_no ) : '';
 		name.value = record?.name ?? '';
@@ -321,7 +325,9 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( storedDevices.some( id => !defaultDevices.has( id ) ) ) feedback.textContent = 'Some saved devices are disabled. Choose enabled devices to replace the saved selection.';
 		view( record ? record.id : 'new' );
 		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
+			bindLevels( 'custom-code' );
 			bindBuilderWorkspace( form, snippetWorkspace );
+			bindBuilderReport( form, 'custom-code' );
 			bindWizard( form, { prefix: 'custom-code' } );
 		}
 		tools( form, record, feedback, () => {
@@ -397,15 +403,6 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				pageIds.focus();
 				return null;
 			}
-			return { contents, numericPriority, excluded, rulesChanged, ids };
-		},
-		validate: () => form.checkValidity(),
-		blocked: () => { openCode(); },
-		save: async ( { contents, numericPriority, excluded, rulesChanged, ids } ) => {
-			setPending( true );
-			if ( status.value === 'active' && !await confirmDialog( {
-				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
-			} ) ) { openCode(); return; }
 			const record: Record<string, unknown> = {
 				save_status: status.value, confirm_activation: status.value === 'active',
 				name: name.value, description: description.value, language: language.value,
@@ -428,6 +425,31 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 				record.id = selected.id;
 				record.expected_revision = Number( selected.revision_no );
 			}
+			return record;
+		},
+		clear: () => clearReport( 'custom-code' ),
+		validateButton: form.querySelector( '#wpessential-custom-code-validate' ),
+		validate: async ( record, saving ) => {
+			if ( !form.reportValidity() ) return false;
+			if ( saving ) return true;
+			setPending( true );
+			try {
+				const result = await ajax<{valid:boolean}>( 'custom-code.editor', { operation: 'validate', record } );
+				if ( !result.valid ) throw new Error( 'Validation failed.' );
+				renderReport( 'custom-code', { valid: true, issues: [] } );
+				return true;
+			} catch ( error ) {
+				renderReport( 'custom-code', { valid: false, issues: [ { severity: 'blocked', message: error instanceof Error ? error.message : 'Validation failed.' } ] } );
+				return false;
+			} finally { setPending( false ); openCode(); }
+		},
+		reveal: () => revealBuilderReport( 'custom-code' ),
+		blocked: () => { if ( !editor ) openCode(); },
+		save: async record => {
+			setPending( true );
+			if ( status.value === 'active' && !await confirmDialog( {
+				title: 'Save and run this revision?', message: 'Code will run on matching requests within the selected UTC window.', confirmLabel: 'Save active', tone: 'danger',
+			} ) ) { openCode(); return; }
 			const saved = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'save', record } );
 			if ( !editable( saved ) || saved.status !== status.value || ( selected
 				? saved.id !== selected.id || Number( saved.revision_no ) !== Number( selected.revision_no ) + 1
@@ -447,20 +469,24 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		const request = ++sequence;
 		setPending( true );
 		feedback.textContent = 'Loading managed draft…';
-		announce( 'Loading managed draft…' );
+		wrapper.hidden = false;
+		panel.hidden = true;
+		wrapper.dataset.loading = 'true';
 		try {
 			const record = await ajax<ManagedDraft>( 'custom-code.editor', { operation: 'read', id } );
 			if ( request !== sequence ) return;
 			if ( !editable( record ) || record.id !== id ) throw new Error( 'This managed draft is unavailable for editing.' );
+			delete wrapper.dataset.loading;
 			setPending( false );
 			show( record );
 		} catch ( error ) {
 			if ( request === sequence ) {
 				feedback.textContent = error instanceof Error ? error.message : 'Managed draft could not be loaded.';
+				wrapper.hidden = true; panel.hidden = false;
 				announce( feedback.textContent );
 			}
 		} finally {
-			if ( request === sequence ) setPending( false );
+			if ( request === sequence ) { delete wrapper.dataset.loading; setPending( false ); }
 		}
 	};
 }
@@ -501,7 +527,8 @@ export function initCustomCodeList(): void {
 		} );
 		feedback.setAttribute( 'role', 'status' );
 		feedback.className = 'wpe-ui-muted';
-		table.before( feedback );
+		feedback.classList.add( 'wpe-list-feedback' );
+		( table.closest( '.wpe-ui-builder__layout' ) ?? table ).before( feedback );
 		let busy = false;
 		const allowed = ( action: string, definition: LifecycleDefinition ): boolean =>
 			action === 'publish' ? !definition.payload.locked && [ 'draft', 'inactive' ].includes( definition.status ) && definition.payload.runnable === true :
@@ -593,7 +620,13 @@ export function initCustomCodeList(): void {
 							if ( !allowed( action, definition ) && !( action === 'edit' && panel?.querySelector( '[data-wpe-managed-add]' ) && !definition.payload.locked && [ 'draft', 'inactive', 'published' ].includes( definition.status ) ) ) button.remove();
 						} );
 						for ( const node of Array.from( actions.childNodes ) ) if ( node.nodeType === Node.TEXT_NODE ) node.remove();
-						row.querySelector( '[data-wpe-column="name"]' )?.append( actions );
+						const cell = row.querySelector<HTMLElement>( '[data-wpe-column="name"]' );
+						if ( cell ) {
+							const title = document.createElement( 'strong' );
+							title.textContent = cell.textContent;
+							cell.tabIndex = 0;
+							cell.replaceChildren( title, actions );
+						}
 					}
 					return row;
 				},

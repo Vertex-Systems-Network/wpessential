@@ -17,6 +17,7 @@ use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Attributes;
 use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderLoading;
 use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
@@ -235,11 +236,7 @@ final class TaxonomyAdminController {
 		}
 		echo '<div id="wpessential-taxonomy-notice" class="notice inline wpessential-cpt-notice" role="status" aria-live="polite" hidden><p></p></div>';
 		echo '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--' . esc_attr( $view ) . '">';
-		echo '<div class="wpe-ui-builder-loading" role="status"><span class="screen-reader-text">' . esc_html__( 'Loading editor', 'wpessential' ) . '</span><div class="wpe-ui-builder-loading__main">';
-		for ( $loadingRow = 0; $loadingRow < ( $view === 'list' ? 8 : 5 ); ++$loadingRow ) {
-			echo '<div class="wpe-ui-builder-loading__row"><span></span><span></span></div>';
-		}
-		echo '</div><div class="wpe-ui-builder-loading__sidebar"><span></span><span></span><span></span></div></div>';
+		echo BuilderLoading::render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared loading state.
 		if ( $view === 'list' ) {
 			$this->existing?->renderPage();
 			$this->renderDefinitions( $definitions );

@@ -9,7 +9,7 @@ type Bootstrap = { ajaxUrl: string; ajaxAction: string; routes: { exportPhp?: Ex
 
 // Only the declarative PHP subset emitted by the server is highlighted.
 // Text nodes preserve exact source and never interpret PHP strings as HTML.
-function highlightPhp( source: string ): HTMLElement {
+export function highlightPhp( source: string ): HTMLElement {
 	const code = document.createElement( 'code' );
 	const tokens = /\/\/[^\r\n]*|'(?:\\[\s\S]|[^'\\])*'|\b(?:static|function|if|return|true|false|null)\b|\b(?:add_action|taxonomy_exists|post_type_exists|register_taxonomy|register_post_type)\b|\b\d+(?:\.\d+)?\b/g;
 	let offset = 0;
@@ -27,9 +27,7 @@ function highlightPhp( source: string ): HTMLElement {
 	return code;
 }
 
-function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HTMLElement, id: string, revision: number ): void {
-	const route = bootstrap.routes.emailPhp;
-	if ( ! route ) return;
+export function emailPanel( dialog: HTMLDialogElement, actions: HTMLElement, format: 'PHP' | 'JSON', deliver: ( values: {recipient:string;subject:string;message:string} ) => Promise<boolean> ): void {
 	const toggle = document.createElement( 'button' );
 	toggle.type = 'button';
 	toggle.className = 'wpe-ui-button wpe-ui-button--secondary';
@@ -38,7 +36,7 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 	const panel = document.createElement( 'form' );
 	panel.className = 'wpe-ui-builder-export__email';
 	panel.hidden = true;
-	panel.setAttribute( 'aria-label', 'Email PHP export' );
+	panel.setAttribute( 'aria-label', 'Email ' + format + ' export' );
 	const field = ( caption: string, input: HTMLInputElement | HTMLTextAreaElement ): void => {
 		const label = document.createElement( 'label' );
 		label.append( document.createTextNode( caption ), input );
@@ -54,7 +52,7 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 	subject.type = 'text';
 	subject.required = true;
 	subject.maxLength = 160;
-	subject.value = 'WPEssential PHP registration export';
+	subject.value = 'WPEssential ' + format + ' export';
 	field( 'Subject', subject );
 	const note = document.createElement( 'textarea' );
 	note.maxLength = 1000;
@@ -78,10 +76,7 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 		send.disabled = true;
 		status.textContent = '';
 		try {
-			const data = await builderRequest( bootstrap, route, {
-				id, expected_revision: revision, recipient: recipient.value, subject: subject.value, message: note.value,
-			}, 'Email could not be sent.' ) as { sent?: boolean; error?: string } | undefined;
-			if ( !data?.sent ) throw new Error( data?.error ?? 'Email could not be sent.' );
+			if ( !await deliver( { recipient: recipient.value, subject: subject.value, message: note.value } ) ) return;
 			status.textContent = 'Email accepted by the site mail service.';
 		} catch ( error ) {
 			status.textContent = error instanceof Error ? error.message : 'Email could not be sent.';
@@ -91,6 +86,18 @@ function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HT
 	} );
 	actions.prepend( toggle );
 	dialog.append( panel );
+}
+
+function bindEmail( bootstrap: Bootstrap, dialog: HTMLDialogElement, actions: HTMLElement, id: string, revision: number, format: 'PHP' | 'JSON' = 'PHP' ): void {
+	const route = bootstrap.routes.emailPhp;
+	if ( !route ) return;
+	emailPanel( dialog, actions, format, async values => {
+		const data = await builderRequest( bootstrap, route, {
+			id, expected_revision: revision, ...values, ...( format === 'JSON' ? { format: 'json' } : {} ),
+		}, 'Email could not be sent.' ) as { sent?: boolean; error?: string } | undefined;
+		if ( !data?.sent ) throw new Error( data?.error ?? 'Email could not be sent.' );
+		return true;
+	} );
 }
 
 export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxonomy', sidebar: HTMLElement, bootstrapId: string ): void {
@@ -148,6 +155,7 @@ export function bindBuilderExport( form: HTMLFormElement, prefix: 'cpt' | 'taxon
 				const safeKey = data.key.replace( /[^a-z0-9_-]/gi, '-' ).slice( 0, 60 );
 				previewTransfer( jsonButton, {
 					id: 'wpe-builder-json-export',
+					email: ( dialog, actions ) => bindEmail( bootstrap, dialog, actions, id, revision, 'JSON' ),
 					title: 'Export JSON',
 					description: [ 'Saved registration revision ' + revision + '.', ...( data.warnings ?? [] ) ].join( ' ' ),
 					filename: prefix + '-' + safeKey + '-r' + revision + '.json',

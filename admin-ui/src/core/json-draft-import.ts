@@ -1,3 +1,4 @@
+import { bindImportFile } from './import-file';
 import { commitTransfer, readTransfer } from './transfer-json';
 import { importPreviewGuard } from './import-preview';
 
@@ -9,6 +10,7 @@ export interface JsonDraftImportConfig {
 	validMessage: string;
 	readyMessage: string;
 	formattedMessage: string;
+	maxLength?: number;
 }
 
 export type ImportRequest = ( commit: boolean, payload: Record< string, unknown > ) => Promise< unknown >;
@@ -67,7 +69,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		const source = document.createElement( 'textarea' );
 		source.id = label.htmlFor;
 		source.rows = 18;
-		source.maxLength = 262144;
+		source.maxLength = config.maxLength ?? 262144;
 		source.className = 'wpe-ui-cptui-json-editor__input';
 		source.setAttribute( 'spellcheck', 'false' );
 		source.setAttribute( 'autocapitalize', 'off' );
@@ -77,6 +79,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		editor.append( toolbar, code );
 		const status = document.createElement( 'p' );
 		status.className = 'wpe-ui-cptui-import__status';
+		bindImportFile( dialog, source, status, toolbar );
 		status.setAttribute( 'role', 'status' );
 		const report = document.createElement( 'pre' );
 		report.tabIndex = 0;
