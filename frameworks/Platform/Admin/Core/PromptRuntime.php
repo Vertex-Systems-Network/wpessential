@@ -22,7 +22,7 @@ final readonly class PromptRuntime {
 			throw new InvalidArgumentException( 'Review and confirm a prompt up to 8 KiB.' );
 		}
 		$client = $this->client ?? 'wp_ai_client_prompt';
-		if ( ! is_callable( $client ) ) {
+		if ( $this->client === null && ! function_exists( 'wp_ai_client_prompt' ) ) {
 			return [ 'error' => 'WordPress AI Client is unavailable.' ];
 		}
 		$key = 'wpe_prompt_' . get_current_user_id();

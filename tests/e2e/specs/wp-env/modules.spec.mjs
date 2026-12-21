@@ -494,6 +494,11 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
         $id = $editor->save($data, get_current_user_id())['id'];
         try {
+          $draftRow = $editor->read($id);
+          $day = substr($draftRow['updated_at'], 0, 10);
+          $listing = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel($repo);
+          $results = $listing->list(['view'=>'draft','search'=>$draftRow['shortcode_key'],'display_date'=>true,'order_by'=>'display_date','activated_from'=>$day,'activated_to'=>$day]);
+          if ($results['total'] !== 1 || $results['items'][0]['author_name'] !== wp_get_current_user()->display_name) throw new RuntimeException('Draft display date or author mismatch');
           $inspection = $handler->handle(['operation'=>'inspect','mode'=>'html','source'=>'<p onclick="remove()">Hello</p>']);
           if ($inspection['proposal'] !== '<p>Hello</p>') throw new RuntimeException('Unsafe attribute retained');
           $calls = [];
@@ -840,7 +845,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
           'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->' .
             '<!-- wp:wpessential/snippet ' . wp_json_encode(['snippetKey'=>$record['shortcode_key'],'label'=>'Block','wrapperClass'=>'native-placement']) . ' /-->']);
-        echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
+        $diagnostic = $editor->save(['name'=>'Script attribution','description'=>'QA','language'=>'javascript','priority'=>10,'hook_location'=>'footer_before',
+          'source_code'=>'window.dispatchEvent(new ErrorEvent("error", {message:"Synthetic diagnostic"}));','save_status'=>'active','confirm_activation'=>true,
+          'display_rules'=>['condition'=>'pages','page_ids'=>[$post]]], get_current_user_id());
+        echo wp_json_encode(['post'=>$post,'id'=>$record['id'],'diagnostic'=>$diagnostic['id'],'key'=>$diagnostic['diagnostic_key']]);
       `));
       const preview = await page.context().newPage();
       try {
@@ -853,17 +861,23 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           echo str_contains($php, 'is_singular') && str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
         `)).toBe('ok');
         await preview.goto(BASE + '/?page_id=' + manual.post);
+        const diagnosticKey = 'wpe-js-error:' + manual.key;
+        expect(await preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toMatch(/^[0-9]+$/);
+        await preview.evaluate(key => sessionStorage.removeItem(key), diagnosticKey);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
         await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
         await expect(preview.locator('.native-placement span')).toHaveText(/^Block [0-9]{4}$/);
         await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(2);
         await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
         await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
+        expect(await preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toBeNull();
       } finally {
         await preview.close();
         run(database + String.raw`
           wp_delete_post(${Number(manual.post)}, true);
           $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.diagnostic}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.diagnostic}'] + $scope);
           $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.id}'] + $scope);
           $wpdb->delete($tables->snippets, ['id'=>'${manual.id}'] + $scope);
         `);

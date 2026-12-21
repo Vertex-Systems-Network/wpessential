@@ -84,7 +84,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 		hook_location: hooks[ hook ] ?? hook,
 		display_on: targets > 0 ? `${ targets } conditions` : '—',
 		tags: tags.join( ', ' ),
-		by: authorId !== '' ? `User #${ authorId }` : '—',
+		by: value( item, 'author_name' ) || ( authorId !== '' ? `User #${ authorId }` : '—' ),
 		status: statusLabels.get( status ) ?? status,
 		date: value( item, 'activated_at' ) || value( item, 'updated_at' ) || value( item, 'created_at' ),
 	};
@@ -107,6 +107,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	const priorityRange = request.ranges.priority;
 	if ( priorityRange?.min !== undefined && priorityRange.min !== '' ) payload.priority_min = Number( priorityRange.min );
 	if ( priorityRange?.max !== undefined && priorityRange.max !== '' ) payload.priority_max = Number( priorityRange.max );
+	if ( request.date || request.dateFrom || request.dateTo ) payload.display_date = true;
 	if ( request.date !== '' ) {
 		payload.activated_from = request.date;
 		payload.activated_to = request.date;
@@ -116,7 +117,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	}
 	if ( request.sort ) {
 		const key = customCodeListingSchema.columns[ request.sort.column ]?.key;
-		const orderBy = key === 'date' ? 'activated_at' : key === 'priority' || key === 'name' ? key : undefined;
+		const orderBy = key === 'date' ? 'display_date' : key === 'priority' || key === 'name' ? key : undefined;
 		if ( orderBy ) {
 			payload.order_by = orderBy;
 			payload.order = request.sort.direction === 'descending' ? 'DESC' : 'ASC';

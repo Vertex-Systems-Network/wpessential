@@ -40,7 +40,7 @@ final readonly class CustomCodeListReadModel {
 		'content_before',
 		'content_after',
 	];
-	private const ORDER_BY      = [ 'name', 'priority', 'updated_at', 'activated_at' ];
+	private const ORDER_BY      = [ 'name', 'priority', 'updated_at', 'activated_at', 'display_date' ];
 
 	public function __construct( private CustomCodeRepositoryInterface $repository ) {}
 
@@ -87,6 +87,12 @@ final readonly class CustomCodeListReadModel {
 			array_map( static fn ( array $row ): string => (string) ( $row['id'] ?? '' ), $rows ),
 		);
 
+		if ( function_exists( 'cache_users' ) && current_user_can( 'list_users' ) ) {
+			$authors = array_filter( array_unique( array_map( 'intval', array_column( $rows, 'author_id' ) ) ) );
+			if ( $authors !== [] ) {
+				cache_users( array_values( $authors ) );
+			}
+		}
 		$views = [
 			'all'      => $this->repository->count( $filters ),
 			'active'   => $this->repository->count( $filters + [ 'status' => 'active' ] ),
@@ -114,6 +120,9 @@ final readonly class CustomCodeListReadModel {
 	 */
 	private function filters( array $request ): array {
 		$filters = [];
+		if ( ( $request['display_date'] ?? false ) === true ) {
+			$filters['display_date'] = true;
+		}
 		foreach (
 			[
 				'search'        => 120,
@@ -184,6 +193,12 @@ final readonly class CustomCodeListReadModel {
 			$tags = array_merge( $tags, $organization['tags'] );
 		}
 		$flags = [];
+		if ( ! empty( $row['author_id'] ) && function_exists( 'get_userdata' ) && current_user_can( 'list_users' ) ) {
+			$author = get_userdata( (int) $row['author_id'] );
+			if ( $author ) {
+				$flags['author_name'] = (string) $author->display_name;
+			}
+		}
 		if ( isset( $row['display_rules']['review']['state'] ) ) {
 			$flags['review_state'] = (string) $row['display_rules']['review']['state'];
 		}
