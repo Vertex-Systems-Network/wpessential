@@ -502,6 +502,7 @@ final class SiteKitSnippets {
 				$attributes = [ 'id' => 'wpe-snippet-' . self::id( $snippet['id'] ) ];
 				if ( isset( $snippet['diagnostic_key'] ) && BuilderPermissions::canManageSource() ) {
 					$attributes['data-wpe-diagnostic'] = $snippet['diagnostic_key'];
+					$snippet['code'] .= "\n//# sourceURL=wpe-snippet-" . str_replace( ':', '-', $snippet['diagnostic_key'] ) . ".js\n";
 				}
 				$out .= wp_get_inline_script_tag( $snippet['code'], $attributes );
 			} elseif ( $snippet['type'] === 'html' ) {

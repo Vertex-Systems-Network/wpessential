@@ -826,10 +826,56 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         await importer.getByRole('button', { name: 'Preview import' }).click();
         await expect(importer).toContainText('Name conflict');
         await importer.getByRole('button', { name: 'Close', exact: true }).click();
+        // Exercise the actual AJAX handlers and persisted revisions after removing the fixture route.
+        await page.reload({ waitUntil: 'load' });
+        await listSearch.fill(importNames[0]);
+        await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
+        const liveRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]').filter({ hasText: importNames[0] });
+        const editSaved = async () => {
+          await liveRow.locator('[data-wpe-column="name"]').hover();
+          await liveRow.locator('[data-wpe-row-action="edit"]').click();
+          await expect(managedEditor.getByLabel('Name')).toHaveValue(importNames[0]);
+        };
+        await editSaved();
+        await managedEditor.getByLabel('Description').fill('Saved revision two');
+        if (!await phpEditor.isVisible()) await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
+        await phpEditor.evaluate(node => node.CodeMirror.setValue('body{colro:red}'));
+        await checkCode.click();
+        await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+        await expect(managedEditor.getByLabel('Source code')).toHaveValue('body{color:red}');
+        const saveDraft = managedEditor.getByRole('button', { name: 'Save draft', exact: true });
+        await saveDraft.click();
+        await expect(managedEditor).toBeHidden();
+        await editSaved();
+        await managedEditor.getByRole('button', { name: 'Export PHP code' }).click();
+        const exportedPhp = page.getByRole('dialog', { name: 'Export PHP code' });
+        await expect(exportedPhp).toContainText('wp_head');
+        await expect(exportedPhp).toContainText('body{color:red}');
+        await exportedPhp.getByRole('button', { name: 'Close', exact: true }).click();
+        await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+        const revisions = page.getByRole('dialog', { name: 'Revision history' });
+        await revisions.getByRole('button', { name: 'View revision 1' }).click();
+        await expect(revisions.locator('.wpe-ui-builder-history__new')).toContainText(['Saved revision two']);
+        await revisions.getByRole('button', { name: 'Restore as draft' }).click();
+        await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Restore draft' }).click();
+        await expect(managedEditor).toBeHidden();
+        await editSaved();
+        await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+        await managedEditor.locator('#wpessential-custom-code-locked').selectOption('locked');
+        await saveDraft.click();
+        await expect(managedEditor).toBeHidden();
+        await liveRow.locator('[data-wpe-column="name"]').hover();
+        await liveRow.locator('[data-wpe-row-action="unlock"]').click();
+        await editSaved();
+        await managedEditor.getByRole('button', { name: 'Move to Trash' }).click();
+        await page.getByRole('dialog', { name: /Move this managed snippet/ }).getByRole('button', { name: 'Move to Trash' }).click();
+        await expect(managedEditor).toBeHidden();
+        await expect(liveRow).toHaveCount(0);
+        expect(run(database + "$rows = $repo->query(['status'=>'trash']); echo in_array('" + importNames[0] + "', array_column($rows, 'name'), true) ? 'trashed' : 'missing';")).toBe('trashed');
       } finally {
         run(database + String.raw`
           foreach (${JSON.stringify(importNames)} as $name) {
-            foreach ($repo->query(['search'=>$name]) as $entry) {
+            foreach ($repo->query(['search'=>$name,'status'=>['draft','trash','inactive','active']]) as $entry) {
               if ($entry['name'] !== $name) continue;
               $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
               $wpdb->delete($tables->revisions, ['snippet_id'=>$entry['id']] + $scope);
@@ -846,7 +892,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->' .
             '<!-- wp:wpessential/snippet ' . wp_json_encode(['snippetKey'=>$record['shortcode_key'],'label'=>'Block','wrapperClass'=>'native-placement']) . ' /-->']);
         $diagnostic = $editor->save(['name'=>'Script attribution','description'=>'QA','language'=>'javascript','priority'=>10,'hook_location'=>'footer_before',
-          'source_code'=>'window.dispatchEvent(new ErrorEvent("error", {message:"Synthetic diagnostic"}));','save_status'=>'active','confirm_activation'=>true,
+          'source_code'=>'setTimeout(function(){ throw new Error("Async diagnostic"); }, 0);','save_status'=>'active','confirm_activation'=>true,
           'display_rules'=>['condition'=>'pages','page_ids'=>[$post]]], get_current_user_id());
         echo wp_json_encode(['post'=>$post,'id'=>$record['id'],'diagnostic'=>$diagnostic['id'],'key'=>$diagnostic['diagnostic_key']]);
       `));
@@ -862,7 +908,7 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         `)).toBe('ok');
         await preview.goto(BASE + '/?page_id=' + manual.post);
         const diagnosticKey = 'wpe-js-error:' + manual.key;
-        expect(await preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toMatch(/^[0-9]+$/);
+        await expect.poll(() => preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toMatch(/^[0-9]+$/);
         await preview.evaluate(key => sessionStorage.removeItem(key), diagnosticKey);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
         await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
