@@ -5,7 +5,7 @@ import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
 import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
-import { confirmDialog } from './dialog';
+import { confirmDialog, confirmDiscard } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { builderListing } from './builder-listing';
 import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
@@ -316,15 +316,13 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		let confirmed = false;
 		setPending( true );
 		try {
-			confirmed = await confirmDialog( {
-				title: resetting ? 'Reset draft?' : 'Discard unsaved changes?',
-				message: resetting
-					? ( selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?' )
-					: 'Your edits since the last save will be lost.',
-				confirmLabel: resetting ? 'Reset draft' : 'Discard changes',
+			confirmed = resetting ? await confirmDialog( {
+				title: 'Reset draft?',
+				message: selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?',
+				confirmLabel: 'Reset draft',
 				cancelLabel: 'Keep editing',
 				tone: 'danger',
-			} );
+			} ) : await confirmDiscard();
 			return confirmed;
 		} finally {
 			setPending( false );
