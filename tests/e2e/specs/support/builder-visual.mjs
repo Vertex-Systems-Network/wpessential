@@ -41,6 +41,10 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
     const snapshot = (locator, state) => capture(page, testInfo, locator, prefix + '-' + state);
     const root = await listing();
     await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    // Enhancement precedes AJAX hydration. Compare populated lists on both builds.
+    if (surface === 'taxonomy') {
+      await expect(root.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
+    }
     await setMode(page, mode);
     const settings = page.locator('#wpessential-' + surface + '-table-settings');
     const drawer = page.locator('#wpessential-' + surface + '-table-settings-panel');
@@ -157,6 +161,10 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     };
     const list = await listing();
     await expect(list).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    // Enhancement precedes AJAX hydration. Compare populated lists on both builds.
+    if (surface === 'taxonomy') {
+      await expect(list.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
+    }
     await setMode(page, mode);
     await save('list', list.locator('.wpe-ui-builder__list').first());
     await page.locator('#wpessential-' + surface + '-table-settings').click();

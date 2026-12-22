@@ -9,3 +9,4 @@
 - Identify delayed JavaScript failures and rejected promises for marked revisions. Test the Edit lifecycle against WordPress storage and AJAX.
 - Preserve history, export and review actions while blocking edits, activation, trash and restore during independent review. Restore editing after withdrawal.
 - Use shared builder capabilities for post type and taxonomy management, Site Kit, safe mode and author visibility. Check admin and guest access in WordPress.
+- Wait for registered taxonomy rows before capturing historical and current lists, retaining exact image comparisons.
