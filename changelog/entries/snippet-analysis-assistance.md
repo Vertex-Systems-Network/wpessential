@@ -12,3 +12,4 @@
 - Wait for registered taxonomy rows before capturing historical and current lists, retaining exact image comparisons.
 - Confirm the taxonomy visibility preference has reached WordPress before closing the test context, and verify the saved rows after reload.
 - Keep code, JSON imports, revision snapshots and export previews left-to-right inside RTL screens. Exercise Urdu edits in WordPress and desktop/mobile RTL builder interactions.
+- Select WordPress RTL admin assets at initialization in the disposable test installation and check the actual document direction before exercising row actions.

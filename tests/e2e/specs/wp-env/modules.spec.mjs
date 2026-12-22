@@ -844,14 +844,21 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         await expect(importer).toContainText('Name conflict');
         await importer.getByRole('button', { name: 'Close', exact: true }).click();
         // Exercise the actual AJAX handlers and persisted revisions after removing the fixture route.
+        // Select the WordPress RTL stylesheets before admin rendering, keeping the English strings.
+        const rtlFixture = `<?php
+          add_action('init', static function () {
+            if (is_admin() && isset($_GET['wpe_e2e_rtl']) && current_user_can('manage_options')) {
+              $GLOBALS['wp_locale']->text_direction = 'rtl';
+            }
+          }, -999);
+        `;
+        expect(run("wp_mkdir_p(WPMU_PLUGIN_DIR); echo file_put_contents(WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php', base64_decode('" + Buffer.from(rtlFixture).toString('base64') + "')) ? 'ready' : 'failed';")).toBe('ready');
+        const listUrl = new URL(page.url());
         for (const [savedName, direction] of [[importNames[0], 'ltr'], [importNames[1], 'rtl']]) {
-          await page.reload({ waitUntil: 'load' });
-          const previousDirection = await page.evaluate(direction => {
-            const original = [document.documentElement.dir, document.body.classList.contains('rtl')];
-            document.documentElement.dir = direction;
-            document.body.classList.toggle('rtl', direction === 'rtl');
-            return original;
-          }, direction);
+          if (direction === 'rtl') listUrl.searchParams.set('wpe_e2e_rtl', '1');
+          await page.goto(listUrl.href, { waitUntil: 'load' });
+          await expect(page.locator('html')).toHaveCSS('direction', direction);
+          if (direction === 'rtl') await expect(page.locator('body')).toHaveClass(/\brtl\b/);
           await listSearch.fill(savedName);
           await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
           const liveRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]').filter({ hasText: savedName });
@@ -915,14 +922,12 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           await page.getByRole('dialog', { name: /Move this managed snippet/ }).getByRole('button', { name: 'Move to Trash' }).click();
           await expect(managedEditor).toBeHidden();
           await expect(liveRow).toHaveCount(0);
-          await page.evaluate(([dir, rtl]) => {
-            document.documentElement.dir = dir;
-            document.body.classList.toggle('rtl', rtl);
-          }, previousDirection);
           expect(run(database + "$rows = $repo->query(['status'=>'trash']); echo in_array('" + savedName + "', array_column($rows, 'name'), true) ? 'trashed' : 'missing';")).toBe('trashed');
         }
       } finally {
         run(database + String.raw`
+          $fixture = WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php';
+          if (is_file($fixture)) wp_delete_file($fixture);
           foreach (${JSON.stringify(importNames)} as $name) {
             foreach ($repo->query(['search'=>$name,'status'=>['draft','trash','inactive','active']]) as $entry) {
               if ($entry['name'] !== $name) continue;
