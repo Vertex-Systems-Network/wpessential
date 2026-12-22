@@ -409,7 +409,7 @@ final class SiteKitSnippets {
 	}
 
 	private static function safeMode(): bool {
-		return isset( $_GET['wpe-safe-mode'] ) && current_user_can( 'manage_options' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only switch for admins.
+		return isset( $_GET['wpe-safe-mode'] ) && BuilderPermissions::canManage(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only switch for admins.
 	}
 
 	public function styles(): void {

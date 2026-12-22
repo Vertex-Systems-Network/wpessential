@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -36,7 +38,7 @@ use WPEssential\Platform\WordPress\Security\NonceOperation;
 
 final class CustomPostTypeModule implements ModuleInterface {
 
-	private const CAPABILITY = 'manage_options';
+	private const CAPABILITY = BuilderPermissions::MANAGE;
 
 	public function manifest(): ModuleManifest {
 		return new ModuleManifest(

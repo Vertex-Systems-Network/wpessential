@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\Taxonomies;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -35,7 +37,7 @@ use WPEssential\Platform\WordPress\Security\NonceOperation;
 
 final class TaxonomyModule implements ModuleInterface {
 
-	private const CAPABILITY = 'manage_options';
+	private const CAPABILITY = BuilderPermissions::MANAGE;
 
 	public function manifest(): ModuleManifest {
 		return new ModuleManifest(
@@ -114,7 +116,7 @@ final class TaxonomyModule implements ModuleInterface {
 			new AbilityDescriptor(
 				name: ExistingTaxonomyOverrides::ABILITY,
 				ownerSurfaceId: TaxonomyDefinitionProjector::OWNER_SURFACE_ID,
-				capability: 'manage_options',
+				capability: self::CAPABILITY,
 				mutates: true,
 				channels: [ ExecutionChannel::Internal, ExecutionChannel::Ui, ExecutionChannel::Rest ],
 				inputSchema: [ 'type' => 'object' ],

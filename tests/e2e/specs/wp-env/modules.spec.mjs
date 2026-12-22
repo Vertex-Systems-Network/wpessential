@@ -478,6 +478,23 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
   const siteKitWasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!siteKitWasOn) await setModule(page, 'site-kit', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const permissions = JSON.parse(run(String.raw`
+    $actor = get_current_user_id();
+    $results = [];
+    foreach ([$actor, 0] as $user) {
+      wp_set_current_user($user);
+      $results[] = [
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManage(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canListUsers(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canEditSource(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManageSource(),
+        current_user_can(\WPEssential\Platform\Admin\Core\BuilderPermissions::THEME)
+      ];
+    }
+    wp_set_current_user($actor);
+    echo wp_json_encode($results);
+  `));
+  expect(permissions).toEqual([Array(5).fill(true), Array(5).fill(false)]);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   const marker = '--wpe-wp7-audit: 123';
   try {

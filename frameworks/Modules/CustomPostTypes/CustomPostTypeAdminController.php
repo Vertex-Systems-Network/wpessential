@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -35,7 +37,7 @@ final class CustomPostTypeAdminController {
 
 	public const PAGE_SLUG   = 'wpessential-cpt';
 	public const LIST_SLUG   = 'wpessential-post-types';
-	private const CAPABILITY = 'manage_options';
+	private const CAPABILITY = BuilderPermissions::MANAGE;
 
 	/** @var list<string> */
 	private array $hookSuffixes = [];
@@ -145,7 +147,7 @@ final class CustomPostTypeAdminController {
 	}
 
 	public function render( string $view = 'editor' ): void {
-		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			if ( function_exists( 'wp_die' ) ) {
 				wp_die(
 					esc_html__( 'You are not allowed to manage WPEssential custom post types.', 'wpessential' ),

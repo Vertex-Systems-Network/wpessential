@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomCode\Persistence;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -87,7 +89,7 @@ final readonly class CustomCodeListReadModel {
 			array_map( static fn ( array $row ): string => (string) ( $row['id'] ?? '' ), $rows ),
 		);
 
-		if ( function_exists( 'cache_users' ) && current_user_can( 'list_users' ) ) {
+		if ( function_exists( 'cache_users' ) && BuilderPermissions::canListUsers() ) {
 			$authors = array_filter( array_unique( array_map( 'intval', array_column( $rows, 'author_id' ) ) ) );
 			if ( $authors !== [] ) {
 				cache_users( array_values( $authors ) );
@@ -193,7 +195,7 @@ final readonly class CustomCodeListReadModel {
 			$tags = array_merge( $tags, $organization['tags'] );
 		}
 		$flags = [];
-		if ( ! empty( $row['author_id'] ) && function_exists( 'get_userdata' ) && current_user_can( 'list_users' ) ) {
+		if ( ! empty( $row['author_id'] ) && function_exists( 'get_userdata' ) && BuilderPermissions::canListUsers() ) {
 			$author = get_userdata( (int) $row['author_id'] );
 			if ( $author ) {
 				$flags['author_name'] = (string) $author->display_name;

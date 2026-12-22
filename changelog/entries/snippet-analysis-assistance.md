@@ -8,3 +8,4 @@
 - Align draft date filtering and sorting with displayed dates, resolve authors for permitted viewers, check WordPress AI availability at runtime and exercise in-tab diagnostics and safe mode.
 - Identify delayed JavaScript failures and rejected promises for marked revisions. Test the Edit lifecycle against WordPress storage and AJAX.
 - Preserve history, export and review actions while blocking edits, activation, trash and restore during independent review. Restore editing after withdrawal.
+- Use shared builder capabilities for post type and taxonomy management, Site Kit, safe mode and author visibility. Check admin and guest access in WordPress.
