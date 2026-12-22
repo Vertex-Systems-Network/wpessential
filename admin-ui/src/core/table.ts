@@ -3,6 +3,7 @@
 // a Search button, filter dropdowns with a Filter button, "N items" with first / previous / "1 of 2" / next / last paging
 // above and below the table, and sortable column headers. Works on the rows the page script
 // renders and re-applies itself whenever they are re-rendered (refresh, status change).
+import { listingOptions } from './listing-schema';
 import { icon } from './controls';
 import { createDateRangePicker } from './date-range-picker';
 import { createPagination } from './pagination';
@@ -11,6 +12,8 @@ import { listingPreferences } from './listing-preferences';
 import { listingStorageKey, readListingSettings } from './listing-storage';
 
 export interface TableOptions {
+	/** Opt into schema validation, settings and positional cell mapping for extension tables. */
+	listingSchema?: unknown;
 	/** Rows that are data (not the empty-state row). */
 	rowSelector: string;
 	/** Column (0-based) whose values become the status views above the table. */
@@ -106,6 +109,28 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	if ( ! maybeBody || table.dataset.wpeTable === 'ready' ) {
 		return;
 	}
+	if ( options.listingSchema !== undefined ) {
+		const schema = listingOptions( options.listingSchema );
+		if ( !table.id || table.tHead?.rows[ 0 ]?.cells.length !== schema.columns?.length ) {
+			throw new Error( 'Listing requires a stable table ID and one header per configured column.' );
+		}
+		const panel = el( 'section', { id: table.id + '-settings-panel', 'aria-label': 'Table settings' } );
+		panel.hidden = true;
+		const button = el( 'button', {
+			type: 'button', class: 'wpe-ui-button wpe-ui-button--secondary', id: table.id + '-settings',
+			'aria-controls': panel.id, 'aria-expanded': 'false',
+		}, 'Table settings' );
+		( table.closest( '.wpe-ui-builder__list' ) ?? table ).before( button );
+		options = { ...options, ...schema, configureStatusTabs: true, settingsPanel: panel, settingsButton: button };
+		// AJAX navigation replaces the module subtree while the drawer lives on body.
+		const cleanup = new MutationObserver( () => {
+			if ( table.isConnected ) return;
+			cleanup.disconnect();
+			panel.remove();
+			button.remove();
+		} );
+		cleanup.observe( document.body, { childList: true, subtree: true } );
+	}
 	const body: HTMLTableSectionElement = maybeBody;
 	table.dataset.wpeTable = 'ready';
 	// PHP renders a no-script placeholder. Replace it with the shared empty state once enhanced.
@@ -195,6 +220,17 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		preferences.save( value );
 	};
 	const applyColumnVisibility = (): void => {
+		if ( options.listingSchema !== undefined && options.columns ) {
+			const columns = options.columns;
+			for ( const row of Array.from( table.rows ) ) {
+				const start = row.cells.length - columns.length;
+				if ( ( start !== 0 && start !== offset ) || row.classList.contains( 'wpe-ui-table-nomatch' ) ) continue;
+				columns.forEach( ( column, index ) => {
+					const cell = row.cells[ start + index ];
+					if ( cell && cell.dataset.wpeColumn !== column.key ) cell.dataset.wpeColumn = column.key;
+				} );
+			}
+		}
 		let visibleCount = 0;
 		for (const col of options.columns ?? []) {
 			const visible = requiredColumn( col ) || columnPrefs[col.key] !== false;
