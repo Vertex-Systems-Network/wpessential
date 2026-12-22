@@ -41,7 +41,7 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
     const snapshot = (locator, state) => capture(page, testInfo, locator, prefix + '-' + state);
     const root = await listing();
     await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
-    // Enhancement precedes AJAX hydration. Compare populated lists on both builds.
+    // Compare populated lists on both builds with the default visibility restored.
     if (surface === 'taxonomy') {
       await expect(root.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
     }
@@ -161,7 +161,7 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     };
     const list = await listing();
     await expect(list).toHaveAttribute('data-wpessential-enhanced', 'ready');
-    // Enhancement precedes AJAX hydration. Compare populated lists on both builds.
+    // Compare populated lists on both builds with the default visibility restored.
     if (surface === 'taxonomy') {
       await expect(list.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
     }

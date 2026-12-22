@@ -10,3 +10,4 @@
 - Preserve history, export and review actions while blocking edits, activation, trash and restore during independent review. Restore editing after withdrawal.
 - Use shared builder capabilities for post type and taxonomy management, Site Kit, safe mode and author visibility. Check admin and guest access in WordPress.
 - Wait for registered taxonomy rows before capturing historical and current lists, retaining exact image comparisons.
+- Confirm the taxonomy visibility preference has reached WordPress before closing the test context, and verify the saved rows after reload.
