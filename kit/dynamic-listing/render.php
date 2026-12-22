@@ -26,7 +26,14 @@ $wpe_args = array(
 $wpe_tax  = sanitize_key( (string) $a['taxonomy'] );
 $wpe_term = sanitize_title( (string) $a['term'] );
 if ( $wpe_tax && $wpe_term && is_object_in_taxonomy( $wpe_type, $wpe_tax ) ) {
-	$wpe_args['tax_query'] = array( array( 'taxonomy' => $wpe_tax, 'field' => 'slug', 'terms' => $wpe_term ) ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Optional single-term filter.
+	// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_tax_query -- Optional single-term filter.
+	$wpe_args['tax_query'] = array(
+		array(
+			'taxonomy' => $wpe_tax,
+			'field'    => 'slug',
+			'terms'    => $wpe_term,
+		),
+	);
 }
 $wpe_query = new WP_Query( $wpe_args );
 if ( ! $wpe_query->have_posts() ) {
