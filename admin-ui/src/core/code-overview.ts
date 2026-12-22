@@ -3,6 +3,7 @@ import type { CodeEditor } from './snippet-source';
 /** A bounded preview of the source and its visible range. */
 export function codeOverview( area: HTMLTextAreaElement, current: () => CodeEditor | null ) {
 	const frame = document.createElement( 'div' );
+	frame.dir = 'ltr';
 	frame.className = 'wpe-code-frame';
 	const map = document.createElement( 'canvas' );
 	map.width = 96;

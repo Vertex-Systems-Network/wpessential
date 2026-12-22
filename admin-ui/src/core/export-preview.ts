@@ -32,6 +32,7 @@ export function showExportPreview( trigger: HTMLButtonElement, options: ExportPr
 	warning.textContent = options.warning ?? '';
 	warning.hidden = ! warning.textContent;
 	const editor = document.createElement( 'textarea' );
+	editor.dir = 'ltr';
 	editor.className = 'wpe-ui-builder-export__code';
 	editor.setAttribute( 'aria-label', options.label );
 	editor.readOnly = true;
@@ -39,6 +40,7 @@ export function showExportPreview( trigger: HTMLButtonElement, options: ExportPr
 	editor.value = options.source;
 	editor.hidden = true;
 	const preview = document.createElement( 'pre' );
+	preview.dir = 'ltr';
 	preview.className = 'wpe-ui-builder-export__code wpe-ui-builder-export__highlight';
 	preview.setAttribute( 'aria-label', options.previewLabel );
 	preview.tabIndex = 0;

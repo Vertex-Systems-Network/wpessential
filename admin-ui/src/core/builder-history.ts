@@ -1,4 +1,4 @@
-import { builderRead, builderRequest } from './builder-request';
+import { builderRequest } from './builder-request';
 type Route = { type: string; nonce: string };
 type Bootstrap = { ajaxUrl?: string; ajaxAction?: string; routes?: { revisionInfo?: Route; restoreRevision?: Route } };
 type Summary = { revision: number; status: string; author: string; saved_at: string };
@@ -16,8 +16,7 @@ export function bindBuilderHistory( form: HTMLFormElement, prefix: 'cpt' | 'taxo
 	const action = bootstrap.ajaxAction;
 	if ( ! info || ! restoreRoute || ! url || ! action ) return;
 	const request = async ( route: Route, payload: Record<string, unknown> ): Promise<Reply> => {
-		const send = route === info ? builderRead : builderRequest;
-		const data = await send( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
+		const data = await builderRequest( { ajaxUrl: url, ajaxAction: action }, route, payload, 'Revision request failed.' ) as Reply | undefined;
 		if ( !data || data.error ) throw new Error( data?.error ?? 'Revision request failed.' );
 		return data;
 	};
@@ -103,6 +102,7 @@ export function bindHistory( form: HTMLElement, prefix: string, sidebar: HTMLEle
 					const title = document.createElement( 'h3' );
 					title.textContent = ( entry === selected ? 'Selected revision ' : 'Current revision ' ) + entry.revision;
 					const pre = document.createElement( 'pre' );
+					pre.dir = 'ltr';
 					pre.tabIndex = 0;
 					pre.textContent = JSON.stringify( entry, null, 2 );
 					section.append( title, pre );
@@ -130,6 +130,7 @@ export function bindHistory( form: HTMLElement, prefix: string, sidebar: HTMLEle
 						const caption = document.createElement( 'strong' );
 						caption.textContent = side === 'old' ? 'Selected revision' : 'Current revision';
 						const pre = document.createElement( 'pre' );
+						pre.dir = 'ltr';
 						pre.textContent = present ? ( JSON.stringify( value, null, 2 ) ?? 'Not set' ) : 'Not set';
 						box.append( caption, pre );
 						values.append( box );
