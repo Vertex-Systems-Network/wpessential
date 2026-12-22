@@ -35,12 +35,25 @@ async function setMode(page, mode) {
 
 export async function compareBuilderStates(page, testInfo, surface, listing, editor) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const [width, mode] of [[1440, 'light'], [390, 'dark']]) {
+  testInfo.setTimeout(testInfo.timeout * 2);
+  for (const [width, mode, direction] of [[1440, 'light', 'ltr'], [390, 'dark', 'ltr'], [1440, 'light', 'rtl'], [390, 'dark', 'rtl']]) {
+    const setDirection = async () => {
+      await page.evaluate(dir => {
+        document.documentElement.dir = dir;
+        document.body.classList.toggle('rtl', dir === 'rtl');
+      }, direction);
+      await expect(page.locator('html')).toHaveCSS('direction', direction);
+    };
     await page.setViewportSize({ width, height: 900 });
-    const prefix = surface + '-' + width + '-' + mode;
+    const prefix = [surface, width, mode, direction].join('-');
     const snapshot = (locator, state) => capture(page, testInfo, locator, prefix + '-' + state);
     const root = await listing();
     await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    // Compare populated lists on both builds with the default visibility restored.
+    if (surface === 'taxonomy') {
+      await expect(root.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
+    }
+    await setDirection();
     await setMode(page, mode);
     const settings = page.locator('#wpessential-' + surface + '-table-settings');
     const drawer = page.locator('#wpessential-' + surface + '-table-settings-panel');
@@ -85,6 +98,7 @@ export async function compareBuilderStates(page, testInfo, surface, listing, edi
 
     const workspace = await editor();
     await expect(workspace).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    await setDirection();
     await setMode(page, mode);
     const form = page.locator('#wpessential-' + surface + '-form');
     const heading = form.locator('.wpe-ui-panel__head');
@@ -157,6 +171,10 @@ export async function compareHistoricalBuilder(page, testInfo, surface, listing,
     };
     const list = await listing();
     await expect(list).toHaveAttribute('data-wpessential-enhanced', 'ready');
+    // Compare populated lists on both builds with the default visibility restored.
+    if (surface === 'taxonomy') {
+      await expect(list.locator('#wpessential-taxonomy-table tbody tr[data-wpe-existing]').first()).toBeVisible();
+    }
     await setMode(page, mode);
     await save('list', list.locator('.wpe-ui-builder__list').first());
     await page.locator('#wpessential-' + surface + '-table-settings').click();

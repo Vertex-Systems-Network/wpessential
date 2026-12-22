@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -259,7 +261,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 	}
 
 	public function handleForm(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			wp_die( esc_html__( 'You are not allowed to change post types.', 'wpessential' ), 403 );
 		}
 		check_admin_referer( self::ACTION );
@@ -297,7 +299,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 	 * @param list<string> $ownKeys Keys registered by our own definitions; those rows are already listed.
 	 */
 	public function renderRows( array $ownKeys ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			return;
 		}
 		$overrides = $this->overrides();
@@ -358,7 +360,7 @@ final class ExistingPostTypeOverrides implements AbilityHandlerInterface {
 	}
 
 	public function renderPage(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			return;
 		}
 		$types    = get_post_types( [], 'objects' );

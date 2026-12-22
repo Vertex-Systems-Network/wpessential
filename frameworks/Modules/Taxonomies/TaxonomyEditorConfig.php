@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\Taxonomies;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 use WPEssential\Platform\Admin\Ui\BuilderEditorSchema;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 
@@ -385,7 +387,7 @@ final class TaxonomyEditorConfig {
 		$capabilities = array_combine( TaxonomyCapabilityAssignments::KEYS, array_map( 'ucwords', str_replace( '_', ' ', TaxonomyCapabilityAssignments::KEYS ) ) );
 		$roles = function_exists( 'wp_roles' ) ? array_map( 'translate_user_role', wp_roles()->get_names() ) : [];
 		$users = [];
-		if ( current_user_can( 'list_users' ) ) {
+		if ( BuilderPermissions::canListUsers() ) {
 			foreach (
 				get_users(
 					[

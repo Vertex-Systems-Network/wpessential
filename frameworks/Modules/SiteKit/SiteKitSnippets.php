@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\SiteKit;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -407,7 +409,7 @@ final class SiteKitSnippets {
 	}
 
 	private static function safeMode(): bool {
-		return isset( $_GET['wpe-safe-mode'] ) && current_user_can( 'manage_options' ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only switch for admins.
+		return isset( $_GET['wpe-safe-mode'] ) && BuilderPermissions::canManage(); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only switch for admins.
 	}
 
 	public function styles(): void {
@@ -428,6 +430,15 @@ final class SiteKitSnippets {
 		}
 		$css = '';
 		foreach ( $this->eligible( $context ) as $snippet ) {
+			if ( isset( $snippet['diagnostic_key'] ) ) {
+				wp_enqueue_script(
+					'wpessential-snippet-diagnostics',
+					plugins_url( 'kit/editor/snippet-diagnostics.js', dirname( __DIR__, 3 ) . '/wpessential.php' ),
+					[],
+					defined( 'WPE_VERSION' ) ? WPE_VERSION : '1.0.0',
+					false
+				);
+			}
 			if ( ! in_array( $snippet['type'], [ 'css', 'scss' ], true ) || ! $snippet['enabled'] || trim( $snippet['code'] ) === '' ) {
 				continue;
 			}
@@ -488,7 +499,12 @@ final class SiteKitSnippets {
 				continue;
 			}
 			if ( $snippet['type'] === 'js' ) {
-				$out .= wp_get_inline_script_tag( $snippet['code'], [ 'id' => 'wpe-snippet-' . self::id( $snippet['id'] ) ] );
+				$attributes = [ 'id' => 'wpe-snippet-' . self::id( $snippet['id'] ) ];
+				if ( isset( $snippet['diagnostic_key'] ) && BuilderPermissions::canManageSource() ) {
+					$attributes['data-wpe-diagnostic'] = $snippet['diagnostic_key'];
+					$snippet['code'] .= "\n//# sourceURL=wpe-snippet-" . str_replace( ':', '-', $snippet['diagnostic_key'] ) . ".js\n";
+				}
+				$out .= wp_get_inline_script_tag( $snippet['code'], $attributes );
 			} elseif ( $snippet['type'] === 'html' ) {
 				$out .= wp_kses_post( $snippet['code'] );
 			}

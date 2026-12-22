@@ -84,7 +84,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		message( imported === 1 ? 'Imported one inactive draft.' : 'Imported ' + imported + ' inactive drafts.' );
 	} );
-	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string;status?:string;is_locked?:boolean;review?:{state:string;actor?:number};can_review?:boolean;can_withdraw?:boolean;incident?:{revision:number;time:number}} | null, feedback: HTMLElement, restored: ( message?: string ) => void, dirty: () => boolean ) => {
+	return ( form: HTMLElement, saved: {id:string;revision_no:string|number;created_at?:string;updated_at?:string;author_id?:number|string;language?:string;status?:string;is_locked?:boolean;review?:{state:string;actor?:number};can_review?:boolean;can_withdraw?:boolean;incident?:{revision:number;time:number};diagnostic_key?:string} | null, feedback: HTMLElement, restored: ( message?: string ) => void, dirty: () => boolean ) => {
 		const tools = form.querySelector<HTMLElement>( '[data-wpe-builder-card="tools"]' );
 		const activity = form.querySelector<HTMLElement>( '[data-wpe-builder-card="activity"]' );
 		if ( !tools || !activity ) return;
@@ -102,7 +102,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			const revisions = document.createElement( 'div' );
 			revisions.dataset.wpeRevisions = '';
 			activity.append( revisions );
-			bindHistory( form, 'custom-code', revisions, snippetRevisions( dirty, restored ) );
+			bindHistory( form, 'custom-code', revisions, snippetRevisions( dirty, restored, () => !form.hasAttribute( 'data-wpe-review-pending' ) ) );
 		}
 		activity.querySelector( '[data-wpe-revisions]' )?.before( history );
 		if ( !saved ) {
@@ -120,6 +120,18 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			feedback.textContent = notice.textContent;
 			notice.scrollIntoView( { block: 'nearest' } );
 		};
+		if ( saved.diagnostic_key ) {
+			const key = 'wpe-js-error:' + saved.diagnostic_key;
+			try {
+				const time = Number( sessionStorage.getItem( key ) );
+				if ( time > 0 && time <= Date.now() ) {
+					const warning = document.createElement( 'p' );
+					warning.textContent = 'JavaScript error on this revision at ' + new Date( time ).toLocaleString() + ' in this tab. Inspect the browser console on the affected page.';
+					history.append( warning );
+					action( warning, 'Dismiss', () => { sessionStorage.removeItem( key ); warning.remove(); } );
+				}
+			} catch {}
+		}
 		if ( saved.incident ) {
 			const warning = document.createElement( 'p' );
 			warning.textContent = 'Render failure on revision ' + saved.incident.revision + ' at ' + new Date( saved.incident.time * 1000 ).toLocaleString() +

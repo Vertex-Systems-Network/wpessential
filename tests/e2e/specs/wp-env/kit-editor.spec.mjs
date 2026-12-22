@@ -51,6 +51,11 @@ test('Paired demo omits schema defaults and WordPress projects them on import', 
 });
 
 test('WP11 content width inherits the Kit or saves a per-page and per-post override', async ({ page }) => {
+  // The pattern picker can arrive after the first render or on editor reload.
+  const picker = page.getByRole('dialog', { name: 'Choose a pattern' });
+  await page.addLocatorHandler(picker, async () => {
+    await picker.getByRole('button', { name: 'Close', exact: true }).click();
+  });
   const entries = [
     { type: 'page', title: 'WP11 page width acceptance' },
     { type: 'post', title: 'WP11 post width acceptance' },
@@ -73,11 +78,6 @@ test('WP11 content width inherits the Kit or saves a per-page and per-post overr
       if (await welcome.count()) {
         await welcome.getByRole('button', { name: 'Close', exact: true }).click();
         await expect(welcome).toBeHidden();
-      }
-      const patternPicker = page.getByRole('dialog', { name: 'Choose a pattern' });
-      if (await patternPicker.count()) {
-        await patternPicker.getByRole('button', { name: 'Close', exact: true }).click();
-        await expect(patternPicker).toBeHidden();
       }
       const panel = page.locator('.wpessential-content-width-panel');
       if (!(await panel.getByText('Width source', { exact: true }).isVisible().catch(() => false))) {

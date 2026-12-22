@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 use WPEssential\Platform\Admin\Ui\BuilderEditorSchema;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
@@ -633,7 +635,7 @@ final class CustomPostTypeEditorConfig {
 				self::capabilityDescription( $cap )
 			);
 		}
-		if ( current_user_can( 'list_users' ) ) {
+		if ( BuilderPermissions::canListUsers() ) {
 			$users = [];
 			foreach ( get_users(
 				[

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomCode\Persistence;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -23,7 +25,7 @@ final readonly class CustomCodeLifecycleAjaxHandler implements AjaxHandlerInterf
 			|| ! is_string( $payload['operation'] ?? null ) ) {
 			throw new InvalidArgumentException( 'Invalid Custom Code lifecycle payload.' );
 		}
-		if ( $payload['operation'] === 'delete' && ( ( $payload['confirmed'] ?? false ) !== true || ! current_user_can( 'manage_options' ) ) ) {
+		if ( $payload['operation'] === 'delete' && ( ( $payload['confirmed'] ?? false ) !== true || ! BuilderPermissions::canManageSource() ) ) {
 			throw new InvalidArgumentException( 'Permanent deletion requires administrator confirmation.' );
 		}
 		return $this->lifecycle->apply( $payload['id'], $payload['expected_revision'], $payload['operation'] );

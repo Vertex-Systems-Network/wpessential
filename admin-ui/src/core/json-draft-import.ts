@@ -63,11 +63,13 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		formatJson.textContent = 'Format JSON';
 		toolbar.append( editorHint, validateJson, formatJson );
 		const code = document.createElement( 'div' );
+		code.dir = 'ltr';
 		code.className = 'wpe-ui-cptui-json-editor__code';
 		const lineNumbers = document.createElement( 'pre' );
 		lineNumbers.className = 'wpe-ui-cptui-json-editor__lines';
 		lineNumbers.setAttribute( 'aria-hidden', 'true' );
 		const source = document.createElement( 'textarea' );
+		source.dir = 'ltr';
 		source.id = label.htmlFor;
 		source.rows = 18;
 		source.maxLength = config.maxLength ?? 262144;

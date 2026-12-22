@@ -478,6 +478,23 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
   const siteKitWasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
   if (!siteKitWasOn) await setModule(page, 'site-kit', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const permissions = JSON.parse(run(String.raw`
+    $actor = get_current_user_id();
+    $results = [];
+    foreach ([$actor, 0] as $user) {
+      wp_set_current_user($user);
+      $results[] = [
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManage(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canListUsers(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canEditSource(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManageSource(),
+        current_user_can(\WPEssential\Platform\Admin\Core\BuilderPermissions::THEME)
+      ];
+    }
+    wp_set_current_user($actor);
+    echo wp_json_encode($results);
+  `));
+  expect(permissions).toEqual([Array(5).fill(true), Array(5).fill(false)]);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   const marker = '--wpe-wp7-audit: 123';
   try {
@@ -494,6 +511,28 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
         $id = $editor->save($data, get_current_user_id())['id'];
         try {
+          $draftRow = $editor->read($id);
+          $day = substr($draftRow['updated_at'], 0, 10);
+          $listing = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel($repo);
+          $results = $listing->list(['view'=>'draft','search'=>$draftRow['shortcode_key'],'display_date'=>true,'order_by'=>'display_date','activated_from'=>$day,'activated_to'=>$day]);
+          if ($results['total'] !== 1 || $results['items'][0]['author_name'] !== wp_get_current_user()->display_name) throw new RuntimeException('Draft display date or author mismatch');
+          $inspection = $handler->handle(['operation'=>'inspect','mode'=>'html','source'=>'<p onclick="remove()">Hello</p>']);
+          if ($inspection['proposal'] !== '<p>Hello</p>') throw new RuntimeException('Unsafe attribute retained');
+          $calls = [];
+          $runtime = new \WPEssential\Platform\Admin\Core\PromptRuntime(static function($prompt) use (&$calls) {
+            $calls[] = $prompt;
+            return new class {
+              public function generate_text() { return 'body { color: green; }'; }
+            };
+          });
+          $limit = 'wpe_prompt_' . get_current_user_id();
+          delete_transient($limit);
+          try {
+            try { $runtime->generate('unconfirmed', false); } catch (InvalidArgumentException $e) {}
+            $answer = $runtime->generate('CSS example', true);
+            $repeat = $runtime->generate('duplicate', true);
+            if ($calls !== ['CSS example'] || !isset($repeat['error']) || $answer['text'] !== 'body { color: green; }') throw new RuntimeException('Prompt consent or rate limit failed');
+          } finally { delete_transient($limit); }
           $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
           if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
           $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
@@ -683,6 +722,18 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
       await managedEditor.getByLabel('Language').selectOption('php');
       const phpEditor = managedEditor.locator('.wpe-source-block .CodeMirror');
       await expect(phpEditor).toBeVisible();
+      const oldDirection = await page.evaluate(() => document.documentElement.dir);
+      try {
+        await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+        await managedEditor.getByRole('button', { name: 'Generate with AI' }).click();
+        const promptDialog = page.getByRole('dialog', { name: 'Generate a code proposal' });
+        await expect(promptDialog).toBeVisible();
+        await promptDialog.getByLabel('Prompt to send').fill('مثال');
+        await promptDialog.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(promptDialog).toHaveCount(0);
+      } finally {
+        await page.evaluate(dir => { document.documentElement.dir = dir; }, oldDirection);
+      }
       await phpEditor.locator('.CodeMirror-lines').click();
       await page.keyboard.type('add_act');
       await expect(managedEditor.getByRole('option', { name: 'add_action()', exact: true })).toBeVisible();
@@ -792,10 +843,93 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         await importer.getByRole('button', { name: 'Preview import' }).click();
         await expect(importer).toContainText('Name conflict');
         await importer.getByRole('button', { name: 'Close', exact: true }).click();
+        // Exercise the actual AJAX handlers and persisted revisions after removing the fixture route.
+        // Select the WordPress RTL stylesheets before admin rendering, keeping the English strings.
+        const rtlFixture = `<?php
+          add_action('init', static function () {
+            if (is_admin() && isset($_GET['wpe_e2e_rtl']) && current_user_can('manage_options')) {
+              $GLOBALS['wp_locale']->text_direction = 'rtl';
+            }
+          }, -999);
+        `;
+        expect(run("wp_mkdir_p(WPMU_PLUGIN_DIR); echo file_put_contents(WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php', base64_decode('" + Buffer.from(rtlFixture).toString('base64') + "')) ? 'ready' : 'failed';")).toBe('ready');
+        const listUrl = new URL(page.url());
+        for (const [savedName, direction] of [[importNames[0], 'ltr'], [importNames[1], 'rtl']]) {
+          if (direction === 'rtl') listUrl.searchParams.set('wpe_e2e_rtl', '1');
+          await page.goto(listUrl.href, { waitUntil: 'load' });
+          await expect(page.locator('html')).toHaveCSS('direction', direction);
+          if (direction === 'rtl') await expect(page.locator('body')).toHaveClass(/\brtl\b/);
+          await listSearch.fill(savedName);
+          await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
+          const liveRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]').filter({ hasText: savedName });
+          const editSaved = async () => {
+            await liveRow.locator('[data-wpe-column="name"]').hover();
+            await liveRow.locator('[data-wpe-row-action="edit"]').click();
+            await expect(managedEditor.getByLabel('Name')).toHaveValue(savedName);
+          };
+          await editSaved();
+          await managedEditor.getByLabel('Description').fill('دوسری ترمیم ۲');
+          if (!await phpEditor.isVisible()) await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
+          await expect(managedEditor.locator('.wpe-code-frame')).toHaveCSS('direction', 'ltr');
+          await phpEditor.evaluate(node => node.CodeMirror.setValue('body{colro:red}'));
+          await checkCode.click();
+          await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+          await expect(managedEditor.getByLabel('Source code')).toHaveValue('body{color:red}');
+          const saveDraft = managedEditor.getByRole('button', { name: 'Save draft', exact: true });
+          await saveDraft.click();
+          await expect(managedEditor).toBeHidden();
+          await editSaved();
+          await managedEditor.getByRole('button', { name: 'Export PHP code' }).click();
+          const exportedPhp = page.getByRole('dialog', { name: 'Export PHP code' });
+          await expect(exportedPhp.locator('pre.wpe-ui-builder-export__highlight')).toHaveCSS('direction', 'ltr');
+          await expect(exportedPhp).toContainText('wp_head');
+          await expect(exportedPhp).toContainText('body{color:red}');
+          await exportedPhp.getByRole('button', { name: 'Close', exact: true }).click();
+          await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+          const revisions = page.getByRole('dialog', { name: 'Revision history' });
+          await revisions.getByRole('button', { name: 'View revision 1' }).click();
+          await expect(revisions.locator('.wpe-ui-builder-history__new')).toContainText(['دوسری ترمیم ۲']);
+          await revisions.getByRole('button', { name: 'Restore as draft' }).click();
+          await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Restore draft' }).click();
+          await expect(managedEditor).toBeHidden();
+          await editSaved();
+          await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+          const reviewAction = async label => {
+            await managedEditor.getByRole('button', { name: label, exact: true }).click();
+            await page.getByRole('dialog', { name: label + '?' }).getByRole('button', { name: label, exact: true }).click();
+            await expect(managedEditor).toBeHidden();
+            await editSaved();
+          };
+          await reviewAction('Request review');
+          await expect(saveDraft).toBeDisabled();
+          await expect(managedEditor.getByLabel('Description')).toBeDisabled();
+          await expect(managedEditor.getByRole('button', { name: 'Move to Trash' })).toBeDisabled();
+          await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+          await revisions.getByRole('button', { name: 'View revision 1', exact: true }).click();
+          await expect(revisions.locator('.wpe-ui-builder-history__compare')).toBeVisible();
+          await expect(revisions.getByRole('button', { name: 'Restore as draft' })).toHaveCount(0);
+          await revisions.getByRole('button', { name: 'Close', exact: true }).click();
+          await reviewAction('Withdraw review');
+          await expect(saveDraft).toBeEnabled();
+          await expect(managedEditor.getByLabel('Description')).toBeEnabled();
+          await managedEditor.locator('#wpessential-custom-code-locked').selectOption('locked');
+          await saveDraft.click();
+          await expect(managedEditor).toBeHidden();
+          await liveRow.locator('[data-wpe-column="name"]').hover();
+          await liveRow.locator('[data-wpe-row-action="unlock"]').click();
+          await editSaved();
+          await managedEditor.getByRole('button', { name: 'Move to Trash' }).click();
+          await page.getByRole('dialog', { name: /Move this managed snippet/ }).getByRole('button', { name: 'Move to Trash' }).click();
+          await expect(managedEditor).toBeHidden();
+          await expect(liveRow).toHaveCount(0);
+          expect(run(database + "$rows = $repo->query(['status'=>'trash']); echo in_array('" + savedName + "', array_column($rows, 'name'), true) ? 'trashed' : 'missing';")).toBe('trashed');
+        }
       } finally {
         run(database + String.raw`
+          $fixture = WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php';
+          if (is_file($fixture)) wp_delete_file($fixture);
           foreach (${JSON.stringify(importNames)} as $name) {
-            foreach ($repo->query(['search'=>$name]) as $entry) {
+            foreach ($repo->query(['search'=>$name,'status'=>['draft','trash','inactive','active']]) as $entry) {
               if ($entry['name'] !== $name) continue;
               $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
               $wpdb->delete($tables->revisions, ['snippet_id'=>$entry['id']] + $scope);
@@ -811,7 +945,10 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
           'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->' .
             '<!-- wp:wpessential/snippet ' . wp_json_encode(['snippetKey'=>$record['shortcode_key'],'label'=>'Block','wrapperClass'=>'native-placement']) . ' /-->']);
-        echo wp_json_encode(['post'=>$post,'id'=>$record['id']]);
+        $diagnostic = $editor->save(['name'=>'Script attribution','description'=>'QA','language'=>'javascript','priority'=>10,'hook_location'=>'footer_before',
+          'source_code'=>'setTimeout(function(){ throw new Error("Async diagnostic"); }, 0);','save_status'=>'active','confirm_activation'=>true,
+          'display_rules'=>['condition'=>'pages','page_ids'=>[$post]]], get_current_user_id());
+        echo wp_json_encode(['post'=>$post,'id'=>$record['id'],'diagnostic'=>$diagnostic['id'],'key'=>$diagnostic['diagnostic_key']]);
       `));
       const preview = await page.context().newPage();
       try {
@@ -824,17 +961,23 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           echo str_contains($php, 'is_singular') && str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
         `)).toBe('ok');
         await preview.goto(BASE + '/?page_id=' + manual.post);
+        const diagnosticKey = 'wpe-js-error:' + manual.key;
+        await expect.poll(() => preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toMatch(/^[0-9]+$/);
+        await preview.evaluate(key => sessionStorage.removeItem(key), diagnosticKey);
         await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
         await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
         await expect(preview.locator('.native-placement span')).toHaveText(/^Block [0-9]{4}$/);
         await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(2);
         await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
         await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
+        expect(await preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toBeNull();
       } finally {
         await preview.close();
         run(database + String.raw`
           wp_delete_post(${Number(manual.post)}, true);
           $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.diagnostic}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.diagnostic}'] + $scope);
           $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.id}'] + $scope);
           $wpdb->delete($tables->snippets, ['id'=>'${manual.id}'] + $scope);
         `);

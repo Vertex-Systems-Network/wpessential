@@ -5,7 +5,7 @@ import { clearReport, renderReport } from './editor-report';
 import { bindEditorWorkflow } from './editor-workflow';
 import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
-import { confirmDialog } from './dialog';
+import { confirmDialog, confirmDiscard } from './dialog';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { builderListing } from './builder-listing';
 import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
@@ -84,7 +84,7 @@ function renderRow( item: CustomCodeListItem ): HTMLTableRowElement {
 		hook_location: hooks[ hook ] ?? hook,
 		display_on: targets > 0 ? `${ targets } conditions` : '—',
 		tags: tags.join( ', ' ),
-		by: authorId !== '' ? `User #${ authorId }` : '—',
+		by: value( item, 'author_name' ) || ( authorId !== '' ? `User #${ authorId }` : '—' ),
 		status: statusLabels.get( status ) ?? status,
 		date: value( item, 'activated_at' ) || value( item, 'updated_at' ) || value( item, 'created_at' ),
 	};
@@ -107,6 +107,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	const priorityRange = request.ranges.priority;
 	if ( priorityRange?.min !== undefined && priorityRange.min !== '' ) payload.priority_min = Number( priorityRange.min );
 	if ( priorityRange?.max !== undefined && priorityRange.max !== '' ) payload.priority_max = Number( priorityRange.max );
+	if ( request.date || request.dateFrom || request.dateTo ) payload.display_date = true;
 	if ( request.date !== '' ) {
 		payload.activated_from = request.date;
 		payload.activated_to = request.date;
@@ -116,7 +117,7 @@ function requestPayload( request: RemoteTableRequest ): Record< string, unknown 
 	}
 	if ( request.sort ) {
 		const key = customCodeListingSchema.columns[ request.sort.column ]?.key;
-		const orderBy = key === 'date' ? 'activated_at' : key === 'priority' || key === 'name' ? key : undefined;
+		const orderBy = key === 'date' ? 'display_date' : key === 'priority' || key === 'name' ? key : undefined;
 		if ( orderBy ) {
 			payload.order_by = orderBy;
 			payload.order = request.sort.direction === 'descending' ? 'DESC' : 'ASC';
@@ -139,6 +140,7 @@ async function loadPage( request: RemoteTableRequest ): Promise< RemoteTableResu
 
 
 type ManagedDraft = {
+	review?: { state: string };
 	organization?: { tags: string[]; pin: boolean; note: string };
 	id: string;
 	name: string;
@@ -235,7 +237,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const syncLanguage = () => {
 		const active = status.querySelector<HTMLOptionElement>( 'option[value="active"]' );
 		if ( !active ) return;
-		active.disabled = ![ 'css', 'scss', 'javascript', 'html' ].includes( language.value );
+		active.disabled = !!selected?.review || ![ 'css', 'scss', 'javascript', 'html' ].includes( language.value );
 		if ( active.disabled && status.value === 'active' ) {
 			status.value = 'draft';
 			feedback.textContent = 'This language is storage only. Saving as draft will stop the currently active revision.';
@@ -272,7 +274,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		if ( settings && native.wp?.CodeMirror && !editor ) {
 			// Create one instance per language. Avoid stale WordPress form listeners from earlier modes.
 			const options = settings.codemirror as Record<string, unknown> | undefined;
-			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, lineNumbers: true, autoCloseBrackets: true, matchBrackets: true, autoCloseTags: [ 'html', 'xml' ].includes( language.value ), lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
+			editor = native.wp.CodeMirror.fromTextArea( source, { ...options, readOnly: source.readOnly, lineNumbers: true, autoCloseBrackets: true, matchBrackets: true, autoCloseTags: [ 'html', 'xml' ].includes( language.value ), lint: false, gutters: [ 'CodeMirror-linenumbers' ] } );
 			editor.on( 'change', instance => { if ( instance === editor ) { source.value = instance.getValue(); code.changed(); clearReport( 'custom-code' ); } } );
 			editor.addKeyMap( { 'Ctrl-Space': code.suggest, 'Cmd-Space': code.suggest } );
 		}
@@ -314,15 +316,13 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		let confirmed = false;
 		setPending( true );
 		try {
-			confirmed = await confirmDialog( {
-				title: resetting ? 'Reset draft?' : 'Discard unsaved changes?',
-				message: resetting
-					? ( selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?' )
-					: 'Your edits since the last save will be lost.',
-				confirmLabel: resetting ? 'Reset draft' : 'Discard changes',
+			confirmed = resetting ? await confirmDialog( {
+				title: 'Reset draft?',
+				message: selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?',
+				confirmLabel: 'Reset draft',
 				cancelLabel: 'Keep editing',
 				tone: 'danger',
-			} );
+			} ) : await confirmDiscard();
 			return confirmed;
 		} finally {
 			setPending( false );
@@ -340,7 +340,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	};
 	const trashSaved = async () => {
 		const record = selected;
-		if ( pending || !record || wrapper.hidden || protection.value === 'locked' ) return;
+		if ( pending || !record || record.review?.state === 'pending' || wrapper.hidden || protection.value === 'locked' ) return;
 		const definition = { id: record.id, revision: Number( record.revision_no ), status: record.status, payload: { locked: record.is_locked } };
 		if ( dirty() ) {
 			feedback.textContent = 'Save or reset your edits before moving this snippet to Trash.';
@@ -363,6 +363,13 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const show = ( record: ManagedDraft | null ): void => {
 		closeCode();
 		selected = record;
+		const reviewing = record?.review?.state === 'pending';
+		form.toggleAttribute( 'data-wpe-review-pending', reviewing );
+		source.readOnly = reviewing;
+		form.querySelectorAll<HTMLButtonElement | HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>( '[data-wpe-review-disabled]' ).forEach( field => {
+			field.disabled = false;
+			field.removeAttribute( 'data-wpe-review-disabled' );
+		} );
 		clearReport( 'custom-code' );
 		if ( identity ) identity.value = record?.id ?? '';
 		if ( revision ) revision.value = record ? String( record.revision_no ) : '';
@@ -406,6 +413,16 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			bindBuilderWorkspace( form, { ...snippetWorkspace, onPreference: code.onPreference } );
 		}
 		tools( form, record, feedback, message => finishAction( message ?? 'Revision restored as a new draft.' ), dirty );
+		if ( reviewing ) {
+			feedback.textContent = 'Read only while awaiting review. Finish or withdraw the review before editing.';
+			form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | HTMLButtonElement>(
+				'input[id^="wpessential-custom-code-"]:not([type="hidden"]), select[id^="wpessential-custom-code-"], textarea[id^="wpessential-custom-code-"], button[type="submit"], button[type="reset"]'
+			).forEach( field => {
+				if ( field === source || field.disabled ) return;
+				field.setAttribute( 'data-wpe-review-disabled', '' );
+				field.disabled = true;
+			} );
+		}
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
 		baseline = snapshot();
@@ -435,7 +452,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	language.addEventListener( 'change', () => { closeCode(); syncLanguage(); openCode(); } );
 	bindEditorWorkflow( form, {
 		run: async operation => {
-			if ( pending || wrapper.hidden ) return;
+			if ( pending || wrapper.hidden || selected?.review?.state === 'pending' ) return;
 			try {
 				await operation();
 			} catch ( error ) {

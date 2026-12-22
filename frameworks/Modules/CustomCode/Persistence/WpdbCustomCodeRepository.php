@@ -366,7 +366,8 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			$value = $filters[ $key ] ?? null;
 			if ( is_string( $value ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) === 1 ) {
 				$time = $operator === '>=' ? ' 00:00:00' : ' 23:59:59';
-				$clauses[] = 'activated_at ' . $operator . ' %s';
+				$column = ! empty( $filters['display_date'] ) ? 'COALESCE(activated_at, updated_at, created_at)' : 'activated_at';
+				$clauses[] = $column . ' ' . $operator . ' %s';
 				$args[]    = $value . $time;
 			}
 		}
@@ -391,6 +392,7 @@ final class WpdbCustomCodeRepository implements CustomCodeRepositoryInterface {
 			'updated_at'   => 'updated_at',
 			'name'         => 'name',
 			'activated_at' => 'activated_at',
+			'display_date' => 'COALESCE(activated_at, updated_at, created_at)',
 		];
 		$requestedColumn = $filters['order_by'] ?? null;
 		$column          = is_string( $requestedColumn ) && isset( $columns[ $requestedColumn ] )

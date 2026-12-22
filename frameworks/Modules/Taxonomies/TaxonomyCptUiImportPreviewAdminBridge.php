@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\Taxonomies;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -12,7 +14,6 @@ use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
 
 final readonly class TaxonomyCptUiImportPreviewAdminBridge {
 
-	private const CAPABILITY = 'manage_options';
 
 	public function __construct( private AjaxDispatcher $ajax ) {}
 
@@ -25,8 +26,7 @@ final readonly class TaxonomyCptUiImportPreviewAdminBridge {
 
 	public function renderBootstrap(): void {
 		if ( ! $this->isTaxonomyPage()
-			|| ! function_exists( 'current_user_can' )
-			|| ! current_user_can( self::CAPABILITY )
+			|| ! BuilderPermissions::canManage()
 		) {
 			return;
 		}

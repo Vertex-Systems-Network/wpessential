@@ -113,7 +113,19 @@ test('packaged Taxonomy list Show Default switch hides and restores registered W
   await expect(registeredRows).toHaveCount(defaultCount);
   await showDefault.uncheck();
   await expect(registeredRows).toHaveCount(0);
+  // The next context shares the WordPress user but has fresh tab storage.
+  const restored = page.waitForResponse(response => {
+    const data = new URLSearchParams(response.request().postData() ?? '');
+    return data.get('action') === 'wpessential_listing_settings'
+      && data.get('table') === 'wpessential-taxonomy-table'
+      && JSON.parse(data.get('settings') ?? '{}')?.showDefaults === true;
+  });
   await showDefault.check();
+  await expect(registeredRows).toHaveCount(defaultCount);
+  expect((await (await restored).json()).success).toBe(true);
+  await page.reload();
+  await expect(page.locator('#wpessential-taxonomy-root')).toHaveAttribute('data-wpessential-enhanced', 'ready');
+  await expect(showDefault).toBeChecked();
   await expect(registeredRows).toHaveCount(defaultCount);
 });
 
