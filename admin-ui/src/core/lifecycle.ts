@@ -211,7 +211,7 @@ export function bindEditorTrash( prefix: string, run: ( id: string ) => void ): 
 	const currentId = () => form.querySelector<HTMLInputElement>( '#' + base + 'id' )?.value;
 	const sync = () => {
 		trash.hidden = !currentId();
-		trash.disabled = form.querySelector<HTMLSelectElement>( '#' + base + 'locked' )?.value === 'locked';
+		trash.disabled = form.hasAttribute( 'data-wpe-review-pending' ) || form.querySelector<HTMLSelectElement>( '#' + base + 'locked' )?.value === 'locked';
 	};
 	trash.onclick = () => {
 		const id = currentId();

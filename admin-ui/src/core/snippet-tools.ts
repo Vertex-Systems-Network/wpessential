@@ -102,7 +102,7 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 			const revisions = document.createElement( 'div' );
 			revisions.dataset.wpeRevisions = '';
 			activity.append( revisions );
-			bindHistory( form, 'custom-code', revisions, snippetRevisions( dirty, restored ) );
+			bindHistory( form, 'custom-code', revisions, snippetRevisions( dirty, restored, () => !form.hasAttribute( 'data-wpe-review-pending' ) ) );
 		}
 		activity.querySelector( '[data-wpe-revisions]' )?.before( history );
 		if ( !saved ) {

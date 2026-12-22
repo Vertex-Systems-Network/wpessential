@@ -103,6 +103,8 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 	let candidates: string[] = [];
 	let generation = 0;
 	const refresh = () => {
+		bar.inert = area.readOnly;
+		bar.hidden = area.readOnly;
 		window.clearTimeout( timer );
 		overview.update();
 		const version = ++generation;
@@ -138,6 +140,7 @@ export function sourceTools( area: HTMLTextAreaElement, language: HTMLSelectElem
 		return value;
 	};
 	const suggest = ( automatic = false ) => {
+		if ( area.readOnly ) { menu.hidden = true; return; }
 		const cm = current();
 		const pos = cm?.getCursor();
 		const end = area.selectionEnd;

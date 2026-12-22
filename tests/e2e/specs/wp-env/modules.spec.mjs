@@ -861,6 +861,24 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
         await expect(managedEditor).toBeHidden();
         await editSaved();
         await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+        const reviewAction = async label => {
+          await managedEditor.getByRole('button', { name: label, exact: true }).click();
+          await page.getByRole('dialog', { name: label + '?' }).getByRole('button', { name: label, exact: true }).click();
+          await expect(managedEditor).toBeHidden();
+          await editSaved();
+        };
+        await reviewAction('Request review');
+        await expect(saveDraft).toBeDisabled();
+        await expect(managedEditor.getByLabel('Description')).toBeDisabled();
+        await expect(managedEditor.getByRole('button', { name: 'Move to Trash' })).toBeDisabled();
+        await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+        await revisions.getByRole('button', { name: 'View revision 1', exact: true }).click();
+        await expect(revisions.locator('.wpe-ui-builder-history__compare')).toBeVisible();
+        await expect(revisions.getByRole('button', { name: 'Restore as draft' })).toHaveCount(0);
+        await revisions.getByRole('button', { name: 'Close', exact: true }).click();
+        await reviewAction('Withdraw review');
+        await expect(saveDraft).toBeEnabled();
+        await expect(managedEditor.getByLabel('Description')).toBeEnabled();
         await managedEditor.locator('#wpessential-custom-code-locked').selectOption('locked');
         await saveDraft.click();
         await expect(managedEditor).toBeHidden();

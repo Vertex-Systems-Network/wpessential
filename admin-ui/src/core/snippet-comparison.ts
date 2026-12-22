@@ -15,7 +15,7 @@ function snapshot( data: Snapshot, id: string, revision: number ): Preview {
 	};
 }
 
-export function snippetRevisions( dirty: () => boolean, restored: () => void ): RevisionAdapter {
+export function snippetRevisions( dirty: () => boolean, restored: () => void, canRestore = () => true ): RevisionAdapter {
 	return {
 		help: 'Compare saved versions with the current revision. Restoring creates an inactive draft and keeps earlier versions.',
 		restoreLabel: 'Restore as draft',
@@ -23,7 +23,7 @@ export function snippetRevisions( dirty: () => boolean, restored: () => void ): 
 			const { items } = await ajax<{ items: Entry[] }>( route, { operation: 'history', id, before: before ?? undefined } );
 			const last = Number( items[ items.length - 1 ]?.revision_no );
 			return {
-				can_restore: true, next_before: items.length === 30 && last > 1 ? last : null,
+				can_restore: canRestore(), next_before: items.length === 30 && last > 1 ? last : null,
 				items: items.map( entry => {
 					const revision = Number( entry.revision_no );
 					if ( !Number.isSafeInteger( revision ) || revision < 1 || revision > expected_revision ) throw new Error( 'Reload the latest snippet revision.' );
