@@ -1,14 +1,10 @@
-import { builderListing } from './builder-listing';
-import { builderRequest } from './builder-request';
-import { bindBuilderWorkspace } from './builder-workspace';
-import { bindEditorWorkflow, editorRunner } from './editor-workflow';
+import { builderV1 } from './builder-api';
 import { bindLevels } from './levels';
 import { parseListingSchema } from './listing-schema';
-import { enhanceTable } from './table';
 import { appendTableCells } from './table-cell';
 
-import { builderAllows, builderControl, registerBuilderControl, type Field, type Value } from './builder-registry';
-type Item = { id: string; revision: number; payload: Record<string, Value> };
+import { builderControl, registerBuilderControl, type Field, type Value } from './builder-registry';
+type Item = { editable?: boolean; id: string; revision: number; payload: Record<string, Value> };
 type Config = {
 	permissions?: unknown; listing: unknown; basics: string; records: Item[];
 	route: { ajaxUrl: string; ajaxAction: string; type: string; nonce: string };
@@ -33,7 +29,17 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 	} ) );
 	const keys = new Set( fields.map( entry => entry.key ) );
 	if ( keys.size !== fields.length || keys.has( '' ) ) throw new Error( 'Invalid field keys.' );
-	const allowed = ( item?: Item ) => builderAllows( config.permissions, item ? 'edit' : 'create' );
+	const ids = new Set<string>();
+	for ( const item of config.records ) {
+		if ( typeof item.id !== 'string' || !item.id || ids.has( item.id ) ||
+			!Number.isSafeInteger( item.revision ) || item.revision < 1 || !item.payload || typeof item.payload !== 'object' ) {
+			throw new Error( 'Invalid builder record.' );
+		}
+		ids.add( item.id );
+	}
+	const read = () => Object.fromEntries( fields.map( ( { key, field, control } ) => [ key, control.read( field ) ] ) );
+	const session = builderV1.editorSession( editor, () => JSON.stringify( read() ) );
+	const allowed = ( item?: Item ) => ( item?.editable === undefined || item.editable === true ) && builderV1.builderAllows( config.permissions, item ? 'edit' : 'create' );
 	add.hidden = !allowed();
 	add.disabled = !allowed();
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-id' );
@@ -41,7 +47,7 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 	let current: Item | undefined;
 	let trigger: HTMLButtonElement = add;
 	const open = ( button: HTMLButtonElement, item?: Item ): void => {
-		if ( !allowed( item ) ) return;
+		if ( !editor.hidden || !allowed( item ) ) return;
 		current = item;
 		trigger = button;
 		feedback.textContent = '';
@@ -50,17 +56,20 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		if ( identity ) identity.value = item?.id ?? '';
 		if ( revision ) revision.value = String( item?.revision ?? '' );
 		for ( const { field, key, initial, control } of fields ) control.write( field, item?.payload[ key ] ?? initial );
-		bindBuilderWorkspace( form, { prefix, basics: config.basics, showLevels: true, wizard: true } );
+		builderV1.bindBuilderWorkspace( form, { prefix, basics: config.basics, showLevels: true, wizard: true } );
 		if ( !form.dataset.wpeConfiguredReady ) {
 			bindLevels( prefix );
 			form.dataset.wpeConfiguredReady = '1';
 		}
 		form.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
-		fields[ 0 ]?.field.focus();
+		session.capture();
+		fields.find( entry => !entry.field.disabled && !entry.field.closest( '[hidden]' ) )?.field.focus();
 	};
 	add.addEventListener( 'click', () => open( add ) );
-	cancel.addEventListener( 'click', () => {
+	cancel.addEventListener( 'click', async () => {
+		if ( editor.hidden || form.inert || !await session.allowDiscard() || form.inert ) return;
+		session.close();
 		editor.hidden = true;
 		list.hidden = false;
 		feedback.textContent = '';
@@ -74,6 +83,10 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 			const value = item.payload[ key ];
 			return Array.isArray( value ) ? value.join( ', ' ) : String( value ?? '' );
 		} );
+		// Capture typed cell text before adding buttons. Search and sort ignore action labels.
+		row.dataset.wpeSearchText = schema.columns.map( ( { key } ) => String( item.payload[ key ] ?? '' ) ).join( ' ' );
+		const first = row.cells[ 0 ];
+		if ( first ) first.dataset.wpeValue = first.textContent ?? '';
 		if ( !allowed( item ) ) continue;
 		const edit = document.createElement( 'button' );
 		edit.type = 'button';
@@ -82,32 +95,37 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		edit.addEventListener( 'click', () => open( edit, item ) );
 		row.cells[ 0 ]?.append( document.createTextNode( ' ' ), edit );
 	}
-	enhanceTable( table, builderListing( { schema, options: { rowSelector: '[data-wpe-configured-row]' } } ) );
-	bindEditorWorkflow( form, {
-		run: editorRunner( root, message => { feedback.textContent = message; } ),
+	builderV1.bindListing( table, { schema, options: { rowSelector: '[data-wpe-configured-row]' } } );
+	builderV1.bindEditorWorkflow( form, {
+		run: builderV1.editorRunner( root, message => { feedback.textContent = message; } ),
 		prepare: () => ( {
 			id: current?.id ?? '', expected_revision: current?.revision ?? 0,
-			payload: Object.fromEntries( fields.map( ( { key, field, control } ) => [ key, control.read( field ) ] ) ),
+			payload: read(),
 		} ),
-		validate: () => !editor.hidden && allowed( current ) && form.reportValidity(),
+		validate: () => !form.inert && !editor.hidden && allowed( current ) && form.reportValidity(),
 		save: async request => {
 			if ( editor.hidden || !allowed( current ) ) throw new Error( 'Action unavailable.' );
 			form.inert = true;
 			try {
-				const result = await builderRequest( route, route, request ) as { definition?: Item } | null;
+				const result = await builderV1.builderRequest( route, route, request ) as { definition?: Item } | null;
 				const saved = result?.definition;
 				if ( !saved || typeof saved.id !== 'string' || !saved.id || ( request.id && saved.id !== request.id )
 					|| saved.revision !== request.expected_revision + 1 ) throw new Error( 'Save could not be verified. Reload before retrying.' );
+				session.close();
 				location.reload();
 			} finally { form.inert = false; }
 		},
 	} );
 }
 
+let announced = false;
 export function bootConfiguredBuilders(): void {
-	window.dispatchEvent( new CustomEvent( 'wpessential:builder-controls', {
-		detail: Object.freeze( { version: 1, register: registerBuilderControl } ),
-	} ) );
+	if ( !announced ) {
+		announced = true;
+		window.dispatchEvent( new CustomEvent( 'wpessential:builder-controls', {
+			detail: Object.freeze( { version: 1, register: registerBuilderControl } ),
+		} ) );
+	}
 	for ( const root of document.querySelectorAll<HTMLElement>( '[data-wpe-configured-builder]' ) ) {
 		const feedback = root.querySelector<HTMLElement>( '[data-wpe-feedback]' );
 		if ( !feedback || root.dataset.wpeMounted ) continue;

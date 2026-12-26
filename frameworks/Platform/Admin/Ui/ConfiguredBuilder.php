@@ -19,7 +19,7 @@ final class ConfiguredBuilder {
 
 	/**
 	 * @param array<string,mixed> $schema Trusted presentation configuration, never submitted form data.
-	 * @param list<array{id:string,revision:int,payload:array<string,mixed>}> $records Authorized editor projections.
+	 * @param list<array{id:string,revision:int,editable?:bool,payload:array<string,mixed>}> $records Authorized editor projections.
 	 * @param array{ajaxAction:string,type:string,nonce:string} $route Server must enforce capabilities, nonce, validation and revisions.
 	 */
 	public static function render( array $schema, array $records, array $route ): string {
@@ -84,6 +84,7 @@ final class ConfiguredBuilder {
 			$rows[] = [
 				'id'       => $record['id'],
 				'revision' => $record['revision'],
+				'editable' => ! array_key_exists( 'editable', $record ) || $record['editable'] === true,
 				'payload'  => array_intersect_key( $record['payload'], $known ),
 			];
 		}
@@ -101,6 +102,13 @@ final class ConfiguredBuilder {
 			'records' => $rows,
 			'route'   => [ 'ajaxUrl' => admin_url( 'admin-ajax.php' ) ] + $route,
 		];
+		if ( array_key_exists( 'permissions', $schema ) ) {
+			$permissions           = is_array( $schema['permissions'] ) ? $schema['permissions'] : [];
+			$config['permissions'] = [
+				'create' => ( $permissions['create'] ?? false ) === true,
+				'edit'   => ( $permissions['edit'] ?? false ) === true,
+			];
+		}
 		$editor = BuilderEditorScreen::render(
 			[
 				'surface'     => $id,

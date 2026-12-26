@@ -1,17 +1,14 @@
+import { builderV1 } from './core/builder-api';
 import { builderRequest as postRoute } from './core/builder-request';
-import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
 import { clearReport, renderReport } from './core/editor-report';
 import { registrations } from './core/builder-config';
 import { renderRegistrationRows } from './core/registration-rows';
-import { registrationListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import { revealBuilderReport } from './core/builder-polish';
-import { bindBuilderWorkspace } from './core/builder-workspace';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels } from './core/levels';
 import { bindEditorTrash, type LifecycleAction, runLifecycle, sendRegistrationAction, lifecycleResult } from './core/lifecycle';
-import { enhanceTable } from './core/table';
 import { duplicatePayload } from './core/duplicate';
 import { TAXONOMY_DEPENDENCIES } from './taxonomy-dependencies';
 import './admin.scss';
@@ -1107,7 +1104,7 @@ function boot(): void {
 		return report;
 	};
 
-	const run = editorRunner( root, setNotice );
+	const run = builderV1.editorRunner( root, setNotice );
 
 	const form = document.getElementById( 'wpessential-taxonomy-form' );
 	if ( form instanceof HTMLFormElement ) {
@@ -1115,7 +1112,7 @@ function boot(): void {
 			JSON.stringify( collectEditor( definitions ) )
 		);
 		traceBoot( 'editor safety bound' );
-		bindEditorWorkflow( form, {
+		builderV1.bindEditorWorkflow( form, {
 			run,
 			clear: clearValidation,
 			prepare: () => collectEditor( definitions ),
@@ -1280,7 +1277,7 @@ function boot(): void {
 		traceBoot( 'dependencies bound' );
 		bindCounters( taxonomyForm );
 		traceBoot( 'counters bound' );
-		bindBuilderWorkspace( taxonomyForm, registrations.taxonomy );
+		builderV1.bindBuilderWorkspace( taxonomyForm, registrations.taxonomy );
 		traceBoot( 'workspace bound' );
 		traceBoot( 'wizard bound' );
 	}
@@ -1290,7 +1287,7 @@ function boot(): void {
 	traceBoot( 'rows rendered' );
 	const taxonomyTable = document.getElementById( 'wpessential-taxonomy-table' );
 	if ( bootstrap.view === 'list' && taxonomyTable instanceof HTMLTableElement ) {
-		enhanceTable( taxonomyTable, registrationListing( registrations.taxonomy, lifecycle ) );
+		builderV1.bindRegistration( taxonomyTable, registrations.taxonomy, lifecycle );
 	}
 
 	// Editor page opened for one taxonomy (?definition=<id>): load it, from the list if needed.

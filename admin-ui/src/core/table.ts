@@ -86,7 +86,8 @@ export interface RemoteTableSource {
 }
 
 function cellText( row: HTMLTableRowElement, column: number, offset = 0 ): string {
-	return ( row.cells[ column + offset ]?.textContent ?? '' ).replace( /\s+/g, ' ' ).trim();
+	const cell = row.cells[ column + offset ];
+	return ( cell?.dataset.wpeValue ?? cell?.textContent ?? '' ).replace( /\s+/g, ' ' ).trim();
 }
 
 function el< K extends keyof HTMLElementTagNameMap >(
@@ -900,7 +901,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( ! viewMatches( row ) ) {
 				return false;
 			}
-			if ( query !== '' && ! ( row.textContent ?? '' ).toLowerCase().includes( query ) ) {
+			if ( query !== '' && ! ( row.dataset.wpeSearchText ?? row.textContent ?? '' ).toLowerCase().includes( query ) ) {
 				return false;
 			}
 			for ( const [ column, value ] of state.filters ) {

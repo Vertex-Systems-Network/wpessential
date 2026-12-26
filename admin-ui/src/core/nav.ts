@@ -43,9 +43,13 @@ function syncStyles( next: Document ): void {
 	}
 }
 
+function allowSwap(): boolean {
+	return document.dispatchEvent( new Event( 'wpe:before-screen-replace', { cancelable: true } ) );
+}
+
 async function go( url: URL, push: boolean, reinit: () => void ): Promise< void > {
 	const current = document.querySelector< HTMLElement >( '.wrap.wpe-ui' );
-	if ( ! current ) {
+	if ( ! current || !allowSwap() ) {
 		window.location.assign( url.toString() );
 		return;
 	}
@@ -62,6 +66,13 @@ async function go( url: URL, push: boolean, reinit: () => void ): Promise< void 
 		}
 		const next = new DOMParser().parseFromString( await response.text(), 'text/html' );
 		const wrap = next.querySelector( '.wrap.wpe-ui' );
+		if ( !allowSwap() ) {
+			current.removeAttribute( 'aria-busy' );
+			current.classList.remove( 'is-navigating' );
+			current.querySelector( ':scope > .wpe-ui-skeleton-host' )?.remove();
+			window.location.assign( url.toString() );
+			return;
+		}
 		if ( ! wrap || needsFullLoad( next ) ) {
 			window.location.assign( url.toString() );
 			return;

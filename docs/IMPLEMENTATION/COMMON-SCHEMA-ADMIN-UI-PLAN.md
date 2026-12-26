@@ -1,6 +1,6 @@
 # Common schema-driven admin UI — mandatory module contract
 
-Status: OWNER REQUIRED / implementation pending. Applies to every new module and every update to an existing Free or Pro module.
+Status: OWNER REQUIRED / staged adoption in progress. Applies to every new module and every update to an existing Free or Pro module.
 
 ## Required engineering sequence
 Audit the existing Free/Pro implementation before changing UI: shared components, CPT/Taxonomy listing and editor, forms, tables, filters, search, pagination, dialogs/drawers, tokens, API/Abilities/Policy, storage/revisions, validation, state, preferences and distribution dependencies. Document reusable seams and duplicates with file references. Extend existing components before introducing another abstraction. Never rewrite blindly.
@@ -185,3 +185,39 @@ Escape dismisses the single date month chooser before the calendar and returns f
 Use `{ key: 'created_at', label: 'Created At', type: 'datetime-minute', visible: false }` for an ISO or SQL timestamp supplied in display time. The registered renderer retains the supplied year through minute, replaces the ISO T separator with a space and uses the common empty marker. It performs no timezone conversion. CPT and Taxonomy retain their existing precision.
 
 Custom Code now resolves select, date, date range and numeric range filters and sort controls through listingOptions. Remote adapters continue to allowlist request fields.
+
+## Public builder v1 for compatible add-ons
+
+The Free UI entry publishes `window.wpessentialUi.builderV1`. Keep the previous add-on path when this property is absent. Register adapters in trusted code only. Permissions and revisions must still be checked by the module on the server.
+
+```js
+const api = window.wpessentialUi?.builderV1;
+if (api?.version === 1) {
+  api.bindListing(table, {schema: listingSchema, options: {rowSelector: 'tbody > tr[data-view]'}});
+  api.bindBuilderWorkspace(form, {prefix: listingSchema.id, basics: description});
+  const session = api.editorSession(editor, () => JSON.stringify(readFields()));
+  // After the host has loaded and normalized an authorized record:
+  session.capture();
+  api.bindEditorWorkflow(form, {
+    run: api.editorRunner(editor, showNotice),
+    prepare: readFields,
+    validate: validateFields,
+    save: async fields => {
+      await saveAndVerifyRevision(fields);
+      session.capture();
+    },
+  });
+  cancel.addEventListener('click', async () => {
+    if (await session.allowDiscard()) {
+      session.close();
+      showListing();
+    }
+  });
+}
+```
+
+Bind once per form, outside the row-open handler. Call capture after each successful load and close before removing the editor. Disable mutations while saving. The snapshot must describe editable module values only. An outstanding confirmation is refused if the draft changes. A dirty session forces normal browser navigation so beforeunload can protect changes across independently bundled screens.
+
+ConfiguredBuilder supports optional permissions.create and permissions.edit (literal booleans). Omission preserves existing behavior. An explicit permissions map denies missing actions. Setting editable to false on an authorized record removes its Edit action without changing other rows or Create. Do not send unauthorized field values to the browser.
+
+CPT and Taxonomy use the registration binding. Managed Custom Code and configured modules use the schema listing binding. All four paths share workspace and workflow implementations. Pro Admin Columns and Fields must opt in separately, retaining their own repositories, lifecycle checks, preview and licensing.

@@ -2,9 +2,9 @@
 
 ## Current AI-Native Development Progress
 
-- **Observed main** `1be3f7f` includes the shared Custom Code list, editor and wizard from #1743. All 11 workflows passed before integration.
-- **In review** Managed snippet activation and verified import. Open Custom Code as an administrator with unfiltered HTML to copy existing snippets in batches. Preserve the original option for recovery. If the source changes, review it before resuming.
-- **Verification pending** Check the runtime, migration and browser tests before merge. Deployment and production data changes remain separate.
+- **Integrated baseline** Free #1757 (`9c8c288`) and Pro #46 have merged. Custom Code uses the common list and editor. Pro has shared listing settings for Admin Columns and Fields.
+- **Current work** Expose the shared editor and listing through [builderV1](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md#public-builder-v1-for-compatible-add-ons), protect local drafts and respect configured edit permissions. Check the PR workflows before rollout.
+- **Next** Verify remaining Custom Code parity, then adapt Pro editors. This change does not migrate Pro persistence or certify full visual parity.
 
 ## Milestone Table of Contents & Overall Progress
 
