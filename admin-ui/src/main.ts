@@ -1451,7 +1451,9 @@ function bootAdmin(): void {
 }
 
 function bootWPEssentialAdmin(): void {
-	bootConfiguredBuilders();
+	// The shared UI entry owns the registry when both assets are present.
+	const api = ( window as unknown as { wpessentialUi?: { builderV1?: { mount?: () => void } } } ).wpessentialUi?.builderV1;
+	( api?.mount ?? bootConfiguredBuilders )();
 	bootAdmin();
 	bootDashboardFormActions();
 	bootDashboardManualRefresh();
@@ -1464,6 +1466,3 @@ if ( document.readyState === 'loading' ) {
 } else {
 	bootWPEssentialAdmin();
 }
-
-// Rehydrate configured modules after an in-place admin navigation.
-document.addEventListener( 'wpe:screen', bootConfiguredBuilders );

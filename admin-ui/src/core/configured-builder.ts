@@ -21,14 +21,14 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 	const add = list?.querySelector<HTMLButtonElement>( '[data-wpe-managed-add]' );
 	const cancel = form?.querySelector<HTMLButtonElement>( '[data-wpe-return]' );
 	const route = config.route;
-	if ( !list || !editor || !form || !table || !body || !add || !cancel ||
+	if ( !list || !editor || !form || !table || !body || !cancel || ( !add && builderV1.builderAllows( config.permissions, 'create' ) ) ||
 		new URL( route.ajaxUrl, location.href ).origin !== location.origin ) throw new Error( 'Invalid builder configuration.' );
 	const attribute = 'data-wpessential-' + prefix + '-field';
 	const fields = Array.from( form.querySelectorAll<Field>( '[' + attribute + ']' ), field => ( {
 		field, key: field.getAttribute( attribute )!, control: builderControl( field ), initial: builderControl( field ).read( field ),
 	} ) );
 	const keys = new Set( fields.map( entry => entry.key ) );
-	if ( keys.size !== fields.length || keys.has( '' ) ) throw new Error( 'Invalid field keys.' );
+	if ( !fields.length || keys.size !== fields.length || keys.has( '' ) ) throw new Error( 'Invalid field keys.' );
 	const ids = new Set<string>();
 	for ( const item of config.records ) {
 		if ( typeof item.id !== 'string' || !item.id || ids.has( item.id ) ||
@@ -40,12 +40,14 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 	const read = () => Object.fromEntries( fields.map( ( { key, field, control } ) => [ key, control.read( field ) ] ) );
 	const session = builderV1.editorSession( editor, () => JSON.stringify( read() ) );
 	const allowed = ( item?: Item ) => ( item?.editable === undefined || item.editable === true ) && builderV1.builderAllows( config.permissions, item ? 'edit' : 'create' );
-	add.hidden = !allowed();
-	add.disabled = !allowed();
+	if ( add ) {
+		add.hidden = !allowed();
+		add.disabled = !allowed();
+	}
 	const identity = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-id' );
 	const revision = form.querySelector<HTMLInputElement>( '#wpessential-' + prefix + '-revision' );
 	let current: Item | undefined;
-	let trigger: HTMLButtonElement = add;
+	let trigger: HTMLButtonElement | undefined;
 	const open = ( button: HTMLButtonElement, item?: Item ): void => {
 		if ( !editor.hidden || !allowed( item ) ) return;
 		current = item;
@@ -66,14 +68,14 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 		session.capture();
 		fields.find( entry => !entry.field.disabled && !entry.field.closest( '[hidden]' ) )?.field.focus();
 	};
-	add.addEventListener( 'click', () => open( add ) );
+	if ( add ) add.addEventListener( 'click', () => open( add ) );
 	cancel.addEventListener( 'click', async () => {
-		if ( editor.hidden || form.inert || !await session.allowDiscard() || form.inert ) return;
+		if ( editor.hidden || form.inert || !await session.allowDiscard( undefined, busy => { form.inert = busy; } ) || form.inert ) return;
 		session.close();
 		editor.hidden = true;
 		list.hidden = false;
 		feedback.textContent = '';
-		trigger.focus();
+		trigger?.focus();
 	} );
 	list.querySelector( '#wpessential-' + prefix + '-refresh' )?.addEventListener( 'click', () => location.reload() );
 	for ( const item of config.records ) {
@@ -119,19 +121,22 @@ function mount( root: HTMLElement, config: Config, feedback: HTMLElement ): void
 }
 
 let announced = false;
-export function bootConfiguredBuilders(): void {
+export function bootConfiguredBuilders( scope: ParentNode = document ): void {
 	if ( !announced ) {
 		announced = true;
 		window.dispatchEvent( new CustomEvent( 'wpessential:builder-controls', {
 			detail: Object.freeze( { version: 1, register: registerBuilderControl } ),
 		} ) );
 	}
-	for ( const root of document.querySelectorAll<HTMLElement>( '[data-wpe-configured-builder]' ) ) {
+	for ( const root of scope.querySelectorAll<HTMLElement>( '[data-wpe-configured-builder]' ) ) {
 		const feedback = root.querySelector<HTMLElement>( '[data-wpe-feedback]' );
 		if ( !feedback || root.dataset.wpeMounted ) continue;
 		try {
 			mount( root, JSON.parse( root.dataset.wpeConfiguredBuilder ?? '' ) as Config, feedback );
 			root.dataset.wpeMounted = '1';
-		} catch { feedback.textContent = 'Could not load this builder. Check its configuration.'; }
+		} catch {
+			feedback.textContent = 'Could not load this builder. Check its configuration.';
+			for ( const control of root.querySelectorAll<HTMLButtonElement>( 'button' ) ) control.disabled = true;
+		}
 	}
 }

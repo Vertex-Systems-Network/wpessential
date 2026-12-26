@@ -53,6 +53,7 @@ async function go( url: URL, push: boolean, reinit: () => void ): Promise< void 
 		window.location.assign( url.toString() );
 		return;
 	}
+	const visible = Array.from( current.children ).filter( ( child ): child is HTMLElement => child instanceof HTMLElement && !child.hidden );
 	current.setAttribute( 'aria-busy', 'true' );
 	current.classList.add( 'is-navigating' );
 	// The dashboard app shows its own skeleton; other screens get one here.
@@ -66,9 +67,11 @@ async function go( url: URL, push: boolean, reinit: () => void ): Promise< void 
 		}
 		const next = new DOMParser().parseFromString( await response.text(), 'text/html' );
 		const wrap = next.querySelector( '.wrap.wpe-ui' );
+		if ( !current.isConnected ) return;
 		if ( !allowSwap() ) {
 			current.removeAttribute( 'aria-busy' );
 			current.classList.remove( 'is-navigating' );
+			for ( const child of visible ) child.hidden = false;
 			current.querySelector( ':scope > .wpe-ui-skeleton-host' )?.remove();
 			window.location.assign( url.toString() );
 			return;

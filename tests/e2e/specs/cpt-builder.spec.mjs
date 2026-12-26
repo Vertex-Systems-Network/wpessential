@@ -1335,7 +1335,9 @@ test('configuration alone renders another builder and round-trips typed fields',
   await cancel.click();
   await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1&wpe-read-only=1');
   await expect(row).toContainText('Updated book');
-  await expect(list.locator('[data-wpe-managed-add]')).toBeHidden();
+  await expect(list.locator('[data-wpe-managed-add]')).toHaveCount(0);
+  const visiblePayload = await root.evaluate(el => JSON.parse(el.dataset.wpeConfiguredBuilder).records[0].payload);
+  expect(Object.keys(visiblePayload).sort()).toEqual(['name', 'pages']);
   await expect(row.getByRole('button', {name: 'Edit'})).toHaveCount(0);
   await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1&wpe-locked-record=1');
   await expect(row).toContainText('Updated book');

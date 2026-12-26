@@ -6,7 +6,6 @@ import { clearReport, renderReport } from './editor-report';
 import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
 import { confirmDialog } from './dialog';
-import { editorSession } from './editor-session';
 import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
@@ -296,7 +295,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			priority.value, hook.value, status.value, protection.value, tags.value, note.value, pin.value, deviceValues(), ruleValues(),
 		] );
 	};
-	const session = editorSession( wrapper, snapshot );
+	const session = builderV1.editorSession( wrapper, snapshot );
 	const dirty = session.dirty;
 	const hide = (): void => {
 		session.close();

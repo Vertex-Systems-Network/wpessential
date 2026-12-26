@@ -701,3 +701,25 @@ test('public builder v1 protects drafts and rejects stale asynchronous validatio
   });
   expect(result).toEqual({version:1,clean:true,dirty:true,busy:'true',stale:true,writes:['two'],denied:true,released:true});
 });
+
+test('add-ons mount a schema listing in the UI bundle without the CPT entry', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const api = window.wpessentialUi.builderV1;
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.innerHTML = '<div data-wpe-configured-builder><p data-wpe-feedback></p><div data-wpe-list><table id="wpessential-partner-table"><thead><tr><th>Name</th></tr></thead><tbody></tbody></table></div><div data-wpe-editor hidden><form><input data-wpessential-partner-field="name"><button type="button" data-wpe-return>Close</button></form></div></div>';
+    document.body.append(host);
+    host.firstElementChild.dataset.wpeConfiguredBuilder = JSON.stringify({
+      listing: {schemaVersion:1, id:'partner', type:'listing', itemsLabel:'Views', perPage:20, columns:[{key:'name',label:'Name',visible:true,required:true}]},
+      basics:'Partner', permissions:{create:false,edit:false}, records:[{id:'a',revision:1,payload:{name:'Partner view'}}],
+      route:{ajaxUrl:location.href,ajaxAction:'fixture',type:'save',nonce:'fixture'},
+    });
+    api.mount(host);
+    api.mount(host);
+  });
+  const rows = page.locator('#wpessential-partner-table [data-wpe-configured-row]');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Partner view');
+  await expect(rows.getByRole('button', {name:'Edit'})).toHaveCount(0);
+});
