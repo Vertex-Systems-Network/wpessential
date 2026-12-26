@@ -79,11 +79,11 @@ export function mountEditor( form: HTMLFormElement, config: EditorOptions ): voi
 	};
 	const stamp = () => JSON.stringify( [ config.current(), config.snapshot() ] );
 	const check = ( before: string ) => {
-		if ( !form.isConnected || stamp() !== before ) throw new Error( 'The draft changed. Review it and try again.' );
+		if ( !form.isConnected || form.inert || form.closest( '[aria-busy="true"]' ) || stamp() !== before ) throw new Error( 'The draft changed. Review it and try again.' );
 	};
 	let busy = false;
 	const run = async ( trigger: HTMLButtonElement, task: ( started: string ) => Promise<void> ) => {
-		if ( busy || form.closest( '[aria-busy="true"]' ) ) return;
+		if ( busy || form.closest( '[aria-busy="true"]' ) || form.inert ) return;
 		busy = true;
 		trigger.disabled = true;
 		trigger.setAttribute( 'aria-busy', 'true' );
@@ -185,10 +185,12 @@ export function mountEditor( form: HTMLFormElement, config: EditorOptions ): voi
 	};
 	activity.append( history, list );
 	form.addEventListener( 'wpe:builder-loaded', reset );
-	form.addEventListener( 'input', () => {
+	const changed = () => {
 		if ( !list.hidden ) reset();
 		for ( const sync of commands ) sync();
-	} );
+	};
+	form.addEventListener( 'input', changed );
+	form.addEventListener( 'change', changed );
 	reset();
 	if ( !transfer ) return;
 	const wrap = ( payload: Data ) => JSON.stringify( { format: 'wpessential.' + prefix, version: 1, payload }, null, 2 );
@@ -220,8 +222,9 @@ export function mountEditor( form: HTMLFormElement, config: EditorOptions ): voi
 		}
 		reviewed = undefined;
 		const token = stamp();
-		const data = readTransfer( source );
-		if ( !object( data ) || data.version !== 1 || data.format !== 'wpessential.' + prefix || !object( data.payload ) ) throw new Error( 'Wrong module or unsupported document version.' );
+		if ( source.length > 262144 ) throw new Error( 'Template exceeds the 256 KiB character limit.' );
+		const data = readTransfer( source, title );
+		if ( Object.keys( data ).some( key => ![ 'version', 'format', 'payload' ].includes( key ) ) || data.version !== 1 || data.format !== 'wpessential.' + prefix || !object( data.payload ) ) throw new Error( 'Wrong module or unsupported document version.' );
 		const payload = await transfer.preview( data.payload );
 		check( token );
 		reviewed = { source, token, payload };
