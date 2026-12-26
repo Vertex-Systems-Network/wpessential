@@ -723,3 +723,60 @@ test('add-ons mount a schema listing in the UI bundle without the CPT entry', as
   await expect(rows).toContainText('Partner view');
   await expect(rows.getByRole('button', {name:'Edit'})).toHaveCount(0);
 });
+
+test('shared editor panels preserve controls, compare, restore and review copies on mobile', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => {
+    const form = document.createElement('form');
+    form.id = 'book-form';
+    const input = document.createElement('input');
+    input.value = 'New title';
+    input.setAttribute('aria-label', 'Book title');
+    const save = document.createElement('button');
+    save.type = 'button';
+    save.textContent = 'Save book';
+    form.append(input, save);
+    document.querySelector('[data-wpessential-surface="core"]').prepend(form);
+    const options = {
+      prefix: 'book', title: 'Book', controls: [save],
+      read: () => ({title: input.value}), snapshot: () => input.value,
+      current: () => ({id: 'book', revision: 2}),
+      history: async () => ({id: 'book', revision: 2, items: [
+        {revision: 1, author: 'Editor', savedAt: '2026-10-11', payload: {title: 'Old title'}}
+      ]}),
+      restore: data => { input.value = data.title; },
+      transfer: {
+        copy: data => ({title: data.title + ' copy'}),
+        preview: async data => data,
+        create: async () => ({definition: {id: 'new', status: 'draft'}}),
+        created: id => { form.dataset.created = id; }
+      }
+    };
+    window.wpessentialUi.builderV1.mountEditor(form, options);
+    window.wpessentialUi.builderV1.mountEditor(form, options);
+  });
+  const form = page.locator('#book-form');
+  await expect(form.locator('[data-wpe-builder-card="publishing"] button').filter({hasText: 'Save book'})).toHaveCount(1);
+  const history = form.getByRole('button', {name: 'Revision history'});
+  await history.press('Enter');
+  await form.getByText(/Revision 1 ·.*Editor/).click();
+  await expect(form.locator('details pre')).toContainText('New title');
+  await form.getByRole('button', {name: 'Restore to draft'}).click();
+  await page.getByRole('dialog').getByRole('button', {name: 'Restore to draft'}).click();
+  await expect(form.getByLabel('Book title')).toHaveValue('Old title');
+  await expect(history).toBeFocused();
+  await form.getByRole('button', {name: 'Duplicate as draft'}).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('textarea')).toHaveValue(/Old title copy/);
+  await dialog.getByRole('button', {name: 'Preview import'}).click();
+  const create = dialog.getByRole('button', {name: 'Create draft'});
+  await expect(create).toBeEnabled();
+  page.once('dialog', alert => alert.accept());
+  await create.click();
+  await expect(form).toHaveAttribute('data-created', 'new');
+  await form.getByRole('button', {name: 'Export JSON'}).click();
+  await expect(page.getByRole('link', {name: 'Download JSON'})).toHaveAttribute('download', 'book.json');
+  await page.keyboard.press('Escape');
+  await expect(form.getByLabel('Book title')).toHaveValue('Old title');
+});
