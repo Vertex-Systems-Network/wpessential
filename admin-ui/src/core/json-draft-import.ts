@@ -12,6 +12,7 @@ export interface JsonDraftImportConfig {
 	formattedMessage: string;
 	maxLength?: number;
 	localPreview?: boolean;
+	initialSource?: () => string;
 }
 
 export type ImportRequest = ( commit: boolean, payload: Record< string, unknown > ) => Promise< unknown >;
@@ -73,6 +74,7 @@ export function bindJsonDraftImport( trigger: HTMLButtonElement, config: JsonDra
 		source.id = label.htmlFor;
 		source.rows = 18;
 		source.maxLength = config.maxLength ?? 262144;
+		source.value = config.initialSource?.() ?? '';
 		source.className = 'wpe-ui-cptui-json-editor__input';
 		source.setAttribute( 'spellcheck', 'false' );
 		source.setAttribute( 'autocapitalize', 'off' );

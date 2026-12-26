@@ -29,6 +29,13 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 	) {
 	}
 
+	/** Opt in only the exact definition type owned by this module. */
+	public function registerEditorType( int $owner, string $type ): void {
+		if ( $this->gateway instanceof WpdbDefinitionTableGateway ) {
+			$this->gateway->registerEditorType( $owner, $type );
+		}
+	}
+
 	/**
 	 * Atomic create-only: delegate directly to the transactional gateway
 	 * INSERT and its physical (scope,id) / (scope,type,slug) unique keys.

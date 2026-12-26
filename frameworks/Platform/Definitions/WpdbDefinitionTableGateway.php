@@ -23,6 +23,17 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 
 	private readonly DefinitionTableNames $tables;
 
+	/** @var array<int,array<string,true>> */
+	private array $editorTypes = [];
+
+	/** Trusted module registration only. Never populated from an editor request. */
+	public function registerEditorType( int $owner, string $type ): void {
+		if ( $owner < 1 || $type === '' ) {
+			throw new RuntimeException( 'Invalid revision owner or type.' );
+		}
+		$this->editorTypes[ $owner ][ $type ] = true;
+	}
+
 	public function __construct(
 		private readonly DatabaseAdapterInterface $database,
 		private readonly DefinitionScope $scope,
@@ -270,7 +281,13 @@ final class WpdbDefinitionTableGateway implements DefinitionDeletableTableGatewa
 
 	/** @param array<string,mixed> $row */
 	private function tracks( array $row ): bool {
-		return $this->trackRevisions && ( ( ( $row['type'] ?? '' ) === 'post_type' && (int) ( $row['owner_surface_id'] ?? 0 ) === 1 ) || ( ( $row['type'] ?? '' ) === 'taxonomy' && (int) ( $row['owner_surface_id'] ?? 0 ) === 2 ) );
+		$owner = (int) ( $row['owner_surface_id'] ?? 0 );
+		$type  = $row['type'] ?? '';
+		return $this->trackRevisions && is_string( $type ) && (
+			( $owner === 1 && $type === 'post_type' )
+			|| ( $owner === 2 && $type === 'taxonomy' )
+			|| isset( $this->editorTypes[ $owner ][ $type ] )
+		);
 	}
 
 	private function assertContext( ?ExecutionContext $context ): void {

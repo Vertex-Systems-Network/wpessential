@@ -1,3 +1,4 @@
+import { mountEditor } from './editor-panels';
 import { builderListing, registrationListing } from './builder-listing';
 import { bindBuilderWorkspace } from './builder-workspace';
 import { editorSession } from './editor-session';
@@ -17,6 +18,6 @@ function bindRegistration( table: HTMLTableElement, ...args: Parameters<typeof r
 
 /** Reuse the same implementations for bundled builders and compatible add-ons. */
 export const builderV1 = Object.freeze( {
-	version: 1, bindListing, bindRegistration, bindBuilderWorkspace, editorSession,
+	version: 1, mountEditor, bindListing, bindRegistration, bindBuilderWorkspace, editorSession,
 	bindEditorWorkflow, editorRunner, builderAllows, builderRead, builderRequest,
 } );
