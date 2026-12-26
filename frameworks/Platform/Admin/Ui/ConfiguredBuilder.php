@@ -19,7 +19,7 @@ final class ConfiguredBuilder {
 
 	/**
 	 * @param array<string,mixed> $schema Trusted presentation configuration, never submitted form data.
-	 * @param list<array{id:string,revision:int,payload:array<string,mixed>}> $records Authorized editor projections.
+	 * @param list<array{id:string,revision:int,editable?:bool,payload:array<string,mixed>}> $records Authorized editor projections.
 	 * @param array{ajaxAction:string,type:string,nonce:string} $route Server must enforce capabilities, nonce, validation and revisions.
 	 */
 	public static function render( array $schema, array $records, array $route ): string {
@@ -79,12 +79,16 @@ final class ConfiguredBuilder {
 		if ( $columns === [] || $basics === [] ) {
 			throw new \InvalidArgumentException( 'A builder requires basic fields and a list column.' );
 		}
-		$rows = [];
+		$canCreate = ! array_key_exists( 'permissions', $schema ) || ( $schema['permissions']['create'] ?? false ) === true;
+		$canEdit   = ! array_key_exists( 'permissions', $schema ) || ( $schema['permissions']['edit'] ?? false ) === true;
+		$rows      = [];
 		foreach ( $records as $record ) {
-			$rows[] = [
+			$editable = $canEdit && ( ! array_key_exists( 'editable', $record ) || $record['editable'] === true );
+			$rows[]   = [
 				'id'       => $record['id'],
 				'revision' => $record['revision'],
-				'payload'  => array_intersect_key( $record['payload'], $known ),
+				'editable' => $editable,
+				'payload'  => array_intersect_key( $record['payload'], $editable ? $known : $headers ),
 			];
 		}
 		$config = [
@@ -101,6 +105,12 @@ final class ConfiguredBuilder {
 			'records' => $rows,
 			'route'   => [ 'ajaxUrl' => admin_url( 'admin-ajax.php' ) ] + $route,
 		];
+		if ( array_key_exists( 'permissions', $schema ) ) {
+			$config['permissions'] = [
+				'create' => $canCreate,
+				'edit'   => $canEdit,
+			];
+		}
 		$editor = BuilderEditorScreen::render(
 			[
 				'surface'     => $id,
@@ -129,7 +139,7 @@ final class ConfiguredBuilder {
 		);
 		$html  = '<section class="wpe-ui-builder" data-wpe-configured-builder="' . esc_attr( (string) wp_json_encode( $config ) ) . '">';
 		$html .= '<p role="status" data-wpe-feedback></p><div data-wpe-list><h2>' . esc_html( $title ) . '</h2>';
-		$html .= BuilderListActions::render( $id, null );
+		$html .= BuilderListActions::render( $id, $canCreate ? null : false );
 		$html .= '<table class="widefat striped" id="' . esc_attr( $prefix . 'table' ) . '">' . BuilderListHeader::render( $headers ) . '<tbody></tbody></table></div>';
 		return $html . '<div data-wpe-editor hidden>' . $editor . '</div></section>';
 	}

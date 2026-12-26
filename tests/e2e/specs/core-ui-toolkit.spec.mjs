@@ -658,3 +658,68 @@ test('shared JSON export preserves source, rejects unsafe filenames and releases
   await expect(page.locator('#export-fixture')).toBeFocused();
   expect(await page.evaluate(() => window.exportRevoked)).toBe(url);
 });
+
+test('public builder v1 protects drafts and rejects stale asynchronous validation', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  const result = await page.evaluate(async () => {
+    const api = window.wpessentialUi.builderV1;
+    const host = document.createElement('section');
+    const form = document.createElement('form');
+    const field = document.createElement('input');
+    form.append(field);
+    host.append(form);
+    document.body.append(host);
+    const session = api.editorSession(host, () => field.value);
+    const swap = () => document.dispatchEvent(new Event('wpe:before-screen-replace', {cancelable:true}));
+    session.capture();
+    const clean = swap();
+    field.value = 'one';
+    const dirty = !swap();
+    const messages = [];
+    const writes = [];
+    let release;
+    const validation = new Promise(resolve => { release = resolve; });
+    const run = api.editorRunner(host, message => messages.push(message));
+    api.bindEditorWorkflow(form, {
+      run, prepare: () => field.value, validate: () => validation,
+      save: async value => { writes.push(value); },
+    });
+    form.requestSubmit();
+    form.requestSubmit();
+    const busy = host.getAttribute('aria-busy');
+    field.value = 'two';
+    field.dispatchEvent(new Event('input', {bubbles:true}));
+    release(true);
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const stale = writes.length === 0 && messages.some(text => text.includes('changed during validation'));
+    form.requestSubmit();
+    await new Promise(resolve => setTimeout(resolve, 0));
+    const denied = !await session.allowDiscard(async () => { field.value = 'three'; return true; });
+    session.close();
+    host.remove();
+    return {version:api.version, clean, dirty, busy, stale, writes, denied, released:swap()};
+  });
+  expect(result).toEqual({version:1,clean:true,dirty:true,busy:'true',stale:true,writes:['two'],denied:true,released:true});
+});
+
+test('add-ons mount a schema listing in the UI bundle without the CPT entry', async ({ page }) => {
+  await visitCore(page, 'wpessential');
+  await page.evaluate(() => {
+    const api = window.wpessentialUi.builderV1;
+    const host = document.createElement('section');
+    host.className = 'wpe-ui';
+    host.innerHTML = '<div data-wpe-configured-builder><p data-wpe-feedback></p><div data-wpe-list><table id="wpessential-partner-table"><thead><tr><th>Name</th></tr></thead><tbody></tbody></table></div><div data-wpe-editor hidden><form><input data-wpessential-partner-field="name"><button type="button" data-wpe-return>Close</button></form></div></div>';
+    document.body.append(host);
+    host.firstElementChild.dataset.wpeConfiguredBuilder = JSON.stringify({
+      listing: {schemaVersion:1, id:'partner', type:'listing', itemsLabel:'Views', perPage:20, columns:[{key:'name',label:'Name',visible:true,required:true}]},
+      basics:'Partner', permissions:{create:false,edit:false}, records:[{id:'a',revision:1,payload:{name:'Partner view'}}],
+      route:{ajaxUrl:location.href,ajaxAction:'fixture',type:'save',nonce:'fixture'},
+    });
+    api.mount(host);
+    api.mount(host);
+  });
+  const rows = page.locator('#wpessential-partner-table [data-wpe-configured-row]');
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('Partner view');
+  await expect(rows.getByRole('button', {name:'Edit'})).toHaveCount(0);
+});

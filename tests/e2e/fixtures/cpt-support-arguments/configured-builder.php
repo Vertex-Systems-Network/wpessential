@@ -28,6 +28,12 @@ add_action(
 			],
 		];
 		$record = get_user_meta( get_current_user_id(), '_wpe_builder_test_book', true );
+		if ( isset( $_GET['wpe-read-only'] ) ) {
+			$schema['permissions'] = [ 'create' => false, 'edit' => false ];
+		}
+		if ( isset( $_GET['wpe-locked-record'] ) && is_array( $record ) ) {
+			$record['editable'] = false;
+		}
 		echo ConfiguredBuilder::render(
 			$schema,
 			is_array( $record ) ? [ $record ] : [],

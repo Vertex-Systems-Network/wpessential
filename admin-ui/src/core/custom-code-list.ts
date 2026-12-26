@@ -1,20 +1,18 @@
+import { builderV1 } from './builder-api';
 import { schedule } from './schedule';
 import { bindLevels } from './levels';
 import { revealBuilderReport } from './builder-polish';
 import { clearReport, renderReport } from './editor-report';
-import { bindEditorWorkflow } from './editor-workflow';
 import { exportSnippets, snippetTools } from './snippet-tools';
 import { sourceTools, type CodeEditor } from './snippet-source';
-import { confirmDialog, confirmDiscard } from './dialog';
-import { bindBuilderWorkspace } from './builder-workspace';
-import { builderListing } from './builder-listing';
+import { confirmDialog } from './dialog';
 import { BULK_ACTIONS, bindEditorTrash, rowActions, runLifecycle, type LifecycleContext, type LifecycleDefinition, type LifecycleAction } from './lifecycle';
 import { listingOptions } from './listing-schema';
 import { ajax, ajaxConfig } from './ajax';
 import { snippetWorkspace } from './builder-config';
 import { appendTableCells } from './table-cell';
 import { customCodeListingSchema, languages, hooks, customCodeStatuses } from './custom-code-listing-schema';
-import { enhanceTable, type RemoteTableRequest, type RemoteTableResult } from './table';
+import type { RemoteTableRequest, RemoteTableResult } from './table';
 
 type CustomCodeListItem = Record< string, unknown >;
 
@@ -290,7 +288,6 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 	const defaultDevices = new Set( Array.from( devices.options, ( option ) => option.value ) );
 	const deviceValues = () => Array.from( devices.selectedOptions, ( option ) => option.value ).filter( Boolean );
 	const ruleValues = () => JSON.stringify( [ groups.value, displayCondition.value, displayScope.value, pageIds.value, audience.value, starts.value, ends.value, selectedKeys( roles ), selectedKeys( postTypes ), exclusions.value ] );
-	let baseline = '';
 	const snapshot = (): string => {
 		editor?.save();
 		return JSON.stringify( [
@@ -298,36 +295,21 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 			priority.value, hook.value, status.value, protection.value, tags.value, note.value, pin.value, deviceValues(), ruleValues(),
 		] );
 	};
-	const dirty = (): boolean => !wrapper.hidden && baseline !== '' && snapshot() !== baseline;
-	const warnOnLeave = ( event: BeforeUnloadEvent ): void => {
-		if ( !dirty() ) return;
-		event.preventDefault();
-		event.returnValue = true;
-	};
+	const session = builderV1.editorSession( wrapper, snapshot );
+	const dirty = session.dirty;
 	const hide = (): void => {
-		window.removeEventListener( 'beforeunload', warnOnLeave );
+		session.close();
 		view( null );
-		baseline = '';
 	};
 	const allowReplace = async ( resetting = false ): Promise<boolean> => {
 		if ( pending ) return false;
-		if ( !dirty() ) return true;
-		const previousFocus = document.activeElement;
-		let confirmed = false;
-		setPending( true );
-		try {
-			confirmed = resetting ? await confirmDialog( {
-				title: 'Reset draft?',
-				message: selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?',
-				confirmLabel: 'Reset draft',
-				cancelLabel: 'Keep editing',
-				tone: 'danger',
-			} ) : await confirmDiscard();
-			return confirmed;
-		} finally {
-			setPending( false );
-			if ( !confirmed && previousFocus instanceof HTMLElement && previousFocus.isConnected ) previousFocus.focus();
-		}
+		return session.allowDiscard( resetting ? () => confirmDialog( {
+			title: 'Reset draft?',
+			message: selected ? 'Restore the loaded revision and discard your edits?' : 'Restore draft defaults and discard your edits?',
+			confirmLabel: 'Reset draft',
+			cancelLabel: 'Keep editing',
+			tone: 'danger',
+		} ) : undefined, setPending );
 	};
 	let originalRules = '';
 	let originalDevices = '';
@@ -410,7 +392,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		view( record ? record.id : 'new' );
 		if ( !form.hasAttribute( 'data-wpe-builder-workspace' ) ) {
 			bindLevels( 'custom-code' );
-			bindBuilderWorkspace( form, { ...snippetWorkspace, onPreference: code.onPreference } );
+			builderV1.bindBuilderWorkspace( form, { ...snippetWorkspace, onPreference: code.onPreference } );
 		}
 		tools( form, record, feedback, message => finishAction( message ?? 'Revision restored as a new draft.' ), dirty );
 		if ( reviewing ) {
@@ -425,8 +407,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		}
 		form.dispatchEvent( new Event( 'wpe:builder-loaded' ) );
 		openCode();
-		baseline = snapshot();
-		window.addEventListener( 'beforeunload', warnOnLeave );
+		session.capture();
 		name.focus();
 	};
 	form.addEventListener( 'reset', async ( event ) => {
@@ -450,7 +431,7 @@ function bindManagedEditor( table: HTMLTableElement, panel: HTMLElement | null )
 		add.focus();
 	} );
 	language.addEventListener( 'change', () => { closeCode(); syncLanguage(); openCode(); } );
-	bindEditorWorkflow( form, {
+	builderV1.bindEditorWorkflow( form, {
 		run: async operation => {
 			if ( pending || wrapper.hidden || selected?.review?.state === 'pending' ) return;
 			try {
@@ -672,7 +653,7 @@ export function initCustomCodeList(): void {
 		panel?.querySelector( '#wpessential-custom-code-refresh' )?.addEventListener( 'click', () => {
 			table.dispatchEvent( new Event( 'wpe-table-refresh' ) );
 		} );
-		enhanceTable( table, builderListing( { schema: customCodeListingSchema, options: {
+		builderV1.bindListing( table, { schema: customCodeListingSchema, options: {
 			rowSelector: 'tbody > tr[data-wpe-custom-code-row]',
 			configureStatusTabs: true,
 			views: customCodeStatuses.map( ( status ) => ( { ...status, match: () => true } ) ),
@@ -725,7 +706,7 @@ export function initCustomCodeList(): void {
 				maxPerPage: 100,
 				maxSearchLength: 120,
 			},
-		} } ) );
+		} } );
 		table.closest( '.wpe-ui-builder' )?.setAttribute( 'data-wpessential-enhanced', 'ready' );
 		const target = new URL( window.location.href ).searchParams.get( 'wpe-snippet' );
 		if ( target === 'new' ) panel?.querySelector<HTMLButtonElement>( '[data-wpe-managed-add]' )?.click();

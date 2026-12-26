@@ -1259,7 +1259,7 @@ test('managed Custom Code uses the shared editor for draft creation, reset and r
 });
 
 test('configuration alone renders another builder and round-trips typed fields', async ({ page }) => {
-  test.setTimeout(60000);
+  test.setTimeout(120000);
   await page.addInitScript(() => {
     window.addEventListener('wpessential:builder-controls', ({ detail }) => {
       const adapter = { read: input => input.value, write: (input, value) => { input.value = String(value); } };
@@ -1287,6 +1287,20 @@ test('configuration alone renders another builder and round-trips typed fields',
   await list.locator('[data-wpe-managed-add]').click();
   await expect(editor.locator('[data-wpe-builder-workspace]')).toBeVisible();
   await expect(name).toHaveAttribute('required', /.*/);
+  await name.fill('Temporary title');
+  const cancel = editor.locator('[data-wpe-return]');
+  const canSwap = () => page.evaluate(() => document.dispatchEvent(new Event('wpe:before-screen-replace', { cancelable: true })));
+  expect(await canSwap()).toBe(false);
+  await cancel.click();
+  await page.getByRole('button', {name: 'Keep editing'}).click();
+  await expect(name).toHaveValue('Temporary title');
+  await expect(cancel).toBeFocused();
+  await cancel.click();
+  await page.getByRole('button', {name: 'Discard changes'}).click();
+  await expect(list).toBeVisible();
+  expect(await canSwap()).toBe(true);
+  await list.locator('[data-wpe-managed-add]').click();
+  await expect(name).toHaveValue('');
   await name.fill('A book');
   await editor.locator('#wpessential-example-books-field-pages').fill('42');
   const formats = editor.locator('#wpessential-example-books-field-formats');
@@ -1297,6 +1311,13 @@ test('configuration alone renders another builder and round-trips typed fields',
   const row = list.locator('[data-wpe-configured-row="book"]');
   await expect(row).toContainText('A book');
   await expect(row).toContainText('42');
+  const search = list.getByRole('searchbox', { name: 'Search Books' }).first();
+  await search.fill('Edit');
+  await search.press('Enter');
+  await expect(row).toBeHidden();
+  await search.fill('');
+  await search.press('Enter');
+  await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'Edit' }).click();
   await expect(name).toHaveValue('A book');
   await expect(featured).toBeChecked();
@@ -1311,4 +1332,15 @@ test('configuration alone renders another builder and round-trips typed fields',
   await list.locator('[data-wpe-managed-add]').click();
   await expect(name).toHaveValue('');
   await expect(featured).not.toBeChecked();
+  await cancel.click();
+  await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1&wpe-read-only=1');
+  await expect(row).toContainText('Updated book');
+  await expect(list.locator('[data-wpe-managed-add]')).toHaveCount(0);
+  const visiblePayload = await root.evaluate(el => JSON.parse(el.dataset.wpeConfiguredBuilder).records[0].payload);
+  expect(Object.keys(visiblePayload).sort()).toEqual(['name', 'pages']);
+  await expect(row.getByRole('button', {name: 'Edit'})).toHaveCount(0);
+  await visitCpts(page, 'wpessential-cpt&wpe-builder-example=1&wpe-locked-record=1');
+  await expect(row).toContainText('Updated book');
+  await expect(list.locator('[data-wpe-managed-add]')).toBeVisible();
+  await expect(row.getByRole('button', {name: 'Edit'})).toHaveCount(0);
 });

@@ -1,19 +1,16 @@
+import { builderV1 } from './core/builder-api';
 import { bootConfiguredBuilders } from './core/configured-builder';
 import { builderRequest as postCptRoute } from './core/builder-request';
-import { bindEditorWorkflow, editorRunner } from './core/editor-workflow';
 import { clearReport, renderReport } from './core/editor-report';
 import { registrations } from './core/builder-config';
 import { renderRegistrationRows } from './core/registration-rows';
-import { registrationListing } from './core/builder-listing';
 import { bindExistingEditor } from './core/existing-editor';
 import './taxonomy';
 import { revealBuilderReport } from './core/builder-polish';
-import { bindBuilderWorkspace } from './core/builder-workspace';
 import { bindCounters } from './core/counter';
 import { bindDependencies } from './core/dependencies';
 import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
 import { bindEditorTrash, type LifecycleAction, runLifecycle, sendRegistrationAction, lifecycleResult } from './core/lifecycle';
-import { enhanceTable } from './core/table';
 import { bindCptDefaults } from './cpt-defaults';
 import {
 	ADVANCED_KEYS,
@@ -701,7 +698,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
 		bindCounters( cptForm );
 		bindCptDefaults( cptForm );
-		bindBuilderWorkspace( cptForm, registrations.cpt );
+		builderV1.bindBuilderWorkspace( cptForm, registrations.cpt );
 	}
 	const previewRoute = bootstrap.routes.importPreview;
 	const commitRoute = bootstrap.routes.importCommit;
@@ -751,11 +748,11 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		return report;
 	};
 
-	const run = editorRunner( root, setNotice );
+	const run = builderV1.editorRunner( root, setNotice );
 
 	const form = document.getElementById( 'wpessential-cpt-form' );
 	if ( form instanceof HTMLFormElement ) {
-		bindEditorWorkflow( form, {
+		builderV1.bindEditorWorkflow( form, {
 			run,
 			clear: clearValidationReport,
 			prepare: () => collectCptEditorRequest( bootstrap, definitions ),
@@ -884,7 +881,7 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 	renderCptRows( definitions );
 	const cptTable = document.getElementById( 'wpessential-cpt-table' );
 	if ( bootstrap.view === 'list' && cptTable instanceof HTMLTableElement ) {
-		enhanceTable( cptTable, registrationListing( registrations.cpt, lifecycle ) );
+		builderV1.bindRegistration( cptTable, registrations.cpt, lifecycle );
 	}
 
 	// Editor page opened for one definition (?definition=<id>): load it, from the list if needed.
@@ -1454,7 +1451,9 @@ function bootAdmin(): void {
 }
 
 function bootWPEssentialAdmin(): void {
-	bootConfiguredBuilders();
+	// The shared UI entry owns the registry when both assets are present.
+	const api = ( window as unknown as { wpessentialUi?: { builderV1?: { mount?: () => void } } } ).wpessentialUi?.builderV1;
+	( api?.mount ?? bootConfiguredBuilders )();
 	bootAdmin();
 	bootDashboardFormActions();
 	bootDashboardManualRefresh();

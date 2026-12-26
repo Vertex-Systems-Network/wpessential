@@ -86,7 +86,8 @@ export interface RemoteTableSource {
 }
 
 function cellText( row: HTMLTableRowElement, column: number, offset = 0 ): string {
-	return ( row.cells[ column + offset ]?.textContent ?? '' ).replace( /\s+/g, ' ' ).trim();
+	const cell = row.cells[ column + offset ];
+	return ( cell?.dataset.wpeValue ?? cell?.textContent ?? '' ).replace( /\s+/g, ' ' ).trim();
 }
 
 function el< K extends keyof HTMLElementTagNameMap >(
@@ -122,14 +123,6 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}, 'Table settings' );
 		( table.closest( '.wpe-ui-builder__list' ) ?? table ).before( button );
 		options = { ...options, ...schema, configureStatusTabs: true, settingsPanel: panel, settingsButton: button };
-		// AJAX navigation replaces the module subtree while the drawer lives on body.
-		const cleanup = new MutationObserver( () => {
-			if ( table.isConnected ) return;
-			cleanup.disconnect();
-			panel.remove();
-			button.remove();
-		} );
-		cleanup.observe( document.body, { childList: true, subtree: true } );
 	}
 	const body: HTMLTableSectionElement = maybeBody;
 	table.dataset.wpeTable = 'ready';
@@ -249,6 +242,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		settingsPanel.replaceChildren();
 		settingsPanel.classList.add('wpe-ui', 'wpe-ui-table-settings');
 		document.body.append(settingsPanel);
+		// The drawer lives outside .wrap. Retire it when navigation removes its owner.
+		const cleanup = new MutationObserver( () => {
+			if ( table.isConnected ) return;
+			cleanup.disconnect();
+			settingsPanel.remove();
+			if ( options.listingSchema !== undefined ) options.settingsButton?.remove();
+		} );
+		cleanup.observe( document.body, { childList: true, subtree: true } );
 		const heading = el('h3', {}, 'Settings');
 		const close = el('button', {type:'button',class:'wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm'},'Close');
 		const setSettingsOpen = ( open: boolean ): void => {
@@ -900,7 +901,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			if ( ! viewMatches( row ) ) {
 				return false;
 			}
-			if ( query !== '' && ! ( row.textContent ?? '' ).toLowerCase().includes( query ) ) {
+			if ( query !== '' && ! ( row.dataset.wpeSearchText ?? row.textContent ?? '' ).toLowerCase().includes( query ) ) {
 				return false;
 			}
 			for ( const [ column, value ] of state.filters ) {

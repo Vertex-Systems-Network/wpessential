@@ -1,3 +1,6 @@
+import { bootConfiguredBuilders } from './core/configured-builder';
+import { registerBuilderControl } from './core/builder-registry';
+import { builderV1 } from './core/builder-api';
 import { confirmDiscard } from './core/dialog';
 import { showJsonExport } from './core/export-preview';
 import { bindJsonDraftImport } from './core/json-draft-import';
@@ -16,7 +19,7 @@ import { BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS,
 import { statusCell } from './core/status-pill';
 
 // The list-table toolkit for Pro builder screens, so their lists look and behave like the CPT list.
-( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { confirmDiscard, showJsonExport, bindJsonDraftImport, bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
+( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { builderV1: Object.freeze( { ...builderV1, mount: bootConfiguredBuilders, registerBuilderControl } ), confirmDiscard, showJsonExport, bindJsonDraftImport, bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
 
 function matches( element: HTMLElement, query: string ): boolean {
 	return query === '' || ( element.dataset.search ?? '' ).includes( query );
@@ -133,6 +136,7 @@ function initScreen(): void {
 	initModeToggle();
 	initSiteKit();
 	initCustomCodeList();
+	if ( document.readyState !== 'loading' && document.querySelector( '[data-wpe-configured-builder]' ) ) bootConfiguredBuilders();
 	initDropdowns();
 	const root = document.querySelector< HTMLElement >( '[data-wpessential-surface="core"]' );
 	if ( root ) {
@@ -167,6 +171,11 @@ if ( document.getElementById( 'customize-controls' ) ) {
 	initSiteKitCustomizer();
 	initDropdowns();
 } else {
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', () => {
+			if ( document.querySelector( '[data-wpe-configured-builder]' ) ) bootConfiguredBuilders();
+		}, { once: true } );
+	}
 	initAjaxForms();
 	initClickLoaders();
 	initAccountMenu();
