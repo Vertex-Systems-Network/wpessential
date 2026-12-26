@@ -223,3 +223,24 @@ ConfiguredBuilder supports optional permissions.create and permissions.edit (lit
 CPT and Taxonomy use the registration binding. Managed Custom Code and configured modules use the schema listing binding. All four paths share workspace and workflow implementations. Pro Admin Columns and Fields must opt in separately, retaining their own repositories, lifecycle checks, preview and licensing.
 
 On screens loading only the Free UI asset, render ConfiguredBuilder markup inside the admin screen. Existing builders mount on DOM ready and in-place navigation. For dynamically inserted markup, call `api.mount(container)` on its parent after registering trusted adapters via `api.registerBuilderControl('vendor:control', adapter)`. Repeating the call skips mounted roots. Without create permission the server omits the Add button. Read-only record projections are limited to the declared listing columns, including columns users can toggle. Never declare sensitive fields as listing columns.
+
+## Shared editor panels for add-ons
+
+Use the optional mountEditor binding once on an existing form. The host owns the data contract, authorized requests and capability checks. Controls are moved intact. Omit unsupported commands, history, restore or transfer adapters. Never resolve functions from JSON.
+
+```js
+const api = window.wpessentialUi?.builderV1;
+api?.mountEditor?.(form, {
+  prefix: 'books', title: 'Book', controls: [save, cancel], settings: [status],
+  current: () => id ? {id, revision} : null,
+  read: collectValues, snapshot: () => JSON.stringify(readRawControls()),
+  history: before => authorizedGet({id, history_before: before}),
+  restore: loadUnsavedValues,
+  commands: [{label: 'Validate', available: canValidate, run: validateDraft}],
+  transfer: {copy: assignNewKey, preview: validateNewDraft, create: createDraft, created: refreshListing}
+});
+```
+
+Return only id and revision from current. Dispatch wpe:builder-loaded after changing records. The host must authorize the entire record before calling EditorRevisionPage::read. The cursor is exclusive. The revision log shows at most five snapshots per page. Restore replaces editor values while retaining the current identity, lifecycle and optimistic revision. Saving remains explicit. A missing actor displays as unknown. No historical attribution is fabricated.
+
+Transfer JSON contains format (wpessential. plus prefix), version 1 and payload. This is an editor template, separate from row exports or full backups. Preview returns the exact normalized payload to create. The create adapter must reject duplicate keys, enforce draft status and return {definition: {id, status: 'draft'}}. Never pass a target ID on creation.

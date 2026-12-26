@@ -2,8 +2,8 @@
 
 ## Current AI-Native Development Progress
 
-- **Integrated baseline** Free #1757 (`9c8c288`) and Pro #46 have merged. Custom Code uses the common list and editor. Pro has shared listing settings for Admin Columns and Fields.
-- **Current work** Expose the shared editor and listing through [builderV1](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md#public-builder-v1-for-compatible-add-ons), protect local drafts and respect configured edit permissions. Check the PR workflows before rollout.
+- **Integrated baseline** Free #1758 and Pro #47 share listing, workspace and draft guards.
+- **Current work** [Shared editor panels](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md#shared-editor-panels-for-add-ons) centralize form layout, publishing actions, revision comparison and reviewed JSON draft creation.
 - **Next** Verify remaining Custom Code parity, then adapt Pro editors. This change does not migrate Pro persistence or certify full visual parity.
 
 ## Milestone Table of Contents & Overall Progress
