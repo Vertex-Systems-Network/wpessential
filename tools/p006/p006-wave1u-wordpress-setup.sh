@@ -89,6 +89,11 @@ cat > "${wp_dir}/wp-content/mu-plugins/p006-wave1u-probes.php" <<'PHP'
 if (!defined('WPE_P006U_PROBE_ACTIVE')) {
     define('WPE_P006U_PROBE_ACTIVE', true);
 }
+// Inspect the restored database before either candidate boots. This filter
+// exists only in the preflight process and never writes the active plugin list.
+if (getenv('WPE_P006_EXECUTION_MODE') === 'fp90-preflight') {
+    add_filter('pre_option_active_plugins', static fn() => [], PHP_INT_MIN);
+}
 add_filter('pre_http_request', static function ($preempt, $parsedArgs, $url) {
     if (function_exists('wp_installing') && wp_installing()) {
         return new WP_Error(

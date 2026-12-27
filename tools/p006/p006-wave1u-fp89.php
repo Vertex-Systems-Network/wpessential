@@ -475,6 +475,7 @@ function tFp90Preflight(array $identity, array $in): array {
     tTransport($identity, $in, 'F0', 'P_API');
     tResetLogs($in);
     tBoot($in);
+    tAssert(!defined('WPE_VERSION') && !defined('WPE_PRO_VERSION'), 'FP-90 preflight loaded a candidate');
     $before = tSnapshot();
     tAssert($before === $expected, 'Restored older-state semantic identity drift');
     tAssertIds($before, P006T_FREE_MIGRATIONS, 'FP-90 older state');
@@ -533,7 +534,11 @@ function tFp90Settled(array $identity, array $in): array {
     tBoot($in);
     $settled = tSnapshot();
     tAssert($settled === $upgrade['after_snapshot'], 'FP-90 settled WPE state drift');
-    tAssert(tMigrationInsertOrder(tSql($in)) === [] && tWpeDdl(tSql($in)) === [], 'FP-90 settled boot reran migration');
+    $ddl = tWpeDdl(tSql($in));
+    foreach ($ddl as $statement) {
+        fwrite(STDOUT, 'Settled DDL prefix: ' . substr($statement, 0, 75) . PHP_EOL);
+    }
+    tAssert(tMigrationInsertOrder(tSql($in)) === [] && $ddl === [], 'FP-90 settled boot reran migration');
     tAssert(tNetwork($in) === [], 'FP-90 settled boot outbound HTTP observed');
     return [
         'status' => 'PASS', 'fixture_id' => 'FP-90', 'wave' => '1U',
