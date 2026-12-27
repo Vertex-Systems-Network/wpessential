@@ -419,7 +419,14 @@ function tFp90Fixture(): array {
     $sql = dirname(__DIR__, 2) . '/tools/p006/fixtures/wave1u-fp90-older-state.sql';
     tAssert(tHashFile($sql) === 'e8898e292ab3d9ce1d4540675c61088617675e9a4cf2b974f553cc6f09147028', 'Amended older SQL identity drift');
     $record = tRead(dirname(__DIR__, 2) . '/tools/p006/fixtures/wave1u-fp90-older-state.json');
-    tAssert(($record['source_sha'] ?? null) === '182abdaff37819ff9c62d06dd64e4781f71c04c6', 'Older-state source provenance drift');
+    // The historical producer wrote the source SHA to the companion identity,
+    // not the snapshot report. Bind both original files to the A1 provenance.
+    $provenance = tRead(__DIR__ . '/fixtures/wave1u-fp90-provenance.json');
+    tAssert(($provenance['source_sha'] ?? null) === '182abdaff37819ff9c62d06dd64e4781f71c04c6', 'Older-state source provenance drift');
+    tAssert(($provenance['run_id'] ?? null) === 39125927884 && ($provenance['artifact_id'] ?? null) === 12136765131, 'A1 candidate provenance drift');
+    tAssert(($provenance['sql_sha256'] ?? null) === tHashFile($sql) && filesize($sql) === 112725, 'A1 SQL input drift');
+    tAssert(tHashFile(__DIR__ . '/fixtures/wave1u-fp90-older-state.json') === 'f6b94c4176386895a7df48e54383a666719a4681c5b17bc94b2ba6f7c7963914', 'Original snapshot report drift');
+    tAssert(($record['phase'] ?? null) === 'older-snapshot-candidate' && ($record['status'] ?? null) === 'PASS', 'Unexpected candidate phase');
     tAssert(($record['formal_fixture_executed'] ?? null) === false, 'Older-state candidate mislabeled formal');
     tAssert(($record['snapshot']['snapshot_sha256'] ?? null) === '3466cc54db71870197b44e0adb2315486a32947376e592f0c4731388eab19663', 'Older-state semantic identity drift');
     return $record['snapshot'];
