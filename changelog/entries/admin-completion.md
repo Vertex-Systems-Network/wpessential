@@ -2,3 +2,4 @@
 
 - Scan the matching Pro checkout for Pro admin surfaces and report incomplete checkouts explicitly.
 - Export saved client-side snippets as review proposals and reject ambiguous batch envelopes.
+- Add site accessibility preferences for skip navigation, keyboard focus, reduced motion, link underlining and reading contrast. Include the five Kit Elements visual studies from #1490.

@@ -670,10 +670,23 @@ final class SiteKitCompiler {
 			}
 		}
 		$css .= self::controls( $v );
-		if ( ! empty( $v['motion_off'] ) ) {
+		$enabled = ! empty( $v['a11y_enabled'] );
+		if ( $enabled && ! empty( $v['a11y_skip'] ) ) {
+			$css .= '.wpe-skip-main{position:fixed;left:1rem;top:1rem;transform:translateY(-200%);z-index:1000000;background:#fff;color:#111;padding:1rem}.wpe-skip-main:focus{transform:none;outline:3px solid #004c99}';
+		}
+		if ( $enabled && ! empty( $v['a11y_focus'] ) ) {
+			$css .= 'body :focus-visible{outline:3px solid #004c99!important;outline-offset:2px!important;box-shadow:0 0 0 6px #fff!important}';
+		}
+		if ( $enabled && ! empty( $v['a11y_underline'] ) ) {
+			$css .= ':is(main,[role="main"],.entry-content) a[href]{text-decoration-line:underline!important;text-underline-offset:.16em}';
+		}
+		if ( $enabled && ! empty( $v['a11y_contrast'] ) ) {
+			$css .= ':is(main,[role="main"],.entry-content) :is(p,li,blockquote,h1,h2,h3,h4,h5,h6){color:#111!important;background-color:#fff!important}:is(main,[role="main"],.entry-content) a[href]{color:#003e80!important;background-color:#fff!important}';
+		}
+		if ( ! empty( $v['motion_off'] ) || ( $enabled && ! empty( $v['a11y_reduced'] ) ) ) {
 			$css .= '*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}';
 		} else {
-			$css .= '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}';
+			$css .= '@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}';
 		}
 
 		return $css;
