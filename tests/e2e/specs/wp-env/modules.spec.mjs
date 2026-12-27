@@ -1673,10 +1673,28 @@ test('Site Kit accessibility settings persist and affect the demo page', async (
   const demo = await page.context().newPage();
   try {
     await audit('site-kit', 'enable and disable five accessibility preferences', async () => {
+      const inspectDemo = async state => {
+        await demo.goto(BASE + '/');
+        await demo.evaluate(() => document.fonts.ready);
+        const report = await new AxeBuilder({ page: demo })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        const info = test.info();
+        await info.attach('demo-' + state + '.png', { body: await demo.screenshot({ fullPage: true, animations: 'disabled' }), contentType: 'image/png' });
+        await info.attach('wcag-' + state + '.json', {
+          body: JSON.stringify({ violations: report.violations, incomplete: report.incomplete, passed: report.passes.map(rule => rule.id) }),
+          contentType: 'application/json'
+        });
+        return report.violations.flatMap(rule => rule.nodes
+          .filter(node => ['serious', 'critical'].includes(node.impact ?? rule.impact))
+          .map(node => JSON.stringify([rule.id, node.target])));
+      };
+      await demo.emulateMedia({ reducedMotion: 'reduce' });
+      await save(keys.map(() => ''));
+      const baseline = new Set(await inspectDemo('disabled'));
       await save(keys.map(() => '1'));
       for (const key of keys) await expect(field(key)).toHaveValue('1');
-      await demo.emulateMedia({ reducedMotion: 'reduce' });
-      await demo.goto(BASE + '/');
+      const enabled = await inspectDemo('enabled');
+      expect(enabled.filter(finding => !baseline.has(finding))).toEqual([]);
       await expect(await demo.evaluate(() => document.getElementById('wpessential-site-kit-inline-css')?.textContent ?? '')).toContain('body :focus-visible');
       const root = demo.locator('main, [role="main"]').first();
       await expect(root).toBeAttached();
