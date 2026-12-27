@@ -1677,7 +1677,7 @@ test('Site Kit accessibility settings persist and affect the demo page', async (
       for (const key of keys) await expect(field(key)).toHaveValue('1');
       await demo.emulateMedia({ reducedMotion: 'reduce' });
       await demo.goto(BASE + '/');
-      await expect(demo.locator('style#wpessential-site-kit-inline-css')).toContainText('body :focus-visible');
+      await expect(await demo.evaluate(() => document.getElementById('wpessential-site-kit-inline-css')?.textContent ?? '')).toContain('body :focus-visible');
       const root = demo.locator('main, [role="main"]').first();
       await expect(root).toBeAttached();
       await root.evaluate(main => {
@@ -1705,7 +1705,7 @@ test('Site Kit accessibility settings persist and affect the demo page', async (
       expect(report.violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]);
       await save(keys.map(() => ''));
       await demo.reload();
-      await expect(demo.locator('style#wpessential-site-kit-inline-css')).not.toContainText('body :focus-visible');
+      await expect(await demo.evaluate(() => document.getElementById('wpessential-site-kit-inline-css')?.textContent ?? '')).not.toContain('body :focus-visible');
     });
   } finally {
     await demo.close();
