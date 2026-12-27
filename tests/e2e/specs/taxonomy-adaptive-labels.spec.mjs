@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -54,6 +55,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -67,10 +69,12 @@ test('packaged Taxonomy validation adaptively generates hierarchical and flat la
   await visitTaxonomies(page);
 
   await page.getByLabel('Taxonomy key').fill('adaptive_genre');
-  await page.getByLabel('Plural name').fill('Genres');
-  await page.getByLabel('Singular name').fill('Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Genre');
 
   const hierarchical = page.getByLabel('Hierarchical');
+  const behavior = page.locator('.wpe-ui-builder-workspace__option-panels > details > summary').filter({ has: page.getByText('Visibility', { exact: true }) });
+  await behavior.click();
   await hierarchical.check();
   await page.getByRole('button', { name: 'Validate' }).click();
   await expect(page.locator('#wpessential-taxonomy-diagnostics')).toBeVisible();

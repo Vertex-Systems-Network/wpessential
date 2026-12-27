@@ -15,22 +15,6 @@ on:
       - 'tests/Integration/wordpress-taxonomy-key-migration-preview.php'
       - 'tests/Integration/wordpress-taxonomy-runtime.php'
       - '.github/workflows/taxonomy-runtime.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/Bootstrap/Plugin.php'
-      - 'frameworks/Modules/Taxonomies/**'
-      - 'frameworks/Platform/Definitions/**'
-      - 'frameworks/Platform/Database/**'
-      - 'frameworks/Platform/WordPress/Registrations/**'
-      - 'tests/Unit/Modules/Taxonomies/**'
-      - 'tests/Integration/wordpress-taxonomy-validation.php'
-      - 'tests/Integration/wordpress-taxonomy-default-term.php'
-      - 'tests/Integration/wordpress-taxonomy-term-query.php'
-      - 'tests/Integration/wordpress-taxonomy-key-migration-preview.php'
-      - 'tests/Integration/wordpress-taxonomy-runtime.php'
-      - '.github/workflows/taxonomy-runtime.yml'
   workflow_dispatch:
 
 permissions:
@@ -61,7 +45,7 @@ jobs:
 
     steps:
       - name: Checkout exact source head
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -255,7 +239,7 @@ jobs:
 
       - name: Upload Taxonomy runtime evidence
         if: always() && hashFiles('artifacts/taxonomy-runtime/**') != ''
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wp122-taxonomy-runtime-${{ github.run_id }}
           path: artifacts/taxonomy-runtime/

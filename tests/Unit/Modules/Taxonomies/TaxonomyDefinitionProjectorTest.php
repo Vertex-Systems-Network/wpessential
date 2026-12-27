@@ -13,6 +13,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 
 final class TaxonomyDefinitionProjectorTest extends TestCase
 {
@@ -109,6 +110,57 @@ final class TaxonomyDefinitionProjectorTest extends TestCase
         self::assertArrayNotHasKey('meta_box_sanitize_cb', $registration->payload['args']);
         self::assertArrayNotHasKey('update_count_callback', $registration->payload['args']);
         self::assertIsString(json_encode($registration->payload, JSON_THROW_ON_ERROR));
+    }
+
+    public function testProjectsSiteLocalCapabilityAssignmentsForTheTaxonomyRuntime(): void
+    {
+        $registration = (new TaxonomyDefinitionProjector())->project($this->definition(DefinitionStatus::Published, [
+            'taxonomy_key' => 'book_genre',
+            'object_types' => ['post'],
+            'name' => 'Genres',
+            'singular_name' => 'Genre',
+            'capability_assignments' => [
+                'manage_terms' => ['roles' => ['editor'], 'users' => [7]],
+            ],
+        ]));
+
+        self::assertSame(
+            ['manage_terms' => ['roles' => ['editor'], 'users' => [7]]],
+            $registration->payload['args'][TaxonomyCapabilityAssignments::ARG]
+        );
+    }
+
+    public function testProjectsTypedPluginTaxonomyArgumentsAndRejectsCollisions(): void
+    {
+        $registry = new TaxonomyRuntimeProviderRegistry();
+        $registry->registerArgumentSchema('vendor.taxonomy-options', 'Taxonomy options', [
+            'sort_order' => ['label' => 'Sort order', 'type' => 'enum', 'options' => ['asc', 'desc'], 'required' => true],
+            'max_terms' => ['label' => 'Maximum terms', 'type' => 'integer', 'min' => 0, 'max' => 100],
+        ]);
+        $projector = new TaxonomyDefinitionProjector($registry);
+        $base = [
+            'taxonomy_key' => 'genre',
+            'object_types' => ['post'],
+            'name' => 'Genres',
+            'singular_name' => 'Genre',
+            'custom_arguments' => ['schema_id' => 'vendor.taxonomy-options', 'values' => ['sort_order' => 'desc', 'max_terms' => 25]],
+        ];
+
+        $projected = $projector->project($this->definition(DefinitionStatus::Published, $base));
+        self::assertSame(['sort_order' => 'desc', 'max_terms' => 25], $projected->payload['args']['args']);
+
+        foreach ([
+            ['args' => ['sort_order' => 'asc']],
+            ['custom_arguments' => ['schema_id' => 'vendor.taxonomy-options', 'values' => ['sort_order' => 'unsafe', 'max_terms' => 25]]],
+        ] as $override) {
+            try {
+                $payload = array_replace_recursive($base, $override);
+                $projector->project($this->definition(DefinitionStatus::Published, $payload));
+                self::fail('Accepted an overriding or invalid typed taxonomy argument.');
+            } catch (InvalidArgumentException) {
+                self::addToAssertionCount(1);
+            }
+        }
     }
 
     public function testRejectsUnknownRuntimeProviderId(): void

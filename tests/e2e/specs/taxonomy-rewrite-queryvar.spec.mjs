@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -34,12 +36,7 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
-  const details = summary.locator('..');
-  if ((await details.getAttribute('open')) === null) {
-    await summary.click();
-  }
-  await expect(details).toHaveAttribute('open', '');
+  await openTaxonomySection(page, { section: label });
 }
 
 async function validate(page) {
@@ -51,8 +48,8 @@ async function validate(page) {
 
 async function authorRoutingPolicy(page, { key, plural, singular }) {
   await page.getByLabel('Taxonomy key').fill(key);
-  await page.getByLabel('Plural name').fill(plural);
-  await page.getByLabel('Singular name').fill(singular);
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill(plural);
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill(singular);
   await page.getByLabel('Rewrite mode').selectOption('custom');
   await page.getByLabel('Rewrite slug').fill('library/genre');
   await page.getByLabel('Use front base').selectOption('false');
@@ -85,6 +82,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -97,24 +95,15 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Rewrite mode');
-  await expect(
-    page.getByRole('button', { name: 'Rewrite mode', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Rewrite mode', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Expert', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByLabel('Rewrite mode')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
+  await expect(page.getByLabel('Rewrite mode')).toBeVisible();
 
   await authorRoutingPolicy(page, {
     key: 'routing_genre',
     plural: 'Routing Genres',
     singular: 'Routing Genre',
   });
-  await page.getByLabel('Lifecycle status').selectOption('published');
+  await page.getByLabel('Status').selectOption('published');
   await validate(page);
 
   const effective = await diagnosticJson(
@@ -150,10 +139,10 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   });
 
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('custom');
   await expect(page.getByLabel('Rewrite slug')).toHaveValue('library/genre');
   await expect(page.getByLabel('Use front base')).toHaveValue('false');
@@ -165,10 +154,10 @@ test('packaged Taxonomy Expert UX authors, hydrates and resets rewrite/query-var
   );
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('routing_topic');
-  await page.getByLabel('Plural name').fill('Routing Topics');
-  await page.getByLabel('Singular name').fill('Routing Topic');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Routing Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Routing Topic');
   await expect(page.getByLabel('Rewrite mode')).toHaveValue('');
   await expect(page.getByLabel('Query variable mode')).toHaveValue('');
   await validate(page);

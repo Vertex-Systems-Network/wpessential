@@ -25,6 +25,7 @@ final class SiteKitFrontend {
 		add_filter( 'wpessential_kit_global_palette', [ $this, 'kitPalette' ] );
 		add_filter( 'wpessential_kit_typography_presets', [ $this, 'kitTypography' ] );
 		add_filter( 'wpessential_kit_shadow_presets', [ $this, 'kitShadows' ] );
+		add_filter( 'wpessential_site_kit_motion_preset', [ $this, 'motionPreset' ] );
 		add_action( 'wp_enqueue_scripts', [ $this, 'enqueue' ], 25 );
 		add_action( 'enqueue_block_assets', [ $this, 'enqueueFonts' ] );
 		add_action( 'enqueue_block_assets', [ $this, 'enqueueEditorTokens' ] );
@@ -33,6 +34,12 @@ final class SiteKitFrontend {
 		add_action( 'wp_head', [ $this, 'schemeScript' ], 1 );
 		add_action( 'wp_footer', [ $this, 'floatingControls' ], 50 );
 		add_action( 'wpessential_site_kit_saved', [ $this, 'saved' ] );
+	}
+
+	/** Theme motion script reads the same canonical value shown in both editors. */
+	public function motionPreset( string $fallback ): string {
+		$preset = $this->store->values()['motion_preset'] ?? '';
+		return is_string( $preset ) && $preset !== '' ? $preset : $fallback;
 	}
 
 	/** @param array<string,string> $palette @return array<string,string> */

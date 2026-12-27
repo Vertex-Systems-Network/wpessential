@@ -1,3 +1,8 @@
+import { bindImportFile } from './core/import-file';
+import { builderRequest } from './core/builder-request';
+import { readTransfer } from './core/transfer-json';
+import { importPreviewGuard } from './core/import-preview';
+
 type RecordValue = Record< string, unknown >;
 
 type RouteBootstrap = {
@@ -30,6 +35,8 @@ const STATUS_ID = 'wpessential-taxonomy-cptui-preview-status';
 const PAYLOAD_ID = 'wpessential-taxonomy-cptui-preview-payload';
 const ISSUES_ID = 'wpessential-taxonomy-cptui-preview-issues';
 
+let previewGuard: ReturnType<typeof importPreviewGuard> | undefined;
+let reviewed: (() => boolean) | undefined;
 let lastReport: PreviewReport | null = null;
 
 function isRecord( value: unknown ): value is RecordValue {
@@ -154,37 +161,8 @@ async function requestPreview(
 	if ( definitionId !== '' ) {
 		request.id = definitionId;
 	}
-	const body = new URLSearchParams();
-	body.set( 'action', main.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( request ) );
-	const response = await fetch( main.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const envelope: unknown = await response.json();
-	if (
-		! isRecord( envelope ) ||
-		envelope.success !== true ||
-		! isRecord( envelope.data )
-	) {
-		let message = 'CPT UI import preview failed.';
-		if (
-			isRecord( envelope ) &&
-			isRecord( envelope.error ) &&
-			typeof envelope.error.message === 'string'
-		) {
-			message = envelope.error.message;
-		}
-		throw new Error( message );
-	}
-
-	const report = parseReport( envelope.data );
+	const data = await builderRequest( main, route, request, 'CPT UI import preview failed.' );
+	const report = parseReport( data );
 	if ( ! report ) {
 		throw new Error(
 			'CPT UI import preview returned an invalid response.'
@@ -252,8 +230,8 @@ function setOptionalBoolean( id: string, value: unknown ): void {
 }
 
 function setStringInput( id: string, value: unknown ): void {
-	const input = textInput( id );
-	if ( input ) {
+	const input = document.getElementById( id );
+	if ( input instanceof HTMLInputElement || input instanceof HTMLTextAreaElement ) {
 		input.value = typeof value === 'string' ? value : '';
 	}
 }
@@ -301,13 +279,13 @@ function applyPayload( payload: RecordValue ): void {
 		  )
 		: [];
 	const remaining = new Set( objectTypes );
-	for ( const input of Array.from(
-		document.querySelectorAll< HTMLInputElement >(
-			'[data-wpessential-taxonomy-object-type]'
-		)
-	) ) {
-		input.checked = remaining.has( input.value );
-		remaining.delete( input.value );
+	const objectTypeSelect = document.getElementById( 'wpessential-taxonomy-object-types' );
+	if ( objectTypeSelect instanceof HTMLSelectElement ) {
+		for ( const option of Array.from( objectTypeSelect.options ) ) {
+			option.selected = remaining.has( option.value );
+			remaining.delete( option.value );
+		}
+		objectTypeSelect.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	const extra = textInput( 'wpessential-taxonomy-object-types-extra' );
 	if ( extra ) {
@@ -333,9 +311,9 @@ function applyPayload( payload: RecordValue ): void {
 		setOptionalBoolean( id, payload[ key ] );
 	}
 
-	const automatic = textInput( 'wpessential-taxonomy-automatic-labels' );
-	if ( automatic && typeof payload.automatic_labels === 'boolean' ) {
-		automatic.checked = payload.automatic_labels;
+	const automatic = document.getElementById( 'wpessential-taxonomy-automatic-labels' );
+	if ( automatic instanceof HTMLSelectElement && typeof payload.automatic_labels === 'boolean' ) {
+		automatic.value = String( payload.automatic_labels );
 	}
 	const labels = isRecord( payload.labels ) ? payload.labels : {};
 	for ( const input of Array.from(
@@ -397,8 +375,12 @@ function hideApplyButton(): void {
 }
 
 function invalidatePreview(): void {
+	previewGuard?.invalidate();
+	reviewed = undefined;
 	lastReport = null;
 	hideApplyButton();
+	document.getElementById( PAYLOAD_ID )?.replaceChildren();
+	document.getElementById( ISSUES_ID )?.replaceChildren();
 }
 
 async function handlePreview(): Promise< void > {
@@ -406,19 +388,29 @@ async function handlePreview(): Promise< void > {
 	if ( ! source ) {
 		return;
 	}
+	invalidatePreview();
+	previewGuard ??= importPreviewGuard( source, () => JSON.stringify( [
+		textInput( 'wpessential-taxonomy-id' )?.value,
+		textInput( 'wpessential-taxonomy-revision' )?.value,
+	] ) );
+	const attempt = previewGuard.begin();
 	const status = previewStatus();
 	if ( status ) {
 		status.textContent = 'Validating CPT UI mapping…';
 	}
 	try {
-		const raw: unknown = JSON.parse( source.value );
+		const raw: unknown = readTransfer( attempt.value );
 		if ( ! isRecord( raw ) ) {
 			throw new Error( 'CPT UI source must be one JSON object.' );
 		}
 		const definitionId =
 			textInput( 'wpessential-taxonomy-id' )?.value.trim() ?? '';
-		renderReport( await requestPreview( raw, definitionId ) );
+		const report = await requestPreview( raw, definitionId );
+		if ( ! attempt.current() ) return;
+		reviewed = attempt.current;
+		renderReport( report );
 	} catch ( error ) {
+		if ( ! attempt.current() ) return;
 		invalidatePreview();
 		if ( status ) {
 			status.textContent =
@@ -430,7 +422,8 @@ async function handlePreview(): Promise< void > {
 }
 
 function handleApply(): void {
-	if ( ! lastReport?.valid ) {
+	if ( ! reviewed?.() || ! lastReport?.valid ) {
+		invalidatePreview();
 		return;
 	}
 	applyPayload( lastReport.payload );
@@ -457,13 +450,26 @@ function ensureSection(): void {
 	section.setAttribute( 'aria-labelledby', `${ SECTION_ID }-title` );
 	section.innerHTML = `
 		<h4 id="${ SECTION_ID }-title">CPT UI import preview</h4>
-		<p class="description">Paste one CPT UI taxonomy export record as JSON. Preview maps and validates it server-side without creating or updating a Taxonomy Definition. Raw callback/class fields are rejected.</p>
+		<p class="description">Paste a WPEssential taxonomy registration JSON v1 or one CPT UI taxonomy export record. Preview maps and validates it server-side without creating or updating a Taxonomy Definition. Raw callback/class fields are rejected.</p>
 		<p><label for="${ SOURCE_ID }"><strong>CPT UI taxonomy JSON</strong></label><br><textarea id="${ SOURCE_ID }" class="large-text code" rows="10"></textarea></p>
 		<p><button type="button" class="button" id="${ PREVIEW_ID }">Preview mapping</button> <button type="button" class="button" id="${ APPLY_ID }" hidden>Apply preview to editor</button></p>
 		<p id="${ STATUS_ID }" class="description" role="status" aria-live="polite">Nothing has been imported or saved.</p>
 		<ul id="${ ISSUES_ID }"></ul>
 		<details><summary>Mapped canonical payload</summary><pre id="${ PAYLOAD_ID }"></pre></details>`;
 	advanced.append( section );
+	previewGuard = undefined;
+	invalidatePreview();
+	const source = previewSource();
+	if ( source ) {
+		bindImportFile( section, source, document.getElementById( STATUS_ID )!, document.getElementById( PREVIEW_ID )!.parentElement! );
+		Object.defineProperty( source, 'wpeImportReviewed', {
+			get: () => Boolean( lastReport?.valid && reviewed?.() ),
+		} );
+		source.form?.addEventListener( 'reset', invalidatePreview );
+	}
+	window.addEventListener( 'wpessential:taxonomy-editor-changed', () => {
+		if ( reviewed && ! reviewed() ) invalidatePreview();
+	} );
 
 	document.getElementById( PREVIEW_ID )?.addEventListener( 'click', () => {
 		void handlePreview();

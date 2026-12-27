@@ -55,14 +55,14 @@ function statusText( prefix: string, level: Level ): string {
 
 export function setLevel( prefix: string, level: Level ): void {
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			`[data-wpessential-${ prefix }-tier]`
 		)
 	) ) {
 		const active =
 			button.getAttribute( `data-wpessential-${ prefix }-tier` ) === level;
-		button.setAttribute( 'aria-pressed', active ? 'true' : 'false' );
-		button.parentElement?.classList.toggle( 'is-active', active );
+		button.checked = active;
+		button.closest( '.wpe-ui-levels__item' )?.classList.toggle( 'is-active', active );
 	}
 	for ( const section of Array.from(
 		document.querySelectorAll< HTMLElement >(
@@ -72,6 +72,7 @@ export function setLevel( prefix: string, level: Level ): void {
 		const min = section.getAttribute( `data-wpessential-${ prefix }-tier-min` );
 		section.hidden = ! isLevel( min ) || RANK[ min ] > RANK[ level ];
 	}
+	document.getElementById( `wpessential-${ prefix }-form` )?.dispatchEvent( new Event( 'wpe:builder-level' ) );
 	const status = document.getElementById( `wpessential-${ prefix }-tier-status` );
 	if ( status ) {
 		status.textContent = statusText( prefix, level );
@@ -85,7 +86,7 @@ export function setLevel( prefix: string, level: Level ): void {
 
 export function currentLevel( prefix: string ): Level {
 	const pressed = document.querySelector(
-		`[data-wpessential-${ prefix }-tier][aria-pressed="true"]`
+		`[data-wpessential-${ prefix }-tier]:checked`
 	);
 	const value = pressed?.getAttribute( `data-wpessential-${ prefix }-tier` );
 	return isLevel( value ) ? value : 'essential';
@@ -98,16 +99,18 @@ export function refreshLevel( prefix: string ): void {
 
 export function bindLevels( prefix: string ): void {
 	for ( const button of Array.from(
-		document.querySelectorAll< HTMLButtonElement >(
+		document.querySelectorAll< HTMLInputElement >(
 			`[data-wpessential-${ prefix }-tier]`
 		)
 	) ) {
-		button.addEventListener( 'click', () => {
+		const apply = (): void => {
 			const level = button.getAttribute( `data-wpessential-${ prefix }-tier` );
-			if ( isLevel( level ) ) {
-				setLevel( prefix, level );
-			}
-		} );
+			if ( button.checked && isLevel( level ) ) setLevel( prefix, level );
+		};
+		button.addEventListener( 'change', apply );
+		// A few admin themes proxy radio interaction through their styled labels and
+		// suppress the native change event. Re-apply after the browser's radio default action.
+		button.addEventListener( 'click', () => window.setTimeout( apply, 0 ) );
 	}
 	let saved: string | null = null;
 	try {
@@ -122,7 +125,8 @@ export function bindLevels( prefix: string ): void {
 export function bindKeyFromName(
 	key: HTMLInputElement,
 	name: HTMLInputElement,
-	maxLength: number
+	maxLength: number,
+	options: { uniqueValues?: () => string[]; separator?: '_' | '-' } = {}
 ): void {
 	key.maxLength = maxLength;
 	let touched = key.value !== '';
@@ -136,13 +140,24 @@ export function bindKeyFromName(
 		if ( touched || key.readOnly ) {
 			return;
 		}
-		key.value = name.value
+		const separator = options.separator ?? '_';
+		const base = name.value
 			.toLowerCase()
 			.normalize( 'NFKD' )
-			.replace( /[^\w\s-]/g, '' )
+			.replace( /[\u0300-\u036f]/g, '' )
+			.replace( /[^a-z0-9\s_-]/g, '' )
 			.trim()
-			.replace( /[\s-]+/g, '_' )
+			.replace( /[\s_-]+/g, separator )
+			.replace( new RegExp( `^${ separator }+|${ separator }+$`, 'g' ), '' )
 			.slice( 0, maxLength );
+		const used = new Set( ( options.uniqueValues?.() ?? [] ).map( ( value ) => value.toLowerCase() ) );
+		let candidate = base;
+		let suffix = 2;
+		while ( candidate && used.has( candidate.toLowerCase() ) ) {
+			const tail = `${ separator }${ suffix++ }`;
+			candidate = base.slice( 0, Math.max( 1, maxLength - tail.length ) ).replace( new RegExp( `${ separator }+$` ), '' ) + tail;
+		}
+		key.value = candidate;
 		key.dispatchEvent( new Event( 'wpe:autofill' ) );
 	} );
 }

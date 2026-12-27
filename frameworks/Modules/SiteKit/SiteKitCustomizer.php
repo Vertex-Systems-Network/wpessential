@@ -23,7 +23,8 @@ final class SiteKitCustomizer {
 	public function register(): void {
 		add_filter( 'wpessential_site_kit_owned_legacy_fields', [ SiteKitLegacyPreview::class, 'themeOwnedKeys' ] );
 		add_filter( 'wpessential_site_kit_legacy_breakpoint_model', [ SiteKitLegacyBreakpointPreview::class, 'model' ] );
-		add_action( 'customize_register', [ $this, 'controls' ] );
+		// The paired theme registers its ordinary Customizer sections at priority 10.
+		add_action( 'customize_register', [ $this, 'controls' ], 100 );
 		add_action( 'customize_controls_enqueue_scripts', [ $this, 'enqueue' ] );
 		add_action( 'customize_controls_print_footer_scripts', [ $this, 'config' ], 1 );
 		add_action( 'customize_save_' . SiteKitStore::OPTION, [ $this, 'markDirty' ] );
@@ -73,29 +74,48 @@ final class SiteKitCustomizer {
 	}
 
 	public function controls( \WP_Customize_Manager $manager ): void {
-		$manager->add_panel(
-			self::PANEL,
-			[
-				'title'      => __( 'Site Tools Kit', 'wpessential' ),
-				'capability' => SiteKitAbilities::CAPABILITY,
-			]
-		);
+		$themeSections = [];
+		$themeFields   = function_exists( 'wpessential_site_fields' ) ? wpessential_site_fields() : [];
+		if ( $themeFields !== [] ) {
+			foreach ( $themeFields as $themeSectionId => $themeSection ) {
+				foreach ( (array) ( $themeSection['fields'] ?? [] ) as $themeKey => $themeField ) {
+					if ( ( $themeField['type'] ?? '' ) !== 'heading' ) {
+						$themeSections[ $themeKey ] = [ $themeSectionId, $themeSection ];
+					}
+				}
+			}
+		}
 		foreach ( SiteKitSchema::sections() as $group => $section ) {
-			$sectionId = self::PANEL . '_' . $group;
-			$fields    = array_filter( $section['fields'], [ self::class, 'supports' ] );
+			$fields = array_filter( $section['fields'], [ self::class, 'supports' ] );
 			if ( $fields === [] ) {
 				continue;
 			}
-			$manager->add_section(
-				$sectionId,
-				[
-					'title'       => $section['title'],
-					'description' => $section['description'],
-					'panel'       => self::PANEL,
-					'capability'  => SiteKitAbilities::CAPABILITY,
-				]
-			);
+			// Kit-only fields (such as focus and disabled button states) belong
+			// with the shared group, not in a second copy of the same section.
+			$themeGroupId = 'wpessential_site_' . $group;
+			$themeGroup   = isset( $themeFields[ $themeGroupId ] ) ? [ $themeGroupId, $themeFields[ $themeGroupId ] ] : null;
 			foreach ( $fields as $key => $field ) {
+				$themeMatch = $themeSections[ $key ] ?? $themeGroup;
+				$sectionId  = $themeMatch[0] ?? self::PANEL . '_' . $group;
+				if ( ! $manager->get_section( $sectionId ) ) {
+					$manager->add_section(
+						$sectionId,
+						[
+							'title'       => $themeMatch[1]['title'] ?? $section['title'],
+							'description' => $themeMatch[1]['description'] ?? $section['description'],
+							'capability'  => SiteKitAbilities::CAPABILITY,
+						]
+					);
+				}
+				// The theme's old value remains available as a fallback, but only one editor
+				// controls this key. New edits always write the shared Kit option.
+				$legacyId = 'wpessential_site[' . $key . ']';
+				if ( $manager->get_control( $legacyId ) ) {
+					$manager->remove_control( $legacyId );
+				}
+				if ( $manager->get_setting( $legacyId ) ) {
+					$manager->remove_setting( $legacyId );
+				}
 				$id = self::settingId( $key );
 				$manager->add_setting(
 					$id,

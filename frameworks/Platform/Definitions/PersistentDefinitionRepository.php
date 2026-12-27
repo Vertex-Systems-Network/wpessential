@@ -16,13 +16,24 @@ use WPEssential\Contracts\DefinitionCreateOnlyRepositoryInterface;
 use WPEssential\Contracts\DefinitionDeletableRepositoryInterface;
 use WPEssential\Contracts\DefinitionDeletableTableGatewayInterface;
 use WPEssential\Contracts\DefinitionTableGatewayInterface;
+use WPEssential\Contracts\DefinitionTimestampReaderInterface;
+use WPEssential\Contracts\DefinitionRevisionRepositoryInterface;
+use WPEssential\Contracts\DefinitionRevisionTableGatewayInterface;
+use WPEssential\Platform\Auth\ExecutionContext;
 
-final class PersistentDefinitionRepository implements DefinitionCreateOnlyRepositoryInterface, DefinitionDeletableRepositoryInterface {
+final class PersistentDefinitionRepository implements DefinitionCreateOnlyRepositoryInterface, DefinitionDeletableRepositoryInterface, DefinitionTimestampReaderInterface, DefinitionRevisionRepositoryInterface {
 
 	public function __construct(
 		private readonly DefinitionTableGatewayInterface $gateway,
 		private readonly DefinitionRowCodec $codec = new DefinitionRowCodec(),
 	) {
+	}
+
+	/** Opt in only the exact definition type owned by this module. */
+	public function registerEditorType( int $owner, string $type ): void {
+		if ( $this->gateway instanceof WpdbDefinitionTableGateway ) {
+			$this->gateway->registerEditorType( $owner, $type );
+		}
 	}
 
 	/**
@@ -40,6 +51,14 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 	}
 
 	public function save( Definition $definition ): void {
+		$this->persist( $definition, null );
+	}
+
+	public function saveWithContext( Definition $definition, ExecutionContext $context ): void {
+		$this->persist( $definition, $context );
+	}
+
+	private function persist( Definition $definition, ?ExecutionContext $context ): void {
 		$row         = $this->codec->encode( $definition );
 		$existingRow = $this->gateway->find( $definition->id );
 
@@ -47,7 +66,11 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 			if ( $definition->revision !== 1 ) {
 				throw new RuntimeException( 'New persisted definitions must begin at revision 1.' );
 			}
-			$this->gateway->insert( $row, $definition->dependencies );
+			if ( $this->gateway instanceof DefinitionRevisionTableGatewayInterface ) {
+				$this->gateway->insert( $row, $definition->dependencies, $context );
+			} else {
+				$this->gateway->insert( $row, $definition->dependencies );
+			}
 			return;
 		}
 
@@ -56,12 +79,10 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 			throw new RuntimeException( 'Definition revision must advance monotonically.' );
 		}
 
-		if ( ! $this->gateway->updateIfCurrentRevision(
-			$definition->id,
-			$existing->revision,
-			$row,
-			$definition->dependencies,
-		) ) {
+		$updated = $this->gateway instanceof DefinitionRevisionTableGatewayInterface
+			? $this->gateway->updateIfCurrentRevision( $definition->id, $existing->revision, $row, $definition->dependencies, $context )
+			: $this->gateway->updateIfCurrentRevision( $definition->id, $existing->revision, $row, $definition->dependencies );
+		if ( ! $updated ) {
 			throw new RuntimeException( 'Definition write conflict: persisted revision changed concurrently.' );
 		}
 	}
@@ -72,6 +93,41 @@ final class PersistentDefinitionRepository implements DefinitionCreateOnlyReposi
 		}
 
 		return $this->gateway->deleteIfCurrentRevision( $id, $expectedRevision );
+	}
+
+	public function revisions( string $id, int $before, int $limit ): array {
+		if ( ! $this->gateway instanceof DefinitionRevisionTableGatewayInterface ) {
+			return [];
+		}
+		return array_map( $this->decodeRevision( ... ), $this->gateway->revisionRows( $id, $before, $limit ) );
+	}
+
+	public function revision( string $id, int $revision ): ?DefinitionRevision {
+		if ( ! $this->gateway instanceof DefinitionRevisionTableGatewayInterface ) {
+			return null;
+		}
+		$row = $this->gateway->revisionRow( $id, $revision );
+		return $row === null ? null : $this->decodeRevision( $row );
+	}
+
+	/** @param array<string,mixed> $row */
+	private function decodeRevision( array $row ): DefinitionRevision {
+		$canonical = [];
+		foreach ( [ 'id', 'slug', 'type', 'schema_version', 'owner_surface_id', 'status', 'payload_json', 'revision', 'checksum' ] as $key ) {
+			$value              = $row[ $key ] ?? null;
+			$canonical[ $key ] = is_scalar( $value ) ? $value : null;
+		}
+		$canonical['_dependencies_json'] = (string) ( $row['dependencies_json'] ?? '' );
+		return new DefinitionRevision(
+			$this->decodeGatewayRow( $canonical ),
+			isset( $row['author_id'] ) ? (int) $row['author_id'] : null,
+			is_string( $row['actor_type'] ?? null ) ? $row['actor_type'] : null,
+			(string) $row['saved_at'],
+		);
+	}
+
+	public function timestamps( string $id, int $revision ): ?array {
+		return $this->gateway instanceof DefinitionTimestampReaderInterface ? $this->gateway->timestamps( $id, $revision ) : null;
 	}
 
 	public function get( string $id ): ?Definition {

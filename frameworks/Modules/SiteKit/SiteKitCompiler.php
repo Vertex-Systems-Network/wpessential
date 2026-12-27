@@ -622,6 +622,9 @@ final class SiteKitCompiler {
 			$css .= self::HEADER . ' a,' . self::HEADER . ' .wp-block-navigation-item__content{color:' . $v['header_text'] . '}';
 		}
 		$css .= $rule( self::HEADER . ' .wp-block-navigation,' . self::HEADER . ' nav', [ 'font-weight' => (string) ( $v['menu_weight'] ?? '' ) ] );
+		if ( ( $v['header_shadow'] ?? '' ) === 'off' ) {
+			$css .= self::HEADER . '.is-scrolled{box-shadow:none}';
+		}
 		$css .= $rule(
 			self::FOOTER,
 			[

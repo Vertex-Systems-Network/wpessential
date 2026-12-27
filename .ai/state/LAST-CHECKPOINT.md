@@ -1,52 +1,39 @@
-# 2026-11-30 — WP15 exact-head validation in progress
+# 2026-12-10 — CPT/Taxonomy shared editor history
 
-- Draft PR #1628 implements all 11 Site Tools Kit and block editor UI findings. Head `b9e1b3a90d5433448a7d7f633b1a5f4d5daf7b27` passed PHP Quality, Governance, Platform Compatibility (3 cells), and Distributable Package; Architecture Guards exposed compact-state contract defects, with all source quality checks passing.
-- Compact state was corrected and older evidence archived. Repaired head `56870630176c1bd1d73a9b29f025e9ce7bc70a11` passed its gates after the compact-state repair. Next exact head `9cdfcc1bfeac99387cdc329e61b995b10aac2f75` passed Governance, PHP Quality, Architecture, Compatibility, Package and Browser E2E; WordPress E2E `46360480304` failed 3/54. Two failures were stale tests for the new Light/Dark and Remove snippet controls; the third exposed a real responsive value refresh defect on breakpoint switching. Added device-change field refresh and updated assertions; fresh exact-head RB-0142 pending. WP14 #1627 / RB-0141 stays pending per owner instruction.
+PR #1688 completed the shared configuration-driven CPT/Taxonomy editor and its follow-up UX corrections. Historical browser failures and fixes remain in Git/PR history; old runs are not current evidence. Current project focus is Custom Code, followed by Admin Columns.
 
-Earlier verified checkpoint history is preserved in `docs/CHECKPOINT-ARCHIVE/LAST-CHECKPOINT-2026-11-29-pre-wp15.md` and prior archives.
+## 2026-12-14 — Custom Code importer merged; progress UI active
 
+PR #1700 merged at `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. Its exact source head `705f6c35c995e50e7bae15317356251708a01540` passed all eight required workflows: PHP Quality (PHPCS/PHPStan/PHPUnit, 392 tests, 13,012 assertions, 1 skipped), WordPress E2E, Architecture, Package, Compatibility, Governance, Changelog and CI Complete. The importer remains explicit, bounded and inert for PHP/unknown rows; no production data was imported and runtime still reads the legacy option.
 
-# 2026-11-30 — WP15 custom viewport acceptance batch
-
-- Updated Draft PR #1628 to head `15a3f59d5204b4de2864970a7a2652ea4983da64` with a focused WordPress E2E covering custom viewport persistence, WordPress Media Library icon selection, responsive CSS compilation, and Gutenberg breakpoint selector/badge parity.
-- Exact-head RB-0142 workflows are running on this source head. The previous exact head `4ddd990f0003b7bde61c359f52367c0dac4cd1f8` had five required gates pass while WordPress E2E and Browser E2E were still running; the new commit supersedes that batch.
-- Local checks: `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` passed. WP14 Issue #1627 / RB-0141 remains pending by owner instruction.
-
-- A large documentation payload was truncated during the first Git contents transfer; the complete README and Runner Benchmark are restored and verified in commit `15a3f59d5204b4de2864970a7a2652ea4983da64`. That repair commit is now the exact-head validation candidate.
+Active branch: `implementation/custom-code-import-progress-ui-1659`, based on main `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. The follow-up adds a read-only status endpoint and a capability-gated screen panel for preview, ten-row batches, pause/resume, source-drift restart and verification. Tests cover resumable status and preview-only browser state. PR #1701 opened at source head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Governance and Changelog passed; Architecture Guards found active_pr must be a concrete #PR value. The metadata is corrected to #1701 and all exact-head checks must be rerun before merge. No runtime cutover, production import, cleanup or code execution.
 
 
-# 2026-11-30 — WP15 E2E failure repair
+## 2026-12-14 — CC-B UI merged; CC-C1 list API active
 
-- Exact head `f270dafcfed970c0f3c9c68a13c9d8853b5c3e36`: Governance, PHP Quality, Architecture Guards, Platform Compatibility, Distributable Package, and Browser E2E passed. WordPress E2E failed two cases. The new viewport row constructed a Media control without rendering its initial state; the Customizer range unit selector caused narrow sidebar overflow.
-- Fix staged: refresh each newly constructed viewport media control immediately, and allow range sliders/value boxes to shrink within the fixed Customizer sidebar. Added an assertion that the selected Media Library URL is actually stored before checking its preview. Local `node --check tests/e2e/specs/wp-env/modules.spec.mjs` and `git diff --check` pass. Fresh exact-head RB-0142 required. WP14 #1627 / RB-0141 remains pending by owner instruction.
+PR #1701 merged at `a2e9ff476c936102a8393f4944e32f1660a1a0b1`. Exact source head `4001bcf99086afb9beada307fbf73f5087c0730e` passed PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete. Import remains user-triggered and runtime still reads the legacy option.
 
-
-# 2026-11-30 — WP15 dropdown and persistence-test repair
-
-- Exact head `4bc99127e02ee66fae4e5bbbfafd85f83379cafb` passed Governance, PHP Quality, Architecture, Platform Compatibility, Package, and Browser E2E. WordPress E2E confirmed the new Media Library icon renders but timed out waiting for a page `load` after save; assert persisted option state instead. The Customizer responsive dropdown still aligned against the whole window, escaped the sidebar clip bounds, and caused horizontal scroll.
-- Fix staged: `deviceSwitch()` now computes the nearest clipping ancestor bounds for horizontal/vertical placement and constrains menu width; the custom viewport test waits on persisted option/CSS state instead of assuming navigation. Media control initialization and Customizer range sizing fixes remain included. `node --check` and `git diff --check` passed; fresh exact-head RB-0142 required. WP14 stays pending.
+CC-C1 now adds a bounded, read-only list API over the scoped custom-code repository. It projects safe metadata only, supports status counts and pagination, and is nonce/capability protected. UI integration with the shared CPT table toolkit remains the next increment. No production import, source cutover or code execution.
 
 
-# 2026-11-30 — WP15 block inspector fixture correction
+# 2026-12-14 — Custom Code CC-C2 server-backed list
 
-- Exact head `680db914bd47f7c62ef60f0076ab6208d6a8d0b9` passed Governance, PHP Quality, Architecture, Platform Compatibility, Distributable Package, and Browser E2E. WordPress E2E showed the Gutenberg picker is rendered only for a selected block responsive field; the acceptance test incorrectly queried it globally. The test now creates/selects `wpessential/container`, opens its Layout inspector, and checks the custom viewport icon, selection and customized count.
-- The Customizer sidebar geometry assertion also remained failing; clip-ancestor dropdown placement is included in this head and must be evaluated by the next exact-head batch. `node --check` and `git diff --check` pass. WP14 remains pending.
+PR #1702 completed CC-C1 and merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` from exact source head `5b332ddc61b75bde255cf2711511506ef3b0530b`. Verified nine required workflows: Governance Gate 49282592918; Changelog 49282592907; PHP Quality Toolchain 49282592935; Architecture Guards 49282592909; Platform Compatibility Matrix 49282592965; Distributable Package 49282592948; CI Complete 49282592938; WordPress E2E Audit 49282592937; Browser E2E Accessibility 49282592925. PHP Quality passed 395 tests, 13,045 assertions, one skipped test. The read projection omits code, legacy source payload and raw targeting data.
 
+CC-C2 connects the shared CPT table toolkit to that endpoint through a generic remote source, with saved column/filter preferences, global status counts, server paging, search, whitelisted sorting and read-only safe row rendering. Default columns and default filter visibility follow the owner requirements. The old editor/import remains reachable below the table. Pending in later increments: row/bulk actions, shared New/Edit screen, arbitrary priority range, device/Display On query filters, tag and author display data, shortcode copy action, revisions and broader code library. No runtime execution, cutover or production import.
 
-# 2026-11-30 — WP15 inspector selector correction
-
-- Exact head `9eb1071a90f2dfcb831c9ed976d758c8aa22c0f4` passed Governance, PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, and Browser E2E. WordPress E2E passed 54/55, including the Customizer geometry case; the one failure was the new custom viewport test looking for a nonexistent `Layout` tab. The editor places its Layout panel inside the `Style` tab, so the test now selects Style before locating the responsive field.
-- The complete `runner-benchmark.json` was restored and Governance passed on this head. Run fresh exact-head RB-0142 after the selector correction; keep WP14 #1627 / RB-0141 pending.
+Exact-head validation for the CC-C2 PR remains the merge gate. Continue from the server-backed shared list branch; do not describe the full module as complete.
 
 
-# 2026-11-30 — WP15 Customizer width containment
+## 2026-12-15 — Custom Code numeric Priority range follow-up
 
-- Exact head `9ec2bd2ffa25c08b7c128ac14e1bcbaa82e61e59` passed Governance, PHP Quality, Compatibility, Architecture, Package and Browser E2E. The custom viewport acceptance passed, but WordPress E2E again failed the Customizer geometry assertion. Its screenshot shows Typography controls shifted/clipped on the left of the fixed-width sidebar; the failure is intermittent, as the prior exact head passed that case.
-- The shared `.wpe-sitekit-customizer` wrapper now has `width/max-width:100%`, `min-width:0`, and clipped horizontal overflow, so child control widths cannot expand the native sidebar. Run a fresh exact-head RB-0142 and confirm the full 55/55 suite. WP14 #1627 / RB-0141 remains pending.
+Main refreshed at `fe91f78a4f249035acf5d14467161e8a37ca7144`; PR #1703 merged after all nine exact-head workflows passed. PR #1704 adds opt-in bounded numeric range inputs to the shared list toolkit and maps Custom Code Priority to the existing `priority_min` / `priority_max` API. No data writes, runtime changes, cutover or PHP execution.
+
+Local engine, typecheck, JS/CSS lint, admin build, package lint, E2E syntax and diff hygiene pass. Initial exact-head CI passed PHP, browser/accessibility, package and governance checks, but Architecture Guards failed because this checkpoint exceeded 16 KiB. Changelog synchronize also received a stale SHA from the branch force-update; a new changelog-bearing commit makes the next `before` SHA resolvable. Checkpoint is now 5.6 KiB. RB-0161 exact-head rerun remains required; merge only after all gates pass, then continue Admin Columns.
 
 
-# 2026-11-30 — WP15 complete; WP14 remains pending
+## 2026-12-16 — Integrated shared listing merged; lifecycle boundary inspected
 
-- WP15 PR #1628 merged to main as `2f9e5377cb6157c20e72edb02964e1e7bb5ba51a`. Exact source head `23e615998c138aa9e5433e84f125b3b318379d4c` passed 8/8 required workflows: Governance `46375905533`, PHP Quality `46375905599`, Compatibility `46375905561`, Architecture `46375905492`, Package `46375905523`, Browser E2E `46375905511`, WordPress E2E `46375905541` (55/55), and CI Complete `46375905704`.
-- All 11 owner findings are implemented. The custom viewport Media Library icon persists and renders; responsive CSS compilation and selected Gutenberg field picker/icon/badges pass; Customizer sidebar geometry passes after fixed-width containment.
-- WP14 Issue #1627 / RB-0141 remains PENDING by owner instruction; no WP14 implementation was started. No production release, import, or P-006 promotion.
+PR #1713 merged at f9b14a261dcd5a394824ab7cd3df8c0dc048ed03 from d99f32dd7952108094bb6f8ddb7f297ece1edeb4 after all seven workflows passed (Architecture, Package, Governance, Changelog, CI Complete, Browser E2E, WordPress E2E). Columns/cell order, statuses, select/range/date controls and key-based sorting/filter mapping are configuration-owned. Runtime validation currently covers listing columns, not the separate source-owned controls. No visual parity certification.
+
+Next integrated milestone: managed-table lifecycle and common editor. CustomCodeModule exposes only managed list/import routes; editing/execution remains SiteKitSnippets + legacy option. Do not wire managed row actions to the legacy AJAX route: storage identities and authority differ. Inspect repository transaction/optimistic-concurrency support, add module-owned revision-checked lifecycle commands behind nonce/capability/lock boundaries, then connect shared row/bulk UI. Activation/cutover requires a coherent single-source runtime and rollback; preserve inert PHP and imported rows. No lifecycle writes or runtime cutover have been implemented in this milestone.

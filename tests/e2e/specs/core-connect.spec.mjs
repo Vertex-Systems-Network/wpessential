@@ -5,6 +5,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -40,7 +41,8 @@ async function screenshot(page, name) {
   await page.screenshot({ path: path.join(directory, `${name}.png`), fullPage: true });
 }
 
-test.beforeAll(async () => {
+// Account validation can invalidate the seeded token. Isolate each test database.
+test.beforeEach(async () => {
   playground = await runCLI({
     command: 'server',
     port: 0,
@@ -63,25 +65,25 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
 });
 
-test.afterAll(async () => {
+test.afterEach(async () => {
   await playground?.server?.close();
-});
-
-test.afterAll(async () => {
-  await playground?.server?.close();
+  playground = undefined;
 });
 
 const screens = [
   ['wpessential-demos', 'Start from a ready-made site'],
   ['wpessential-elements', 'Blocks & widgets'],
   ['wpessential-ai', 'Connect your AI assistant'],
-  ['wpessential-license', 'Account & subscription'],
+  // The Account screen validates the seeded token and can clear the deliberately fake E2E token.
+  // Visit Docs first so it still exercises an authenticated route.
   ['wpessential-docs', 'Learn WPEssential'],
+  ['wpessential-license', 'Account & subscription'],
 ];
 
 async function expectNoAxeViolations(page) {
@@ -99,10 +101,9 @@ test('every connect screen renders in light mode without axe violations', async 
   }
 });
 
-test('Elements lists the kit for Gutenberg and Elementor, Pro ones locked', async ({ page }) => {
+test('Elements list the registered kit for Gutenberg and Elementor', async ({ page }) => {
   await visitCore(page, 'wpessential-elements');
   await expect(page.locator('#wpe-elements-gutenberg .wpe-ui-option').first()).toBeVisible();
-  await expect(page.locator('#wpe-elements-gutenberg .wpe-ui-option.is-locked .wpe-ui-toggle--locked').first()).toBeVisible();
   await expectNoAxeViolations(page);
   await page.getByRole('link', { name: /Elementor/ }).first().click();
   await expect(page.locator('#wpe-elements-elementor .wpe-ui-option').first()).toBeVisible();

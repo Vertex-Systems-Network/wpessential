@@ -1,3 +1,12 @@
+import { bootConfiguredBuilders } from './core/configured-builder';
+import { registerBuilderControl } from './core/builder-registry';
+import { builderV1 } from './core/builder-api';
+import { confirmDiscard } from './core/dialog';
+import { showJsonExport } from './core/export-preview';
+import { bindJsonDraftImport } from './core/json-draft-import';
+import { registerCellRenderer, renderTableCell } from './core/table-cell';
+import { bindSchemaVisibility, schemaVisible } from './core/builder-schema';
+import { listingOptions, parseListingSchema } from './core/listing-schema';
 import './ui.scss';
 import { initAjaxForms } from './core/forms';
 import { initAjaxNav } from './core/nav';
@@ -5,11 +14,12 @@ import { initClickLoaders } from './core/skeleton';
 import { initDropdowns } from './core/dropdown';
 import { initSiteKit, initSiteKitCustomizer } from './core/sitekit';
 import { enhanceTable } from './core/table';
-import { BULK_ACTIONS, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from './core/lifecycle';
+import { initCustomCodeList } from './core/custom-code-list';
+import { BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS, markRow, rowActions, runLifecycle } from './core/lifecycle';
 import { statusCell } from './core/status-pill';
 
 // The list-table toolkit for Pro builder screens, so their lists look and behave like the CPT list.
-( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, LIFECYCLE_VIEWS };
+( window as unknown as { wpessentialUi: unknown } ).wpessentialUi = { builderV1: Object.freeze( { ...builderV1, mount: bootConfiguredBuilders, registerBuilderControl } ), confirmDiscard, showJsonExport, bindJsonDraftImport, bindSchemaVisibility, schemaVisible, registerCellRenderer, renderTableCell, listingOptions, parseListingSchema, enhanceTable, rowActions, markRow, runLifecycle, statusCell, BULK_ACTIONS, canRunLifecycle, lifecycleActionApplies, LIFECYCLE_VIEWS };
 
 function matches( element: HTMLElement, query: string ): boolean {
 	return query === '' || ( element.dataset.search ?? '' ).includes( query );
@@ -125,6 +135,8 @@ function initModeToggle(): void {
 function initScreen(): void {
 	initModeToggle();
 	initSiteKit();
+	initCustomCodeList();
+	if ( document.readyState !== 'loading' && document.querySelector( '[data-wpe-configured-builder]' ) ) bootConfiguredBuilders();
 	initDropdowns();
 	const root = document.querySelector< HTMLElement >( '[data-wpessential-surface="core"]' );
 	if ( root ) {
@@ -159,6 +171,11 @@ if ( document.getElementById( 'customize-controls' ) ) {
 	initSiteKitCustomizer();
 	initDropdowns();
 } else {
+	if ( document.readyState === 'loading' ) {
+		document.addEventListener( 'DOMContentLoaded', () => {
+			if ( document.querySelector( '[data-wpe-configured-builder]' ) ) bootConfiguredBuilders();
+		}, { once: true } );
+	}
 	initAjaxForms();
 	initClickLoaders();
 	initAccountMenu();

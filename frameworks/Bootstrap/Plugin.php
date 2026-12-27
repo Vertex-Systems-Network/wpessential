@@ -15,6 +15,7 @@ use WPEssential\Contracts\ModuleActivationPolicyInterface;
 use WPEssential\Contracts\ModuleInterface;
 use WPEssential\Kernel\Kernel;
 use WPEssential\Modules\CustomPostTypes\CustomPostTypeModule;
+use WPEssential\Modules\CustomCode\Persistence\Migrations\CreateCustomCodeTablesMigration;
 use WPEssential\Modules\CustomTables\CustomTablesAdminController;
 use WPEssential\Modules\CustomTables\CustomTablesModule;
 use WPEssential\Modules\CustomTables\Migration\Precondition\Probe\WordPressMetadataPreconditionFactsProvider;
@@ -84,6 +85,7 @@ use WPEssential\Platform\DataSources\DataSourceRegistry;
 use WPEssential\Platform\Definitions\DefinitionScope;
 use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 use WPEssential\Platform\Definitions\Migrations\CreateDefinitionTablesMigration;
+use WPEssential\Platform\Definitions\Migrations\CreateDefinitionRevisionsMigration;
 use WPEssential\Platform\Definitions\PersistentDefinitionRepository;
 use WPEssential\Platform\Definitions\WpdbDefinitionTableGateway;
 use WPEssential\Platform\Events\EventBus;
@@ -114,11 +116,13 @@ use WPEssential\Platform\WordPress\Registrations\InMemoryCompiledRegistrationSto
 use WPEssential\Platform\WordPress\Registrations\Migrations\CreateCompiledRegistrationTablesMigration;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
 use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeRegistrar;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationCompilationStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationCompiler;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\RegistrationRuntimeLoader;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeRegistrar;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
 use WPEssential\Platform\WordPress\Registrations\WpdbCompiledRegistrationPersistenceGateway;
 use WPEssential\Platform\WordPress\Security\NativeWordPressNonceEnvironment;
 use WPEssential\Platform\WordPress\Security\NonceManager;
@@ -187,8 +191,22 @@ final class Plugin {
 		$registrationRuntime   = new RegistrationRuntimeLoader( $registrationStore );
 		$registrationStatus    = new RegistrationCompilationStatus();
 		$permalinks            = new PermalinkRuntime();
-		$postTypeRegistrar     = new PostTypeRuntimeRegistrar( $registrationRuntime, $permalinks );
-		$taxonomyRegistrar     = new TaxonomyRuntimeRegistrar( $registrationRuntime, null, $permalinks );
+		$postTypeRuntimeProviders = new PostTypeRuntimeProviderRegistry();
+		if ( function_exists( 'apply_filters' ) ) {
+			$registeredProviders = apply_filters( 'wpessential_post_type_runtime_providers', $postTypeRuntimeProviders );
+			if ( $registeredProviders instanceof PostTypeRuntimeProviderRegistry ) {
+				$postTypeRuntimeProviders->merge( $registeredProviders );
+			}
+		}
+		$postTypeRegistrar     = new PostTypeRuntimeRegistrar( $registrationRuntime, $permalinks, $postTypeRuntimeProviders );
+		$taxonomyRuntimeProviders = new TaxonomyRuntimeProviderRegistry();
+		if ( function_exists( 'apply_filters' ) ) {
+			$registeredTaxonomyProviders = apply_filters( 'wpessential_taxonomy_runtime_providers', $taxonomyRuntimeProviders );
+			if ( $registeredTaxonomyProviders instanceof TaxonomyRuntimeProviderRegistry ) {
+				$taxonomyRuntimeProviders->merge( $registeredTaxonomyProviders );
+			}
+		}
+		$taxonomyRegistrar     = new TaxonomyRuntimeRegistrar( $registrationRuntime, $taxonomyRuntimeProviders, $permalinks );
 		$traces                = $debug ? new BoundedInMemoryTraceRecorder() : new NullTraceRecorder();
 
 		$pluginRoot         = dirname( __DIR__, 2 );
@@ -202,6 +220,7 @@ final class Plugin {
 		$license->schedule();
 		$siteProof = new SiteProof();
 		$siteProof->register();
+		$account = new Account( $license, $siteProof );
 		$elements  = new ElementRegistry();
 		// Free, as in the Hi WPEssential theme it replaces: every site can connect its own AI assistant.
 		$aiConnect = new AiConnect( static fn (): bool => $moduleToggles->isEnabled( 'ai-connect' ) );
@@ -258,13 +277,14 @@ final class Plugin {
 				new DemosScreen( new DemoCatalog() ),
 				new ElementsScreen( $elements ),
 				new AiConnectScreen( $aiConnect, new AiActivityLog( $database instanceof NativeWpdbAdapter ? $database : null ) ),
-				new LicenseScreen( $license, new Account( $license, $siteProof ) ),
+				new LicenseScreen( $license, $account ),
 				new DocsScreen(),
 				new ToolScreen( ToolScreen::IMPORT_EXPORT, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::RESET, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::REST_API, $importExport, $reset, $toolOn ),
 				new ToolScreen( ToolScreen::COMING_SOON, $importExport, $reset, $toolOn ),
-			]
+			],
+			$account,
 		);
 		Shell::configure( $activationPolicy->allows( new ModuleManifest( id: 'premium-probe', name: 'Premium probe', version: '0.0.0', edition: 'pro' ) ) );
 
@@ -345,6 +365,7 @@ final class Plugin {
 		$services->set( 'platform.registrations.runtime', $registrationRuntime );
 		$services->set( 'platform.registrations.compilation-status', $registrationStatus );
 		$services->set( 'platform.registrations.post-types', $postTypeRegistrar );
+		$services->set( 'platform.registrations.post-type-runtime-providers', $postTypeRuntimeProviders );
 		$services->set( 'platform.registrations.taxonomies', $taxonomyRegistrar );
 		$services->set( 'platform.traces', $traces );
 		$services->set( 'platform.admin.diagnostics', $runtimeDiagnostics );
@@ -354,6 +375,7 @@ final class Plugin {
 		$services->set( 'platform.modules.toggles', $moduleToggles );
 
 		$modules = [ new CustomPostTypeModule(), new TaxonomyModule() ];
+		$modules[] = new \WPEssential\Modules\CustomCode\CustomCodeModule();
 		// Pro builds before ADR-0239 still register Site Kit themselves; avoid a duplicate module id.
 		if ( ! defined( 'WPE_PRO_FILE' ) || ! is_file( dirname( (string) WPE_PRO_FILE ) . '/frameworks/Modules/SiteKit/SiteKitModule.php' ) ) {
 			$modules[] = new \WPEssential\Modules\SiteKit\SiteKitModule();
@@ -424,7 +446,9 @@ final class Plugin {
 		$migrationCoordinator = new MigrationCoordinator( $migrationRegistry, $migrationRunner );
 		$migrationCoordinator->register( new CreateCompiledRegistrationTablesMigration( $database ) );
 		$migrationCoordinator->register( new CreateDefinitionTablesMigration( $database ) );
+		$migrationCoordinator->register( new CreateDefinitionRevisionsMigration( $database ) );
 		$migrationCoordinator->register( new CreateAuditEventsTableMigration( $database ) );
+		$migrationCoordinator->register( new CreateCustomCodeTablesMigration( $database ) );
 		if ( self::proCustomTablesMigrationsAllowed() ) {
 			$migrationCoordinator->register( new CreateMigrationRunStoreMigration( $database ) );
 			$migrationCoordinator->register( new CreateMigrationExecutionConfirmationStoreMigration( $database ) );
@@ -437,7 +461,7 @@ final class Plugin {
 		$definitionScope   = DefinitionScope::site( $networkId, $siteId );
 		$registrationScope = CompiledRegistrationScope::site( $networkId, $siteId );
 
-		$definitions   = new PersistentDefinitionRepository( new WpdbDefinitionTableGateway( $database, $definitionScope ) );
+		$definitions   = new PersistentDefinitionRepository( new WpdbDefinitionTableGateway( $database, $definitionScope, trackRevisions: true ) );
 		$registrations = new AtomicCompiledRegistrationStore(
 			new WpdbCompiledRegistrationPersistenceGateway( $database ),
 			$registrationScope,

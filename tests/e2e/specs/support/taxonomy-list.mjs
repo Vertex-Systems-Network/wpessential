@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { clickRowAction } from './row-actions.mjs';
 
 /**
  * The Taxonomy list and the Add/Edit editor are separate pages. Saves the editor, then opens the
@@ -9,17 +10,31 @@ import { expect } from '@playwright/test';
  */
 /** Call before clicking Save: resolves to the definition the save returned. */
 export function captureTaxonomySave(page) {
-  return page
-    .waitForResponse(
-      (response) =>
-        response.url().includes('admin-ajax.php') &&
-        (response.request().postData() ?? '').includes('type=taxonomy.save'),
-    )
-    .then(async (response) => {
-      const body = await response.json();
-      expect(body.success, 'The taxonomy save must succeed.').toBe(true);
-      return body.data.definition;
-    });
+  return new Promise((resolve, reject) => {
+    const matcher = '**/wp-admin/admin-ajax.php';
+    const onRequest = async (route) => {
+      const params = new URLSearchParams(route.request().postData() ?? '');
+      if (params.get('type') !== 'taxonomy.save') {
+        await route.fallback();
+        return;
+      }
+      try {
+        // Read and fulfill before navigation starts, so Playwright does not lose
+        // the response body when a first-save redirect unloads the document.
+        const response = await route.fetch();
+        const body = await response.json();
+        expect(body.success, 'The taxonomy save must succeed.').toBe(true);
+        await route.fulfill({ response });
+        await page.unroute(matcher, onRequest);
+        resolve(body.data.definition);
+      } catch (error) {
+        reject(error);
+        // The route may already be fulfilled if navigation closes the page.
+        await route.abort().catch(() => {});
+      }
+    };
+    page.route(matcher, onRequest).catch(reject);
+  });
 }
 
 /** Opens the list page served with the given definitions, then refreshes it. */
@@ -27,7 +42,7 @@ export async function showTaxonomiesInList(page, serverUrl, definitions) {
   await page.route('**/wp-admin/admin-ajax.php', async (route) => {
     const params = new URLSearchParams(route.request().postData() ?? '');
     if (params.get('type') !== 'taxonomy.list') {
-      await route.continue();
+      await route.fallback();
       return;
     }
     await route.fulfill({
@@ -52,9 +67,14 @@ export async function reopenTaxonomyFromList(page, serverUrl, definition, ...row
   for (const text of rowTexts) {
     await expect(row).toContainText(text);
   }
-  await row.getByRole('button', { name: 'Edit', exact: true }).click();
+  await clickRowAction(row, 'Edit');
   await page.waitForURL(/page=wpessential-taxonomy&definition=/);
   await expect(page.getByLabel('Taxonomy key')).toHaveValue(key);
   await expect(page.locator('#wpessential-taxonomy-root')).not.toHaveAttribute('aria-busy', 'true');
   return row;
+}
+
+export async function expectTaxonomySaved(page) {
+  await page.waitForURL(/page=wpessential-taxonomies(?:&|$)/);
+  await expect(page.getByRole('heading', { name: 'Taxonomies', exact: true })).toBeVisible();
 }

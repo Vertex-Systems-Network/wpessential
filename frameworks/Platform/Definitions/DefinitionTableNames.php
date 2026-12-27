@@ -15,6 +15,7 @@ final readonly class DefinitionTableNames {
 
 	public string $definitions;
 	public string $dependencies;
+	public string $revisions;
 
 	public function __construct( DatabaseAdapterInterface $database ) {
 		$prefix = $database->networkTablePrefix();
@@ -24,5 +25,6 @@ final readonly class DefinitionTableNames {
 
 		$this->definitions  = $prefix . 'wpe_definitions';
 		$this->dependencies = $prefix . 'wpe_definition_dependencies';
+		$this->revisions    = $prefix . 'wpe_definition_revisions';
 	}
 }

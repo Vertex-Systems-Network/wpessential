@@ -10,6 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WPEssential\Kernel\Kernel;
 use WPEssential\Platform\Admin\AdminAssetManifest;
+use WPEssential\Platform\Admin\Connect\Account;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
 use WPEssential\Platform\Admin\Ui\Badge;
@@ -41,6 +42,7 @@ final class CoreAdminController {
 		private readonly OptionContractReader $contracts,
 		private readonly AdminAssetManifest $assets,
 		private readonly array $screens = [],
+		private readonly ?Account $account = null,
 	) {}
 
 	public function register(): void {
@@ -49,8 +51,10 @@ final class CoreAdminController {
 		}
 
 		add_action( 'admin_menu', [ $this, 'registerMenu' ], 9 );
+		add_action( 'admin_init', [ $this, 'enforceAccountRoute' ], 2 );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
 		add_action( 'admin_post_' . self::TOGGLE_ACTION, [ $this, 'handleToggle' ] );
+		add_action( 'admin_post_wpessential_listing_settings', [ $this, 'saveListingSettings' ] );
 		add_action( 'admin_post_' . Shell::MODE_ACTION, [ $this, 'handleMode' ] );
 		if ( function_exists( 'add_filter' ) ) {
 			add_filter( 'admin_body_class', [ $this, 'bodyClass' ] );
@@ -68,8 +72,81 @@ final class CoreAdminController {
 		if ( ! str_starts_with( $page, 'wpessential' ) ) {
 			return $classes;
 		}
+		if ( $page === Shell::DASHBOARD_SLUG && $this->accountGateActive() ) {
+			$classes .= ' wpe-ui-account-gate-active';
+		}
 
 		return trim( $classes . ' wpe-ui-screen wpe-mode-' . Shell::mode() );
+	}
+
+	/** Signed-out users may only access the Dashboard gate and the Account screen. */
+	public function enforceAccountRoute(): void {
+		if (
+			! function_exists( 'is_admin' )
+			|| ! is_admin()
+			|| ( function_exists( 'is_network_admin' ) && is_network_admin() )
+			|| ( function_exists( 'wp_doing_ajax' ) && wp_doing_ajax() )
+			|| $this->account === null
+			|| $this->account->signedIn()
+		) {
+			return;
+		}
+
+		$page = self::currentPage();
+		if ( $page === '' || in_array( $page, [ Shell::DASHBOARD_SLUG, Shell::LICENSE_SLUG ], true ) ) {
+			return;
+		}
+
+		wp_safe_redirect( AdminUrl::page( Shell::DASHBOARD_SLUG ) );
+		exit;
+	}
+
+	private function listingMetaKey(): string {
+		return '_wpessential_listings_' . get_current_blog_id();
+	}
+
+	/** @return array<string,mixed> */
+	private function listingSettings(): array {
+		$value = get_user_meta( get_current_user_id(), $this->listingMetaKey(), true );
+		return is_array( $value ) ? $value : [];
+	}
+
+	public function saveListingSettings(): void {
+		$this->requireCapability();
+		check_admin_referer( 'wpessential_listing_settings' );
+		$id = is_string( $_POST['table'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['table'] ) ) : '';
+		$json = is_string( $_POST['settings'] ?? null ) ? sanitize_text_field( wp_unslash( $_POST['settings'] ) ) : '';
+		$settings = $this->listingSettings();
+		if ( ! preg_match( '/^[a-zA-Z][a-zA-Z0-9_-]{0,95}$/D', $id ) || strlen( $json ) > 8192
+			|| ( ! isset( $settings[ $id ] ) && count( $settings ) >= 100 ) ) {
+			wp_send_json_error( null, 400 );
+		}
+		$value = json_decode( $json, true, 5 );
+		if ( $json === 'null' ) {
+			unset( $settings[ $id ] );
+		} elseif ( is_array( $value ) && in_array( $value['mode'] ?? '', [ 'pagination', 'infinite' ], true )
+			&& is_int( $value['size'] ?? null ) && $value['size'] >= 1 && $value['size'] <= 1000
+			&& is_bool( $value['showDefaults'] ?? null ) ) {
+			$clean = array_intersect_key( $value, array_flip( [ 'mode', 'size', 'showDefaults' ] ) );
+			foreach ( [ 'filters', 'tabs', 'columns' ] as $group ) {
+				if ( ! is_array( $value[ $group ] ?? null ) ) {
+					wp_send_json_error( null, 400 );
+				}
+				foreach ( $value[ $group ] as $key => $flag ) {
+					if ( ! is_bool( $flag ) || ! preg_match( '/^[a-zA-Z0-9_:.\-]{1,96}$/D', (string) $key ) ) {
+						wp_send_json_error( null, 400 );
+					}
+					$clean[ $group ][ $key ] = $flag;
+				}
+			}
+			$settings[ $id ] = $clean;
+		} else {
+			wp_send_json_error( null, 400 );
+		}
+		if ( ! update_user_meta( get_current_user_id(), $this->listingMetaKey(), $settings ) && $this->listingSettings() !== $settings ) {
+			wp_send_json_error( null, 500 );
+		}
+		wp_send_json_success();
 	}
 
 	public function handleMode(): void {
@@ -167,6 +244,18 @@ final class CoreAdminController {
 			wp_enqueue_style( 'wpessential-ui-' . $index, $style, [ 'dashicons' ], $version );
 		}
 		wp_enqueue_script( 'wpessential-ui', $entry['script'], $entry['dependencies'], $version, true );
+
+		if ( function_exists( 'wp_localize_script' ) && current_user_can( PlatformAdminController::CAPABILITY ) ) {
+			wp_localize_script(
+				'wpessential-ui',
+				'wpeListingPreferences',
+				[
+					'url'    => admin_url( 'admin-post.php' ),
+					'nonce'  => wp_create_nonce( 'wpessential_listing_settings' ),
+					'values' => $this->listingSettings(),
+				]
+			);
+		}
 
 		// The React dashboard app (Dashboard, Modules, Demo Library, Elements). WordPress 6.9+
 		// provides React; without it the server-rendered screens keep working on their own.
@@ -271,6 +360,7 @@ final class CoreAdminController {
 			$html .= '<li><a href="' . esc_url( AdminUrl::page( Shell::MODULES_SLUG, [ 'category' => $key ] ) ) . '">' . esc_html( $label ) . '</a>' . Badge::count( $count ) . '</li>';
 		}
 		$html .= '</ul></section></aside></div>';
+		$html .= $this->accountGateHtml();
 
 		$this->output( Shell::DASHBOARD_SLUG, $html, $this->dashboardData( $modules, $active, $free, $options ) );
 	}
@@ -555,7 +645,26 @@ final class CoreAdminController {
 			'categories' => $categories,
 			'statusUrl'  => AdminUrl::page( Shell::STATUS_SLUG ),
 			'upsellHtml' => Shell::premiumAvailable() ? '' : $this->upsell(),
+			'accountGateHtml' => $this->accountGateHtml(),
 		];
+	}
+
+	private function accountGateActive(): bool {
+		return $this->account !== null && ! $this->account->signedIn();
+	}
+
+	private function accountGateHtml(): string {
+		if ( ! $this->accountGateActive() ) {
+			return '';
+		}
+
+		return '<div class="wpe-ui-account-gate" data-wpe-account-gate>'
+			. '<section class="wpe-ui-account-gate__dialog" role="dialog" aria-modal="true" aria-labelledby="wpe-account-gate-title" tabindex="-1">'
+			. '<p class="wpe-ui-eyebrow">' . esc_html__( 'Welcome to WPEssential', 'wpessential' ) . '</p>'
+			. '<h2 id="wpe-account-gate-title">' . esc_html__( 'Sign in or create your account', 'wpessential' ) . '</h2>'
+			. '<p>' . esc_html__( 'You are not signed in to your WPEssential account. Sign in or create an account to continue.', 'wpessential' ) . '</p>'
+			. '<a class="wpe-ui-button wpe-ui-button--primary" href="' . esc_url( AdminUrl::page( Shell::LICENSE_SLUG ) ) . '">' . esc_html__( 'Go to account', 'wpessential' ) . '</a>'
+			. '</section></div>';
 	}
 
 	/**

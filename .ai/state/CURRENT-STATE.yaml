@@ -1,27 +1,45 @@
 schema_version: 1
 repository: Vertex-Systems-Network/wpessential
 state_policy: GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001
-state_status: COMPLETE
-observed_main_sha: 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a
-observed_main_source: "WP15 PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a after exact-head 8/8 CI and WordPress E2E 55/55; WP14 Issue #1627 / RB-0141 remains pending by owner instruction."
-active_issue: null
-active_work_item: "P5-M15 WP15 UI refinement complete; WP14 #1627 pending by owner instruction"
-active_pr: null
-active_branch: main
-current_milestone: "P5-M15 Site Tools Kit UI refinement complete; P5-M14 WP14 pending"
-milestone_status: COMPLETE
-last_completed_milestone: "WP15 P5-M15 complete: PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a. Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows; WordPress E2E 46375905541 passed 55/55. Custom viewport/icon persistence, responsive CSS/Gutenberg behavior, Customizer geometry and all 11 findings verified."
-next_safe_action: "Keep WP14 Issue #1627 / RB-0141 pending until the owner resumes that milestone."
-waiting_external: null
-next_planned_slot: adr-0239-wp14-accessibility-v1
+state_status: IN_PROGRESS
+observed_main_sha: fe91f78a4f249035acf5d14467161e8a37ca7144
+observed_main_source: "Current main at fe91f78a4f249035acf5d14467161e8a37ca7144; Custom Code PR #1703 merged after all nine required exact-head workflows passed."
+active_issue: "#1659"
+active_work_item: "CCC-LIST-RANGE-1659 — shared numeric Priority range filter"
+active_pr: "#1704"
+active_branch: implementation/custom-code-priority-range-1659
+current_milestone: "Custom Code CC-C2.1 shared numeric Priority range filter"
+milestone_status: IN_PROGRESS
+last_completed_milestone: "PR #1703 shared read-only Custom Code list merged at fe91f78a4f249035acf5d14467161e8a37ca7144 after 9/9 exact-head workflows passed."
+next_safe_action: "Compact durable checkpoint, record exact-head CI repairs in PR #1704 changelog, rerun required checks, merge only after every exact-head gate passes, then continue the dependency-ready Admin Columns milestone."
+waiting_external: "Fresh PR #1704 exact-head checks are required after checkpoint compaction and changelog update."
+next_planned_slot: custom-code-priority-range-1659
 readme_progress_contract:
   live_summary_every_repository_changing_supervisor_milestone: true
   full_56_dashboard_when_module_delivery_truth_changes_or_terminal_product_closeout: true
   final_report_requires_required_readme_reconciliation: true
 runner_benchmark:
   policy_id: GOV-AI-NATIVE-RUNNER-BENCHMARK-001
-  immediate_pending: []
+  immediate_pending:
+    - RB-0161
   terminal_pass:
+    - RB-0160
+    - RB-0159
+    - RB-0157
+    - RB-0156
+    - RB-0155
+    - RB-0154
+    - RB-0153
+    - RB-0152
+    - RB-0151
+    - RB-0150
+    - RB-0148
+    - RB-0149
+    - RB-0146
+    - RB-0147
+    - RB-0145
+    - RB-0144
+    - RB-0143
     - RB-0142
     - RB-0139
     - RB-0138
@@ -184,3 +202,7 @@ notes:
   - "RB-0121 Issue #1399 post-create Published widget revalidation staged; CI pending, no second write."
   - "RB-0121 Issue #1399 / PR #1400 exact-head 14/14 CI PASS and protected merge 5f17579908d15db504ac495565cfd3b297fa63be; no public import/publish."
   - "Issue #1401 docs-only README/AI terminal reconciliation; next source READY, no recursive stale slot."
+
+notes:
+  - "RB-0154 PR #1684 exact-head 11/11 PASS; merge 18e69046c00e13c4467949a979aec60b922ecb34."
+  - "RB-0155 active: typed support args use trusted plugin schemas only; strict field/value validation, no migration or arbitrary maps."

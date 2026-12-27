@@ -3,6 +3,7 @@
 import { ajax, ajaxConfig, AjaxError } from './ajax';
 import { configure, create, h, observeDevice, setDevice, updateBreakpoints, type ControlOptions, type ControlsConfig } from './controls';
 import { toast } from './toast';
+import { refreshSavedKitRevision, savedKitRevision, startKitSync } from './sitekit-sync';
 
 function bindField( root: HTMLElement ): void {
 	const input = root.querySelector< HTMLInputElement >( '.wpec__value' );
@@ -48,10 +49,12 @@ function bindField( root: HTMLElement ): void {
 }
 
 // State tabs are shared by admin forms and native Customizer control lists.
+// Use a Kit-specific marker so the companion theme's legacy two-state tabs
+// cannot hide these controls with inline display styles in shared sections.
 let stateControlId = 0;
 const stateGroups = new WeakMap< HTMLElement, { items: HTMLElement[]; select: ( key: string, focus?: boolean ) => void; current: () => string; host: HTMLElement } >();
 
-function stateTabs( container: HTMLElement, items = Array.from( container.querySelectorAll< HTMLElement >( '[data-wpec-tab]' ) ), customizer = false ): void {
+function stateTabs( container: HTMLElement, items = Array.from( container.querySelectorAll< HTMLElement >( '[data-wpe-kit-tab]' ) ), customizer = false ): void {
 	if ( ! items.length ) {
 		return;
 	}
@@ -61,14 +64,14 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 	}
 	const selected = previous?.current() ?? 'normal';
 	previous?.host.remove();
-	const states = ( [ [ 'normal', 'Normal' ], [ 'hover', 'Hover' ], [ 'focus', 'Focus' ], [ 'active', 'Active' ], [ 'disabled', 'Disabled' ] ] as const ).filter( ( [ key ] ) => items.some( ( item ) => item.dataset.wpecTab === key ) );
+	const states = ( [ [ 'normal', 'Normal' ], [ 'hover', 'Hover' ], [ 'focus', 'Focus' ], [ 'active', 'Active' ], [ 'disabled', 'Disabled' ] ] as const ).filter( ( [ key ] ) => items.some( ( item ) => item.dataset.wpeKitTab === key ) );
 	const bar = h( 'div', { class: 'wpec-seg wpec-statebar', role: 'tablist', 'aria-label': 'State' } );
 	const host = customizer ? h( 'li', { class: 'wpe-ui wpe-sitekit-state-tabs' }, [ bar ] ) : bar;
 	let current = states.some( ( [ key ] ) => key === selected ) ? selected : states[ 0 ]?.[ 0 ] ?? 'normal';
 	const select = ( key: string, focus = false ): void => {
 		current = key;
 		items.forEach( ( item ) => {
-			item.hidden = item.dataset.wpecTab !== key;
+			item.hidden = item.dataset.wpeKitTab !== key;
 		} );
 		bar.querySelectorAll< HTMLButtonElement >( 'button' ).forEach( ( button ) => {
 			const active = button.dataset.state === key;
@@ -81,7 +84,7 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 		} );
 	};
 	states.forEach( ( [ key, label ], index ) => {
-		const controlled = items.filter( ( item ) => item.dataset.wpecTab === key ).map( ( item ) => {
+		const controlled = items.filter( ( item ) => item.dataset.wpeKitTab === key ).map( ( item ) => {
 			if ( ! item.id ) {
 				let id: string;
 				do {
@@ -118,13 +121,13 @@ function stateTabs( container: HTMLElement, items = Array.from( container.queryS
 
 function customizerStateTabs(): void {
 	const groups = new Map< HTMLElement, HTMLElement[] >();
-	document.querySelectorAll< HTMLElement >( '.wpe-sitekit-customizer [data-wpec-tab]' ).forEach( ( field ) => {
+	document.querySelectorAll< HTMLElement >( '.wpe-sitekit-customizer [data-wpe-kit-tab]' ).forEach( ( field ) => {
 		const item = field.closest< HTMLElement >( 'li.customize-control' );
 		const parent = item?.parentElement;
 		if ( ! item || ! parent ) {
 			return;
 		}
-		item.dataset.wpecTab = field.dataset.wpecTab ?? '';
+		item.dataset.wpeKitTab = field.dataset.wpeKitTab ?? '';
 		const group = groups.get( parent ) ?? [];
 		group.push( item );
 		groups.set( parent, group );
@@ -204,10 +207,19 @@ function bindAjaxForm( form: HTMLFormElement ): void {
 			return;
 		}
 		event.preventDefault();
+		if ( form.classList.contains( 'is-busy' ) ) {
+			return;
+		}
 		form.classList.add( 'is-busy' );
-		ajax< { changed?: Record< string, unknown >; reload?: boolean } >( type, formPayload( form ) )
+		ajax< { changed?: Record< string, unknown >; reload?: boolean; revision?: string; validationError?: string } >( type, formPayload( form ) )
 			.then( ( result ) => {
+			savedKitRevision( result?.revision );
+				if ( result?.validationError ) {
+					toast( result.validationError, 'error' );
+					return;
+				}
 				if ( result?.reload ) {
+					form.dispatchEvent( new Event( 'wpe-form-saved' ) );
 					window.location.reload();
 					return;
 				}
@@ -219,77 +231,15 @@ function bindAjaxForm( form: HTMLFormElement ): void {
 	} );
 }
 
-/** Clone the inert server-rendered blank row, never a row with saved code or live dropdown state. */
-function bindSnippetManager( root: HTMLElement ): void {
-	const template = root.querySelector< HTMLTemplateElement >( '[data-wpe-snippet-template]' );
-	const add = root.querySelector< HTMLButtonElement >( '[data-wpe-add-snippet]' );
-	if ( ! template || ! add ) {
-		return;
-	}
-	bindSnippetRemoveActions( root );
-	let next = Number( template.dataset.nextIndex ?? '0' );
-	add.hidden = false;
-	add.addEventListener( 'click', () => {
-		const fragment = template.content.cloneNode( true ) as DocumentFragment;
-		const index = String( next++ );
-		for ( const element of fragment.querySelectorAll( '[name], [id], [for]' ) ) {
-			for ( const attr of [ 'name', 'id', 'for' ] ) {
-				const value = element.getAttribute( attr );
-				if ( value?.includes( '__index__' ) ) {
-					element.setAttribute( attr, value.replace( '__index__', index ) );
-				}
-			}
-		}
-		const title = fragment.querySelector< HTMLInputElement >( 'input[name$="[title]"]' );
-		template.before( fragment );
-		title?.focus();
-	} );
-}
-
-/** Present the existing remove-on-save checkbox as a clear, reversible row action. */
-function bindSnippetRemoveActions( root: ParentNode ): void {
-	root.querySelectorAll< HTMLFieldSetElement >( '.wpe-ui-sitekit__snippet' ).forEach( ( row ) => {
-		const checkbox = row.querySelector< HTMLInputElement >( 'input[type="checkbox"][name$="[remove]"]' );
-		if ( ! checkbox || row.dataset.removeAction ) {
-			return;
-		}
-		row.dataset.removeAction = '1';
-		const oldLabel = checkbox.closest( 'label' );
-		if ( oldLabel ) {
-			oldLabel.hidden = true;
-		}
-		const notice = h( 'p', { class: 'wpe-ui-sitekit__snippet-remove-note', text: 'This snippet will be removed when you save.' } );
-		notice.hidden = ! checkbox.checked;
-		const action = h( 'button', {
-			type: 'button',
-			class: 'wpe-ui-sitekit__snippet-remove',
-			'aria-pressed': checkbox.checked ? 'true' : 'false',
-			text: checkbox.checked ? 'Undo removal' : 'Remove snippet',
-			onclick: () => {
-				checkbox.checked = ! checkbox.checked;
-				checkbox.dispatchEvent( new Event( 'change', { bubbles: true } ) );
-			},
-		} );
-		const sync = (): void => {
-			row.classList.toggle( 'is-removal-pending', checkbox.checked );
-			action.textContent = checkbox.checked ? 'Undo removal' : 'Remove snippet';
-			action.setAttribute( 'aria-pressed', checkbox.checked ? 'true' : 'false' );
-			notice.hidden = ! checkbox.checked;
-		};
-		checkbox.addEventListener( 'change', sync );
-		row.querySelector( '.wpe-ui-sitekit__row' )?.append( action );
-		row.append( notice );
-		sync();
-	} );
-}
-
 export function initSiteKit(): void {
 	const root = document.querySelector< HTMLElement >( '.wpe-ui-sitekit' );
 	if ( ! root ) {
 		return;
 	}
 	try {
-		configure( JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig );
+		const config = JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig;
+		configure( config );
+		startKitSync( config );
 	} catch {
 		configure( {} );
 	}
@@ -299,7 +249,6 @@ export function initSiteKit(): void {
 		bindAjaxForm( form );
 	} );
 	bindTabs( root );
-	bindSnippetManager( root );
 	setDevice( 'desktop' );
 }
 
@@ -321,7 +270,10 @@ export function initSiteKitCustomizer(): void {
 		return;
 	}
 	try {
-		configure( JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig );
+		const config = JSON.parse( document.getElementById( 'wpe-controls-config' )?.textContent ?? '{}' ) as ControlsConfig;
+		configure( config );
+		startKitSync( config );
+		api.bind( 'saved', () => { void refreshSavedKitRevision(); } );
 	} catch {
 		configure( {} );
 	}

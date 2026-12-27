@@ -21,6 +21,57 @@ use WPEssential\Platform\Definitions\InMemoryDefinitionRepository;
 
 final class TaxonomyCptUiImportCommitTest extends TestCase
 {
+    public function testNativeTaxonomyUsesLocalRevisionAndRejectsCallbacks(): void
+    {
+        $repository = new InMemoryDefinitionRepository();
+        $handler = $this->handler($repository);
+        $context = new ExecutionContext(new Principal(1), 1);
+        $source = [
+            'schemaVersion' => 1, 'kind' => 'taxonomy', 'key' => 'book_genre', 'revision' => 19,
+            'objectTypes' => ['post'], 'warnings' => [],
+            'arguments' => [
+                'labels' => ['name' => 'Genres', 'singular_name' => 'Genre'],
+                'hierarchical' => true, 'public' => true, 'show_in_rest' => true,
+            ],
+        ];
+        $created = $handler->handle(['source' => $source], $context);
+        self::assertSame('draft', $created['definition']['status']);
+        self::assertSame(1, $created['definition']['revision']);
+        self::assertSame(['post'], $created['definition']['payload']['object_types']);
+        $stored = $repository->get($created['definition']['id']);
+        self::assertNotNull($stored);
+        $registration = (new TaxonomyDefinitionProjector())->project(new \WPEssential\Platform\Definitions\Definition(
+            id: $stored->id,
+            slug: $stored->slug,
+            type: $stored->type,
+            schemaVersion: $stored->schemaVersion,
+            ownerSurfaceId: $stored->ownerSurfaceId,
+            status: \WPEssential\Platform\Definitions\DefinitionStatus::Published,
+            payload: $stored->payload,
+            revision: $stored->revision,
+            dependencies: $stored->dependencies,
+        ));
+        $export = \WPEssential\Platform\WordPress\Registrations\RegistrationPhpExport::build($registration);
+        $portable = [
+            'schemaVersion' => 1, 'kind' => $registration->kind->value,
+            'key' => 'genre_copy', 'revision' => $stored->revision,
+            'arguments' => $export['arguments'], 'warnings' => $export['warnings'],
+            'objectTypes' => $registration->payload['object_types'],
+        ];
+        $copy = $handler->handle(['source' => $portable], $context);
+        self::assertSame('draft', $copy['definition']['status']);
+        self::assertSame($stored->payload['name'], $copy['definition']['payload']['name']);
+        self::assertNotSame($stored->id, $copy['definition']['id']);
+        $source['arguments']['labels']['name'] = 'New Genres';
+        $request = ['id' => $created['definition']['id'], 'expected_revision' => 1];
+        $updated = $handler->handle(['source' => $source] + $request, $context);
+        self::assertSame(2, $updated['definition']['revision']);
+        self::assertSame('New Genres', $updated['definition']['payload']['name']);
+        $source['arguments']['update_count_callback'] = 'invalid';
+        $this->expectException(InvalidArgumentException::class);
+        $handler->handle(['source' => $source, 'id' => $request['id'], 'expected_revision' => 2], $context);
+    }
+
     public function testCreateAndRevisionSafeUpdateUseCanonicalSavePath(): void
     {
         $repository = new InMemoryDefinitionRepository();

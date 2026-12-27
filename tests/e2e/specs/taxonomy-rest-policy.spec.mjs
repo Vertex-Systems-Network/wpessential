@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { captureTaxonomySave, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -34,12 +36,7 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
-  const details = summary.locator('..');
-  if ((await details.getAttribute('open')) === null) {
-    await summary.click();
-  }
-  await expect(details).toHaveAttribute('open', '');
+  await openTaxonomySection(page, { section: label });
 }
 
 async function waitForIdle(page) {
@@ -80,6 +77,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -92,25 +90,16 @@ test.afterAll(async () => {
 test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST policy', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('REST namespace');
-  await expect(
-    page.getByRole('button', { name: 'REST namespace', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'REST namespace', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Advanced', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByLabel('REST namespace')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Advanced', section: 'Advanced visibility & admin policy' });
+  await expect(page.getByLabel('REST namespace')).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('rest_genre');
-  await page.getByLabel('Plural name').fill('REST Genres');
-  await page.getByLabel('Singular name').fill('REST Genre');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('REST Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('REST Genre');
   await expect(page.getByLabel('Show in REST API')).toBeChecked();
   await page.getByLabel('REST base').fill('genres');
   await page.getByLabel('REST namespace').fill('acme/v1');
-  await page.getByLabel('Lifecycle status').selectOption('published');
+  await page.getByLabel('Status').selectOption('published');
   await validate(page);
 
   await expect(
@@ -137,6 +126,8 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     rest_namespace: 'acme/v1',
   });
 
+  await ensureDetailsOpen(page, 'Visibility');
+  await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').uncheck();
   await validate(page);
   const issues = page.locator('[data-wpessential-taxonomy-validation-issues]');
@@ -145,22 +136,27 @@ test('packaged Taxonomy Advanced UX authors, diagnoses, hydrates and resets REST
     page.locator('[data-wpessential-taxonomy-diagnostic="rest-route"]'),
   ).toHaveText('Disabled');
 
+  await ensureDetailsOpen(page, 'Visibility');
+  await expect(page.getByLabel('Show in REST API')).toBeVisible();
   await page.getByLabel('Show in REST API').check();
   await validate(page);
   const saved = captureTaxonomySave(page);
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  await expect(page.getByText(/Taxonomy (created|updated)\./)).toBeVisible();
-  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Published');
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
+  await openTaxonomySection(page, { section: 'Advanced visibility & admin policy' });
+  const advancedSection = page.locator('#wpessential-taxonomy-tier-advanced');
   await expect(page.getByLabel('REST base')).toHaveValue('genres');
   await expect(page.getByLabel('REST namespace')).toHaveValue('acme/v1');
+  await ensureDetailsOpen(page, 'Visibility');
   await expect(page.getByLabel('Show in REST API')).toBeChecked();
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
-  await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+  await page.getByRole('radio', { name: 'Advanced', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('rest_topic');
-  await page.getByLabel('Plural name').fill('REST Topics');
-  await page.getByLabel('Singular name').fill('REST Topic');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('REST Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('REST Topic');
   await expect(page.getByLabel('REST base')).toHaveValue('');
   await expect(page.getByLabel('REST namespace')).toHaveValue('');
   await validate(page);

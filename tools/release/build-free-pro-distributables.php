@@ -219,7 +219,7 @@ function assertProjectMetadata(string $root): void
 
     foreach ([
         'Plugin Name: WPEssential',
-        'Version: 3.3.2',
+        'Version: 3.3.4',
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
         'License: GPL-3.0-or-later',
@@ -232,7 +232,7 @@ function assertProjectMetadata(string $root): void
     foreach ([
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
-        'Stable tag: 3.3.2',
+        'Stable tag: 3.3.4',
         'License: GPLv3 or later',
     ] as $needle) {
         if (!str_contains($readme, $needle)) {
@@ -266,6 +266,7 @@ function isFreeFrameworkFile(string $relative): bool
     }
 
     return str_starts_with($relative, 'Modules/CustomPostTypes/')
+        || str_starts_with($relative, 'Modules/CustomCode/')
         || str_starts_with($relative, 'Modules/Taxonomies/')
         || str_starts_with($relative, 'Modules/SiteKit/');
 }
@@ -273,6 +274,7 @@ function isFreeFrameworkFile(string $relative): bool
 function isProModuleFile(string $relative): bool
 {
     return !str_starts_with($relative, 'CustomPostTypes/')
+        && !str_starts_with($relative, 'CustomCode/')
         && !str_starts_with($relative, 'Taxonomies/')
         && !str_starts_with($relative, 'SiteKit/');
 }
@@ -293,7 +295,7 @@ function stageFreePackage(string $root, string $stageRoot, array $freeAssets): v
     }
     try {
         $readmeTxt = wpeReadmeMarkdownToTxt($readmeSource);
-        wpeAssertReadmeTxtRules($readmeTxt, '3.3.2');
+        wpeAssertReadmeTxtRules($readmeTxt, '3.3.4');
     } catch (RuntimeException $readmeError) {
         fail('wordpress-org/readme.md: ' . $readmeError->getMessage());
     }
@@ -336,6 +338,7 @@ function validateFreeStage(string $stageRoot, array $freeAssets): void
         'vendor/autoload.php',
         'frameworks/Bootstrap/Plugin.php',
         'frameworks/Modules/CustomPostTypes/CustomPostTypeModule.php',
+        'frameworks/Modules/CustomCode/CustomCodeModule.php',
         'frameworks/Modules/Taxonomies/TaxonomyModule.php',
         ...$freeAssets,
     ] as $relative) {
@@ -444,7 +447,6 @@ try {
 
     $freeAssets = [
         ...requiredAdminArtifactTriplet($root, 'main'),
-        ...requiredAdminArtifactTriplet($root, 'taxonomy'),
         ...requiredAdminArtifactTriplet($root, 'ui'),
         ...requiredAdminArtifactTriplet($root, 'app'),
         ...requiredAdminArtifact($root, 'assets/admin/option-contracts.json'),

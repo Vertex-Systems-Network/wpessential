@@ -13,6 +13,7 @@ use WPEssential\Contracts\DefinitionRepositoryInterface;
 use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Registrations\PermalinkRuntime;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
 
 final readonly class CustomPostTypeValidationService {
 
@@ -55,7 +56,8 @@ final readonly class CustomPostTypeValidationService {
 		try {
 			$effectiveArgs = $this->projector->project( $candidate )->payload;
 			// Internal WPEssential setting, not a register_post_type() argument.
-			unset( $effectiveArgs[ PermalinkRuntime::ARG ] );
+			unset( $effectiveArgs[ PermalinkRuntime::ARG ], $effectiveArgs[ PostTypeRestProviderRegistry::ROUTE_CALLBACK_ARG ] );
+			$effectiveArgs = PostTypeRestProviderRegistry::resolve( $effectiveArgs );
 		} catch ( InvalidArgumentException $exception ) {
 			$issues[] = $this->issue( 'registration_schema_invalid', 'blocked', 'payload', $exception->getMessage() );
 		}

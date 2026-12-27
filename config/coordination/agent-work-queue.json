@@ -1,9 +1,9 @@
 {
-  "schema_version": 218,
-  "snapshot_date": "2026-11-30",
-  "queue_anchor_main_sha": "2f9e5377cb6157c20e72edb02964e1e7bb5ba51a",
+  "schema_version": 228,
+  "snapshot_date": "2026-12-14",
+  "queue_anchor_main_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
   "mode": "ACTIVE_AUTONOMOUS_DEVELOPMENT",
-  "source_issue": "Owner request 2026-11-29 (P5-M15); WP14 #1627 explicitly pending",
+  "source_issue": "Owner request 2026-12-03 (T04 #1656); WP14 #1627 explicitly pending",
   "approval": {
     "project_source_authority": "GOV-OWNER-CONSENT-001 ACTIVE",
     "rc1_milestone_record": "GOV-OWNER-CONSENT-RC1-001 via Issue #1016",
@@ -7925,44 +7925,6 @@
       }
     },
     {
-      "priority": 1092,
-      "slot_id": "definition-create-only-real-mysql-v1",
-      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
-      "role": "AGENT_IMPLEMENTATION",
-      "status": "COMPLETED",
-      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "source": "Issue #1371 / RB-0110",
-      "dependencies": [
-        "RB-0109 terminal PASS",
-        "main d3f2f130643d0f373724c123afd1769891016499"
-      ],
-      "runtime_allowed": true,
-      "mutation_allowed": false,
-      "provider_execution_allowed": false,
-      "renderer_execution_allowed": false,
-      "shared_platform_mutation_allowed": false,
-      "allowed_scope": [
-        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
-      ],
-      "forbidden_scope": [
-        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
-        "Provider/cache, deployment, GA"
-      ],
-      "claim_branch": "agent/definition-create-only-real-mysql-v1",
-      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
-      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
-      "terminal_evidence": {
-        "issue": 1371,
-        "pr": 1372,
-        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
-        "checks_passed": 12,
-        "real_mysql_fixture": "PASS",
-        "authorized_paths": 6,
-        "behind_main": 0,
-        "unresolved_review_threads": 0
-      }
-    },
-    {
       "priority": 1091,
       "slot_id": "dashboard-preset-draft-import-create-only-v1",
       "title": "Dashboard preset internal Draft-only atomic create-only import",
@@ -7998,6 +7960,44 @@
         "checks_passed": 14,
         "platform_cells_passed": 10,
         "authorized_paths": 10,
+        "behind_main": 0,
+        "unresolved_review_threads": 0
+      }
+    },
+    {
+      "priority": 1092,
+      "slot_id": "definition-create-only-real-mysql-v1",
+      "title": "Real disposable MySQL atomic create-only Definition collision and scope isolation",
+      "role": "AGENT_IMPLEMENTATION",
+      "status": "COMPLETED",
+      "work_mode": "ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "source": "Issue #1371 / RB-0110",
+      "dependencies": [
+        "RB-0109 terminal PASS",
+        "main d3f2f130643d0f373724c123afd1769891016499"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "renderer_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Issue #1371 exactly 6-file real MySQL Definition persistence fixture and README/AI state/queue/benchmark"
+      ],
+      "forbidden_scope": [
+        "Production customer data, actual preset importer/Ability, native WordPress layout/preferences writes",
+        "Provider/cache, deployment, GA"
+      ],
+      "claim_branch": "agent/definition-create-only-real-mysql-v1",
+      "close_condition": "Only PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1 after real MySQL fixture and all applicable exact-head CI PASS, six allowed files, zero behind/reviews, protected merge.",
+      "terminal_result": "PASS_ATOMIC_DEFINITION_CREATE_ONLY_REAL_MYSQL_V1",
+      "terminal_evidence": {
+        "issue": 1371,
+        "pr": 1372,
+        "merge_sha": "aa69cc1770297a8454fb37442d415d8c386f2d31",
+        "checks_passed": 12,
+        "real_mysql_fixture": "PASS",
+        "authorized_paths": 6,
         "behind_main": 0,
         "unresolved_review_threads": 0
       }
@@ -9023,6 +9023,688 @@
       "terminal_result": "PASS_ADR_0239_WP15_SITEKIT_UI_REFINEMENT",
       "terminal_evidence": "PR #1628 exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed all 8 required workflows: Governance 46375905533, PHP Quality 46375905599, Compatibility 46375905561, Architecture 46375905492, Package 46375905523, Browser E2E 46375905511, WordPress E2E 46375905541 (55/55), CI Complete 46375905704. Merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a.",
       "terminal_merge_sha": "2f9e5377cb6157c20e72edb02964e1e7bb5ba51a"
+    },
+    {
+      "priority": 1223,
+      "slot_id": "gutenberg-native-control-parity-1656",
+      "title": "Issue #1656 Gutenberg spacing, border and Advanced parity",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "GUTENBERG_NATIVE_CONTROL_PARITY",
+      "source": "Owner request 2026-12-03 / Issue #1656 / PR #1668",
+      "work_id": "T04-1656",
+      "dependencies": [
+        "WP15 merged",
+        "Shared Customizer PR #1665 merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Kit Gutenberg controls, existing group compiler, focused unit/E2E tests and shared-truth tracking"
+      ],
+      "forbidden_scope": [
+        "Pro feature expansion",
+        "Production content migration or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request #1656",
+      "claim_branch": "fix/gutenberg-native-control-parity-1656",
+      "runner_benchmark": [
+        "RB-0143"
+      ],
+      "close_condition": "Exact-head required workflows pass; paired E2E proves native spacing/border, unit conversion, legacy persistence and editor/frontend parity; PR #1668 merged; issue #1656 closed.",
+      "terminal_result": "PASS_GUTENBERG_NATIVE_CONTROL_PARITY",
+      "terminal_evidence": "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.",
+      "terminal_merge_sha": "d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8"
+    },
+    {
+      "priority": 1224,
+      "slot_id": "custom-code-focused-editor-1659",
+      "title": "Issue #1659 Custom Code focused workspace editing",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-FOCUS",
+      "dependencies": [
+        "T04 merged",
+        "Existing Free Custom Code module"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Focused editor UI, existing form controls, keyboard save, unsaved warning, browser tests and shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-editor-workspace-1659",
+      "runner_benchmark": [
+        "RB-0144"
+      ],
+      "close_condition": "Exact-head required workflows pass and focused editor lifecycle/persistence regression passes; merge first increment; keep issue #1659 open for remaining milestones.",
+      "terminal_result": "PASS_FOCUSED_EDITOR",
+      "terminal_evidence": "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open.",
+      "terminal_merge_sha": "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe"
+    },
+    {
+      "priority": 1225,
+      "slot_id": "custom-code-native-editor-validation-1659",
+      "title": "Issue #1659 Custom Code native syntax editor and validation",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-SYNTAX",
+      "dependencies": [
+        "PR #1670 merged",
+        "Existing Custom Code storage and sanitizer"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Native code editor on Custom Code screen",
+        "Server-side preflight through existing sanitizer",
+        "Unit and paired browser tests",
+        "Shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-syntax-validation-1659",
+      "runner_benchmark": [
+        "RB-0145"
+      ],
+      "close_condition": "Required exact-head checks pass, native editor and no-write invalid save verified, candidate merged. Keep #1659 open for subsequent roadmap.",
+      "terminal_result": "PASS_NATIVE_EDITOR_PREFLIGHT",
+      "terminal_evidence": "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted.",
+      "terminal_merge_sha": "8b013c4f289a7843d1811ea38ef6f8174acdf541"
+    },
+    {
+      "priority": 1226,
+      "slot_id": "custom-code-workspace-counts-1659",
+      "title": "Issue #1659 Custom Code workspace counts and filter reset",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_WORKSPACE",
+      "source": "Owner T05 start 2026-12-03; working mapping #1659",
+      "work_id": "T05-1659-COUNTS",
+      "dependencies": [
+        "PR #1671 merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Workspace filter option counts",
+        "Clear filters action",
+        "Browser tests and shared truth"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05 start; bounded #1659 workspace increment",
+      "claim_branch": "implementation/custom-code-workspace-counts-1659",
+      "runner_benchmark": [
+        "RB-0146"
+      ],
+      "close_condition": "Exact-head CI passes with browser counts/reset/persistence assertions; merge; keep broader issue open.",
+      "terminal_result": "PASS_WORKSPACE_COUNTS",
+      "terminal_evidence": "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows.",
+      "terminal_merge_sha": "a4c5d63396b8b9cfbc809c881e17928010063742"
+    },
+    {
+      "priority": 1227,
+      "slot_id": "cpt-taxonomy-full-width-1673",
+      "title": "Issue #1673 CPT and Taxonomy full-width builder layout",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_LAYOUT_REGRESSION",
+      "source": "Owner screenshot / Issue #1673 / PR #1674",
+      "work_id": "CPT-TAXONOMY-WIDTH-1673",
+      "dependencies": [
+        "Separate list/editor views"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared builder CSS",
+        "Packaged CPT/Taxonomy layout regressions"
+      ],
+      "forbidden_scope": [
+        "PHP execution",
+        "Pro entitlement",
+        "Production data mutation or release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "claim_branch": "fix/cpt-taxonomy-full-width-1673",
+      "runner_benchmark": [
+        "RB-0147"
+      ],
+      "close_condition": "Packaged browser geometry and applicable required CI pass; merge; issue closed.",
+      "terminal_result": "PASS_FULL_WIDTH_LAYOUT",
+      "terminal_evidence": "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted.",
+      "terminal_merge_sha": "978c3e0f4802e9633eb693683ff757350c759516"
+    },
+    {
+      "priority": 1228,
+      "slot_id": "cpt-taxonomy-editor-workspace-1675",
+      "title": "Issue #1675 CPT and Taxonomy editor workspace redesign",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "source": "Owner request 2026-12-03 / Issue #1675 / PR #1676",
+      "work_id": "CPT-TAXONOMY-WORKSPACE-1675",
+      "dependencies": [
+        "PR #1674 full-width layout merged",
+        "Existing canonical CPT/Taxonomy editor controls"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared UI required indicators, sticky sidebar, section tabs",
+        "Existing tier, wizard, search and validation integration",
+        "Packaged browser and narrow-width regressions",
+        "Shared truth",
+        "Owner continuation: syntax highlighting and read-only PHP preview, authorized email export (no live sending in tests), read-only persisted timestamps"
+      ],
+      "forbidden_scope": [
+        "New save or permission route",
+        "Schema/runtime mutations",
+        "Production release",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner editor request",
+      "claim_branch": "feat/cpt-taxonomy-editor-sidebar-tabs-1675",
+      "runner_benchmark": [
+        "RB-0148"
+      ],
+      "close_condition": "Exact-head required CI and packaged browser geometry, tier counts, tab switching, form persistence and accessibility pass; merge PR #1676; close #1675.; verify staged export/metadata behavior; track author and revision history as separate incomplete persistence scope rather than claiming full owner request.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1676 exact head 98c8ef1b87d9024aba6e5755d3428420dbdf9258 passed all 11 workflows (PHP Quality 47174285856, Changelog 47174286067, Architecture 47174285916, Compatibility 47174285997, Taxonomy 47174286023, Governance 47174285922, Package 47174286069, CPT 47174286138, Browser 47174286013 45/45, WordPress E2E 47174285996, CI Complete 47174286022); merged b410bd815268fd37ee003525b4b7a094b3b5068d; #1675 closed.",
+      "terminal_merge_sha": "b410bd815268fd37ee003525b4b7a094b3b5068d"
+    },
+    {
+      "priority": 1229,
+      "slot_id": "cpt-taxonomy-revision-history-1677",
+      "title": "Issue #1677 CPT and Taxonomy canonical author attribution and revision history",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_REVISION_PERSISTENCE",
+      "source": "Owner continuation / Issue #1677 / draft PR #1678",
+      "work_id": "CPT-TAXONOMY-HISTORY-1677",
+      "dependencies": [
+        "PR #1676 baseline exact-head CI and merge",
+        "ADR-0218 canonical persistence"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "Canonical Definition revision table, scoped gateway and repository",
+        "CPT/Taxonomy save/lifecycle actor attribution, read/restore abilities",
+        "Shared builder history UI and regression tests",
+        "Non-destructive disposable migration and shared truth"
+      ],
+      "forbidden_scope": [
+        "Production database or deployment",
+        "Live communications",
+        "Permission weakening",
+        "Other module storage changes",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner continuation",
+      "claim_branch": "feat/cpt-taxonomy-revision-history-1677",
+      "runner_benchmark": [
+        "RB-0149"
+      ],
+      "close_condition": "Parent PR accepted; exact-head MySQL/packaged browser/required CI PASS; zero unresolved blockers; expected-head merge; #1677 closed only after verification.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain.",
+      "terminal_merge_sha": "e9c48a82c770e856dbfa02ced57e83ba0698db00"
+    },
+    {
+      "priority": 1230,
+      "slot_id": "cpt-rest-provider-policy-1495",
+      "title": "T08 / #1495 native CPT REST controller providers and late route ordering",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 confirmation / Issue #1495",
+      "work_id": "T08-1495-REST",
+      "dependencies": [
+        "PR #1676 and #1678 merged",
+        "e9c48a82c770e856dbfa02ced57e83ba0698db00",
+        "WordPress native REST controller API"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "CPT core-only REST controller ID selectors and late route policy",
+        "Canonical projector, runtime resolver, effective args, PHP export and tests",
+        "Shared truth"
+      ],
+      "forbidden_scope": [
+        "Arbitrary callback/class input",
+        "Production release or data mutation",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-rest-provider-policy-1495",
+      "runner_benchmark": [
+        "RB-0150"
+      ],
+      "close_condition": "Exact-head CPT Runtime, PHP, compatibility, package, architecture and browser/e2e CI PASS; merge bounded tranche; #1495 remains open for other options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open.",
+      "terminal_merge_sha": "bb310b2ef2320624c50b40ec5386c7b15e038c7c"
+    },
+    {
+      "priority": 1231,
+      "slot_id": "cpt-adaptive-labels-1495",
+      "title": "T08 / #1495 adaptive CPT labels",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1679",
+      "work_id": "T08-1495-LABELS",
+      "dependencies": [
+        "PR #1679 REST parent exact-head and merge"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Canonical generated/default/explicit labels, hierarchy, reset and persistence",
+        "Shared autofill option opt-in for CPT only",
+        "Regression and changelog/shared truth"
+      ],
+      "forbidden_scope": [
+        "Raw class or callback input",
+        "Production release",
+        "WP14 deferred scope",
+        "P-006 promotion"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-adaptive-labels-1495",
+      "runner_benchmark": [
+        "RB-0151"
+      ],
+      "close_condition": "Parent accepted; exact-head CI and native labels opt-out/reset/persistence browser and PHP tests pass. Keep #1495 open for remaining options.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open.",
+      "terminal_merge_sha": "7042e2ee0ebf5c34d49a14971da9f9a7c1910e86"
+    },
+    {
+      "priority": 1232,
+      "slot_id": "cptui-import-1495",
+      "title": "T08 / #1495 CPT UI compatibility draft import",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CPT_CONTRACT_CLOSURE",
+      "source": "Owner T08 #1495 / stacked on PR #1680",
+      "work_id": "T08-1495-CPTUI",
+      "dependencies": [
+        "PR #1679 REST accepted",
+        "PR #1680 labels accepted",
+        "PR #1681 exact-head CI passed and merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Preview one CPT UI JSON record",
+        "Confirmed create-only canonical Draft save with collision and source hash validation",
+        "PHP/WordPress/browser regression and changelog"
+      ],
+      "forbidden_scope": [
+        "Overwrite or publish existing content",
+        "Raw PHP callbacks/classes or feature arguments",
+        "Bulk import, production mutation or release"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cptui-import-1495",
+      "runner_benchmark": [
+        "RB-0152"
+      ],
+      "close_condition": "Parents accepted; exact-head CI plus preview/no-write/create-only/collision/unsafe input tests pass; #1495 remains open for meta-box provider and feature arguments.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1681 exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed 10/10 required workflows (WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321); merged dcfd6ccace9410621b5026cee9eb730073393f4c. Single-record safe preview, unsupported-field report, native REST field mapping, and confirmed create-only draft save; no arbitrary PHP, callback execution, overwrite, bulk import, or automatic publish. #1495 remains open for meta-box provider and typed support schemas."
+    },
+    {
+      "priority": 1233,
+      "slot_id": "builder-sticky-navigation-validation-1682",
+      "title": "Issue #1682 shared editor rails, validation and incremental changelog",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "source": "Owner screenshots / issue #1682 / PR #1683",
+      "work_id": "CPT-TAXONOMY-UX-1682",
+      "dependencies": [
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconciled and merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Shared UI rails, validation, tooltips, descriptions, revision differences",
+        "Changelog rules and CI smoke tests",
+        "Paired browser regression and shared truth"
+      ],
+      "forbidden_scope": [
+        "Backend save/restore policy changes",
+        "Production release or data mutation",
+        "WP14 deferred scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "claim_branch": "feat/builder-sticky-navigation-validation-1682",
+      "runner_benchmark": [
+        "RB-0153"
+      ],
+      "close_condition": "Exact-head required CI after sibling reconciliation; paired CPT/Taxonomy layout, navigation, keyboard, tooltip, validation, description completeness and revision-highlight assertions pass; changelog updates complete; merge and close #1682.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1683 exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed all 7 required checks: Browser E2E Accessibility 47211531083; WordPress E2E Audit 47211530933; Architecture Guards 47211530848; Distributable Package 47211531143; Governance Gate 47211531487; Changelog 47211531341; CI Complete 47211530855. Merged ba854301aaf19c706c3d30d4c6b5ad7d70061662. Description completeness audit passed with the final head."
+    },
+    {
+      "priority": 1234,
+      "slot_id": "cpt-metabox-provider-1495",
+      "title": "T08 / #1495 trusted CPT meta-box provider registry",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "source": "Owner T08 #1495 / PR #1684",
+      "work_id": "T08-1495-METABOX",
+      "dependencies": [
+        "PR #1679, #1680 and #1681 accepted",
+        "PR #1683 merged at ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile draft #1684 against fresh main before exact-head CI"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Stable trusted provider IDs for native register_meta_box_cb only",
+        "Fail-closed runtime resolution and safe PHP export warnings",
+        "Keep REST Builder routes, auth, schemas and custom controllers separate"
+      ],
+      "forbidden_scope": [
+        "Arbitrary PHP, callbacks or class names",
+        "Custom REST route/controller options in CPT",
+        "Production release or data mutation"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-metabox-provider-1495",
+      "runner_benchmark": [
+        "RB-0154"
+      ],
+      "close_condition": "Trusted registered native CPT meta-box provider registry reconciled, exact-head CI passed and PR #1684 merged; follow-up typed support argument schemas recorded as a separate #1495 tranche.",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1684 exact head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed all 11 required workflows, including WordPress E2E Audit and CI Complete after retries, and merged as 18e69046c00e13c4467949a979aec60b922ecb34."
+    },
+    {
+      "priority": 1235,
+      "slot_id": "cpt-support-args-1495",
+      "title": "T08 / #1495 typed CPT support feature arguments",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CPT_TYPED_SUPPORT_ARGUMENTS",
+      "source": "Owner T08 #1495 / draft PR #1685",
+      "work_id": "T08-1495-SUPPORT-ARGS",
+      "dependencies": [
+        "PR #1684 merged at 18e69046c00e13c4467949a979aec60b922ecb34"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Trusted plugin-registered declarative schemas attached to allowlisted native CPT editor support features",
+        "Shared CPT and Taxonomy list UX follow-up under owner direction: default rows, duplicate, footer bulk, taxonomy import and linked count affordances",
+        "Typed boolean, integer, bounded string and enum fields with strict server-side validation",
+        "Persist through existing CPT definition save/preview/export flow without a storage migration"
+      ],
+      "forbidden_scope": [
+        "Arbitrary/free-form support argument maps",
+        "Callbacks, class names, executable descriptors or custom REST controllers",
+        "Production release or data mutation"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "claim_branch": "feat/cpt-support-feature-args-1495",
+      "runner_benchmark": [
+        "RB-0155"
+      ],
+      "close_condition": "Exact-head PHP, CPT runtime, WordPress E2E schema registration/validation/export, browser, package, architecture, compatibility, governance, changelog and aggregate CI pass; merge; keep #1495 open for remaining accepted T08 work.",
+      "claim_pr": "#1685"
+    },
+    {
+      "priority": 1236,
+      "slot_id": "taxonomy-new-edit-ux-1688",
+      "title": "Issue #1688 Taxonomy New/Edit visibility, associations and Wizard UI",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "TAXONOMY_EDITOR_WORKSPACE_UX",
+      "source": "Direct owner request / Issue #1688",
+      "work_id": "TAXONOMY-NEW-EDIT-1688",
+      "dependencies": [
+        "PR #1685 merged; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Taxonomy New/Edit field placement and searchable house multi-select for linked post types",
+        "Shared CPT/Taxonomy description textarea controls and import/save round-trip",
+        "Taxonomy visibility levels shared with CPT",
+        "Taxonomy Wizard header placement, navigation, stage layout and matching visuals",
+        "Paired CPT/Taxonomy browser assertions and incremental changelog"
+      ],
+      "forbidden_scope": [
+        "Definition persistence or authorization contract changes",
+        "Production release/deployment or live data mutation",
+        "Unrelated list or module changes"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "claim_branch": "agent/taxonomy-new-edit-1688",
+      "runner_benchmark": [
+        "RB-0156"
+      ],
+      "close_condition": "Completed: PR #1688 merged and issue #1688 closed; verified against current main.",
+      "claim_pr": "#1688 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5",
+      "terminal_evidence": "PR #1688 merged as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5 after exact-head acceptance; issue #1688 closed. Main now includes the merged shared CPT/Taxonomy editor changes."
+    },
+    {
+      "priority": 1237,
+      "slot_id": "custom-code-resumable-importer-1659",
+      "title": "Issue #1659 Custom Code resumable legacy importer and verification backend",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_LEGACY_IMPORT",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCB-LEGACY-IMPORT-1659",
+      "dependencies": [
+        "PR #1696 schema migration merged",
+        "PR #1697 scoped repository merged",
+        "PR #1698 read-only preflight merged",
+        "PR #1699 canonical owner requirements merged"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": true,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Permission/nonce-protected explicit bounded importer service and checkpoint metadata",
+        "Deterministic legacy-ID mapping, row preservation, safe retry, source-drift detection and exact-row verification",
+        "Focused unit and WordPress persistence/security tests plus incremental changelog and progress state"
+      ],
+      "forbidden_scope": [
+        "Automatic import during plugin bootstrap or migration execution",
+        "Runtime source cutover, rollback activation, destructive cleanup or live production data import",
+        "PHP/eval or external-language execution",
+        "Owner-facing import progress UI in this source milestone; track separately after importer gate"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-resumable-importer-1659",
+      "runner_benchmark": [
+        "RB-0157"
+      ],
+      "close_condition": "Completed: PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after all eight required exact-head workflows passed.",
+      "claim_pr": "#1700 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
+      "terminal_evidence": "PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after PHP Quality/PHPUnit (392 tests, 13,012 assertions, one skipped), WordPress E2E Audit, Architecture Guards, Distributable Package, Compatibility, Governance, Changelog and CI Complete all passed on exact source head 705f6c35c995e50e7bae15317356251708a01540."
+    },
+    {
+      "priority": 1238,
+      "slot_id": "custom-code-import-progress-ui-1659",
+      "title": "Issue #1659 Custom Code explicit import progress and resume UI",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_LEGACY_IMPORT_PROGRESS_UI",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCB-IMPORT-UI-1659",
+      "dependencies": [
+        "PR #1700 merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Read-only import status and preview on existing Custom Code admin screen",
+        "Explicit bounded batch start/resume, source-drift restart, pause-after-current-batch and verification controls",
+        "No source code returned to the browser; retain legacy option as active authoring/rendering source",
+        "Focused unit and WordPress E2E tests, changelog and progress state"
+      ],
+      "forbidden_scope": [
+        "Runtime source cutover, rollback activation, destructive cleanup or production data import",
+        "PHP/eval or external-language execution",
+        "CPT-wide UI refactor or unrelated module changes"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-import-progress-ui-1659",
+      "runner_benchmark": [
+        "RB-0158"
+      ],
+      "close_condition": "Completed: PR #1701 merged as a2e9ff476c936102a8393f4944e32f1660a1a0b1 after all nine exact-head workflows passed.",
+      "claim_pr": "#1701 (merged)",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_merge_sha": "a2e9ff476c936102a8393f4944e32f1660a1a0b1",
+      "terminal_evidence": "PR #1701 merged as a2e9ff476c936102a8393f4944e32f1660a1a0b1. PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete passed on exact source head 4001bcf99086afb9beada307fbf73f5087c0730e."
+    },
+    {
+      "priority": 1239,
+      "slot_id": "custom-code-list-read-api-1659",
+      "title": "Issue #1659 Custom Code scoped table list read API",
+      "role": "SUPERVISOR",
+      "status": "COMPLETE",
+      "work_mode": "CUSTOM_CODE_LIST_READ_API",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCC-LIST-READ-1659",
+      "dependencies": [
+        "PR #1701 merged at a2e9ff476c936102a8393f4944e32f1660a1a0b1"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": false,
+      "allowed_scope": [
+        "Read-only scoped repository list projection and bounded page/search/filter/sort queries",
+        "Global All/Active/Inactive/Draft/Locked/Trash counts using repository count operations",
+        "Nonce/capability-protected shared AJAX route returning only safe list metadata"
+      ],
+      "forbidden_scope": [
+        "Source code, raw legacy records or unvalidated targeting payload in list responses",
+        "Snippet write actions, runtime source cutover, rollback activation, production data import or code execution",
+        "Unrelated shared CPT list or module refactors"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction",
+      "claim_branch": "implementation/custom-code-list-read-api-1659",
+      "runner_benchmark": [
+        "RB-0159"
+      ],
+      "close_condition": "Exact-head PHP/PHPCS/PHPStan/PHPUnit, AJAX authorization, WordPress E2E, architecture, compatibility, package, governance and changelog PASS; merge expected head. Keep list UI and all runtime/production-data changes as separate gates.",
+      "claim_pr": "#1702",
+      "terminal_result": "PASS_EXACT_HEAD_AND_MERGE",
+      "terminal_evidence": "PR #1702 exact source head 5b332ddc61b75bde255cf2711511506ef3b0530b passed all 9 required workflows: Governance Gate 49282592918; Changelog 49282592907; PHP Quality Toolchain 49282592935 (395 tests, 13,045 assertions, 1 skipped); Architecture Guards 49282592909; Platform Compatibility Matrix 49282592965; Distributable Package 49282592948; CI Complete 49282592938; WordPress E2E Audit 49282592937; Browser E2E Accessibility 49282592925. Merged as a1baeb088b4256a6f97aca36f14d9a256e7a2b11. Read-only safe projection; no code or raw targeting returned.",
+      "terminal_merge_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11"
+    },
+    {
+      "priority": 1240,
+      "slot_id": "custom-code-server-list-ui-1659",
+      "title": "Issue #1659 Custom Code server-backed shared list UI",
+      "role": "SUPERVISOR",
+      "status": "IN_PROGRESS",
+      "work_mode": "CUSTOM_CODE_SERVER_LIST_UI",
+      "source": "Owner Custom Code requirements and continuation / Issue #1659",
+      "work_id": "CCC-LIST-UI-1659",
+      "dependencies": [
+        "PR #1702 merged at a1baeb088b4256a6f97aca36f14d9a256e7a2b11"
+      ],
+      "runtime_allowed": true,
+      "mutation_allowed": false,
+      "provider_execution_allowed": false,
+      "shared_platform_mutation_allowed": true,
+      "allowed_scope": [
+        "Extend the shared list-table toolkit with generic remote data source support while preserving existing local-table behavior",
+        "Read-only Custom Code list rendering, columns/preferences, status counts, search, pagination, whitelisted sort and currently supported filters",
+        "WordPress and browser tests plus required shared truth and changelog"
+      ],
+      "forbidden_scope": [
+        "Snippet source output",
+        "Snippet CRUD or bulk writes",
+        "Arbitrary PHP or external-language execution",
+        "Runtime cutover, rollback activation, production data import/deletion or release",
+        "Claiming unsupported device/target/tag/author/shortcode/revision affordances complete"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; bounded read-only UI integration",
+      "claim_branch": "implementation/custom-code-server-list-ui-1659",
+      "claim_pr": "#1703",
+      "runner_benchmark": [
+        "RB-0160"
+      ],
+      "close_condition": "Exact-head TypeScript/admin build and lint, PHP quality, shared-table regression, WordPress E2E, Browser E2E, architecture, compatibility, package, governance and changelog all pass; merge only expected head. Keep full #1659 roadmap open.",
+      "note": "Read-only list UI increment; no source code in response or DOM."
     }
   ],
   "historical_closeout": {

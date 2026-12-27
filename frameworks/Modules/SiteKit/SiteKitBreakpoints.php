@@ -11,6 +11,44 @@ if ( ! defined( 'ABSPATH' ) ) {
 /** Responsive breakpoints shared by Site Tools Kit, the Customizer and block/editor consumers. */
 final class SiteKitBreakpoints {
 
+	/** @return array<string,array{label:string,size:string,media:string,icon:string}> */
+	public static function ranges(): array {
+		$stored = ( new SiteKitStore() )->values()['breakpoints'] ?? [];
+		$enabled = self::enabled( is_array( $stored ) ? $stored : [] );
+		$out = [];
+		foreach ( $enabled as $key => $row ) {
+			$min = 0;
+			$max = 0;
+			foreach ( $enabled as $other ) {
+				if ( $other['dir'] === 'max' && ( $key === 'desktop' || $other['width'] < $row['width'] ) && $row['dir'] !== 'min' ) {
+					$min = max( $min, $other['width'] + 1 );
+				}
+				if ( $other['dir'] === 'min' && $key === 'desktop' ) {
+					$max = $other['width'] - 1;
+				}
+			}
+			if ( $row['dir'] === 'min' ) {
+				$min = $row['width'];
+			} elseif ( $row['dir'] === 'max' ) {
+				$max = $row['width'];
+			}
+			$parts = [];
+			if ( $min > 0 ) {
+				$parts[] = "(min-width: {$min}px)";
+			}
+			if ( $max > 0 ) {
+				$parts[] = "(max-width: {$max}px)";
+			}
+			$out[ $key ] = [
+				'label' => $row['label'],
+				'size'  => $max > 0 ? "{$min}–{$max}px" : "{$min}px+",
+				'media' => $parts === [] ? 'all' : implode( ' and ', $parts ),
+				'icon'  => $row['icon']['url'] ?: ( str_starts_with( $key, 'mobile' ) ? 'smartphone' : ( str_starts_with( $key, 'tablet' ) ? 'tablet' : 'desktop' ) ),
+			];
+		}
+		return $out;
+	}
+
 	/** Map of key => [label, default width, default on, "min" for wider-than or "max" for narrower-than]. */
 	public const ALL = [
 		'widescreen'   => [ 'Widescreen', 1920, false, 'min' ],

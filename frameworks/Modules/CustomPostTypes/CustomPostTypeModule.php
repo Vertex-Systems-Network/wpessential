@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -26,12 +28,17 @@ use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
 use WPEssential\Platform\WordPress\Ajax\AjaxRoute;
 use WPEssential\Platform\WordPress\Ajax\AjaxRouteRegistry;
 use WPEssential\Platform\WordPress\Ajax\WordPressAjaxGateway;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeRegistrar;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinitionProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\RegistrationExportAbilityHandler;
+use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionInfoAbilityHandler;
+use WPEssential\Platform\WordPress\Registrations\RegistrationRevisionRestoreAbilityHandler;
 use WPEssential\Platform\WordPress\Security\NonceOperation;
 
 final class CustomPostTypeModule implements ModuleInterface {
 
-	private const CAPABILITY = 'manage_options';
+	private const CAPABILITY = BuilderPermissions::MANAGE;
 
 	public function manifest(): ModuleManifest {
 		return new ModuleManifest(
@@ -49,6 +56,7 @@ final class CustomPostTypeModule implements ModuleInterface {
 		$abilityBridge   = $services->get( 'platform.abilities.wordpress' );
 		$abilityContexts = $services->get( 'platform.abilities.contexts' );
 		$ajaxRoutes      = $services->get( 'platform.ajax.routes' );
+		$postTypeRegistrar = $services->get( 'platform.registrations.post-types' );
 		if ( ! $definitions instanceof DefinitionRepositoryInterface ) {
 			throw new LogicException( 'Custom Post Types requires the shared Definition Repository.' );
 		}
@@ -67,8 +75,11 @@ final class CustomPostTypeModule implements ModuleInterface {
 		if ( ! $ajaxRoutes instanceof AjaxRouteRegistry ) {
 			throw new LogicException( 'Custom Post Types requires the shared AJAX route registry.' );
 		}
+		if ( ! $postTypeRegistrar instanceof PostTypeRuntimeRegistrar ) {
+			throw new LogicException( 'Custom Post Types requires the shared post type runtime registrar.' );
+		}
 
-		$projector  = new CustomPostTypeDefinitionProjector();
+		$projector  = new CustomPostTypeDefinitionProjector( $postTypeRegistrar->providers() );
 		$provider   = new CustomPostTypeRegistrationProvider( $definitions, $projector );
 		$validation = new CustomPostTypeValidationService( $definitions, $projector );
 		$providers->register( $provider );
@@ -99,6 +110,68 @@ final class CustomPostTypeModule implements ModuleInterface {
 		if ( function_exists( 'add_filter' ) ) {
 			$existing->register();
 		}
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/export-php',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: false,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.export_php', 'wpessential/cpt/export-php', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/email-php',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationExportAbilityHandler( $definitions, $projector->project( ... ), CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID, email: true ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.email_php', 'wpessential/cpt/email-php', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/revision-info',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: false,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationRevisionInfoAbilityHandler( $definitions, CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.revision_info', 'wpessential/cpt/revision-info', NonceOperation::Apply );
+		$abilities->register(
+			new AbilityDescriptor(
+				name: 'wpessential/cpt/restore-revision',
+				ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+				capability: self::CAPABILITY,
+				mutates: true,
+				channels: [ ExecutionChannel::Ui ],
+			),
+			new RegistrationRevisionRestoreAbilityHandler( $definitions, $abilities, CustomPostTypeDefinitionProjector::DEFINITION_TYPE, CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID, 'wpessential/cpt/save', 'post_type_key' ),
+		);
+		$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.restore_revision', 'wpessential/cpt/restore-revision', NonceOperation::Apply );
+		$importSave = new CustomPostTypeAbilityHandler( $definitions, $projector, $validation, CustomPostTypeAbilityHandler::SAVE );
+		foreach ( [
+			'preview' => false,
+			'commit'  => true,
+		] as $operation => $commit ) {
+			$ability = 'wpessential/cpt/cptui-' . $operation;
+			$abilities->register(
+				new AbilityDescriptor(
+					name: $ability,
+					ownerSurfaceId: CustomPostTypeDefinitionProjector::OWNER_SURFACE_ID,
+					capability: self::CAPABILITY,
+					mutates: $commit,
+					channels: [ ExecutionChannel::Ui ],
+				),
+				new CustomPostTypeCptUiImportHandler( $validation, $importSave, $commit ),
+			);
+			$this->registerAjaxRoute( $ajaxRoutes, $abilities, $abilityContexts, 'cpt.cptui_' . $operation, $ability, $commit ? NonceOperation::Create : NonceOperation::Apply );
+		}
 		$this->registerAjaxRoutes( $ajaxRoutes, $abilities, $abilityContexts );
 	}
 
@@ -108,12 +181,14 @@ final class CustomPostTypeModule implements ModuleInterface {
 		$ajax      = $services->get( 'platform.ajax.dispatcher' );
 		$gateway   = $services->get( 'platform.ajax.gateway' );
 		$assets    = $services->get( 'platform.admin.assets' );
+		$runtimeProviders = $services->get( 'platform.registrations.post-type-runtime-providers' );
 
 		if ( ! $abilities instanceof AbilityRegistry
 			|| ! $contexts instanceof WordPressExecutionContextFactory
 			|| ! $ajax instanceof AjaxDispatcher
 			|| ! $gateway instanceof WordPressAjaxGateway
 			|| ! $assets instanceof AdminAssetManifest
+			|| ! $runtimeProviders instanceof PostTypeRuntimeProviderRegistry
 		) {
 			throw new LogicException( 'Custom Post Types admin requires the shared admin, Ability, and AJAX services.' );
 		}
@@ -124,6 +199,7 @@ final class CustomPostTypeModule implements ModuleInterface {
 			ajax: $ajax,
 			assets: $assets,
 			ajaxAction: $gateway->action(),
+			runtimeProviders: $runtimeProviders,
 			existing: $services->has( 'module.custom-post-types.existing' ) && $services->get( 'module.custom-post-types.existing' ) instanceof ExistingPostTypeOverrides ? $services->get( 'module.custom-post-types.existing' ) : null,
 		);
 		$services->set( 'module.custom-post-types.admin', $admin );

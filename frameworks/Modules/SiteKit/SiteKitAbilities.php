@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\SiteKit;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -25,7 +27,7 @@ final class SiteKitAbilities {
 	public const UPDATE = 'wpessential/site-kit/update';
 	public const RESET  = 'wpessential/site-kit/reset-group';
 
-	public const CAPABILITY = 'edit_theme_options';
+	public const CAPABILITY = BuilderPermissions::THEME;
 
 	public function __construct( private readonly SiteKitStore $store ) {}
 
