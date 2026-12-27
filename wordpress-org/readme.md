@@ -3,9 +3,9 @@
 **Contributors:** wpessential\
 **Tags:** custom post types, custom taxonomy, cpt, post types, taxonomy\
 **Requires at least:** 6.9\
-**Tested up to:** 7.1\
+**Tested up to:** 7.2\
 **Requires PHP:** 8.2\
-**Stable tag:** 3.3.2\
+**Stable tag:** 3.3.4\
 **License:** GPLv3 or later\
 **License URI:** https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -143,6 +143,21 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 
 ## Changelog
 
+### 3.3.4
+
+* Improved: Custom Post Type and Taxonomy New/Edit screens now share one configuration-driven editor, keeping their sections, fields and visibility behavior consistent.
+* Improved: taxonomy selection, editor supports, labels, permissions and capability maps receive aligned layouts and clearer controls.
+* Improved: plugin activation opens the WPEssential Dashboard, while signed-out users see an account prompt and are routed back from other plugin admin pages.
+
+### 3.3.3
+
+* New: Custom Code is now a dedicated module with searchable snippets, focused editing, native syntax highlighting and validation, type and placement filters, and live counts.
+* New: CPT and Taxonomy builders now include a wider, guided editor workspace; revision history with author and timestamp details; safe restore; improved labels, capabilities, REST integrations, and CPT UI import.
+* New: CPT supports can use validated, typed arguments from trusted plugin integrations. CPT and Taxonomy editors also gain URL previews, Dashicon and media icons, custom supports, and clearer settings.
+* Improved: WordPress block editor controls in Site Tools Kit use native spacing and border controls, responsive breakpoint and unit pickers, and clearer Advanced sections. Shared Customizer settings now stay in sync across screens.
+* Improved: CPT and Taxonomy lists, filters, date controls, pagination, and editor layouts are easier to navigate.
+* Fixed: AI Connect dropdowns stay within the viewport, and multiple editor and accessibility issues have been corrected.
+
 ### 3.3.2
 
 * Updated React Router in the admin build to address a dependency security advisory.
@@ -209,6 +224,14 @@ Read the [documentation](https://wpessential.org/docs/) or ask on the WordPress.
 - New: optional WPEssential account, Pro licence connection and AI Connect (off by default).
 
 ## Upgrade Notice
+
+### 3.3.4
+
+Improves the shared Custom Post Type and Taxonomy editor experience. Recommended for all users.
+
+### 3.3.3
+
+Adds major improvements to the Custom Code, Site Tools Kit, Custom Post Type and Taxonomy experiences. Recommended for all users.
 
 ### 3.3.2
 

@@ -5,7 +5,7 @@
 import { skeletonHtml } from '../core/skeleton';
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BrowserRouter, useNavigate, useSearchParams } from 'react-router';
+import { BrowserRouter, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { type ScreenData, cachedData, initialData, loadData } from './data';
 import { APP_PAGES, DASHBOARD, DEMOS, ELEMENTS, MODULES, appPageOf } from './routes';
 import { Dashboard } from './screens/Dashboard';
@@ -46,6 +46,8 @@ function App( { firstPage }: { firstPage: string } ) {
 	const [ params ] = useSearchParams();
 	const navigate = useNavigate();
 	const page = params.get( 'page' ) ?? firstPage;
+	const dashboardData = cachedData( DASHBOARD );
+	const accountGateActive = typeof dashboardData?.accountGateHtml === 'string' && dashboardData.accountGateHtml !== '';
 	const [ data, setData ] = useState< ScreenData | undefined >( () => cachedData( page ) );
 	const [ failed, setFailed ] = useState( false );
 
@@ -69,6 +71,12 @@ function App( { firstPage }: { firstPage: string } ) {
 
 	useEffect( () => {
 		let live = true;
+		if ( accountGateActive && page !== DASHBOARD ) {
+			navigate( { search: `?page=${ DASHBOARD }` }, { replace: true } );
+			return () => {
+				live = false;
+			};
+		}
 		const cached = cachedData( page );
 		setData( cached );
 		setFailed( false );
@@ -86,7 +94,7 @@ function App( { firstPage }: { firstPage: string } ) {
 		return () => {
 			live = false;
 		};
-	}, [ page, firstPage ] );
+	}, [ accountGateActive, navigate, page, firstPage ] );
 
 	const [ first, setFirst ] = useState( true );
 	useEffect( () => {
@@ -105,6 +113,9 @@ function App( { firstPage }: { firstPage: string } ) {
 	}, [ data, page ] );
 
 	const route = SCREENS[ page ];
+	if ( accountGateActive && page !== DASHBOARD ) {
+		return <Navigate replace to={ { search: `?page=${ DASHBOARD }` } } />;
+	}
 	if ( ! route ) {
 		return null;
 	}

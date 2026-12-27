@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { Html, ScreenData } from '../data';
 import { MODULES, to } from '../routes';
@@ -10,11 +10,46 @@ interface DashboardData extends ScreenData {
 	categories: Array< { key: string; label: string; count: number } >;
 	statusUrl: string;
 	upsellHtml: Html;
+	accountGateHtml: Html;
 }
 
 export function Dashboard( { data }: { data: ScreenData } ) {
 	const d = data as DashboardData;
 	const t = d.text;
+	const accountGate = useRef< HTMLDivElement >( null );
+	useEffect( () => {
+		const dialog = accountGate.current?.querySelector< HTMLElement >( '[role="dialog"]' );
+		if ( ! dialog ) {
+			return;
+		}
+		const focusable = (): HTMLElement[] => Array.from( dialog.querySelectorAll< HTMLElement >( 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])' ) );
+		focusable()[ 0 ]?.focus();
+		const keepFocusInDialog = ( event: KeyboardEvent ): void => {
+			if ( event.key === 'Escape' ) {
+				event.preventDefault();
+				event.stopPropagation();
+				return;
+			}
+			if ( event.key !== 'Tab' ) {
+				return;
+			}
+			const controls = focusable();
+			const first = controls[ 0 ];
+			const last = controls[ controls.length - 1 ];
+			if ( ! first || ! last ) {
+				event.preventDefault();
+				dialog.focus();
+			} else if ( event.shiftKey && document.activeElement === first ) {
+				event.preventDefault();
+				last.focus();
+			} else if ( ! event.shiftKey && document.activeElement === last ) {
+				event.preventDefault();
+				first.focus();
+			}
+		};
+		document.addEventListener( 'keydown', keepFocusInDialog, true );
+		return () => document.removeEventListener( 'keydown', keepFocusInDialog, true );
+	}, [ d.accountGateHtml ] );
 	return (
 		<>
 			<section className="wpe-ui-hero">
@@ -75,6 +110,7 @@ export function Dashboard( { data }: { data: ScreenData } ) {
 					</section>
 				</aside>
 			</div>
+			{ d.accountGateHtml ? <div className="wpe-ui-account-gate-mount" ref={ accountGate }><Raw as="div" html={ d.accountGateHtml } /></div> : null }
 		</>
 	);
 }

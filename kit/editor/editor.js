@@ -51,7 +51,7 @@
 		] );
 	}
 
-	function breakpointPicker( selected, onChange, values, defaults ) {
+	function breakpointPicker( selected, onChange, values, defaults, compact ) {
 		var breakpoints = ( kit.breakpoints || [] ).map( function ( item ) {
 			if ( 'object' === typeof item ) {
 				return item;
@@ -103,7 +103,7 @@
 		var resizeHandler = null;
 		var outsideHandler = null;
 		return el( 'details', {
-			className: 'wpek-breakpoint-picker',
+			className: 'wpek-breakpoint-picker' + ( compact ? ' wpek-breakpoint-picker--compact' : '' ),
 			onToggle: function ( event ) {
 				var details = event.currentTarget;
 				if ( details.open ) {
@@ -138,7 +138,7 @@
 				}
 			},
 		},
-			el( 'summary', { className: 'wpek-breakpoint-picker__trigger', 'aria-label': __( 'Editing breakpoint', 'wpessential' ) },
+			el( 'summary', { className: 'wpek-breakpoint-picker__trigger', 'aria-label': __( 'Editing breakpoint', 'wpessential' ) + ': ' + ( BP_LABEL[ current.key ] || current.label || current.key ), title: BP_LABEL[ current.key ] || current.label || current.key },
 				viewportIcon( current ),
 				el( 'span', { className: 'wpek-breakpoint-picker__current' }, BP_LABEL[ current.key ] || current.label || current.key ),
 				customizedCount ? el( 'span', { className: 'wpek-breakpoint-picker__total', 'aria-label': customizedCount + ' ' + __( 'customized sizes', 'wpessential' ) }, String( customizedCount ) ) : null,
@@ -164,18 +164,27 @@
 
 	var LENGTH = kit.lengthUnits || [ 'px', 'em', 'rem', '%', 'vw', 'vh' ];
 
+	function unitPicker( units, selected, onChange ) {
+		if ( ! units.length || ( 1 === units.length && ! units[ 0 ] ) ) return null;
+		if ( 1 === units.length && selected === units[ 0 ] ) return el( 'span', { className: 'wpek-unit-picker__fixed', title: __( 'Fixed unit', 'wpessential' ) }, selected || units[ 0 ] );
+		return el( 'details', { className: 'wpek-unit-picker' },
+			el( 'summary', { className: 'wpek-unit-picker__trigger', 'aria-label': __( 'Unit', 'wpessential' ) + ': ' + ( selected || __( 'None', 'wpessential' ) ), title: __( 'Choose unit', 'wpessential' ) }, selected || '–', '⌄' ),
+			el( 'div', { className: 'wpek-unit-picker__menu', role: 'group', 'aria-label': __( 'Units', 'wpessential' ) }, units.map( function ( unit ) {
+				return el( 'button', { key: unit, type: 'button', className: 'wpek-unit-picker__option' + ( unit === selected ? ' is-active' : '' ), 'aria-pressed': unit === selected, onClick: function ( event ) {
+					onChange( unit );
+					event.currentTarget.closest( 'details' ).open = false;
+				} }, unit || '–' );
+			} ) )
+		);
+	}
+
 	// Units an option offers; mirrors Kit::units() in PHP.
 	function unitsOf( opt ) {
 		var u = undefined === opt.unit ? 'px' : opt.unit;
-		if ( opt.units ) {
-			return opt.units;
-		}
-		if ( opt.fluid || ( LENGTH.indexOf( u ) < 0 && 'ch' !== u ) ) {
-			return [ u ];
-		}
-		return [ u ].concat( LENGTH.filter( function ( x ) {
-			return x !== u;
-		} ) );
+		var lengths = [ 'px', 'em', 'rem', '%', 'vw', 'vh', 'vmin', 'vmax', 'svh', 'dvh', 'ch', 'ex', 'pt', 'cm', 'mm', 'in' ];
+		if ( opt.fluid || lengths.indexOf( u ) < 0 ) return opt.units || [ u ];
+		var enabled = LENGTH.filter( function ( unit ) { return ! opt.units || opt.units.indexOf( unit ) >= 0; } );
+		return enabled.length ? enabled : [ u ];
 	}
 
 	// "24px" -> { n: 24, u: 'px' }; plain numbers use the option's own unit.
@@ -192,8 +201,9 @@
 		var own = undefined === opt.unit ? 'px' : opt.unit;
 		var units = unitsOf( opt );
 		var cur = parseLen( p.value, own );
-		var unitState = useState( cur.u );
-		var unit = units.indexOf( cur.u ) >= 0 && undefined !== cur.n ? cur.u : unitState[ 0 ];
+		var unitState = useState( units.indexOf( cur.u ) >= 0 ? cur.u : units[ 0 ] );
+		// Keep previously saved disabled units readable without silently changing them.
+		var unit = undefined !== cur.n ? cur.u : ( units.indexOf( unitState[ 0 ] ) >= 0 ? unitState[ 0 ] : units[ 0 ] );
 		var max = opt.max;
 		var step = opt.step || 1;
 		var min = opt.min;
@@ -201,11 +211,11 @@
 			if ( 'em' === unit || 'rem' === unit ) {
 				max = Math.max( 1, Math.round( ( opt.max || 200 ) / 1.6 ) / 10 );
 				step = 0.1;
-				min = 0;
+				min = opt.min < 0 ? -max : 0;
 			} else {
 				max = 100;
 				step = 1;
-				min = 0;
+				min = opt.min < 0 ? -max : 0;
 			}
 		}
 		var emit = function ( n, u ) {
@@ -217,15 +227,11 @@
 		};
 		return el( 'div', { className: 'wpek-range' },
 			el( 'div', { className: 'wpek-range__head' },
-				el( 'span', { className: 'wpek-label' }, p.label ),
-				units.length > 1 ? el( 'div', { className: 'wpek-units', role: 'group', 'aria-label': __( 'Unit', 'wpessential' ) }, units.map( function ( u ) {
-					return el( 'button', { key: u, type: 'button', className: 'wpek-unit' + ( u === unit ? ' is-active' : '' ), 'aria-pressed': u === unit, onClick: function () {
-						unitState[ 1 ]( u );
-						if ( undefined !== cur.n ) {
-							emit( cur.n, u );
-						}
-					} }, u || '–' );
-				} ) ) : ( own ? el( 'span', { className: 'wpek-unit is-active' }, own ) : null )
+				p.label ? el( 'span', { className: 'wpek-label' }, p.label ) : null,
+				el( 'span', { className: 'wpek-range__actions' }, p.breakpointControl || null, unitPicker( units, unit, function ( nextUnit ) {
+					unitState[ 1 ]( nextUnit );
+					if ( undefined !== cur.n ) emit( cur.n, nextUnit );
+				} ) )
 			),
 			el( c.RangeControl, { value: cur.n, min: min, max: max, step: step, allowReset: true, withInputField: true, onChange: function ( v ) {
 				emit( v, unit );
@@ -406,8 +412,8 @@
 		);
 	}
 
-	function control( key, opt, value, onChange ) {
-		var label = opt.label || key;
+	function control( key, opt, value, onChange, hideLabel ) {
+		var label = hideLabel ? '' : ( opt.label || key );
 		switch ( opt.type ) {
 			case 'image':
 				return el( ImageField, { label: label, value: value, onChange: onChange } );
@@ -431,10 +437,146 @@
 		}
 	}
 
+	// Keep one canonical value per device; old desktop aliases are read but not resurrected.
+	function responsiveMap( value ) {
+		return value && 'object' === typeof value && ! Array.isArray( value ) ? Object.assign( {}, value ) : ( undefined === value || null === value || '' === value ? {} : { base: value } );
+	}
+
+	function responsiveValue( value, device ) {
+		var map = responsiveMap( value );
+		return Object.prototype.hasOwnProperty.call( map, device ) ? map[ device ] : ( 'base' === device ? map.desktop : undefined );
+	}
+
+	function writeResponsive( value, device, next ) {
+		var map = responsiveMap( value );
+		if ( 'base' === device ) delete map.desktop;
+		if ( undefined === next || null === next || '' === next ) delete map[ device ];
+		else map[ device ] = next;
+		return map;
+	}
+
+	function lengthString( value ) {
+		return undefined === value || null === value || '' === value ? undefined : ( 'number' === typeof value || /^-?[\d.]+$/.test( String( value ) ) ? value + 'px' : String( value ) );
+	}
+
+	function mergeGroup( fallback, canonical, fields ) {
+		fallback = fallback || {};
+		canonical = canonical || {};
+		var result = Object.assign( {}, fallback, canonical );
+		var hasValue = function ( value ) { return undefined !== value && null !== value && '' !== value; };
+		Object.keys( fields || {} ).forEach( function ( key ) {
+			if ( ! fields[ key ].responsive ) {
+				if ( ! hasValue( canonical[ key ] ) && hasValue( fallback[ key ] ) ) result[ key ] = fallback[ key ];
+				return;
+			}
+			if ( undefined === fallback[ key ] && undefined === canonical[ key ] ) return;
+			var old = responsiveMap( fallback[ key ] );
+			var current = responsiveMap( canonical[ key ] );
+			// Match the CSS cascade: only nonempty canonical declarations override
+			// legacy ones. Keep every other viewport, including disabled viewports.
+			if ( ! Object.prototype.hasOwnProperty.call( old, 'base' ) && hasValue( old.desktop ) ) old.base = old.desktop;
+			if ( ! Object.prototype.hasOwnProperty.call( current, 'base' ) && hasValue( current.desktop ) ) current.base = current.desktop;
+			delete old.desktop;
+			delete current.desktop;
+			Object.keys( current ).forEach( function ( device ) {
+				if ( hasValue( current[ device ] ) ) old[ device ] = current[ device ];
+			} );
+			result[ key ] = old;
+		} );
+		return result;
+	}
+
+	// Native border input, backed by Kit responsive widths and palette slugs.
+	// The native unit selector is disabled in favour of the compact Kit menu.
+	function NativeBorderField( p ) {
+		var BorderControl = c.BorderControl || c.__experimentalBorderControl;
+		var raw = responsiveValue( p.values.width, p.device );
+		var parsed = parseLen( raw, 'px' );
+		var units = unitsOf( p.fields.width ).filter( function ( unit ) { return '%' !== unit; } );
+		if ( ! units.length ) units = [ 'px' ];
+		var unitState = useState( units[ 0 ] );
+		var unit = undefined !== parsed.n ? parsed.u : unitState[ 0 ];
+		var palette = kit.paletteColors || [];
+		var selected = palette.find( function ( item ) { return item.slug === p.values.color; } );
+		var nativeValue = { width: undefined === parsed.n ? undefined : parsed.n + 'px', color: selected ? selected.color : undefined };
+		var changeWidth = function ( value, nextUnit ) {
+			var number = parseLen( value, 'px' ).n;
+			p.onChange( Object.assign( {}, p.values, { width: writeResponsive( p.values.width, p.device, undefined === number ? undefined : number + nextUnit ) } ) );
+		};
+		return el( 'div', { className: 'wpek-responsive-field wpek-border-native' },
+			el( 'div', { className: 'wpek-range__head' },
+				el( 'span', { className: 'wpek-label' }, __( 'Border width and colour', 'wpessential' ) ),
+				el( 'span', { className: 'wpek-range__actions' }, p.picker, unitPicker( units, unit, function ( nextUnit ) {
+					unitState[ 1 ]( nextUnit );
+					if ( undefined !== parsed.n ) changeWidth( parsed.n, nextUnit );
+				} ) )
+			),
+			el( BorderControl, {
+				label: __( 'Border width and colour', 'wpessential' ), hideLabelFromVision: true,
+				colors: palette, disableCustomColors: true, disableUnits: true, enableAlpha: false, enableStyle: false,
+				shouldSanitizeBorder: false, value: nativeValue,
+				onChange: function ( next ) {
+					next = next || {};
+					var update = Object.assign( {}, p.values );
+					if ( next.width !== nativeValue.width ) {
+						var number = parseLen( next.width, 'px' ).n;
+						update.width = writeResponsive( p.values.width, p.device, undefined === number ? undefined : number + unit );
+					}
+					if ( next.color !== nativeValue.color ) {
+						var match = palette.find( function ( item ) { return item.color.toLowerCase() === String( next.color || '' ).toLowerCase(); } );
+						if ( match || ! next.color ) update.color = match ? match.slug : '';
+					}
+					p.onChange( update );
+				}
+			} ),
+			el( c.Button, { variant: 'link', onClick: function () { changeWidth( undefined, unit ); } }, __( 'Reset width for this screen', 'wpessential' ) )
+		);
+	}
+
+	// Reuse the authenticated WordPress renderer for group CSS on editable
+	// InnerBlocks wrappers. Never insert the returned HTML or replace children.
+	function GroupPreview( p ) {
+		var state = useState( '' );
+		var css = state[ 0 ];
+		var setCss = state[ 1 ];
+		wp.element.useEffect( function () {
+			setCss( '' );
+			if ( '{}' === p.serialized ) return;
+			var abort = new AbortController();
+			var timer = setTimeout( function () {
+				var attributes = JSON.parse( p.serialized );
+				attributes.anchor = 'wpe-kit-editor-preview';
+				wp.apiFetch( {
+					path: '/wp/v2/block-renderer/wpessential/' + p.name + '?context=edit',
+					method: 'POST', data: { attributes: attributes }, signal: abort.signal
+				} ).then( function ( response ) {
+					if ( abort.signal.aborted ) return;
+					// The renderer emits the compiled stylesheet first. Do not parse
+					// or mount the remaining markup (which can contain media).
+					var style = ( response.rendered || '' ).match( /^<style>([\s\S]*?)<\/style>/ );
+					setCss( style ? style[ 1 ].split( '#wpe-kit-editor-preview' ).join( '#' + p.rootId ) : '' );
+				} ).catch( function () { if ( ! abort.signal.aborted ) setCss( '' ); } );
+			}, 180 );
+			return function () { clearTimeout( timer ); abort.abort(); };
+		}, [ p.name, p.rootId, p.serialized ] );
+		return css ? el( 'style', { 'data-wpek-group-preview': '1' }, css ) : null;
+	}
+
 	function InspectorTabs( p ) {
 		return el( c.TabPanel, { className: 'wpek-inspector-tabs', activeClass: 'is-active', tabs: p.tabs }, function ( tab ) {
 			return el( Fragment, null, p.sections[ tab.name ], p.sections[ tab.name ].length ? null : el( 'p', { className: 'wpek-inspector-tabs__empty' }, __( 'No settings in this tab.', 'wpessential' ) ) );
 		} );
+	}
+
+	function advancedCategory( key ) {
+		if ( 'customCss' === key ) return 'Custom CSS';
+		if ( 'anchor' === key || 'cssClass' === key || 'attributes' === key || 'metadataName' === key ) return 'Attributes';
+		if ( /^rootAria|^rootRole|^focusRing/.test( key ) ) return 'Accessibility';
+		if ( /^condition|^hide|^containerQuery/.test( key ) ) return 'Responsive & visibility';
+		if ( 'advBackground' === key || /^glass/.test( key ) ) return 'Background';
+		if ( 'advBorder' === key || 'advShadow' === key || 'radiusToken' === key || /^effectBorder|^effectGradientBorder|^elevation/.test( key ) ) return 'Border & shadow';
+		if ( /^animation|^anim|^stagger|^hover|^transition|^parallax|^effect|^grain|^rotate|^scale|^move|^opacity|^clipShape/i.test( key ) ) return 'Motion & effects';
+		return 'Layout & positioning';
 	}
 
 	Object.keys( kit.elements ).forEach( function ( name ) {
@@ -444,6 +586,7 @@
 		var hasInner = isContainer || !! def.innerBlocks;
 		var blockSettings = {
 			apiVersion: 3,
+			supports: { anchor: false, customClassName: false, html: false },
 			title: def.title,
 			icon: def.icon || 'star-filled',
 			category: 'wpessential',
@@ -454,10 +597,11 @@
 				var fieldBpsState = useState( {} );
 				var fieldBps = fieldBpsState[ 0 ];
 				var setFieldBps = fieldBpsState[ 1 ];
+				var fieldUnitsState = useState( {} );
 				var a = props.attributes;
-				var blockProps = be.useBlockProps( isContainer ? {
-					className: 'wpe-container is-' + ( a.layout === 'grid' ? 'grid' : 'flex' ) + ( a.equalChildren ? ' is-equal' : '' ) + ( a.contentWidth === 'full' ? ' is-content-full' : '' )
-				} : {} );
+				var legacyClasses = Array.from( new Set( ( ( a.className || '' ) + ' ' + ( a.cssClass || '' ) ).trim().split( /\s+/ ).filter( Boolean ) ) ).join( ' ' );
+				var rootClass = isContainer ? 'wpe-container is-' + ( a.layout === 'grid' ? 'grid' : 'flex' ) + ( a.equalChildren ? ' is-equal' : '' ) + ( a.contentWidth === 'full' ? ' is-content-full' : '' ) : '';
+				var blockProps = be.useBlockProps( { className: [ rootClass, hasInner ? legacyClasses : '' ].filter( Boolean ).join( ' ' ) } );
 				var set = function ( key, v ) {
 					var change = {};
 					change[ key ] = v;
@@ -481,27 +625,110 @@
 					}
 					if ( opt.responsive ) {
 						var fieldDevice = Object.prototype.hasOwnProperty.call( fieldBps, key ) ? fieldBps[ key ] : 'base';
-						var obj = value && 'object' === typeof value ? value : {};
+						var obj = responsiveMap( value );
 						// Older Elementor and imported block values may still use `desktop`;
 						// the shared picker calls that same base viewport `base`.
 						var fieldValue = Object.prototype.hasOwnProperty.call( obj, fieldDevice ) ? obj[ fieldDevice ] : ( 'base' === fieldDevice ? obj.desktop : undefined );
-						return el( 'div', { key: key, className: 'wpek-responsive-field' },
-							breakpointPicker( fieldDevice, function ( nextDevice ) {
-								var nextBps = Object.assign( {}, fieldBps );
-								nextBps[ key ] = nextDevice;
-								setFieldBps( nextBps );
-								setDevice( nextDevice );
-							}, obj, def.defaults && def.defaults[ key ] ),
-							control( key, opt, fieldValue, function ( v ) {
-								var next = Object.assign( {}, obj );
-								next[ fieldDevice ] = v;
-								onChange( next );
-							} )
+						var chooseBreakpoint = function ( nextDevice ) {
+							var nextBps = Object.assign( {}, fieldBps );
+							nextBps[ key ] = nextDevice;
+							setFieldBps( nextBps );
+							setDevice( nextDevice );
+						};
+						var updateField = function ( v ) {
+							onChange( writeResponsive( obj, fieldDevice, v ) );
+						};
+						var picker = breakpointPicker( fieldDevice, chooseBreakpoint, obj, def.defaults && def.defaults[ key ], true );
+						if ( 'range' === opt.type ) {
+							return el( 'div', { key: key, className: 'wpek-responsive-field', role: 'group', 'aria-label': opt.label || key },
+								el( RangeField, { label: opt.label || key, opt: opt, value: fieldValue, onChange: updateField, breakpointControl: picker } )
+							);
+						}
+						return el( 'div', { key: key, className: 'wpek-responsive-field', role: 'group', 'aria-label': opt.label || key },
+							el( 'div', { className: 'wpek-responsive-field__head' },
+								el( 'span', { className: 'wpek-label' }, opt.label || key ),
+								picker
+							),
+							control( key, opt, fieldValue, updateField, true )
 						);
 					}
 					return el( 'div', { key: key, style: { marginBottom: 16 } }, control( key, opt, value, onChange ) );
 				};
+				var aliases = isContainer ? { advPadding: 'outerPadding', advBorder: 'outerBorder' } : {};
+				var setGroup = function ( key, next ) {
+					var changes = {};
+					changes[ key ] = next;
+					if ( aliases[ key ] ) changes[ aliases[ key ] ] = {};
+					props.setAttributes( changes );
+				};
+				var groupValue = function ( key, group ) {
+					var value = a[ key ] && 'object' === typeof a[ key ] && ! Array.isArray( a[ key ] ) ? a[ key ] : {};
+					return aliases[ key ] ? mergeGroup( a[ aliases[ key ] ], value, kit.groupFields[ group.type ] ) : value;
+				};
+				var spacingBox = function ( key, group, values ) {
+					var BoxControl = c.BoxControl || c.__experimentalBoxControl;
+					if ( ! BoxControl ) return null;
+					var sides = [ 'top', 'right', 'bottom', 'left' ];
+					var selected = Object.prototype.hasOwnProperty.call( fieldBps, key ) ? fieldBps[ key ] : 'base';
+					var current = {};
+					var perDevice = {};
+					sides.forEach( function ( side ) {
+						var saved = values[ side ];
+						var responsive = responsiveMap( saved );
+						Object.keys( responsive ).forEach( function ( breakpoint ) {
+							if ( ! perDevice[ breakpoint ] ) perDevice[ breakpoint ] = {};
+							perDevice[ breakpoint ][ side ] = responsive[ breakpoint ];
+						} );
+						current[ side ] = lengthString( responsiveValue( responsive, selected ) );
+					} );
+					var available = kit.lengthUnits || [ 'px' ];
+					var unitKey = key + ':' + selected;
+					var currentUnits = Array.from( new Set( sides.map( function ( side ) { return parseLen( current[ side ], 'px' ); } ).filter( function ( part ) { return undefined !== part.n; } ).map( function ( part ) { return part.u; } ) ) );
+					var selectedUnit = 1 === currentUnits.length ? currentUnits[ 0 ] : currentUnits.length ? '' : ( fieldUnitsState[ 0 ][ unitKey ] || available[ 0 ] );
+					var preferred = fieldUnitsState[ 0 ][ unitKey ] || selectedUnit;
+					var units = ( available.indexOf( preferred ) >= 0 ? [ preferred ].concat( available.filter( function ( unit ) { return unit !== preferred; } ) ) : available ).map( function ( unit ) { return { value: unit, label: unit }; } );
+					var changeSpacingUnit = function ( nextUnit ) {
+						var preferences = Object.assign( {}, fieldUnitsState[ 0 ] );
+						preferences[ unitKey ] = nextUnit;
+						fieldUnitsState[ 1 ]( preferences );
+						var next = Object.assign( {}, values );
+						var changed = false;
+						sides.forEach( function ( side ) {
+							var part = parseLen( current[ side ], 'px' );
+							if ( undefined !== part.n && part.u !== nextUnit ) {
+								next[ side ] = writeResponsive( next[ side ], selected, part.n + nextUnit );
+								changed = true;
+							}
+						} );
+						if ( changed ) setGroup( key, next );
+					};
+					return el( 'div', { className: 'wpek-responsive-field wpek-spacing-box', role: 'group', 'aria-label': group.label || key },
+						el( 'div', { className: 'wpek-responsive-field__head' },
+							el( 'span', { className: 'wpek-label' }, group.label || key ),
+							el( 'span', { className: 'wpek-range__actions' }, breakpointPicker( selected, function ( nextDevice ) {
+								var nextBps = Object.assign( {}, fieldBps );
+								nextBps[ key ] = nextDevice;
+								setFieldBps( nextBps );
+								setDevice( nextDevice );
+							}, perDevice, {}, true ), unitPicker( available, selectedUnit, changeSpacingUnit ) )
+						),
+						el( BoxControl, { label: '', values: current, units: units, inputProps: { min: 'padding' === group.prop ? 0 : -200 }, allowReset: true, onChange: function ( nextValues ) {
+							var next = Object.assign( {}, values );
+							nextValues = nextValues || {};
+							sides.forEach( function ( side ) {
+								if ( nextValues[ side ] !== current[ side ] ) next[ side ] = writeResponsive( next[ side ], selected, nextValues[ side ] );
+							} );
+							setGroup( key, next );
+						} } )
+					);
+				};
 				var sections = { content: [], style: [], advanced: [] };
+				var advancedRows = {};
+				var addAdvanced = function ( key, row ) {
+					var category = advancedCategory( key );
+					if ( ! advancedRows[ category ] ) advancedRows[ category ] = [];
+					advancedRows[ category ].push( row );
+				};
 				Object.keys( panels ).forEach( function ( panel ) {
 					var tab = 'content' === panel ? 'content' : ( 'advanced' === panel ? 'advanced' : 'style' );
 					var rows = [];
@@ -510,9 +737,13 @@
 						if ( ( opt.panel || 'content' ) !== panel || ( isContainer && 'content' === key ) ) {
 							return;
 						}
-						rows.push( field( key, opt, a[ key ], function ( v ) {
-							set( key, v );
-						} ) );
+						var value = 'cssClass' === key ? legacyClasses : a[ key ];
+						var row = field( key, opt, value, function ( v ) {
+							if ( 'cssClass' === key ) props.setAttributes( { cssClass: v, className: '' } );
+							else set( key, v );
+						} );
+						if ( 'advanced' === tab ) addAdvanced( key, row );
+						else rows.push( row );
 					} );
 					if ( rows.length ) {
 						sections[ tab ].push( el( c.PanelBody, { key: panel, title: panels[ panel ], initialOpen: 0 === sections[ tab ].length }, rows ) );
@@ -520,21 +751,63 @@
 					// Each group of this panel gets its own collapsible panel.
 					Object.keys( def.groups || {} ).forEach( function ( gkey ) {
 						var g = def.groups[ gkey ];
-						if ( ( g.panel || 'style' ) !== panel ) {
+						if ( ( g.panel || 'style' ) !== panel || Object.values( aliases ).indexOf( gkey ) >= 0 ) {
 							return;
 						}
 						var fields = kit.groupFields[ g.type ] || {};
-						var val = a[ gkey ] && 'object' === typeof a[ gkey ] && ! Array.isArray( a[ gkey ] ) ? a[ gkey ] : {};
-						sections[ tab ].push( el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
-							Object.keys( fields ).map( function ( f ) {
-								return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
-									var next = Object.assign( {}, val );
-									next[ f ] = v;
-									set( gkey, next );
-								} );
-							} )
-						) );
+						var val = groupValue( gkey, g );
+						var borderDevice = fieldBps[ gkey + '.width' ] || 'base';
+						var borderRaw = responsiveValue( val.width, borderDevice );
+						var useNativeBorder = 'border' === g.type && ( c.BorderControl || c.__experimentalBorderControl ) && ( kit.paletteColors || [] ).length && ( ! val.color || kit.paletteColors.some( function ( item ) { return item.slug === val.color; } ) ) && ( ! borderRaw || undefined !== parseLen( borderRaw, 'px' ).n );
+						var groupFields = Object.keys( fields ).filter( function ( f ) { return ! useNativeBorder || ( 'width' !== f && 'color' !== f ); } ).map( function ( f ) {
+							return field( gkey + '.' + f, fields[ f ], val[ f ], function ( v ) {
+								var next = Object.assign( {}, val );
+								next[ f ] = v;
+								setGroup( gkey, next );
+							} );
+						} );
+						if ( useNativeBorder ) groupFields.splice( 1, 0, el( NativeBorderField, {
+							key: gkey + '-native', values: val, fields: fields, device: borderDevice,
+							picker: breakpointPicker( borderDevice, function ( nextDevice ) {
+								var nextBps = Object.assign( {}, fieldBps );
+								nextBps[ gkey + '.width' ] = nextDevice;
+								setFieldBps( nextBps );
+								setDevice( nextDevice );
+							}, responsiveMap( val.width ), {}, true ),
+							onChange: function ( next ) { setGroup( gkey, next ); }
+						} ) );
+						var groupPanel = el( c.PanelBody, { key: gkey, title: g.label || gkey, initialOpen: false },
+							'spacing' === g.type && ( c.BoxControl || c.__experimentalBoxControl ) ? spacingBox( gkey, g, val ) : groupFields
+						);
+						if ( 'advanced' === tab ) addAdvanced( gkey, groupPanel );
+						else sections[ tab ].push( groupPanel );
 					} );
+				} );
+				addAdvanced( 'metadataName', el( c.TextControl, {
+					key: 'metadataName', label: __( 'Block name', 'wpessential' ),
+					value: ( a.metadata && a.metadata.name ) || '',
+					help: __( 'Optional name shown in the editor list view.', 'wpessential' ),
+					onChange: function ( name ) {
+						var metadata = Object.assign( {}, a.metadata || {} );
+						if ( name ) metadata.name = name;
+						else delete metadata.name;
+						set( 'metadata', metadata );
+					}
+				} ) );
+				var categories = {
+					'Layout & positioning': __( 'Layout & positioning', 'wpessential' ),
+					'Motion & effects': __( 'Motion & effects', 'wpessential' ),
+					'Background': __( 'Background', 'wpessential' ),
+					'Border & shadow': __( 'Border & shadow', 'wpessential' ),
+					'Responsive & visibility': __( 'Responsive & visibility', 'wpessential' ),
+					'Accessibility': __( 'Accessibility', 'wpessential' ),
+					'Attributes': __( 'Attributes', 'wpessential' ),
+					'Custom CSS': __( 'Custom CSS', 'wpessential' )
+				};
+				Object.keys( categories ).forEach( function ( category ) {
+					if ( advancedRows[ category ] && advancedRows[ category ].length ) {
+						sections.advanced.push( el( c.PanelBody, { key: 'advanced-' + category, title: categories[ category ], initialOpen: 'Layout & positioning' === category }, advancedRows[ category ] ) );
+					}
 				} );
 				var getLayoutValue = function ( key, fallback ) {
 					var value = a[ key ];
@@ -550,6 +823,12 @@
 					'--wpek-gap': getLayoutValue( 'gap', 24 ) + ( 'number' === typeof getLayoutValue( 'gap', 24 ) ? 'px' : '' ),
 					'--wpek-row-gap': getLayoutValue( 'rowGap', 24 ) + ( 'number' === typeof getLayoutValue( 'rowGap', 24 ) ? 'px' : '' )
 				};
+				var previewGroups = {};
+				if ( hasInner ) Object.keys( def.groups || {} ).forEach( function ( key ) {
+					var group = def.groups[ key ];
+					if ( [ 'spacing', 'border' ].indexOf( group.type ) >= 0 && a[ key ] && Object.keys( a[ key ] ).length ) previewGroups[ key ] = a[ key ];
+				} );
+				var groupPreview = hasInner ? el( GroupPreview, { name: name, rootId: blockProps.id || 'block-' + props.clientId, serialized: JSON.stringify( previewGroups ) } ) : null;
 				var inspectorTabs = [
 					{ name: 'content', title: __( 'Content', 'wpessential' ) },
 					{ name: 'style', title: __( 'Style', 'wpessential' ) },
@@ -572,14 +851,14 @@
 						el( InspectorTabs, { tabs: inspectorTabs, sections: sections } )
 					),
 					isContainer ?
-						el( 'div', blockProps,
+						el( 'div', blockProps, groupPreview,
 							el( 'div', { className: 'wpe-container__inner', style: containerPreview },
 								el( be.InnerBlocks, { renderAppender: be.InnerBlocks.ButtonBlockAppender } )
 							)
 						) :
 						def.innerBlocks ?
-						el( 'div', blockProps, el( 'p', { className: 'wpe-inner-label' }, def.title ), el( be.InnerBlocks, { renderAppender: be.InnerBlocks.ButtonBlockAppender } ) ) :
-						el( 'div', blockProps, el( ServerSideRender, { block: 'wpessential/' + name, attributes: a, skipBlockSupportAttributes: true } ) )
+						el( 'div', blockProps, groupPreview, el( 'p', { className: 'wpe-inner-label' }, def.title ), el( be.InnerBlocks, { renderAppender: be.InnerBlocks.ButtonBlockAppender } ) ) :
+						el( 'div', blockProps, el( ServerSideRender, { block: 'wpessential/' + name, attributes: a } ) )
 				);
 			},
 			save: function () {

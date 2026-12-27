@@ -70,3 +70,14 @@ export function confirmDialog( options: ConfirmOptions ): Promise< boolean > {
 		( options.tone === 'danger' ? cancel : confirm ).focus();
 	} );
 }
+
+/** Ask before a builder replaces a local draft. Escape preserves the edits. */
+export function confirmDiscard(): Promise<boolean> {
+	return confirmDialog( {
+		title: 'Discard unsaved changes?',
+		message: 'Your edits since the last save will be lost.',
+		confirmLabel: 'Discard changes',
+		cancelLabel: 'Keep editing',
+		tone: 'danger',
+	} );
+}

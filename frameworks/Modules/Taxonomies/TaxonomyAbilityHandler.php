@@ -15,6 +15,8 @@ use RuntimeException;
 use WPEssential\Contracts\AbilityHandlerInterface;
 use WPEssential\Contracts\DefinitionDeletableRepositoryInterface;
 use WPEssential\Contracts\DefinitionRepositoryInterface;
+use WPEssential\Contracts\DefinitionRevisionRepositoryInterface;
+use WPEssential\Contracts\DefinitionTimestampReaderInterface;
 use WPEssential\Platform\Auth\ExecutionChannel;
 use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\Definitions\Definition;
@@ -139,7 +141,7 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 			revision: ( $existing?->revision ?? 0 ) + 1,
 			dependencies: $existing?->dependencies ?? [],
 		);
-		$candidate = $this->persistMutation( $existing, $candidate );
+		$candidate = $this->persistMutation( $existing, $candidate, $context );
 
 		return [ 'definition' => $this->serialize( $candidate, context: $context ) ];
 	}
@@ -238,7 +240,7 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 			revision: $existing->revision + 1,
 			dependencies: $existing->dependencies,
 		);
-		$candidate            = $this->persistMutation( $existing, $candidate );
+		$candidate            = $this->persistMutation( $existing, $candidate, $context );
 
 		return [ 'definition' => $this->serialize( $candidate, context: $context ) ];
 	}
@@ -300,7 +302,7 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 			revision: $existing->revision + 1,
 			dependencies: $existing->dependencies,
 		);
-		$candidate = $this->persistMutation( $existing, $candidate );
+		$candidate = $this->persistMutation( $existing, $candidate, $context );
 
 		return [ 'definition' => $this->serialize( $candidate, context: $context ) ];
 	}
@@ -372,7 +374,7 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 			revision: ( $existing?->revision ?? 0 ) + 1,
 			dependencies: $source->dependencies,
 		);
-		$candidate = $this->persistMutation( $existing, $candidate );
+		$candidate = $this->persistMutation( $existing, $candidate, $context );
 
 		return [
 			'action'     => $existing instanceof Definition ? 'updated' : 'created',
@@ -552,10 +554,14 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 		return $definition;
 	}
 
-	private function persistMutation( ?Definition $existing, Definition $candidate ): Definition {
+	private function persistMutation( ?Definition $existing, Definition $candidate, ExecutionContext $context ): Definition {
 		$this->validatePayload( $candidate );
 		$candidate = $this->withChecksum( $candidate );
-		$this->definitions->save( $candidate );
+		if ( $this->definitions instanceof DefinitionRevisionRepositoryInterface ) {
+			$this->definitions->saveWithContext( $candidate, $context );
+		} else {
+			$this->definitions->save( $candidate );
+		}
 		$this->rewriteRefresh?->scheduleForMutation( $existing, $candidate );
 		return $candidate;
 	}
@@ -599,6 +605,13 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 	): array {
 		$readModel ??= new TaxonomyDefinitionReadModel( $this->definitions, $this->roleImpact );
 
+		$dates = $this->definitions instanceof DefinitionTimestampReaderInterface ? $this->definitions->timestamps( $definition->id, $definition->revision ) : null;
+		$createdBy = null;
+		if ( $this->definitions instanceof DefinitionRevisionRepositoryInterface ) {
+			$initial = $this->definitions->revision( $definition->id, 1 );
+			$user = $initial?->authorId !== null && function_exists( 'get_userdata' ) ? get_userdata( $initial->authorId ) : false;
+			$createdBy = is_object( $user ) && is_string( $user->display_name ?? null ) ? $user->display_name : null;
+		}
 		return [
 			'id'               => $definition->id,
 			'slug'             => $definition->slug,
@@ -610,6 +623,9 @@ final readonly class TaxonomyAbilityHandler implements AbilityHandlerInterface {
 			'revision'         => $definition->revision,
 			'dependencies'     => $definition->dependencies,
 			'checksum'         => $definition->checksum,
+			'created_at'       => $dates['created_at'] ?? null,
+			'updated_at'       => $dates['updated_at'] ?? null,
+			'created_by'        => $createdBy,
 			'read_model'       => $readModel->summary( $definition, $context ),
 		];
 	}

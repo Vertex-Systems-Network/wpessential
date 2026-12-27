@@ -23,7 +23,9 @@
 		var entity = wp.coreData.useEntityProp( 'postType', postType || 'post', 'meta' );
 		var meta = entity[ 0 ] || {};
 		var setMeta = entity[ 1 ];
-		if ( postType !== 'post' && postType !== 'page' ) {
+		// Do not offer editable controls until the entity meta has hydrated; an
+		// early click otherwise risks writing against an empty meta snapshot.
+		if ( ( postType !== 'post' && postType !== 'page' ) || ! entity[ 0 ] ) {
 			return null;
 		}
 

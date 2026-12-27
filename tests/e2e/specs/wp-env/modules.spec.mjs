@@ -4,12 +4,17 @@ import { BASE, expect, notBuilt, openAdmin, test, wp } from '../support/audit.mj
 const MODULES = [
   'custom-post-types', 'taxonomies', 'custom-fields', 'relations', 'custom-tables', 'status', 'query',
   'admin-columns', 'admin-menu', 'dashboard-widgets', 'settings', 'roles', 'profiles', 'membership',
-  'dashboard', 'listings', 'site-kit', 'builder-widgets', 'pro-elements', 'forms-workflows',
+  'dashboard', 'listings', 'site-kit', 'custom-code', 'builder-widgets', 'pro-elements', 'forms-workflows',
   'notifications', 'emails', 'chat', 'cron', 'import-export', 'reset', 'rest-api', 'coming-soon', 'backup', 'media',
   'protector', 'connections', 'ai-connect',
 ];
 
 const toggle = (page) => page.locator('.wpe-ui-module-head__actions .wpe-ui-toggle[role="switch"]');
+
+async function expectManagedOnly(page) {
+  await expect(page.locator('[data-wpe-custom-code-list-panel]')).toBeVisible();
+  await expect(page.locator('.wpe-custom-code-legacy, [data-wpe-legacy-import], #wpe-sk-snippets')).toHaveCount(0);
+}
 
 async function setModule(page, id, on) {
   await openAdmin(page, `wpessential-module-${id}`);
@@ -22,7 +27,35 @@ async function setModule(page, id, on) {
   await expect(toggle(page)).toHaveAttribute('aria-checked', String(on));
 }
 
-test('Modules screen lists all 32 modules', async ({ page, audit }) => {
+// Resolve the actual section from the canonical control, regardless of active theme.
+async function expandCustomizerControl(page, key, autofocus = false) {
+  const id = 'wpessential_site_kit[values][' + key + ']';
+  await page.waitForFunction((id) => {
+    const api = window.wp?.customize;
+    const control = api?.control?.(id);
+    return Boolean(control && api.section(control.section()));
+  }, id);
+  await page.evaluate(({ id, autofocus }) => {
+    const api = window.wp.customize;
+    const section = api.control(id).section();
+    if (autofocus) {
+      // Retain the native autofocus target when the cross-screen alert reloads.
+      const url = new URL(window.location.href);
+      url.searchParams.set('autofocus[section]', section);
+      window.history.replaceState(window.history.state, '', url);
+    }
+    api.section(section).expand();
+  }, { id, autofocus });
+}
+
+async function openCustomizerSection(page, key) {
+  const response = await page.goto(BASE + '/wp-admin/customize.php', { waitUntil: 'load' });
+  expect(response?.status()).toBe(200);
+  await expect(page.locator('#customize-controls')).toBeVisible();
+  await expandCustomizerControl(page, key, true);
+}
+
+test('Modules screen lists every catalog module', async ({ page, audit }) => {
   await audit('Modules', 'list shows every module', async () => {
     await openAdmin(page, 'wpessential-modules');
     await expect(page.locator('[data-wpe-module]')).toHaveCount(MODULES.length);
@@ -355,8 +388,15 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
     await audit('site-kit', 'custom viewport media icon persists and drives responsive CSS', async () => {
       await openAdmin(page, 'wpessential-site-kit&group=layout');
       const field = page.locator('#wpe-sk-layout .wpec--breakpoints');
+      const tabletWasOn = await field.getByRole('switch', { name: 'Tablet', exact: true }).isChecked();
+      const phoneWasOn = await field.getByRole('switch', { name: 'Phone', exact: true }).isChecked();
       await field.getByRole('button', { name: /Add custom screen size/ }).click();
       const row = field.locator('.wpec-bps__row.is-custom').last();
+      await expect.poll(() => field.getByRole('switch', { name: 'Tablet', exact: true }).isChecked()).toBe(tabletWasOn);
+      await expect.poll(() => field.getByRole('switch', { name: 'Phone', exact: true }).isChecked()).toBe(phoneWasOn);
+      await expect(row.getByRole('switch')).toBeChecked();
+      await expect(row.locator('.wpec-bps__w')).toHaveValue('800');
+      await expect(field.locator('.wpec-bps__row').last()).toHaveClass(/is-custom/);
       await row.locator('.wpec-bps__name').fill('WP15 viewport');
       await row.locator('.wpec-bps__name').blur();
       await row.locator('.wpec-bps__w').fill('840');
@@ -430,37 +470,520 @@ test('WP15 custom viewport icon persists and responsive CSS compiles', async ({ 
   }
 });
 
-test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', async ({ page, audit }) => {
-  await openAdmin(page, 'wpessential-module-site-kit');
+test('Custom Code: shared editor, list and existing runtime isolation', async ({ page, audit }) => {
+  await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
-  if (!wasOn) await setModule(page, 'site-kit', true);
+  if (!wasOn) await setModule(page, 'custom-code', true);
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const siteKitWasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!siteKitWasOn) await setModule(page, 'site-kit', true);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
+  const permissions = JSON.parse(run(String.raw`
+    $actor = get_current_user_id();
+    $results = [];
+    foreach ([$actor, 0] as $user) {
+      wp_set_current_user($user);
+      $results[] = [
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManage(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canListUsers(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canEditSource(),
+        \WPEssential\Platform\Admin\Core\BuilderPermissions::canManageSource(),
+        current_user_can(\WPEssential\Platform\Admin\Core\BuilderPermissions::THEME)
+      ];
+    }
+    wp_set_current_user($actor);
+    echo wp_json_encode($results);
+  `));
+  expect(permissions).toEqual([Array(5).fill(true), Array(5).fill(false)]);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
-  const panel = () => page.locator('#wpe-sk-snippets');
-  const row = () => panel().getByRole('group', { name: 'WP7 audit CSS', exact: true });
-  const save = async () => {
-    const nav = page.waitForEvent('load');
-    await panel().getByRole('button', { name: 'Save snippets', exact: true }).click();
-    await nav;
-    await expect(panel()).toBeVisible();
-  };
   const marker = '--wpe-wp7-audit: 123';
   try {
     await audit('site-kit', 'snippet admin lifecycle and frontend isolation', async () => {
       run('update_option("wpessential_site_kit_snippets", []); echo "ready";');
+      // Exercise real site-scoped SQL and stop mail at the WordPress transport boundary.
+      const checked = JSON.parse(run(String.raw`
+        global $wpdb;
+        $db = new \WPEssential\Platform\Database\NativeWpdbAdapter($wpdb);
+        $repo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($db, get_current_network_id(), get_current_blog_id());
+        $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
+        $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
+        $handler = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditorAjaxHandler($editor);
+        $data = ['name'=>'Revision test','description'=>'QA','language'=>'css','priority'=>10,'hook_location'=>'header_before','source_code'=>'body{color:red}','display_rules'=>['roles'=>['administrator'],'post_types'=>['page'],'exclude_ids'=>[53]]];
+        $id = $editor->save($data, get_current_user_id())['id'];
+        try {
+          $draftRow = $editor->read($id);
+          $day = substr($draftRow['updated_at'], 0, 10);
+          $listing = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeListReadModel($repo);
+          $results = $listing->list(['view'=>'draft','search'=>$draftRow['shortcode_key'],'display_date'=>true,'order_by'=>'display_date','activated_from'=>$day,'activated_to'=>$day]);
+          if ($results['total'] !== 1 || $results['items'][0]['author_name'] !== wp_get_current_user()->display_name) throw new RuntimeException('Draft display date or author mismatch');
+          $inspection = $handler->handle(['operation'=>'inspect','mode'=>'html','source'=>'<p onclick="remove()">Hello</p>']);
+          if ($inspection['proposal'] !== '<p>Hello</p>') throw new RuntimeException('Unsafe attribute retained');
+          $calls = [];
+          $runtime = new \WPEssential\Platform\Admin\Core\PromptRuntime(static function($prompt) use (&$calls) {
+            $calls[] = $prompt;
+            return new class {
+              public function generate_text() { return 'body { color: green; }'; }
+            };
+          });
+          $limit = 'wpe_prompt_' . get_current_user_id();
+          delete_transient($limit);
+          try {
+            try { $runtime->generate('unconfirmed', false); } catch (InvalidArgumentException $e) {}
+            $answer = $runtime->generate('CSS example', true);
+            $repeat = $runtime->generate('duplicate', true);
+            if ($calls !== ['CSS example'] || !isset($repeat['error']) || $answer['text'] !== 'body { color: green; }') throw new RuntimeException('Prompt consent or rate limit failed');
+          } finally { delete_transient($limit); }
+          $copy = $handler->handle(['operation'=>'duplicate','id'=>$id,'expected_revision'=>1]);
+          if ($copy['id'] === $id || $copy['status'] !== 'draft') throw new RuntimeException('Expected an independent draft');
+          $life = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeLifecycleService($repo);
+          $review = ['operation'=>'review','id'=>$copy['id'],'confirmed'=>true];
+          $pending = $handler->handle($review + ['expected_revision'=>1,'decision'=>'request']);
+          if (!$pending['can_withdraw'] || $pending['review']['state'] !== 'pending') throw new RuntimeException('Missing review');
+          $blocked = 0;
+          try { $life->apply($copy['id'], 2, 'activate'); } catch (RuntimeException $e) { $blocked++; }
+          try { $handler->handle($review + ['expected_revision'=>2,'decision'=>'approve']); } catch (RuntimeException $e) { $blocked++; }
+          if ($blocked !== 2) throw new RuntimeException('Review bypass');
+          $handler->handle($review + ['expected_revision'=>2,'decision'=>'withdraw']);
+          $life->apply($copy['id'], 3, 'trash');
+          $conflict = false;
+          try { $life->apply($copy['id'], 1, 'delete'); } catch (RuntimeException $e) { $conflict = true; }
+          if (!$conflict || !$repo->find($copy['id'])) throw new RuntimeException('Stale delete was accepted');
+          $life->apply($copy['id'], 4, 'delete');
+          if ($repo->find($copy['id']) !== null) throw new RuntimeException('Deletion failed');
+          $proposed = $handler->handle(['operation'=>'import-draft','proposal'=>true,'record'=>['name'=>'Team proposal','save_status'=>'active'] + $data]);
+          if ($proposed['status'] !== 'draft' || $proposed['review']['state'] !== 'pending') throw new RuntimeException('Proposal protection missing');
+          $owner = get_current_user_id();
+          $reviewer = wp_insert_user(['user_login'=>uniqid('wpe-review-'),'user_pass'=>wp_generate_password(),'role'=>'administrator']);
+          if (is_wp_error($reviewer)) throw new RuntimeException('Could not prepare reviewer');
+          try {
+            wp_set_current_user($reviewer);
+            $approved = $handler->handle(['operation'=>'review','id'=>$proposed['id'],'expected_revision'=>1,'decision'=>'approve','confirmed'=>true]);
+            if ($approved['status'] !== 'draft' || $approved['review']['state'] !== 'approved') throw new RuntimeException('Unexpected approval');
+            $changed = $editor->save(['id'=>$proposed['id'],'expected_revision'=>2] + $data, $reviewer);
+            if ($changed['review']['state'] !== 'changed') throw new RuntimeException('Edit retained approval');
+            $life->apply($proposed['id'], 3, 'trash');
+            $life->apply($proposed['id'], 4, 'delete');
+          } finally {
+            wp_set_current_user($owner);
+            require_once ABSPATH . 'wp-admin/includes/user.php';
+            wp_delete_user($reviewer, $owner);
+          }
+          $editor->save(['source_code'=>'body{color:blue}','expected_revision'=>1,'id'=>$id] + $data, get_current_user_id());
+          $request = ['id'=>$id,'expected_revision'=>2,'number'=>1];
+          $prior = $handler->handle(['operation'=>'compare'] + $request);
+          $restore = $handler->handle(['operation'=>'restore','confirmed'=>true] + $request);
+          $stale = false;
+          try { $handler->handle(['operation'=>'restore','confirmed'=>true] + $request); } catch (RuntimeException $e) { $stale = true; }
+          $mail = null;
+          require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+          require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php';
+          add_filter('pre_wp_mail', static function($result, $args) use (&$mail) {
+            $mailer = new \PHPMailer\PHPMailer\PHPMailer(true);
+            $mailer->setFrom('test@example.invalid');
+            $mailer->addAddress($args['to']);
+            $mailer->Subject = $args['subject'];
+            $mailer->Body = $args['message'];
+            $mailer->isSMTP();
+            $mailer->preSend();
+            $mail = $args;
+            $mail['mime'] = $mailer->getSentMIMEMessage();
+            return true;
+          }, PHP_INT_MAX, 2);
+          $handler->handle(['operation'=>'email','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          $older = $handler->handle(['operation'=>'history','id'=>$id,'before'=>3])['items'];
+          if (array_map('intval', array_column($older, 'revision_no')) !== [2, 1]) throw new RuntimeException('Unexpected revision page');
+          $payload = json_decode($mail['message'], true);
+          $php = $handler->handle(['operation'=>'export-php','revision'=>3,'id'=>$id])['code'];
+          token_get_all('<?php ' . $php, TOKEN_PARSE);
+          if (!str_contains($php, 'wp_head') || !str_contains($php, 'body{color:red}') || !str_contains($php, 'is_singular') || !str_contains($php, 'administrator')) {
+            throw new RuntimeException('Missing PHP output or targeting');
+          }
+          delete_transient('wpe_cc_mail_' . get_current_user_id());
+          $handler->handle(['operation'=>'email','format'=>'php','confirmed'=>true,'recipient'=>'qa@example.invalid','revision'=>3,'id'=>$id]);
+          if ($mail['message'] !== $php) throw new RuntimeException('Email must match saved PHP export');
+          $handler->handle(['operation'=>'validate','record'=>$data]);
+          if ($editor->read($id)['revision_no'] !== 3) throw new RuntimeException('Validation changed the record');
+          $locked = $editor->save(['lock_on_save'=>true,'expected_revision'=>3,'id'=>$id] + $data, get_current_user_id());
+          if (!$locked['is_locked'] || $locked['revision_no'] !== 4) throw new RuntimeException('Protection must share the saved revision');
+          $rejected = false;
+          try { $editor->save(['lock_on_save'=>false,'expected_revision'=>4,'id'=>$id] + $data, get_current_user_id()); } catch (RuntimeException $e) { $rejected = true; }
+          if (!$rejected || $editor->read($id)['revision_no'] !== 4) throw new RuntimeException('Saving cannot bypass a stored lock');
+          $functions = $handler->handle(['operation'=>'completions']);
+          $lint = $handler->handle(['operation'=>'php-check','source'=>'echo "never run"']);
+          $valid = $handler->handle(['operation'=>'php-check','source'=>'echo "never run";']);
+          if (!$lint['semicolon'] || !$valid['valid'] || !str_contains($mail['mime'], 'qa@example.invalid') || !str_contains($mail['mime'], 'body{color:red}')) {
+            throw new RuntimeException('Unexpected syntax check or MIME export');
+          }
+          echo wp_json_encode([$prior['source_code'], $restore['status'], $restore['revision_no'], $restore['display_rules']['exclude_ids'], $stale, $mail['to'], $payload['record']['source_code'], in_array('get_option()', $functions['functions'], true)]);
+        } finally {
+          delete_transient('wpe_cc_mail_' . get_current_user_id());
+          $wpdb->delete($tables->revisions, ['snippet_id'=>$id,'network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()]);
+          $wpdb->delete($tables->snippets, ['id'=>$id,'network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()]);
+        }
+      `));
+      expect(checked).toEqual(['body{color:red}', 'draft', 3, [53], true, 'qa@example.invalid', 'body{color:red}', true]);
       await openAdmin(page, 'wpessential-site-kit&group=snippets');
-      const fresh = panel().getByRole('group', { name: 'New snippet', exact: true });
-      await fresh.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 audit CSS');
-      await fresh.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { ' + marker + '; }');
-      await fresh.locator('input[type=checkbox][name$="[enabled]"]').check();
-      await panel().getByRole('button', { name: 'Add snippet', exact: true }).click();
-      const second = panel().getByRole('group', { name: 'New snippet', exact: true }).last();
-      await second.getByRole('textbox', { name: 'Snippet title' }).fill('WP7 second CSS');
-      await second.getByRole('textbox', { name: 'Code', exact: true }).fill(':root { --wpe-wp7-second: 456; }');
-      await expect(second.locator('input[type=checkbox][name$="[enabled]"]')).not.toBeChecked();
-      await save();
-      await expect(row()).toBeVisible();
-      await expect(panel().getByRole('group', { name: 'WP7 second CSS', exact: true })).toBeVisible();
+      await expect(page).toHaveURL(/page=wpessential-custom-code/);
+      await openAdmin(page, 'wpessential-site-kit');
+      await expect(page.getByRole('tab', { name: 'Custom code' })).toHaveCount(0);
+      const listRequests = [];
+      const editorRequests = [];
+      await page.route('**/wp-admin/admin-ajax.php', async (route) => {
+        const params = new URLSearchParams(route.request().postData() || '');
+        if (params.get('type') === 'custom-code.editor') {
+          const payload = JSON.parse(params.get('payload_json') || '{}');
+          if (payload.operation === 'php-check' || payload.operation === 'completions') {
+            await route.continue();
+            return;
+          }
+          editorRequests.push(payload);
+          const data = payload.operation === 'read'
+            ? { id: 'listitem1', name: 'Remote sample', description: 'Synthetic test row',
+                language: 'css', source_code: 'body { color: red; }', priority: 20,
+                hook_location: 'header_before', status: 'draft', revision_no: 2, is_locked: false }
+            : { id: 'managed1', name: payload.record.name, description: payload.record.description,
+                language: payload.record.language, source_code: payload.record.source_code,
+                priority: payload.record.priority, hook_location: payload.record.hook_location,
+                status: 'draft', revision_no: 1, is_locked: false };
+          await route.fulfill({ status: 200, contentType: 'application/json',
+            body: JSON.stringify({ success: true, data }) });
+          return;
+        }
+        if (params.get('type') !== 'custom-code.list') {
+          await route.continue();
+          return;
+        }
+        const payload = JSON.parse(params.get('payload_json') || '{}');
+        listRequests.push(payload);
+        const hasSearch = Boolean(payload.search);
+        await route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({
+            success: true,
+            data: {
+              items: hasSearch ? [] : [{
+                id: 'listitem1',
+                name: 'Remote sample',
+                description: 'Synthetic test row',
+                language: 'css',
+                priority: 20,
+                hook_location: 'header_before',
+                shortcode_key: 'wpecc_listitem1',
+                author_id: 3,
+                revision_no: 2,
+                status: 'draft',
+                is_locked: false,
+                created_at: '2026-12-14 10:00:00',
+                updated_at: '2026-12-14 11:00:00',
+                activated_at: '2026-12-14 11:00:00',
+                breakpoint_count: 1,
+                target_count: 2,
+              }],
+              page: 1,
+              per_page: 20,
+              total: hasSearch ? 0 : 21,
+              total_pages: hasSearch ? 0 : 2,
+              views: hasSearch
+                ? { all: 0, active: 0, inactive: 0, draft: 0, locked: 0, trash: 0 }
+                : { all: 21, active: 0, inactive: 0, draft: 21, locked: 0, trash: 0 },
+            },
+          }),
+        });
+      });
+      await openAdmin(page, 'wpessential-custom-code');
+      const managedPanel = page.locator('[data-wpe-custom-code-list-panel]');
+      const managedTable = page.locator('[data-wpe-custom-code-list]');
+      await expect(managedPanel).toBeVisible();
+      const sampleRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]');
+      await expect(sampleRow).toContainText('Remote sample');
+      await managedPanel.getByRole('button', { name: 'Add New' }).click();
+      const managedEditor = page.locator('[data-wpe-managed-editor]');
+      await expect(managedEditor).toBeVisible();
+      const converted = await managedEditor.evaluate(form => {
+        const zone = form.querySelector('#wpessential-custom-code-timezone');
+        const start = form.querySelector('#wpessential-custom-code-starts');
+        start.value = '2030-01-01T12:00';
+        zone.value = 'Asia/Karachi';
+        zone.dispatchEvent(new Event('change'));
+        const local = start.value;
+        zone.value = 'UTC';
+        zone.dispatchEvent(new Event('change'));
+        const utc = start.value;
+        start.value = '';
+        return [local, utc];
+      });
+      expect(converted).toEqual(['2030-01-01T17:00', '2030-01-01T12:00']);
+      await managedEditor.getByLabel('Name').fill('New managed draft');
+      await managedEditor.getByLabel('Description').fill('Draft only');
+      await expect(managedPanel).toBeHidden();
+      await expect(managedEditor.locator('.wpe-ui-builder-workspace')).toHaveCount(1);
+      await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
+      await managedEditor.getByLabel('Language').selectOption('php');
+      const phpEditor = managedEditor.locator('.wpe-source-block .CodeMirror');
+      await expect(phpEditor).toBeVisible();
+      const oldDirection = await page.evaluate(() => document.documentElement.dir);
+      try {
+        await page.evaluate(() => { document.documentElement.dir = 'rtl'; });
+        await managedEditor.getByRole('button', { name: 'Generate with AI' }).click();
+        const promptDialog = page.getByRole('dialog', { name: 'Generate a code proposal' });
+        await expect(promptDialog).toBeVisible();
+        await promptDialog.getByLabel('Prompt to send').fill('مثال');
+        await promptDialog.getByRole('button', { name: 'Close', exact: true }).click();
+        await expect(promptDialog).toHaveCount(0);
+      } finally {
+        await page.evaluate(dir => { document.documentElement.dir = dir; }, oldDirection);
+      }
+      await phpEditor.locator('.CodeMirror-lines').click();
+      await page.keyboard.type('add_act');
+      await expect(managedEditor.getByRole('option', { name: 'add_action()', exact: true })).toBeVisible();
+      await page.keyboard.press('Enter');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('add_action()');
+      await page.keyboard.press('Control+a');
+      await page.keyboard.press('Backspace');
+      await expect(managedEditor.locator('#wpessential-custom-code-status option[value="active"]')).toBeDisabled();
+      await phpEditor.locator('.CodeMirror-lines').click();
+      await page.keyboard.insertText('<?php echo "inert"');
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
+      await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert"');
+      const checkCode = managedEditor.getByRole('button', { name: 'Check & fix', exact: true });
+      await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
+      await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+      await managedEditor.getByRole('button', { name: 'Undo fix', exact: true }).click();
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert"');
+      await checkCode.click();
+      await expect(managedEditor.locator('.wpe-code-actions [role="status"]')).toContainText('Line 1:');
+      await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+      await expect.poll(() => phpEditor.evaluate(node => node.CodeMirror.getValue())).toBe('<?php echo "inert";');
+      await expect(managedEditor.getByLabel('Source code')).toHaveValue('<?php echo "inert";');
+      await managedEditor.getByRole('button', { name: 'Save draft' }).click();
+      await expect(managedEditor).toBeHidden();
+      await expect(managedPanel).toContainText('Snippet saved.');
+      expect(editorRequests.at(-1)).toMatchObject({ operation: 'save', record: {
+        name: 'New managed draft', language: 'php', source_code: 'echo "inert";', save_status: 'draft', confirm_activation: false,
+        priority: 10, hook_location: 'header_before',
+      } });
+      expect(editorRequests.at(-1).record).not.toHaveProperty('status');
+      await sampleRow.hover();
+      await sampleRow.getByRole('button', { name: 'Edit', exact: true }).click();
+      await expect(managedEditor).toBeVisible();
+      await expect(managedEditor.getByLabel('Name')).toHaveValue('Remote sample');
+      expect(editorRequests.at(-1)).toEqual({ operation: 'read', id: 'listitem1' });
+      await managedEditor.getByRole('button', { name: 'Cancel', exact: true }).click();
+      await expect(managedEditor).toBeHidden();
+
+      await expect(sampleRow).toContainText('CSS');
+      await expect(sampleRow).toContainText('Header — Before');
+      await expect(sampleRow).toContainText('1 selected');
+      await expect(sampleRow).toContainText('2 conditions');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('All21');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('Active0');
+      await expect(managedPanel.locator('.wpe-ui-views')).toContainText('Draft21');
+      await managedPanel.getByRole('button', { name: 'Next page' }).first().click();
+      expect(listRequests.at(-1)).toMatchObject({ page: 2, per_page: 20 });
+      await managedPanel.locator('[data-wpe-view="draft"]').click();
+      expect(listRequests.at(-1)).toMatchObject({ view: 'draft', page: 1 });
+      await managedPanel.locator('[data-wpe-view="all"]').click();
+      await managedPanel.getByRole('combobox', { name: 'Filter by language' }).selectOption('css');
+      await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
+      expect(listRequests.at(-1)).toMatchObject({ language: 'css', page: 1 });
+      await managedPanel.locator('#wpessential-custom-code-table-settings').click();
+      const settings = page.locator('#wpessential-custom-code-table-settings-panel');
+      await settings.getByLabel('Show Locked tab').uncheck();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(0);
+      await settings.getByLabel('Show Locked tab').check();
+      await expect(managedPanel.locator('[data-wpe-view="locked"]')).toHaveCount(1);
+      await settings.getByLabel('Priority range').check();
+      await settings.getByRole('button', { name: 'Close', exact: true }).click();
+      await managedPanel.getByRole('spinbutton', { name: 'Priority range minimum' }).fill('10');
+      await managedPanel.getByRole('spinbutton', { name: 'Priority range maximum' }).fill('30');
+      await managedPanel.getByRole('button', { name: 'Filter', exact: true }).click();
+      expect(listRequests.at(-1)).toMatchObject({ language: 'css', priority_min: 10, priority_max: 30, page: 1 });
+      const listSearch = managedPanel.getByRole('searchbox', { name: 'Search Custom Code snippets' });
+      await listSearch.fill('nothing matches');
+      await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
+      await expect(sampleRow).toHaveCount(0);
+      expect(listRequests.at(-1)).toMatchObject({ search: 'nothing matches', view: 'all', page: 1, per_page: 20 });
+      await expect(managedTable.locator('tbody')).toContainText('No custom code snippets found.');
+      await page.unroute('**/wp-admin/admin-ajax.php');
+      await expect(managedTable.locator('thead [data-wpe-column="name"]')).toBeVisible();
+      await expect(managedTable.locator('thead [data-wpe-column="devices"]')).toBeHidden();
+      await managedPanel.locator('#wpessential-custom-code-table-settings').click();
+      await expect(settings).toBeVisible();
+      await expect(settings).toContainText('Columns');
+      await settings.getByRole('button', { name: 'Close', exact: true }).click();
+      await expect(settings).toBeHidden();
+      await expect(managedPanel.locator('#wpessential-custom-code-table-settings')).toHaveAttribute('aria-expanded', 'false');
+      await expectManagedOnly(page);
+      const database = String.raw`
+        global $wpdb;
+        $db = new \WPEssential\Platform\Database\NativeWpdbAdapter($wpdb);
+        $repo = new \WPEssential\Modules\CustomCode\Persistence\WpdbCustomCodeRepository($db, get_current_network_id(), get_current_blog_id());
+        $tables = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeTableNames($db);
+        $editor = new \WPEssential\Modules\CustomCode\Persistence\CustomCodeDraftEditor($repo);
+      `;
+      const importNames = ['Import A ', 'Import B '].map(name => name + Date.now());
+      try {
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        const importer = page.getByRole('dialog', { name: 'Import Custom Code' });
+        const batch = JSON.stringify({ version: 1, module: 'custom-code', records: importNames.map(name => ({
+          name, description: 'QA', priority: 10, hook_location: 'header_before', language: 'css', source_code: 'body{color:red}',
+          status: 'active', save_status: 'active', confirm_activation: true, display_rules: {}, breakpoint_ids: [],
+        })) });
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer.getByRole('button', { name: 'Create drafts' })).toBeEnabled();
+        page.once('dialog', prompt => prompt.accept());
+        await importer.getByRole('button', { name: 'Create drafts' }).click();
+        await expect(importer).toBeHidden();
+        await expect(managedPanel).toContainText('Imported 2 inactive drafts.');
+        await managedPanel.locator('[data-wpe-cptui-import]').click();
+        await importer.locator('textarea').fill(batch);
+        await importer.getByRole('button', { name: 'Preview import' }).click();
+        await expect(importer).toContainText('Name conflict');
+        await importer.getByRole('button', { name: 'Close', exact: true }).click();
+        // Exercise the actual AJAX handlers and persisted revisions after removing the fixture route.
+        // Select the WordPress RTL stylesheets before admin rendering, keeping the English strings.
+        const rtlFixture = `<?php
+          add_action('init', static function () {
+            if (is_admin() && isset($_GET['wpe_e2e_rtl']) && current_user_can('manage_options')) {
+              $GLOBALS['wp_locale']->text_direction = 'rtl';
+            }
+          }, -999);
+        `;
+        expect(run("wp_mkdir_p(WPMU_PLUGIN_DIR); echo file_put_contents(WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php', base64_decode('" + Buffer.from(rtlFixture).toString('base64') + "')) ? 'ready' : 'failed';")).toBe('ready');
+        const listUrl = new URL(page.url());
+        for (const [savedName, direction] of [[importNames[0], 'ltr'], [importNames[1], 'rtl']]) {
+          if (direction === 'rtl') listUrl.searchParams.set('wpe_e2e_rtl', '1');
+          await page.goto(listUrl.href, { waitUntil: 'load' });
+          await expect(page.locator('html')).toHaveCSS('direction', direction);
+          if (direction === 'rtl') await expect(page.locator('body')).toHaveClass(/\brtl\b/);
+          await listSearch.fill(savedName);
+          await managedPanel.getByRole('button', { name: 'Search Custom Code snippets' }).click();
+          const liveRow = managedTable.locator('tbody > tr[data-wpe-custom-code-row]').filter({ hasText: savedName });
+          const editSaved = async () => {
+            await liveRow.locator('[data-wpe-column="name"]').hover();
+            await liveRow.locator('[data-wpe-row-action="edit"]').click();
+            await expect(managedEditor.getByLabel('Name')).toHaveValue(savedName);
+          };
+          await editSaved();
+          await managedEditor.getByLabel('Description').fill('دوسری ترمیم ۲');
+          if (!await phpEditor.isVisible()) await managedEditor.locator('summary').filter({ hasText: 'Code' }).first().click();
+          await expect(managedEditor.locator('.wpe-code-frame')).toHaveCSS('direction', 'ltr');
+          await phpEditor.evaluate(node => node.CodeMirror.setValue('body{colro:red}'));
+          await checkCode.click();
+          await page.getByRole('button', { name: 'Apply fixes', exact: true }).click();
+          await expect(managedEditor.getByLabel('Source code')).toHaveValue('body{color:red}');
+          const saveDraft = managedEditor.getByRole('button', { name: 'Save draft', exact: true });
+          await saveDraft.click();
+          await expect(managedEditor).toBeHidden();
+          await editSaved();
+          await managedEditor.getByRole('button', { name: 'Export PHP code' }).click();
+          const exportedPhp = page.getByRole('dialog', { name: 'Export PHP code' });
+          await expect(exportedPhp.locator('pre.wpe-ui-builder-export__highlight')).toHaveCSS('direction', 'ltr');
+          await expect(exportedPhp).toContainText('wp_head');
+          await expect(exportedPhp).toContainText('body{color:red}');
+          await exportedPhp.getByRole('button', { name: 'Close', exact: true }).click();
+          await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+          const revisions = page.getByRole('dialog', { name: 'Revision history' });
+          await revisions.getByRole('button', { name: 'View revision 1' }).click();
+          await expect(revisions.locator('.wpe-ui-builder-history__new')).toContainText(['دوسری ترمیم ۲']);
+          await revisions.getByRole('button', { name: 'Restore as draft' }).click();
+          await page.getByRole('dialog', { name: 'Restore revision 1?' }).getByRole('button', { name: 'Restore draft' }).click();
+          await expect(managedEditor).toBeHidden();
+          await editSaved();
+          await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+          const reviewAction = async label => {
+            await managedEditor.getByRole('button', { name: label, exact: true }).click();
+            await page.getByRole('dialog', { name: label + '?' }).getByRole('button', { name: label, exact: true }).click();
+            await expect(managedEditor).toBeHidden();
+            await editSaved();
+          };
+          await reviewAction('Request review');
+          await expect(saveDraft).toBeDisabled();
+          await expect(managedEditor.getByLabel('Description')).toBeDisabled();
+          await expect(managedEditor.getByRole('button', { name: 'Move to Trash' })).toBeDisabled();
+          await managedEditor.getByRole('button', { name: 'Revision history' }).click();
+          await revisions.getByRole('button', { name: 'View revision 1', exact: true }).click();
+          await expect(revisions.locator('.wpe-ui-builder-history__compare')).toBeVisible();
+          await expect(revisions.getByRole('button', { name: 'Restore as draft' })).toHaveCount(0);
+          await revisions.getByRole('button', { name: 'Close', exact: true }).click();
+          await reviewAction('Withdraw review');
+          await expect(saveDraft).toBeEnabled();
+          await expect(managedEditor.getByLabel('Description')).toBeEnabled();
+          await managedEditor.locator('#wpessential-custom-code-locked').selectOption('locked');
+          await saveDraft.click();
+          await expect(managedEditor).toBeHidden();
+          await liveRow.locator('[data-wpe-column="name"]').hover();
+          await liveRow.locator('[data-wpe-row-action="unlock"]').click();
+          await editSaved();
+          await managedEditor.getByRole('button', { name: 'Move to Trash' }).click();
+          await page.getByRole('dialog', { name: /Move this managed snippet/ }).getByRole('button', { name: 'Move to Trash' }).click();
+          await expect(managedEditor).toBeHidden();
+          await expect(liveRow).toHaveCount(0);
+          expect(run(database + "$rows = $repo->query(['status'=>'trash']); echo in_array('" + savedName + "', array_column($rows, 'name'), true) ? 'trashed' : 'missing';")).toBe('trashed');
+        }
+      } finally {
+        run(database + String.raw`
+          $fixture = WPMU_PLUGIN_DIR . '/wpe-e2e-direction.php';
+          if (is_file($fixture)) wp_delete_file($fixture);
+          foreach (${JSON.stringify(importNames)} as $name) {
+            foreach ($repo->query(['search'=>$name,'status'=>['draft','trash','inactive','active']]) as $entry) {
+              if ($entry['name'] !== $name) continue;
+              $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+              $wpdb->delete($tables->revisions, ['snippet_id'=>$entry['id']] + $scope);
+              $wpdb->delete($tables->snippets, ['id'=>$entry['id']] + $scope);
+            }
+          }
+        `);
+      }
+      const manual = JSON.parse(run(database + String.raw`
+        $record = $editor->save(['name'=>'Manual test','description'=>'QA','language'=>'html','priority'=>10,'hook_location'=>'shortcode',
+          'source_code'=>'<strong>WPEManualAudit</strong><span>{{label}} {{year}}</span>','save_status'=>'active','confirm_activation'=>true,
+          'organization'=>['tags'=>['qa'],'note'=>'private note','pin'=>true],'display_rules'=>['groups'=>'guest & front | signed-in & type:page']], get_current_user_id());
+        $post = wp_insert_post(['post_type'=>'page','post_status'=>'publish','post_title'=>'Manual placement QA',
+          'post_content'=>'<!-- wp:shortcode -->[wpe_snippet key="'.$record['shortcode_key'].'" class="audit-placement" label="Example"]<!-- /wp:shortcode -->' .
+            '<!-- wp:wpessential/snippet ' . wp_json_encode(['snippetKey'=>$record['shortcode_key'],'label'=>'Block','wrapperClass'=>'native-placement']) . ' /-->']);
+        $diagnostic = $editor->save(['name'=>'Script attribution','description'=>'QA','language'=>'javascript','priority'=>10,'hook_location'=>'footer_before',
+          'source_code'=>'setTimeout(function(){ throw new Error("Async diagnostic"); }, 0);','save_status'=>'active','confirm_activation'=>true,
+          'display_rules'=>['condition'=>'pages','page_ids'=>[$post]]], get_current_user_id());
+        echo wp_json_encode(['post'=>$post,'id'=>$record['id'],'diagnostic'=>$diagnostic['id'],'key'=>$diagnostic['diagnostic_key']]);
+      `));
+      const preview = await page.context().newPage();
+      try {
+        expect(manual.id).toMatch(/^[a-z0-9]{1,32}$/);
+        expect(manual.post).toBeGreaterThan(0);
+        expect(run(database + String.raw`
+          $record = $editor->read('${manual.id}');
+          $php = \WPEssential\Modules\CustomCode\Persistence\SnippetPhpExport::build($record);
+          token_get_all('<?php ' . $php, TOKEN_PARSE);
+          echo str_contains($php, 'is_singular') && str_contains($php, 'add_shortcode') && !str_contains($php, 'private note') && $record['organization']['pin'] ? 'ok' : 'invalid';
+        `)).toBe('ok');
+        await preview.goto(BASE + '/?page_id=' + manual.post);
+        const diagnosticKey = 'wpe-js-error:' + manual.key;
+        await expect.poll(() => preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toMatch(/^[0-9]+$/);
+        await preview.evaluate(key => sessionStorage.removeItem(key), diagnosticKey);
+        await expect(preview.locator('.audit-placement strong')).toHaveText('WPEManualAudit');
+        await expect(preview.locator('.audit-placement span')).toHaveText(/^Example [0-9]{4}$/);
+        await expect(preview.locator('.native-placement span')).toHaveText(/^Block [0-9]{4}$/);
+        await expect(preview.getByText('WPEManualAudit', { exact: true })).toHaveCount(2);
+        await preview.goto(BASE + '/?page_id=' + manual.post + '&wpe-safe-mode=1');
+        await expect(preview.locator('body')).not.toContainText('WPEManualAudit');
+        expect(await preview.evaluate(key => sessionStorage.getItem(key), diagnosticKey)).toBeNull();
+      } finally {
+        await preview.close();
+        run(database + String.raw`
+          wp_delete_post(${Number(manual.post)}, true);
+          $scope = ['network_id'=>get_current_network_id(),'site_id'=>get_current_blog_id()];
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.diagnostic}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.diagnostic}'] + $scope);
+          $wpdb->delete($tables->revisions, ['snippet_id'=>'${manual.id}'] + $scope);
+          $wpdb->delete($tables->snippets, ['id'=>'${manual.id}'] + $scope);
+        `);
+      }
+      // Seed existing records without reintroducing a second editor or changing the runtime.
+      run('update_option("wpessential_site_kit_snippets", [["id"=>"wp7audit","title"=>"WP7 audit CSS","type"=>"css","scope"=>"all","enabled"=>true,"condition"=>"all","page_ids"=>[],"location"=>"head","priority"=>10,"code"=>":root { ' + marker + '; }"]]);');
       const front = await page.context().newPage();
       try {
         const style = front.locator('#wpessential-site-kit-snippets-inline-css');
@@ -471,40 +994,29 @@ test('Site Tools Kit: snippet save, disable, safe mode and explicit remove', asy
         await expect.poll(() => cssValue('--wpe-wp7-second')).toBe('');
         await front.goto(BASE + '/?wpe-safe-mode=1', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().locator('input[type=checkbox][name$="[enabled]"]').uncheck();
-        await save();
-        await expect(row()).toBeVisible();
+        run('$rows = get_option("wpessential_site_kit_snippets"); $rows[0]["enabled"] = false; update_option("wpessential_site_kit_snippets", $rows);');
         await front.goto(BASE + '/', { waitUntil: 'load' });
         await expect(style).toHaveCount(0);
-        await row().getByRole('button', { name: 'Remove snippet', exact: true }).click();
-        await expect(row().getByRole('button', { name: 'Undo removal', exact: true })).toBeVisible();
-        await save();
-        await expect(row()).toHaveCount(0);
-        const remaining = panel().getByRole('group', { name: 'WP7 second CSS', exact: true });
-        await expect(remaining).toBeVisible();
-        await remaining.locator('select[name$="[type]"]').selectOption('scss', { force: true });
-        await remaining.getByRole('textbox', { name: 'Code', exact: true }).fill('$size: 456; :root { --wpe-wp7-second: $size; }');
-        await remaining.locator('input[type=checkbox][name$="[enabled]"]').check();
-        await save();
-        await expect(remaining.locator('select[name$="[type]"]')).toHaveValue('scss');
-        await front.goto(BASE + '/', { waitUntil: 'load' });
-        await expect(style).toHaveCount(1);
-        await expect.poll(() => cssValue('--wpe-wp7-second')).toBe('456');
-        await expect.poll(() => cssValue('--wpe-wp7-audit')).toBe('');
+        run('update_option("wpessential_site_kit_snippets", []);');
+        await front.reload();
+        await expect(style).toHaveCount(0);
       } finally {
         await front.close();
       }
     });
   } finally {
     run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
-    if (!wasOn) await setModule(page, 'site-kit', false);
+    if (!siteKitWasOn) await setModule(page, 'site-kit', false);
+    if (!wasOn) await setModule(page, 'custom-code', false);
   }
 });
 
-test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async ({ page, anon, audit }) => {
-  await openAdmin(page, 'wpessential-module-site-kit');
+test('Custom Code: scoped browser snippets and opaque PHP isolation', async ({ page, anon, audit }) => {
+  await openAdmin(page, 'wpessential-module-custom-code');
   const wasOn = (await toggle(page).getAttribute('aria-checked')) === 'true';
-  if (!wasOn) await setModule(page, 'site-kit', true);
+  if (!wasOn) await setModule(page, 'custom-code', true);
+  await openAdmin(page, 'wpessential-custom-code');
+  await expectManagedOnly(page);
   const run = (code) => wp('--user=admin eval \'eval(base64_decode("' + Buffer.from(code).toString('base64') + '"));\'').trim().split('\n').at(-1);
   const backup = run('echo base64_encode(wp_json_encode(get_option("wpessential_site_kit_snippets", null)));');
   let postId = 0;
@@ -538,15 +1050,15 @@ test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async (
         await expect(front.locator('#wp7-before, #wp7-after')).toHaveCount(0);
         await front.goto(BASE + '/?page_id=' + postId + '&wpe-safe-mode=1', { waitUntil: 'load' });
         await expect(front.locator('#wp7-before, #wp7-after, #wpe-snippet-wp7early, #wpe-snippet-wp7late')).toHaveCount(0);
-        await openAdmin(page, 'wpessential-site-kit&group=snippets');
+        await openAdmin(page, 'wpessential-custom-code');
         await expect(page.locator('#wp7-admin')).toHaveCount(1);
         await expect(page.locator('#wp7-login')).toHaveCount(0);
         await expect(page.getByRole('group', { name: 'WP7 opaque PHP', exact: true })).toHaveCount(0);
+        await expectManagedOnly(page);
         const login = await anon.get(BASE + '/wp-login.php');
         expect(await login.text()).toContain('wp7-login');
-        const nav = page.waitForEvent('load');
-        await page.locator('#wpe-sk-snippets').getByRole('button', { name: 'Save snippets', exact: true }).click();
-        await nav;
+        await page.reload();
+        await expectManagedOnly(page);
         expect(run('$rows = get_option("wpessential_site_kit_snippets", []); foreach ($rows as $row) { if ($row["id"] === "wp7opaque") { echo $row["type"] . ":" . $row["code"]; } }')).toBe('php:opaque-wp7-marker');
       } finally {
         await front.close();
@@ -554,7 +1066,7 @@ test('Site Tools Kit: scoped browser snippets and opaque PHP isolation', async (
     });
   } finally {
     run('if (' + postId + ' > 0) { wp_delete_post(' + postId + ', true); } $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit_snippets"); } else { update_option("wpessential_site_kit_snippets", $old); } echo "restored";');
-    if (!wasOn) await setModule(page, 'site-kit', false);
+    if (!wasOn) await setModule(page, 'custom-code', false);
   }
 });
 
@@ -568,8 +1080,10 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
   const setting = (key) => 'wpessential_site_kit[values][' + key + ']';
   const control = (key) => page.locator('[data-wpe-setting="' + setting(key) + '"]');
   const stored = () => JSON.parse(run('echo wp_json_encode(get_option("wpessential_site_kit", []));'));
-  const expandSection = async (section, key) => {
-    await page.evaluate((id) => window.wp.customize.section(id).expand(), 'wpessential_site_kit_' + section);
+  const themeOnly = JSON.parse(run('$kit = \\WPEssential\\Modules\\SiteKit\\SiteKitSchema::fields(); $missing = []; if (function_exists("wpessential_site_fields")) { foreach (wpessential_site_fields() as $section) { foreach ($section["fields"] as $key => $field) { if (($field["type"] ?? "") !== "heading" && !isset($kit[$key])) $missing[] = $key; } } } echo wp_json_encode($missing);'));
+  expect(themeOnly).toEqual([]);
+  const expandSection = async (key) => {
+    await expandCustomizerControl(page, key);
     const field = control(key);
     await expect(field).toBeVisible();
     // Wait for the native sliding panel to reach the sidebar, not merely exist in the DOM.
@@ -579,12 +1093,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       return Boolean(box && sidebar && box.x >= sidebar.x - 1 && box.x + box.width <= sidebar.x + sidebar.width + 1);
     }).toBe(true);
   };
-  const openCustomizer = async (section) => {
-    const url = BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=' + encodeURIComponent('wpessential_site_kit_' + section);
-    const response = await page.goto(url, { waitUntil: 'load' });
-    expect(response?.status()).toBe(200);
-    await expect(page.locator('#customize-controls')).toBeVisible();
-  };
+  const openCustomizer = (section) => openCustomizerSection(page, section);
   try {
     await audit('site-kit', 'Customizer reads admin changes and publishes scalar and responsive settings', async () => {
       run('update_option("wpessential_site_kit", ["version"=>1,"values"=>["color_primary"=>"#123456","color_secondary"=>"#789abc"]]); wp_clean_theme_json_cache(); echo "ready";');
@@ -594,24 +1103,26 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await adminField.locator('.wpec-color__hex').blur();
       await page.locator('#wpe-sk-colors').getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect.poll(() => stored().values.color_primary, { timeout: 15000 }).toBe('#234567');
-      await openCustomizer('colors');
+      await openCustomizer('color_primary');
+      expect(await page.evaluate(() => Boolean(window.wp.customize.panel('wpessential_site_kit')))).toBe(false);
+      expect(await page.evaluate(() => Boolean(window.wp.customize.control('wpessential_site[color_primary]')))).toBe(false);
       const hex = control('color_primary').locator('.wpec-color__hex');
       await expect(hex).toHaveValue('#234567');
       await hex.fill('#345678');
       await hex.blur();
       expect(stored().values.color_primary).toBe('#234567');
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       const size = control('size_body').locator('.wpec-range__num');
       await expect(size).toBeVisible();
       // An unpublished custom breakpoint must immediately appear in the shared device menu.
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const breakpoint = control('breakpoints');
       await expect(breakpoint.getByRole('switch', { name: 'Small phone', exact: true })).toBeVisible();
       await breakpoint.getByRole('switch', { name: 'Small phone', exact: true }).check();
       await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).fill('420');
       await breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true }).blur();
       expect(stored().values.breakpoints).toBeUndefined();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       const device = control('size_body').locator('.wpec-devices__trigger');
       await device.click();
       await control('size_body').locator('[data-device="mobile_small"]').click();
@@ -619,7 +1130,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect.poll(async () => Math.round((await page.locator('#customize-preview').boundingBox())?.width ?? 0)).toBe(420);
       await size.fill('15');
       await size.blur();
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const smallWidth = breakpoint.getByRole('spinbutton', { name: 'Small phone width', exact: true });
       const smallEnabled = breakpoint.getByRole('switch', { name: 'Small phone', exact: true });
       await smallWidth.fill('430');
@@ -633,7 +1144,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       const tinyEnabled = breakpoint.getByRole('switch', { name: 'Smallest phone', exact: true });
       await expect(tinyEnabled).not.toBeChecked();
       await tinyEnabled.check();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       await device.click();
       await control('size_body').locator('[data-device="mobile_tiny"]').click();
       await expect(page.locator('#customize-preview')).toHaveAttribute('data-wpe-kit-preview', 'mobile_tiny');
@@ -656,7 +1167,7 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile_small');
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await page.locator('.wp-full-overlay-footer .devices button[data-device="desktop"]').click();
-      await expandSection('layout', 'breakpoints');
+      await expandSection('breakpoints');
       const phoneEnabled = breakpoint.getByRole('switch', { name: 'Phone', exact: true });
       await expect(phoneEnabled).toBeChecked();
       await expect.poll(async () => {
@@ -675,10 +1186,10 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#customize-preview')).not.toHaveAttribute('data-wpe-kit-preview', 'mobile');
       // Keep Phone explicitly disabled through publish and reload.
       await expect(phoneEnabled).not.toBeChecked();
-      await expandSection('type', 'size_body');
+      await expandSection('size_body');
       await size.fill('19');
       await expect.poll(() => page.evaluate((id) => window.wp.customize(id).get(), setting('size_body'))).toMatch(/19/);
-      await page.evaluate(() => window.wp.customize.section('wpessential_site_kit_button').expand());
+      await expandSection('btn_bg');
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
       const normal = states.getByRole('tab', { name: 'Normal', exact: true });
       await expect(normal).toBeVisible();
@@ -740,13 +1251,30 @@ test('Site Tools Kit: Customizer and admin share one published option', async ({
       await expect(page.locator('#wpe-sk-button .wpec').filter({ has: page.locator('input[name="values[btn_hover_bg]"]') }).locator('.wpec-color__hex')).toHaveValue('#567890');
       await adminStates.getByRole('tab', { name: 'Focus', exact: true }).click();
       await expect(page.locator('#wpe-sk-button .wpec').filter({ has: page.locator('input[name="values[btn_focus_bg]"]') }).locator('.wpec-color__hex')).toHaveValue('#654321');
-      await openCustomizer('colors');
+      await openCustomizer('color_primary');
       await expect(control('color_primary').locator('.wpec-color__hex')).toHaveValue('#345678');
       await control('color_primary').getByRole('button', { name: /Reset .* to the theme default/ }).click();
       await expect(page.locator('#save')).toBeEnabled();
       await page.locator('#save').click();
       await expect.poll(() => stored().values.color_primary ?? '', { timeout: 30000 }).toBe('');
       expect(stored().values.color_secondary).toBe('#789abc');
+    });
+    await audit('site-kit', 'other-screen edits prompt a refresh in Customizer and admin', async () => {
+      await openCustomizer('color_primary');
+      run(' $kit = get_option("wpessential_site_kit", []); $kit["values"]["color_primary"] = "#112233"; update_option("wpessential_site_kit", $kit); echo "changed";');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      const notice = page.locator('.wpe-sitekit-sync-notice');
+      await expect(notice).toContainText('Refresh before saving');
+      await notice.getByRole('button', { name: 'Refresh now' }).click();
+      await expect(control('color_primary').locator('.wpec-color__hex')).toHaveValue('#112233');
+
+      await openAdmin(page, 'wpessential-site-kit&group=colors');
+      run(' $kit = get_option("wpessential_site_kit", []); $kit["values"]["color_primary"] = "#445566"; update_option("wpessential_site_kit", $kit); echo "changed";');
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+      await expect(notice).toContainText('Refresh before saving');
+      await notice.getByRole('button', { name: 'Refresh now' }).click();
+      const adminPrimary = page.locator('#wpe-sk-colors .wpec').filter({ has: page.locator('input[name="values[color_primary]"]') });
+      await expect(adminPrimary.locator('.wpec-color__hex')).toHaveValue('#445566');
     });
   } finally {
     run(' $old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } wp_clean_theme_json_cache(); echo "restored";');
@@ -974,7 +1502,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       const compiledFonts = JSON.parse(run('echo wp_json_encode(wp_get_global_settings(["typography","fontFamilies"]));'));
       const allFonts = Object.values(compiledFonts).flat();
       expect(allFonts.find((font) => font.slug === 'hi-wpessential-inter')?.fontFamily).toBe('Inter, system-ui, sans-serif');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'size_body');
       const pairedSize = page.locator('[data-wpe-setting="wpessential_site_kit[values][size_body]"]');
       await expect(pairedSize).toBeVisible();
       const themeFontRefs = await page.locator('#wpe-controls-config').evaluate((node) => JSON.parse(node.textContent).themeFonts.map((font) => font.value));
@@ -994,7 +1522,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       await page.locator('.wp-full-overlay-footer .devices button[data-device="mobile"]').click();
       await expect.poll(() => page.evaluate(() => window.wp.customize.previewedDevice.get())).toBe('mobile');
       await expect(preview).not.toHaveClass(/wpe-c-preview-sized/);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_layout', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'breakpoints');
       const bpControl = page.locator('[data-wpe-setting="wpessential_site_kit[values][breakpoints]"]');
       const tinyWidth = bpControl.getByRole('spinbutton', {name: 'Smallest phone width', exact: true});
       await expect(tinyWidth).toBeVisible();
@@ -1009,13 +1537,30 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(kitCSS()).toContain('@media (max-width: 340px)');
       expect(read().canonical.values.menu_gap).toEqual({mobile_small: 12, mobile_tiny: 8});
       expect(read().legacy).toEqual(original);
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_button', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'btn_bg');
+      const buttonSections = await page.evaluate(() => {
+        const api = window.wp.customize;
+        return ['btn_bg', 'btn_hover_bg', 'btn_focus_bg', 'btn_active_bg', 'btn_disabled_bg']
+          .map((key) => api.control('wpessential_site_kit[values][' + key + ']').section());
+      });
+      expect(buttonSections).toEqual(Array(5).fill('wpessential_site_button'));
+      expect(await page.evaluate(() => Boolean(window.wp.customize.section('wpessential_site_kit_button')))).toBe(false);
       const states = page.locator('.wpe-sitekit-state-tabs').getByRole('tablist', { name: 'State' });
-      await expect(states.getByRole('tab', { name: 'Focus', exact: true })).toBeVisible();
+      await expect(states.getByRole('tab')).toHaveCount(5);
+      const focus = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]');
+      const hover = page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]');
+      const buttonSection = page.locator('#sub-accordion-section-wpessential_site_button');
+      await expect(buttonSection.locator('.wpe-c-statebar')).toHaveCount(0);
+      await expect(buttonSection.locator('[data-wpec-tab]')).toHaveCount(0);
+      for (const [state, key] of [['Hover', 'btn_hover_bg'], ['Focus', 'btn_focus_bg'], ['Active', 'btn_active_bg'], ['Disabled', 'btn_disabled_bg'], ['Normal', 'btn_bg']]) {
+        await states.getByRole('tab', { name: state, exact: true }).click();
+        await expect(states.getByRole('tab', { name: state, exact: true })).toHaveAttribute('aria-selected', 'true');
+        await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][' + key + ']"]')).toBeVisible();
+      }
       await states.getByRole('tab', { name: 'Focus', exact: true }).click();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_focus_bg]"]')).toBeVisible();
-      await expect(page.locator('[data-wpe-setting="wpessential_site_kit[values][btn_hover_bg]"]')).toBeHidden();
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_colors', { waitUntil: 'load' });
+      await expect(focus).toBeVisible();
+      await expect(hover).toBeHidden();
+      await openCustomizerSection(page, 'color_secondary');
       const field = page.locator('[data-wpe-setting="wpessential_site_kit[values][color_secondary]"]');
       await expect(field.locator('.wpec-color__hex')).toHaveValue('#112233');
       await expect.poll(() => page.evaluate(() => Boolean(window.wp?.customize?.('wpessential_site[color_secondary]')))).toBe(false);
@@ -1027,7 +1572,7 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
       expect(reset.legacy).toEqual(original);
       expect(reset.effective.color_secondary).toBeUndefined();
       expect(reset.handed).toContain('color_secondary');
-      await page.goto(BASE + '/wp-admin/customize.php?autofocus%5Bsection%5D=wpessential_site_kit_type', { waitUntil: 'load' });
+      await openCustomizerSection(page, 'size_body');
       const font = page.locator('[data-wpe-setting="wpessential_site_kit[values][font_body]"]');
       await expect(font).toBeVisible();
       await font.getByRole('button', { name: /Reset .* to the theme default/ }).click();

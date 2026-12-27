@@ -1,5 +1,11 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-12-10 — PR #1688 common CPT/Taxonomy editor revision
+
+- Branch `agent/taxonomy-new-edit-1688` builds both New/Edit screens through `BuilderEditorScreen`, with separate data configurations (`CustomPostTypeEditorConfig` and `TaxonomyEditorConfig`) and shared compound widgets. Taxonomy JS no longer creates duplicate policy UI. Separate CPT/Taxonomy save and registration logic is intentional.
+- Local TypeScript, JS/CSS lint and admin build pass. PHP/browser exact-head gates for this revised commit are still pending; PR remains draft until the required workflow matrix passes. Next: publish revision, inspect exact-head CI, repair any failures and reconcile runner evidence.
+- Published shared-editor tree as PR #1688 head `bb95d7badf212c94fe52bf91c22f02777cddeb68`. PHP Quality, CPT Runtime, Taxonomy Runtime, Architecture, Governance, Changelog and Platform Compatibility passed; Plugin Check failed solely on the pre-existing 7.1 `Tested up to` marker after WordPress 7.2 released. The next follow-up adds explicit 7.2 matrix evidence and updates the marker; do not claim tested 7.2 unless that new matrix passes. Browser and audit runs are still in progress on the previous head.
+
 # 2026-11-29 — WP15 UI refinement plan aligned; implementation started
 
 - Added the 11 owner findings to `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md`, reconciled the ADR-0239 WP3/WP4/WP5/WP6/WP7 status and added WP15 to the roadmap and order.
@@ -1373,3 +1379,10 @@ It preserves the exact older Free 006/007/008 migration state, sentinel and norm
 Evidence-only finalization run **35542170139** passed with the heavy DB prerequisite job skipped.
 
 FP-90 remains **NOT FORMALLY EXECUTED**. Product Backup/Restore remains unimplemented/uncertified. Formal P-006 accounting remains **144 documented / 57 executed / 57 PASS / 0 FAIL / 0 INCONCLUSIVE / 0 certified Free/Pro pairs / 0 runtime certifications**.
+
+## 2026-12-10 — Owner seven-point follow-up (unfinished)
+
+- Working tree uncommitted: main.ts imports taxonomy adapter; taxonomy controller enqueues main; separate taxonomy JS/CSS entries removed. Switch positioning adjusted. New status defaults published; first successful save redirects to list. Shared workspace changes save label based on definition ID. Editor Trash uses existing consent-backed lifecycle.
+- Typecheck, JS/CSS lint and build passed before the last label observer/style-entry cleanup. Need verify label synchronization after edit hydration, locked Trash behavior and navigation after trash; do not claim complete.
+- Still required: built-in CPT/taxonomy shared editor plus correct override save semantics; matching list/editor initial skeleton; browser coverage for all seven points; update references to removed taxonomy.js in package workflows/tests; publish only after verification.
+- Published prior head c17b72a841977026c63f57efda4f238e3dcc71f3: PHP Quality, module runtimes, compatibility, architecture, package, governance, changelog and WordPress E2E Audit passed. Browser E2E 48527804001 failed 13 assertions (taxonomy selectors/visibility/accessibility); inspect job149087191207 logs and repair. CI Complete failed accordingly. PR1688 remains draft.

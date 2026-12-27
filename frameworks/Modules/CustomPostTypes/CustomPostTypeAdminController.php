@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\CustomPostTypes;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -14,23 +16,28 @@ use WPEssential\Platform\Abilities\AbilityRegistry;
 use WPEssential\Platform\Admin\AdminAssetManifest;
 use WPEssential\Platform\Admin\PlatformAdminController;
 use WPEssential\Platform\Admin\Ui\AdminUrl;
-use WPEssential\Platform\Admin\Ui\Button;
+use WPEssential\Platform\Admin\Ui\BuilderListActions;
+use WPEssential\Platform\Admin\Ui\BuilderLoading;
+use WPEssential\Platform\Admin\Ui\BuilderListHeader;
 use WPEssential\Platform\Admin\Ui\Check;
 use WPEssential\Platform\Admin\Ui\Field;
+use WPEssential\Platform\Admin\Ui\BuilderEditorScreen;
 use WPEssential\Platform\Admin\Ui\Icon;
-use WPEssential\Platform\Admin\Ui\Levels;
 use WPEssential\Platform\Admin\Ui\Shell;
 use WPEssential\Platform\Admin\Ui\StatusPill;
 use WPEssential\Platform\Auth\ExecutionChannel;
 use WPEssential\Platform\Auth\ExecutionContext;
 use WPEssential\Platform\WordPress\Abilities\WordPressExecutionContextFactory;
 use WPEssential\Platform\WordPress\Ajax\AjaxDispatcher;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRuntimeProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeRestProviderRegistry;
+use WPEssential\Platform\WordPress\Registrations\PostTypeCapabilityAssignments;
 
 final class CustomPostTypeAdminController {
 
 	public const PAGE_SLUG   = 'wpessential-cpt';
 	public const LIST_SLUG   = 'wpessential-post-types';
-	private const CAPABILITY = 'manage_options';
+	private const CAPABILITY = BuilderPermissions::MANAGE;
 
 	/** @var list<string> */
 	private array $hookSuffixes = [];
@@ -41,6 +48,7 @@ final class CustomPostTypeAdminController {
 		private readonly AjaxDispatcher $ajax,
 		private readonly AdminAssetManifest $assets,
 		private readonly string $ajaxAction,
+		private readonly PostTypeRuntimeProviderRegistry $runtimeProviders,
 		private readonly ?ExistingPostTypeOverrides $existing = null,
 	) {
 		if ( trim( $this->ajaxAction ) === '' ) {
@@ -54,7 +62,26 @@ final class CustomPostTypeAdminController {
 		}
 
 		add_action( 'admin_menu', [ $this, 'registerMenu' ] );
+		if ( function_exists( 'add_filter' ) ) {
+			add_filter( 'parent_file', [ $this, 'filterParentMenu' ] );
+			add_filter( 'submenu_file', [ $this, 'filterSubmenuMenu' ] );
+		}
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueueAssets' ] );
+	}
+
+	/** Keep the parent plugin menu highlighted on this hidden editor route. */
+	public function filterParentMenu( string $parentFile ): string {
+		return $this->isEditorRoute() ? PlatformAdminController::PAGE_SLUG : $parentFile;
+	}
+
+	/** Keep the matching builder list selected while editing an item. */
+	public function filterSubmenuMenu( ?string $submenuFile ): ?string {
+		return $this->isEditorRoute() ? self::LIST_SLUG : $submenuFile;
+	}
+
+	private function isEditorRoute(): bool {
+		$page = isset( $_GET['page'] ) && is_string( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		return $page === self::PAGE_SLUG;
 	}
 
 	public function registerMenu(): void {
@@ -73,7 +100,7 @@ final class CustomPostTypeAdminController {
 				[ $this, 'renderList' ],
 			),
 			add_submenu_page(
-				'options.php',
+				PlatformAdminController::PAGE_SLUG,
 				__( 'Edit custom post type', 'wpessential' ),
 				__( 'Edit custom post type', 'wpessential' ),
 				self::CAPABILITY,
@@ -93,6 +120,9 @@ final class CustomPostTypeAdminController {
 		$entry = $this->assets->entry();
 		if ( $entry === null ) {
 			return;
+		}
+		if ( function_exists( 'wp_enqueue_media' ) ) {
+			wp_enqueue_media();
 		}
 
 		$version = $entry['version'] ?? ( defined( 'WPE_VERSION' ) ? (string) WPE_VERSION : null );
@@ -117,7 +147,7 @@ final class CustomPostTypeAdminController {
 	}
 
 	public function render( string $view = 'editor' ): void {
-		if ( ! function_exists( 'current_user_can' ) || ! current_user_can( self::CAPABILITY ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			if ( function_exists( 'wp_die' ) ) {
 				wp_die(
 					esc_html__( 'You are not allowed to manage WPEssential custom post types.', 'wpessential' ),
@@ -130,47 +160,73 @@ final class CustomPostTypeAdminController {
 
 		[$definitions, $readError] = $this->readDefinitions();
 		$bootstrap                 = [
-			'surface'     => 'custom-post-types',
-			'ajaxUrl'     => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
-			'ajaxAction'  => $this->ajaxAction,
-			'routes'      => [
-				'list'     => [
+			'surface'                => 'custom-post-types',
+			'supportArgumentSchemas' => $this->runtimeProviders->supportArgumentCatalog(),
+			'ajaxUrl'                => function_exists( 'admin_url' ) ? admin_url( 'admin-ajax.php' ) : '',
+			'ajaxAction'             => $this->ajaxAction,
+			'routes'                 => [
+				'exportPhp'       => [
+					'type'  => 'cpt.export_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.export_php' ),
+				],
+				'emailPhp'        => [
+					'type'  => 'cpt.email_php',
+					'nonce' => $this->ajax->createNonce( 'cpt.email_php' ),
+				],
+				'revisionInfo'    => [
+					'type'  => 'cpt.revision_info',
+					'nonce' => $this->ajax->createNonce( 'cpt.revision_info' ),
+				],
+				'restoreRevision' => [
+					'type'  => 'cpt.restore_revision',
+					'nonce' => $this->ajax->createNonce( 'cpt.restore_revision' ),
+				],
+				'importPreview'   => [
+					'type'  => 'cpt.cptui_preview',
+					'nonce' => $this->ajax->createNonce( 'cpt.cptui_preview' ),
+				],
+				'importCommit'    => [
+					'type'  => 'cpt.cptui_commit',
+					'nonce' => $this->ajax->createNonce( 'cpt.cptui_commit' ),
+				],
+				'list'            => [
 					'type'  => 'cpt.list',
 					'nonce' => $this->ajax->createNonce( 'cpt.list' ),
 				],
-				'validate' => [
+				'validate'        => [
 					'type'  => 'cpt.validate',
 					'nonce' => $this->ajax->createNonce( 'cpt.validate' ),
 				],
-				'save'     => [
+				'save'            => [
 					'type'  => 'cpt.save',
 					'nonce' => $this->ajax->createNonce( 'cpt.save' ),
 				],
-				'status'   => [
+				'status'          => [
 					'type'  => 'cpt.status',
 					'nonce' => $this->ajax->createNonce( 'cpt.status' ),
 				],
-				'delete'   => [
+				'delete'          => [
 					'type'  => 'cpt.delete',
 					'nonce' => $this->ajax->createNonce( 'cpt.delete' ),
 				],
-				'trash'    => [
+				'trash'           => [
 					'type'  => 'cpt.trash',
 					'nonce' => $this->ajax->createNonce( 'cpt.trash' ),
 				],
-				'restore'  => [
+				'restore'         => [
 					'type'  => 'cpt.restore',
 					'nonce' => $this->ajax->createNonce( 'cpt.restore' ),
 				],
-				'lock'     => [
+				'lock'            => [
 					'type'  => 'cpt.lock',
 					'nonce' => $this->ajax->createNonce( 'cpt.lock' ),
 				],
 			],
-			'definitions' => $definitions,
-			'view'        => $view,
-			'listUrl'     => AdminUrl::page( self::LIST_SLUG ),
-			'editorUrl'   => AdminUrl::page( self::PAGE_SLUG ),
+			'definitions'            => $definitions,
+			'registeredPostTypeKeys' => function_exists( 'get_post_types' ) ? array_values( get_post_types( [], 'names' ) ) : [],
+			'view'                   => $view,
+			'listUrl'                => AdminUrl::page( self::LIST_SLUG ),
+			'editorUrl'              => AdminUrl::page( self::PAGE_SLUG ),
 		];
 		$json                      = function_exists( 'wp_json_encode' )
 			? wp_json_encode( $bootstrap, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT )
@@ -181,12 +237,17 @@ final class CustomPostTypeAdminController {
 		echo Shell::topbar( self::PAGE_SLUG ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 		echo '<section id="wpessential-admin-root" class="wpe-ui-builder" data-wpessential-surface="custom-post-types" aria-labelledby="wpessential-cpt-title">';
 		echo '<div class="wpe-ui-page-header"><div><p class="wpe-ui-eyebrow">' . esc_html__( 'Content modeling', 'wpessential' ) . '</p>';
-		echo '<h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
-		echo '<p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div>';
+		echo '<div class="wpe-ui-page-title-row"><h1 id="wpessential-cpt-title">' . esc_html__( 'Custom Post Types', 'wpessential' ) . '</h1>';
+		if ( $view === 'list' ) {
+			echo Check::render( __( 'All', 'wpessential' ), [ 'id' => 'wpessential-cpt-show-default' ], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit component escapes output.
+			$addNewUrl = AdminUrl::page( self::PAGE_SLUG );
+			$controls  = BuilderListActions::render( 'cpt', $addNewUrl, '', __( 'Import CPT UI JSON', 'wpessential' ) );
+			echo $controls; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon and Button components escape their text and attributes.
+		}
 		$action = $view === 'list'
-			? Button::link( __( 'Add new post type', 'wpessential' ), AdminUrl::page( self::PAGE_SLUG ) )
-			: Button::link( __( '‹ All post types', 'wpessential' ), AdminUrl::page( self::LIST_SLUG ), 'ghost' );
-		echo $action . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+			? ''
+			: '<a class="wpe-ui-button wpe-ui-button--ghost wpe-ui-builder-back" href="' . esc_url( AdminUrl::page( self::LIST_SLUG ) ) . '">' . Icon::render( 'back', 20 ) . esc_html__( 'All post types', 'wpessential' ) . '</a>';
+		echo $action . '</div><p class="wpe-ui-page-header__desc">' . esc_html__( 'Create and manage WPEssential post types. Every change is revision-safe and runs through the shared policy and ability layer.', 'wpessential' ) . '</p></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
 
 		if ( $readError !== null ) {
 			echo '<div class="notice notice-error inline" role="alert"><p>' . esc_html( $readError ) . '</p></div>';
@@ -194,9 +255,12 @@ final class CustomPostTypeAdminController {
 
 		echo '<div id="wpessential-cpt-notice" class="notice inline wpessential-cpt-notice" role="status" aria-live="polite" hidden><p></p></div>';
 		echo '<div class="wpe-ui-builder__layout wpe-ui-builder__layout--' . esc_attr( $view ) . '">';
+		echo BuilderLoading::render(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped shared loading state.
 		if ( $view === 'list' ) {
 			$this->existing?->renderPage();
 			$this->renderDefinitions( $definitions );
+		} elseif ( isset( $_GET['existing'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only editor selection.
+			$this->existing?->renderPage();
 		} else {
 			$this->renderEditor();
 		}
@@ -208,388 +272,36 @@ final class CustomPostTypeAdminController {
 	}
 
 	private function renderEditor(): void {
-		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-builder__editor" aria-labelledby="wpessential-cpt-editor-title">';
-		echo '<div class="wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'file', 20 ) . '</span><h2 id="wpessential-cpt-editor-title">' . esc_html__( 'Add custom post type', 'wpessential' ) . '</h2></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<form id="wpessential-cpt-form">';
-		echo '<input type="hidden" id="wpessential-cpt-id" value="">';
-		echo '<input type="hidden" id="wpessential-cpt-revision" value="">';
-		echo Levels::render( 'cpt', __( 'Essential controls are shown: the settings most sites need. Advanced and Expert values you saved stay as they are.', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<h3 class="wpe-ui-builder__section">' . esc_html__( 'Basics', 'wpessential' ) . '</h3>';
-		echo '<p class="wpe-ui-muted">' . esc_html__( 'What are you adding? For example Books, Events or Team members.', 'wpessential' ) . '</p>';
-		echo '<div class="wpessential-cpt-grid wpe-ui-field-grid">';
-		$this->renderTextField( 'wpessential-cpt-name', __( 'Plural name', 'wpessential' ), 'name', 'Books', true );
-		$this->renderTextField( 'wpessential-cpt-singular', __( 'Singular name', 'wpessential' ), 'singular_name', 'Book', true );
-		$this->renderTextField( 'wpessential-cpt-key', __( 'Post type key', 'wpessential' ), 'post_type_key', 'book', true, __( 'Filled in from the singular name. Lowercase, up to 20 characters; it cannot change after saving.', 'wpessential' ) );
-		$this->renderTextField( 'wpessential-cpt-description', __( 'Description', 'wpessential' ), 'description', '', false );
-		echo '</div>';
-
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Behavior', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'Public: visitors can see these on the website. Show in REST API: needed for the block editor. Hierarchical: items can have parents, like Pages. Has archive: a listing page such as /books/.', 'wpessential' ) . '</p>';
-		$this->renderCheckbox( 'wpessential-cpt-public', __( 'Public', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-rest', __( 'Show in REST API', 'wpessential' ), true );
-		$this->renderCheckbox( 'wpessential-cpt-hierarchical', __( 'Hierarchical', 'wpessential' ), false );
-		$this->renderCheckbox( 'wpessential-cpt-archive', __( 'Has archive', 'wpessential' ), false );
-		echo '</fieldset>';
-
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Editor supports', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'The boxes shown on the edit screen.', 'wpessential' ) . '</p>';
-		foreach ( [
-			'title'           => __( 'Title', 'wpessential' ),
-			'editor'          => __( 'Editor', 'wpessential' ),
-			'thumbnail'       => __( 'Featured image', 'wpessential' ),
-			'excerpt'         => __( 'Excerpt', 'wpessential' ),
-			'custom-fields'   => __( 'Custom fields', 'wpessential' ),
-			'comments'        => __( 'Comments', 'wpessential' ),
-			'revisions'       => __( 'Revisions', 'wpessential' ),
-			'page-attributes' => __( 'Page attributes', 'wpessential' ),
-			'author'          => __( 'Author', 'wpessential' ),
-			'trackbacks'      => __( 'Trackbacks', 'wpessential' ),
-			'post-formats'    => __( 'Post formats', 'wpessential' ),
-			'autosave'        => __( 'Autosave', 'wpessential' ),
-		] as $support => $label ) {
-			$checked = in_array( $support, [ 'title', 'editor' ], true );
-			if ( $support === 'custom-fields' ) {
-				echo '<span class="wpe-ui-checks__more" data-wpessential-cpt-tier-min="advanced" hidden>';
-			}
-			echo Check::render( $label, [ 'data-wpessential-cpt-support' => $support ], $checked ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		}
-		echo '</span></fieldset>';
-
-		echo '<fieldset class="wpessential-cpt-options wpe-ui-checks"><legend class="wpe-ui-builder__section">' . esc_html__( 'Protection', 'wpessential' ) . '</legend>';
-		echo '<p class="wpe-ui-muted wpe-ui-checks__hint">' . esc_html__( 'A locked entry cannot be deleted until the lock is turned off.', 'wpessential' ) . '</p>';
-		echo Check::render( __( 'Lock this entry', 'wpessential' ), [ 'id' => 'wpessential-cpt-locked' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '</fieldset>';
-
-		echo $this->renderAdvanced(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-
-		echo '<p class="wpe-ui-field"><label for="wpessential-cpt-status">' . esc_html__( 'Lifecycle status', 'wpessential' ) . '</label>';
-		echo '<select id="wpessential-cpt-status">';
-		foreach ( [
-			'draft'     => __( 'Draft', 'wpessential' ),
-			'published' => __( 'Published', 'wpessential' ),
-			'disabled'  => __( 'Disabled', 'wpessential' ),
-			'archived'  => __( 'Archived', 'wpessential' ),
-		] as $value => $label ) {
-			echo '<option value="' . esc_attr( $value ) . '">' . esc_html( $label ) . '</option>';
-		}
-		echo '</select></p>';
-
-		echo '<div id="wpessential-cpt-validation" class="wpessential-cpt-validation" role="status" aria-live="polite" aria-labelledby="wpessential-cpt-validation-title" hidden>';
-		echo '<h3 id="wpessential-cpt-validation-title">' . esc_html__( 'Validation report', 'wpessential' ) . '</h3>';
-		echo '<p data-wpessential-cpt-validation-summary></p>';
-		echo '<ul data-wpessential-cpt-validation-issues></ul>';
-		echo '<details data-wpessential-cpt-effective-args-wrap hidden><summary>' . esc_html__( 'Effective register_post_type() arguments', 'wpessential' ) . '</summary><pre data-wpessential-cpt-effective-args></pre></details>';
-		echo '</div>';
-
-		echo '<div class="wpe-ui-builder__actions">';
-		$html = Button::button(
-			__( 'Cancel edit', 'wpessential' ),
-			'ghost',
-			[
-				'id'     => 'wpessential-cpt-cancel',
-				'hidden' => true,
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Validate', 'wpessential' ), 'secondary', [ 'id' => 'wpessential-cpt-validate' ] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		$html = Button::button(
-			__( 'Save custom post type', 'wpessential' ),
-			'primary',
-			[
-				'type' => 'submit',
-				'id'   => 'wpessential-cpt-save',
-			]
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '</div>';
-		echo '</form>';
-		echo '</section>';
+		echo BuilderEditorScreen::render( CustomPostTypeEditorConfig::make( $this->adminMenuChoices(), $this->runtimeProviders->catalog(), self::dashicons() ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared renderer escapes the configuration.
 	}
 
-	private const DASHICONS = [ 'admin-post', 'admin-page', 'admin-media', 'admin-links', 'admin-comments', 'admin-users', 'admin-tools', 'admin-generic', 'admin-home', 'admin-site', 'book', 'book-alt', 'portfolio', 'products', 'cart', 'store', 'calendar', 'calendar-alt', 'clock', 'location', 'location-alt', 'building', 'groups', 'businessperson', 'id', 'awards', 'star-filled', 'heart', 'format-gallery', 'format-image', 'format-video', 'format-audio', 'format-quote', 'format-chat', 'media-document', 'clipboard', 'list-view', 'feedback', 'testimonial', 'megaphone', 'tickets-alt', 'welcome-learn-more', 'lightbulb', 'hammer', 'car', 'airplane', 'food', 'pets', 'palmtree', 'tag', 'category', 'archive', 'database', 'shield', 'lock', 'email', 'phone', 'money-alt', 'chart-bar' ];
-
-	private const CAPABILITY_KEYS = [ 'edit_post', 'read_post', 'delete_post', 'edit_posts', 'edit_others_posts', 'delete_posts', 'publish_posts', 'read_private_posts', 'create_posts', 'delete_private_posts', 'delete_published_posts', 'delete_others_posts', 'edit_private_posts', 'edit_published_posts' ];
-
-	/**
-	 * Every remaining CustomPostTypeDefinitionProjector option, grouped like the option contract
-	 * (cpt.json). Each control is read by admin-ui/src/cpt-options.ts through data-wpessential-cpt-opt
-	 * and data-kind; "Default" leaves the key out so the projector default applies.
-	 */
-	private function renderAdvanced(): string {
-		$tri      = static fn ( string $key, string $label, string $help = '' ): string => Field::select(
-			'wpessential-cpt-opt-' . $key,
-			$label,
-			[
-				''      => __( 'Default (WordPress)', 'wpessential' ),
-				'true'  => __( 'Yes', 'wpessential' ),
-				'false' => __( 'No', 'wpessential' ),
-			],
-			'',
-			[
-				'data-wpessential-cpt-opt' => $key,
-				'data-kind'                => 'tri',
-			],
-			$help
-		);
-		$text     = static fn ( string $key, string $label, string $placeholder = '', string $help = '', string $kind = 'text' ): string => Field::input(
-			'wpessential-cpt-opt-' . $key,
-			$label,
-			[
-				'type'                     => $kind === 'int' ? 'number' : 'text',
-				'min'                      => $kind === 'int' ? '0' : null,
-				'max'                      => $kind === 'int' ? '999' : null,
-				'placeholder'              => $placeholder,
-				'data-wpessential-cpt-opt' => $key,
-				'data-kind'                => $kind,
-			],
-			$help
-		);
-		$boolText = static fn ( string $key, string $label, string $customLabel, string $placeholder, string $help = '' ): string => Field::select(
-			'wpessential-cpt-opt-' . $key,
-			$label,
-			[
-				''       => __( 'Default (WordPress)', 'wpessential' ),
-				'true'   => __( 'Yes', 'wpessential' ),
-				'false'  => __( 'No', 'wpessential' ),
-				'custom' => $customLabel,
-			],
-			'',
-			[
-				'data-wpessential-cpt-opt' => $key,
-				'data-kind'                => 'bool-text',
-			],
-			$help
-		) . Field::input(
-			'wpessential-cpt-opt-' . $key . '-custom',
-			$customLabel,
-			[
-				'placeholder'                     => $placeholder,
-				'data-wpessential-cpt-opt-custom' => $key,
-			]
-		);
-		$section  = static fn ( string $tier, string $title, string $desc, string $body ): string => '<section class="wpe-ui-builder__group" data-wpessential-cpt-tier-min="' . esc_attr( $tier ) . '" hidden><h3 class="wpe-ui-builder__section">' . esc_html( $title ) . '</h3>'
-			. '<p class="wpe-ui-muted">' . esc_html( $desc ) . '</p><div class="wpe-ui-field-grid">' . $body . '</div></section>';
-
-		$icons = [ '' => __( 'Default (Posts icon)', 'wpessential' ) ];
-		foreach ( self::DASHICONS as $icon ) {
-			$icons[ 'dashicons-' . $icon ] = ucwords( str_replace( '-', ' ', $icon ) );
-		}
-		$icons['none'] = __( 'No icon', 'wpessential' );
-		$yesNo         = [
-			''      => __( 'Default', 'wpessential' ),
-			'true'  => __( 'Yes', 'wpessential' ),
-			'false' => __( 'No', 'wpessential' ),
-		];
-
-		// Advanced: where it appears.
-		$html = $section(
-			'advanced',
-			__( 'Where it appears', 'wpessential' ),
-			__( 'The admin menu, navigation menus, the admin bar and site search.', 'wpessential' ),
-			Field::select(
-				'wpessential-cpt-opt-menu_icon',
-				__( 'Menu icon', 'wpessential' ),
-				$icons,
-				'',
-				[
-					'data-wpessential-cpt-opt' => 'menu_icon',
-					'data-kind'                => 'text',
-				]
-			)
-			. $text( 'menu_position', __( 'Menu position', 'wpessential' ), '25', __( '0–999. 5 is below Posts, 20 below Pages.', 'wpessential' ), 'int' )
-			. $tri( 'show_ui', __( 'Show admin screens', 'wpessential' ), __( 'The list and edit screens in the dashboard.', 'wpessential' ) )
-			. $boolText( 'show_in_menu', __( 'Show in admin menu', 'wpessential' ), __( 'Under another menu', 'wpessential' ), 'tools.php' )
-			. $tri( 'show_in_nav_menus', __( 'Available in navigation menus', 'wpessential' ) )
-			. $tri( 'show_in_admin_bar', __( 'Show in the admin bar "New" menu', 'wpessential' ) )
-			. $tri( 'exclude_from_search', __( 'Exclude from front-end search', 'wpessential' ) )
-			. $tri( 'publicly_queryable', __( 'Publicly queryable', 'wpessential' ), __( 'Off hides single pages and archives from visitors while keeping the admin screens.', 'wpessential' ) )
-		);
-
-		// Advanced: web address.
-		$html .= $section(
-			'advanced',
-			__( 'Web address', 'wpessential' ),
-			__( 'How the archive and single pages are reached, for example /books/ and /books/my-book/.', 'wpessential' ),
-			Field::input(
-				'wpessential-cpt-archive-slug',
-				__( 'Archive slug', 'wpessential' ),
-				[ 'placeholder' => 'books' ],
-				__( 'Used when "Has archive" is on; empty uses the post type key.', 'wpessential' )
-			)
-			. Field::select(
-				'wpessential-cpt-opt-rewrite',
-				__( 'Pretty permalinks', 'wpessential' ),
-				[
-					''       => __( 'Default (on, key as slug)', 'wpessential' ),
-					'false'  => __( 'Off', 'wpessential' ),
-					'custom' => __( 'Custom', 'wpessential' ),
-				],
-				'',
-				[
-					'data-wpessential-cpt-opt' => 'rewrite',
-					'data-kind'                => 'rewrite',
-				]
-			)
-			. Field::input(
-				'wpessential-cpt-rewrite-slug',
-				__( 'Permalink slug', 'wpessential' ),
-				[
-					'placeholder'                  => 'library/books',
-					'data-wpessential-cpt-rewrite' => 'slug',
-				],
-				__( 'Used when Pretty permalinks is Custom.', 'wpessential' )
-			)
-			. Field::select(
-				'wpessential-cpt-opt-permalink',
-				__( 'URL format', 'wpessential' ),
-				[
-					''          => __( 'Default: /books/my-book/', 'wpessential' ),
-					'hide_base' => __( 'Hide the base: /my-book/', 'wpessential' ),
-					'custom'    => __( 'Custom pattern', 'wpessential' ),
-				],
-				'',
-				[
-					'data-wpessential-cpt-opt' => 'permalink',
-					'data-kind'                => 'permalink',
-				],
-				__( 'Like Settings → Permalinks. With the base hidden, a page or post with the same name always wins.', 'wpessential' )
-			)
-			. Field::input(
-				'wpessential-cpt-permalink-pattern',
-				__( 'URL pattern', 'wpessential' ),
-				[ 'placeholder' => 'books/%book_genre%/%postname%' ],
-				__( 'End with the post name tag. Tags you can use:', 'wpessential' ) . ' %postname% %year% %monthnum% %day% %author% %your_taxonomy_key%'
-			)
-			. $boolText( 'query_var', __( 'Query variable', 'wpessential' ), __( 'Custom query variable', 'wpessential' ), 'book' )
-			. '<div class="wpe-ui-field" aria-live="polite"><strong>' . esc_html__( 'Example URL preview', 'wpessential' ) . '</strong><p class="wpe-ui-muted" data-wpessential-cpt-url-preview></p></div>'
-		);
-
-		$taxonomies = '';
-		if ( function_exists( 'get_taxonomies' ) ) {
-			foreach ( get_taxonomies( [ 'show_ui' => true ], 'objects' ) as $taxonomy ) {
-				$taxonomies .= Check::render( (string) $taxonomy->label . ' (' . $taxonomy->name . ')', [ 'data-wpessential-cpt-taxonomy' => $taxonomy->name ] );
+	/** @return list<string> */
+	private static function dashicons(): array {
+		$cssFile = ABSPATH . 'wp-includes/css/dashicons.css';
+		if ( is_readable( $cssFile ) ) {
+			$css = file_get_contents( $cssFile ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- Read local WordPress core CSS to expose its supported icon set.
+			if ( is_string( $css ) && preg_match_all( '/\.dashicons-([a-z0-9-]+):before/i', $css, $matches ) ) {
+				$icons = array_values( array_unique( $matches[1] ) );
+				sort( $icons );
+				return $icons;
 			}
 		}
-		$html .= '<section class="wpe-ui-builder__group" data-wpessential-cpt-tier-min="advanced" hidden><h3 class="wpe-ui-builder__section">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</h3>'
-			. '<p class="wpe-ui-muted">' . esc_html__( 'Categories, tags or your own taxonomies to use with this post type.', 'wpessential' ) . '</p>'
-			. '<div class="wpe-ui-checks">' . ( $taxonomies !== '' ? $taxonomies : '<span class="wpe-ui-muted">' . esc_html__( 'No taxonomies found.', 'wpessential' ) . '</span>' ) . '</div></section>';
-
-		$labels = $tri( 'automatic_labels', __( 'Generate missing labels automatically', 'wpessential' ) );
-		foreach ( CustomPostTypeDefinitionProjector::LABEL_KEYS as $key ) {
-			$labels .= Field::input(
-				'wpessential-cpt-label-' . $key,
-				ucfirst( str_replace( '_', ' ', $key ) ),
-				[ 'data-wpessential-cpt-label' => $key ]
-			);
-		}
-		$html .= $section(
-			'advanced',
-			__( 'Labels', 'wpessential' ),
-			__( 'The words WordPress shows for this post type. Empty labels are written for you from the names.', 'wpessential' ),
-			$labels
-		);
-
-		$html .= $section(
-			'advanced',
-			__( 'Permissions, export & REST', 'wpessential' ),
-			__( 'Who can edit, what happens on export or when a user is deleted, and the REST address.', 'wpessential' ),
-			Field::input(
-				'wpessential-cpt-opt-capability_type',
-				__( 'Capability type (singular)', 'wpessential' ),
-				[
-					'placeholder'              => 'book',
-					'data-wpessential-cpt-opt' => 'capability_type',
-					'data-kind'                => 'pair',
-				],
-				__( 'Empty uses the same permissions as Posts.', 'wpessential' )
-			)
-			. Field::input(
-				'wpessential-cpt-capability-plural',
-				__( 'Capability type (plural)', 'wpessential' ),
-				[ 'placeholder' => 'books' ],
-				__( 'Optional. Empty adds an "s".', 'wpessential' )
-			)
-			. $tri( 'can_export', __( 'Include in Tools → Export', 'wpessential' ) )
-			. $tri( 'delete_with_user', __( 'Delete posts with their author', 'wpessential' ) )
-			. $text( 'rest_base', __( 'REST base', 'wpessential' ), 'books', __( 'Used when "Show in REST API" is on.', 'wpessential' ) )
-		);
-
-		// Expert: developer settings.
-		$developer  = $text( 'rest_namespace', __( 'REST namespace', 'wpessential' ), 'wp/v2' );
-		$developer .= Field::input(
-			'wpessential-cpt-opt-template',
-			__( 'Block template', 'wpessential' ),
-			[
-				'placeholder'              => 'core/heading, core/paragraph',
-				'data-wpessential-cpt-opt' => 'template',
-				'data-kind'                => 'list',
-			],
-			__( 'Blocks every new post starts with, separated by commas. Needed before you lock the template.', 'wpessential' )
-		);
-		$developer .= Field::select(
-			'wpessential-cpt-opt-template_lock',
-			__( 'Block template lock', 'wpessential' ),
-			[
-				''            => __( 'Default (not locked)', 'wpessential' ),
-				'all'         => __( 'All: blocks cannot be moved, added or removed', 'wpessential' ),
-				'insert'      => __( 'Insert: blocks can be moved but not added or removed', 'wpessential' ),
-				'contentOnly' => __( 'Content only: only the text and media can change', 'wpessential' ),
-			],
-			'',
-			[
-				'data-wpessential-cpt-opt' => 'template_lock',
-				'data-kind'                => 'text',
-			],
-			__( 'How much editors can change the block layout of new posts.', 'wpessential' )
-		);
-		foreach ( [
-			'with_front' => __( 'Prefix with the permalink front base', 'wpessential' ),
-			'feeds'      => __( 'Feed permalinks', 'wpessential' ),
-			'pages'      => __( 'Paged permalinks', 'wpessential' ),
-		] as $key => $label ) {
-			$developer .= Field::select( 'wpessential-cpt-rewrite-' . $key, $label, $yesNo, '', [ 'data-wpessential-cpt-rewrite' => $key ], __( 'Used when Pretty permalinks is Custom.', 'wpessential' ) );
-		}
-		$html .= $section(
-			'expert',
-			__( 'Developer settings', 'wpessential' ),
-			__( 'REST namespace and permalink details. Leave on Default unless you know you need them.', 'wpessential' ),
-			$developer
-		);
-
-		$caps = $tri( 'map_meta_cap', __( 'Map meta capabilities', 'wpessential' ), __( 'Lets WordPress check per-post permissions (editing others\' posts and so on).', 'wpessential' ) );
-		foreach ( self::CAPABILITY_KEYS as $cap ) {
-			$caps .= Field::input(
-				'wpessential-cpt-cap-' . $cap,
-				$cap,
-				[ 'data-wpessential-cpt-cap' => $cap ]
-			);
-		}
-		$html .= $section(
-			'expert',
-			__( 'Capability map', 'wpessential' ),
-			__( 'Rename individual capabilities. Leave empty to use the ones made from the capability type.', 'wpessential' ),
-			$caps
-		);
-
-		return $html;
+		return [ 'admin-post', 'admin-page', 'admin-media', 'admin-links', 'admin-comments', 'admin-users', 'admin-tools', 'admin-generic', 'admin-home', 'admin-site', 'book', 'book-alt', 'portfolio', 'products', 'cart', 'store', 'calendar', 'calendar-alt', 'clock', 'location', 'location-alt', 'building', 'groups', 'businessperson', 'id', 'awards', 'star-filled', 'heart', 'format-gallery', 'format-image', 'format-video', 'format-audio', 'format-quote', 'format-chat', 'media-document', 'clipboard', 'list-view', 'feedback', 'testimonial', 'megaphone', 'tickets-alt', 'welcome-learn-more', 'lightbulb', 'hammer', 'car', 'airplane', 'food', 'pets', 'palmtree', 'tag', 'category', 'archive', 'database', 'shield', 'lock', 'email', 'phone', 'money-alt', 'chart-bar' ];
 	}
+
 
 	/** @param list<array<string,mixed>> $definitions */
 	private function renderDefinitions( array $definitions ): void {
 		echo '<section class="wpessential-cpt-panel wpe-ui-panel wpe-ui-panel--flush wpe-ui-builder__list" aria-labelledby="wpessential-cpt-list-title">';
-		echo '<div class="wpessential-cpt-list-heading wpe-ui-panel__head"><span class="wpe-ui-icon">' . Icon::render( 'layers', 20 ) . '</span><h2 id="wpessential-cpt-list-title">' . esc_html__( 'Saved custom post types', 'wpessential' ) . '</h2>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo Button::button( __( 'Refresh', 'wpessential' ), 'ghost', [ 'id' => 'wpessential-cpt-refresh' ], true, 'refresh' ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-		echo '<table class="widefat striped" id="wpessential-cpt-table" aria-label="' . esc_attr__( 'Saved custom post types', 'wpessential' ) . '" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '">';
-		echo '<thead><tr><th scope="col">' . esc_html__( 'Name', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Key', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Taxonomies', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Status', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Revision', 'wpessential' ) . '</th><th scope="col">' . esc_html__( 'Actions', 'wpessential' ) . '</th></tr></thead>';
+		echo '<span id="wpessential-cpt-list-title" class="screen-reader-text">' . esc_html__( 'Custom post type definitions', 'wpessential' ) . '</span>';
+		echo '<table class="widefat striped" id="wpessential-cpt-table" data-wpessential-cpt-taxonomies="' . esc_attr( (string) wp_json_encode( self::taxonomyLabels( $definitions ) ) ) . '" data-wpessential-cpt-taxonomy-links="' . esc_attr( (string) wp_json_encode( self::taxonomyLinks( $definitions ) ) ) . '" data-wpessential-cpt-counts="' . esc_attr( (string) wp_json_encode( self::postCounts( $definitions ) ) ) . '">';
+		echo BuilderListHeader::registration( 'taxonomies', __( 'Taxonomies', 'wpessential' ), 'posts', __( 'Posts', 'wpessential' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Header escapes keys and labels.
 		echo '<tbody id="wpessential-cpt-rows">';
 		foreach ( $definitions as $definition ) {
 			$this->renderDefinitionRow( $definition );
 		}
 		// WordPress, theme and plugin ones sit in the same table, locked against deletion.
 		$this->existing?->renderRows( array_values( array_filter( array_map( static fn ( array $definition ): mixed => $definition['payload']['post_type_key'] ?? null, $definitions ), 'is_string' ) ) );
-		if ( $definitions === [] ) {
-			echo '<tr data-wpessential-cpt-empty><td colspan="6">' . esc_html__( 'No custom post types have been created yet.', 'wpessential' ) . '</td></tr>';
-		}
 		echo '</tbody></table>';
 		echo '</section>';
 	}
@@ -622,6 +334,58 @@ final class CustomPostTypeAdminController {
 		return $out;
 	}
 
+	/** @param list<array<string,mixed>> $definitions @return array<string,list<array{label:string,url:string,count:int}>> */
+	public static function taxonomyLinks( array $definitions ): array {
+		$out = [];
+		foreach ( $definitions as $definition ) {
+			$payload = is_array( $definition['payload'] ?? null ) ? $definition['payload'] : [];
+			$key     = is_string( $payload['post_type_key'] ?? null ) ? $payload['post_type_key'] : '';
+			if ( $key === '' ) {
+				continue;
+			}
+			$items = [];
+			foreach ( function_exists( 'get_object_taxonomies' ) ? get_object_taxonomies( $key, 'objects' ) : [] as $taxonomy ) {
+				$count   = function_exists( 'get_terms' )
+					? get_terms(
+						[
+							'taxonomy'   => $taxonomy->name,
+							'hide_empty' => false,
+							'fields'     => 'count',
+						]
+					)
+					: 0;
+				$url     = add_query_arg(
+					[
+						'taxonomy'  => $taxonomy->name,
+						'post_type' => $key,
+					],
+					admin_url( 'edit-tags.php' )
+				);
+				$items[] = [
+					'label' => (string) $taxonomy->label,
+					'url'   => $url,
+					'count' => is_numeric( $count ) ? (int) $count : 0,
+				];
+			}
+			$out[ $key ] = $items;
+		}
+		return $out;
+	}
+
+	/** @param list<array<string,mixed>> $definitions @return array<string,int> */
+	private static function postCounts( array $definitions ): array {
+		$counts = [];
+		foreach ( $definitions as $definition ) {
+			$key = is_string( $definition['payload']['post_type_key'] ?? null ) ? $definition['payload']['post_type_key'] : '';
+			if ( $key === '' || ! function_exists( 'wp_count_posts' ) ) {
+				continue;
+			}
+			$statuses       = wp_count_posts( $key );
+			$counts[ $key ] = is_object( $statuses ) ? array_sum( array_map( 'intval', get_object_vars( $statuses ) ) ) : 0;
+		}
+		return $counts;
+	}
+
 	public static function statusPill( string $status ): string {
 		$tones = [
 			'published' => 'running',
@@ -630,7 +394,12 @@ final class CustomPostTypeAdminController {
 			'archived'  => 'locked',
 		];
 
-		return StatusPill::render( $tones[ $status ] ?? 'off', ucfirst( $status ) );
+		$label = match ( $status ) {
+			'published' => __( 'Active', 'wpessential' ),
+			'disabled'  => __( 'Inactive', 'wpessential' ),
+			default     => ucfirst( $status ),
+		};
+		return StatusPill::render( $tones[ $status ] ?? 'off', $label );
 	}
 
 	/** @param array<string,mixed> $definition */
@@ -641,50 +410,43 @@ final class CustomPostTypeAdminController {
 		$key      = is_string( $payload['post_type_key'] ?? null ) ? $payload['post_type_key'] : '';
 		$status   = is_string( $definition['status'] ?? null ) ? $definition['status'] : '';
 		$revision = is_int( $definition['revision'] ?? null ) ? $definition['revision'] : 0;
-
 		echo '<tr data-wpessential-cpt-row="' . esc_attr( $id ) . '">';
-		echo '<td><strong>' . esc_html( $name ) . '</strong></td>';
-		echo '<td><code>' . esc_html( $key ) . '</code></td>';
-		echo '<td>' . esc_html( self::taxonomyLabels( [ $definition ] )[ $key ] ?? '' ) . '</td>';
-		echo '<td>' . self::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
-		echo '<td>' . esc_html( (string) $revision ) . '</td>';
-		echo '<td><button type="button" class="button button-small" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> ';
+		echo '<td data-wpe-column="name"><strong>' . esc_html( $name ) . '</strong>' . ( $status === 'disabled' ? ' <span class="wpe-ui-inactive-badge">' . Icon::render( 'eye-off', 16 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
+		echo '<div class="wpe-ui-row-actions"><button type="button" data-wpessential-cpt-edit="' . esc_attr( $id ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		if ( $status === 'published' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Disable', 'wpessential' ) . '</button> ';
+			echo '<button type="button" data-wpessential-cpt-status="disabled" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Deactivate', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		} else {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Publish', 'wpessential' ) . '</button> ';
+			echo '<button type="button" data-wpessential-cpt-status="published" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Activate', 'wpessential' ) . '</button> <span aria-hidden="true">|</span> ';
 		}
 		if ( $status !== 'archived' ) {
-			echo '<button type="button" class="button button-small" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
+			echo '<button type="button" data-wpessential-cpt-status="archived" data-wpessential-cpt-id="' . esc_attr( $id ) . '">' . esc_html__( 'Archive', 'wpessential' ) . '</button>';
 		}
-		echo '</td>';
+		echo '</div></td>';
+		echo '<td data-wpe-column="description">' . esc_html( is_string( $payload['description'] ?? null ) ? $payload['description'] : '' ) . '</td><td data-wpe-column="key"><code>' . esc_html( $key ) . '</code></td>';
+		echo '<td data-wpe-column="taxonomies">' . esc_html( self::taxonomyLabels( [ $definition ] )[ $key ] ?? '' ) . '</td><td data-wpe-column="fields">—</td>';
+		$count = function_exists( 'wp_count_posts' ) ? wp_count_posts( $key ) : null;
+		echo '<td data-wpe-column="posts">' . esc_html( (string) ( is_object( $count ) ? array_sum( array_map( 'intval', get_object_vars( $count ) ) ) : 0 ) ) . '</td><td data-wpe-column="revision">' . esc_html( (string) $revision ) . '</td>';
+		echo '<td data-wpe-column="by">' . esc_html( is_string( $definition['created_by'] ?? null ) ? $definition['created_by'] : '—' ) . '</td><td data-wpe-column="status">' . self::statusPill( $status ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes its label.
+		echo '<td data-wpe-column="date">' . esc_html( is_string( $definition['updated_at'] ?? null ) ? $definition['updated_at'] : '—' ) . '</td><td data-wpe-column="created">' . esc_html( is_string( $definition['created_at'] ?? null ) ? $definition['created_at'] : '—' ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		echo '</tr>';
 	}
 
-	private function renderTextField(
-		string $id,
-		string $label,
-		string $field,
-		string $placeholder,
-		bool $required,
-		string $help = '',
-	): void {
-		$html = Field::input(
-			$id,
-			$label,
-			[
-				'class'                      => 'regular-text',
-				'data-wpessential-cpt-field' => $field,
-				'placeholder'                => $placeholder,
-				'required'                   => $required,
-			],
-			$help
-		);
-		echo $html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
-	}
-
-	private function renderCheckbox( string $id, string $label, bool $checkedByDefault ): void {
-		echo Check::render( $label, [ 'id' => $id ], $checkedByDefault ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- toolkit components escape their own output.
+	/** @return array<string,string> */
+	private function adminMenuChoices(): array {
+		$choices = [
+			''      => __( 'Default (as admin screens)', 'wpessential' ),
+			'false' => __( 'No menu', 'wpessential' ),
+		];
+		global $menu;
+		if ( is_array( $menu ?? null ) ) {
+			foreach ( $menu as $item ) {
+				if ( ! is_array( $item ) || ! is_string( $item[2] ?? null ) || $item[2] === '' || str_starts_with( $item[2], 'separator' ) ) {
+					continue;
+				}
+				$choices[ $item[2] ] = wp_strip_all_tags( (string) ( $item[0] ?? $item[2] ) );
+			}
+		}
+		return $choices;
 	}
 
 	/** @return array{list<array<string,mixed>>,?string} */

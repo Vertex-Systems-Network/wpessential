@@ -16,6 +16,7 @@ use WPEssential\Platform\Definitions\Definition;
 use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Registrations\RegistrationDefinition;
 use WPEssential\Platform\WordPress\Registrations\RegistrationKind;
+use WPEssential\Platform\WordPress\Registrations\TaxonomyCapabilityAssignments;
 use WPEssential\Platform\WordPress\Registrations\TaxonomyRuntimeProviderRegistry;
 
 final class TaxonomyDefinitionProjector {
@@ -48,14 +49,17 @@ final class TaxonomyDefinitionProjector {
 		'show_in_rest',
 		'rest_base',
 		'rest_namespace',
+		'rest_controller_class',
 		'query_var',
 		'rewrite',
 		// URL format: default, or hide the base (/fiction/ instead of /genre/fiction/).
 		'permalink',
 		'sort',
 		'capabilities',
+		'capability_assignments',
 		'default_term',
 		'args',
+		'custom_arguments',
 		'runtime_providers',
 	];
 
@@ -161,17 +165,40 @@ final class TaxonomyDefinitionProjector {
 		if ( array_key_exists( 'rest_namespace', $payload ) && $payload['rest_namespace'] !== null ) {
 			$args['rest_namespace'] = $this->restNamespace( $payload['rest_namespace'] );
 		}
+		if ( array_key_exists( 'rest_controller_class', $payload ) && $payload['rest_controller_class'] !== null && $payload['rest_controller_class'] !== '' ) {
+			$controller = $this->runtimeProviders->resolveRestControllerClass( $payload['rest_controller_class'] );
+			if ( $controller === null ) {
+				throw new InvalidArgumentException( 'REST Controller Class must be an available WP_REST_Controller class registered by WordPress or a trusted integration.' );
+			}
+			$args['rest_controller_class'] = $controller;
+		}
 		if ( array_key_exists( 'query_var', $payload ) ) {
 			$args['query_var'] = $this->queryVar( $payload['query_var'] );
 		}
 		if ( array_key_exists( 'capabilities', $payload ) ) {
 			$args['capabilities'] = $this->capabilities( $payload['capabilities'] );
 		}
+		$assignments = TaxonomyCapabilityAssignments::validate( $payload['capability_assignments'] ?? [] );
+		if ( $assignments !== [] ) {
+			$args[ TaxonomyCapabilityAssignments::ARG ] = $assignments;
+		}
 		if ( array_key_exists( 'default_term', $payload ) && $payload['default_term'] !== null ) {
 			$args['default_term'] = $this->defaultTerm( $payload['default_term'] );
 		}
 		if ( array_key_exists( 'args', $payload ) && $payload['args'] !== null ) {
 			$args['args'] = $this->objectTermArgs( $payload['args'] );
+		}
+		if ( array_key_exists( 'custom_arguments', $payload ) && $payload['custom_arguments'] !== null ) {
+			$custom = $payload['custom_arguments'];
+			if ( ! is_array( $custom ) || array_diff( array_keys( $custom ), [ 'schema_id', 'values' ] ) !== [] || ! is_string( $custom['schema_id'] ?? null ) || ! is_array( $custom['values'] ?? null ) ) {
+				throw new InvalidArgumentException( 'custom_arguments must contain a registered schema_id and typed values.' );
+			}
+			$typed = $this->runtimeProviders->validateArguments( $custom['schema_id'], $custom['values'] );
+			$existingArgs = $args['args'] ?? [];
+			if ( array_intersect( array_keys( $typed ), array_keys( $existingArgs ) ) !== [] ) {
+				throw new InvalidArgumentException( 'Typed taxonomy arguments cannot replace existing object-term argument keys.' );
+			}
+			$args['args'] = array_merge( $existingArgs, $typed );
 		}
 
 		if ( array_key_exists( 'permalink', $payload ) && $payload['permalink'] !== null ) {

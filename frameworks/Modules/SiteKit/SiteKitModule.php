@@ -42,7 +42,7 @@ final class SiteKitModule implements ModuleInterface {
 		}
 		$routes = $services->has( 'platform.ajax.routes' ) ? $services->get( 'platform.ajax.routes' ) : null;
 		if ( $routes instanceof AjaxRouteRegistry ) {
-			foreach ( [ SiteKitAdmin::AJAX_SAVE, SiteKitAdmin::AJAX_RESET, SiteKitAdmin::AJAX_SNIPPETS ] as $type ) {
+			foreach ( [ SiteKitAdmin::AJAX_SAVE, SiteKitAdmin::AJAX_RESET ] as $type ) {
 				$routes->register( new AjaxRoute( $type, new SiteKitAjaxHandler( $type, $store, $snippets ), NonceOperation::Update, SiteKitAbilities::CAPABILITY ) );
 			}
 		}
@@ -51,7 +51,6 @@ final class SiteKitModule implements ModuleInterface {
 		}
 		( new SiteKitFrontend( $store ) )->register();
 		( new SiteKitContentWidth( $store ) )->register();
-		$snippets->register();
 		( new SiteKitSeo( $store ) )->register();
 		if ( SiteKitElementor::enabled() ) {
 			SiteKitElementor::register();

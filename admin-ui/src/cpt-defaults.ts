@@ -32,7 +32,7 @@ export function refreshCptDefaults(): void {
 	setDefaultText( 'query_var', `Yes, "${ key }"` );
 	setDefaultText( 'can_export', 'Yes' );
 	setDefaultText( 'delete_with_user', ( document.querySelector< HTMLInputElement >( '[data-wpessential-cpt-support="author"]' )?.checked ?? false ) ? 'Yes (supports Author)' : 'Only if it supports Author' );
-	setDefaultText( 'map_meta_cap', value( '[data-wpessential-cpt-opt="capability_type"]' ) === '' ? 'Yes' : 'No' );
+	setDefaultText( 'map_meta_cap', [ '', 'post', 'page' ].includes( value( '[data-wpessential-cpt-opt="capability_type"]' ) ) && ! Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpessential-cpt-cap]' ) ).some( ( input ) => input.value.trim() !== '' ) ? 'Yes' : 'No' );
 	setDefaultText( 'automatic_labels', 'Yes' );
 
 	const placeholders: Record< string, string > = {
@@ -42,7 +42,6 @@ export function refreshCptDefaults(): void {
 		'[data-wpessential-cpt-opt="rest_base"]': key,
 		'[data-wpessential-cpt-opt="rest_namespace"]': 'wp/v2',
 		'[data-wpessential-cpt-opt="capability_type"]': 'post',
-		'[data-wpessential-cpt-opt="menu_position"]': '25 (below Comments)',
 	};
 	for ( const [ selector, text ] of Object.entries( placeholders ) ) {
 		const input = document.querySelector< HTMLInputElement >( selector );

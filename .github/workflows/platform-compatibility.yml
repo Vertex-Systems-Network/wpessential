@@ -13,7 +13,6 @@ on:
   push:
     branches:
       - main
-      - 'implementation/**'
     paths:
       - 'config/product/**'
       - 'frameworks/**'
@@ -42,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"wordpress":"6.9","php":"8.2"},{"wordpress":"7.1","php":"8.5"}]' || '[{"wordpress":"6.9","php":"8.2"},{"wordpress":"6.9","php":"8.3"},{"wordpress":"6.9","php":"8.4"},{"wordpress":"6.9","php":"8.5"},{"wordpress":"7.1","php":"8.2"},{"wordpress":"7.1","php":"8.3"},{"wordpress":"7.1","php":"8.4"},{"wordpress":"7.1","php":"8.5"}]') }}
+        include: ${{ fromJSON(github.event_name == 'pull_request' && '[{"wordpress":"6.9","php":"8.2"},{"wordpress":"7.1","php":"8.5"},{"wordpress":"7.2","php":"8.2"},{"wordpress":"7.2","php":"8.5"}]' || '[{"wordpress":"6.9","php":"8.2"},{"wordpress":"6.9","php":"8.3"},{"wordpress":"6.9","php":"8.4"},{"wordpress":"6.9","php":"8.5"},{"wordpress":"7.1","php":"8.2"},{"wordpress":"7.1","php":"8.3"},{"wordpress":"7.1","php":"8.4"},{"wordpress":"7.1","php":"8.5"},{"wordpress":"7.2","php":"8.2"},{"wordpress":"7.2","php":"8.5"}]') }}
     services:
       mysql:
         image: mysql:8.4
@@ -58,7 +57,7 @@ jobs:
           --health-retries=20
     steps:
       - name: Checkout exact source head
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -160,7 +159,7 @@ jobs:
           --health-retries=20
     steps:
       - name: Checkout exact source head
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false

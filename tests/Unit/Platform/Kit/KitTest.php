@@ -67,6 +67,23 @@ final class KitTest extends TestCase
         self::assertSame([], \WPEssential\Platform\Kit\Groups::preset_declarations('x;}body{', $registry));
     }
 
+    public function testGroupCssPreservesLegacyDesktopAndCanonicalResponsiveValues(): void
+    {
+        $rules = [];
+        \WPEssential\Platform\Kit\Groups::css(
+            ['type' => 'spacing', 'prop' => 'padding', 'selector' => ''],
+            ['top' => ['desktop' => '12px', 'mobile' => '8px'], 'left' => ['desktop' => 3, 'base' => 0]],
+            '#fixture',
+            $rules
+        );
+        self::assertSame(['padding-top:12px', 'padding-left:0px'], $rules['base']['#fixture']);
+        self::assertSame(['padding-top:8px'], $rules['mobile']['#fixture']);
+        self::assertArrayNotHasKey('desktop', $rules);
+        // Elementor continues to target the inner widget markup.
+        self::assertSame('.wpe-container', Kit::defs()['container']['groups']['outerPadding']['selector']);
+        self::assertSame('.wpe-container', Kit::defs()['container']['groups']['outerBorder']['selector']);
+    }
+
     public function testEveryElementDefinitionIsValid(): void
     {
         foreach ( Kit::defs() as $name => $def ) {

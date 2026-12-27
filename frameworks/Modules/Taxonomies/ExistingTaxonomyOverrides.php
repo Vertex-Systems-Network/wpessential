@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace WPEssential\Modules\Taxonomies;
 
+use WPEssential\Platform\Admin\Core\BuilderPermissions;
+
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
@@ -22,7 +24,7 @@ use WPEssential\Platform\Definitions\DefinitionStatus;
 use WPEssential\Platform\WordPress\Abilities\WordPressExecutionContextFactory;
 
 /**
- * Edit, hide, attach and revert taxonomies that WordPress, a theme or another plugin already registers.
+ * Edit, deactivate, attach and revert taxonomies that WordPress, a theme or another plugin already registers.
  *
  * Overrides are layered on through register_taxonomy_args, never a second registration, so
  * reverting (archiving the override) restores the original arguments on the next request.
@@ -181,7 +183,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 		$revert   = ( $input['revert'] ?? false ) === true;
 		$override = $revert ? [] : self::sanitize( is_array( $input['override'] ?? null ) ? $input['override'] : [], $taxonomyKey );
 		if ( is_bool( $input['hidden'] ?? null ) ) {
-			// Hide / Show from the list: keeps every other change of the stored override.
+			// Deactivate / Activate from the list: keeps every other stored override.
 			if ( $input['hidden'] && in_array( $taxonomyKey, self::CORE_LOCKED, true ) ) {
 				throw new InvalidArgumentException( 'This core taxonomy cannot be hidden; WordPress depends on it.' );
 			}
@@ -243,7 +245,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 	}
 
 	public function handleForm(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			wp_die( esc_html__( 'You are not allowed to change taxonomies.', 'wpessential' ), 403 );
 		}
 		check_admin_referer( self::ACTION );
@@ -266,7 +268,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			set_transient( 'wpessential_existing_tax_error_' . get_current_user_id(), $error->getMessage(), 60 );
 		}
 		$query = [
-			'page' => self::PAGE_SLUG,
+			'page' => isset( $_POST['hidden'] ) ? self::PAGE_SLUG : 'wpessential-taxonomy', // phpcs:ignore WordPress.Security.NonceVerification.Missing -- Checked above.
 			'existing' => isset( $_POST['hidden'] ) ? '' : $taxonomyKey, // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
 			'wpe_notice' => $notice,
 		];
@@ -276,12 +278,12 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 
 	/**
 	 * Rows for the builder's own list table: each taxonomy WordPress, the theme or a plugin registers,
-	 * with Edit, Hide / Show and a locked delete (they cannot be deleted from here).
+	 * with Edit, Deactivate / Activate and a locked delete (they cannot be deleted from here).
 	 *
 	 * @param list<string> $ownKeys Keys registered by our own definitions; those rows are already listed.
 	 */
 	public function renderRows( array $ownKeys ): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			return;
 		}
 		$overrides = $this->overrides();
@@ -293,32 +295,54 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 			$changed = isset( $overrides[ $type->name ] );
 			$edit    = add_query_arg(
 				[
-					'page'     => self::PAGE_SLUG,
+					'page'     => 'wpessential-taxonomy',
 					'existing' => $type->name,
 				],
 				admin_url( 'admin.php' )
 			);
 			echo '<tr data-wpessential-taxonomy-row="existing-' . esc_attr( $type->name ) . '" data-wpe-existing="1" data-wpe-status="' . ( $hidden ? 'disabled' : 'published' ) . '" data-wpe-locked="0" data-wpe-trashed="0">';
-			echo '<td><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge">' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '</td>';
-			echo '<td><code>' . esc_html( $type->name ) . '</code></td>';
-			echo '<td>' . esc_html( implode( ', ', array_map( static fn ( string $key ): string => (string) ( get_post_type_object( $key )->label ?? $key ), (array) $type->object_type ) ) ) . '</td>';
-			echo '<td>' . StatusPill::render( $hidden ? 'off' : 'running', $hidden ? __( 'Disabled', 'wpessential' ) : __( 'Published', 'wpessential' ) ) . '</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
-			echo '<td>—</td><td>' . esc_html__( 'Active', 'wpessential' ) . '</td><td>—</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static markup.
-			echo '<td><div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a>';
+			echo '<td data-wpe-column="name"><strong>' . esc_html( (string) $type->label ) . '</strong> <span class="wpe-ui-lock-badge"><span class="wpe-ui-lock-badge__icon" aria-hidden="true">' . Icon::render( 'lock', 12 ) . '</span>' . esc_html( $type->_builtin ? __( 'WordPress', 'wpessential' ) : __( 'Theme / plugin', 'wpessential' ) ) . '</span>' . ( $hidden ? '<br><span class="wpe-ui-inactive-badge">' . Icon::render( 'eye-off', 16 ) . esc_html__( 'Inactive', 'wpessential' ) . '</span>' : '' ) . ( $changed ? ' <span class="wpe-ui-muted">' . esc_html__( '(changed)', 'wpessential' ) . '</span>' : '' ) . '<div class="wpe-ui-row-actions"><a class="wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm" href="' . esc_url( $edit ) . '">' . esc_html__( 'Edit', 'wpessential' ) . '</a> <span aria-hidden="true">|</span> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
 			if ( ! in_array( $type->name, self::CORE_LOCKED, true ) ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="wpe-ui-inline-form">';
 				wp_nonce_field( self::ACTION );
 				echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="taxonomy" value="' . esc_attr( $type->name ) . '"><input type="hidden" name="hidden" value="' . ( $hidden ? '0' : '1' ) . '">';
-				echo '<button type="submit" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm">' . esc_html( $hidden ? __( 'Show', 'wpessential' ) : __( 'Hide', 'wpessential' ) ) . '</button></form>';
+				echo '<button type="submit" class="wpe-ui-button wpe-ui-button--ghost wpe-ui-button--sm">' . esc_html( $hidden ? __( 'Activate', 'wpessential' ) : __( 'Deactivate', 'wpessential' ) ) . '</button></form> <span aria-hidden="true">|</span> ';
 			}
 			// Delete is shown locked: these come from WordPress, the theme or a plugin and are only hidden, never deleted.
-			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Hide it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . Icon::render( 'lock', 14 ) . ' ' . esc_html__( 'Trash', 'wpessential' ) . '</button></span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon is static SVG.
-			echo '</div></td></tr>';
+			echo '<span class="wpe-ui-locked-action" title="' . esc_attr__( 'Registered by WordPress, the theme or a plugin. Deactivate it instead.', 'wpessential' ) . '"><button type="button" class="wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm" disabled>' . esc_html__( 'Trash', 'wpessential' ) . '</button></span></div></td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Icon::render() returns trusted SVG markup.
+			echo '<td data-wpe-column="description">' . esc_html( (string) $type->description ) . '</td><td data-wpe-column="key"><code>' . esc_html( $type->name ) . '</code></td><td data-wpe-column="types">' . $this->postTypeLinksMarkup( (array) $type->object_type, $type->name ) . '</td><td data-wpe-column="fields">—</td>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped links and labels are assembled in postTypeLinksMarkup().
+			$termCount = function_exists( 'get_terms' ) ? get_terms(
+				[
+					'taxonomy'   => $type->name,
+					'hide_empty' => false,
+					'fields'     => 'count',
+				]
+			) : 0;
+			echo '<td data-wpe-column="terms">' . esc_html( is_numeric( $termCount ) ? (string) (int) $termCount : '0' ) . '</td><td data-wpe-column="revision">—</td><td data-wpe-column="by">—</td>';
+			echo '<td data-wpe-column="status">' . StatusPill::render( $hidden ? 'off' : 'running', $hidden ? __( 'Inactive', 'wpessential' ) : __( 'Active', 'wpessential' ) ) . '</td><td data-wpe-column="date">—</td><td data-wpe-column="created">—</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- StatusPill escapes.
 		}
 	}
 
+	/** @param list<string> $postTypes */
+	private function postTypeLinksMarkup( array $postTypes, string $taxonomy ): string {
+		$items = [];
+		foreach ( $postTypes as $key ) {
+			$object = get_post_type_object( $key );
+			if ( ! $object ) {
+				continue;
+			}
+			$counts = wp_count_posts( $key );
+			$number = is_object( $counts ) ? array_sum( array_map( 'intval', get_object_vars( $counts ) ) ) : 0;
+			$url = add_query_arg( 'post_type', $key, admin_url( 'edit.php' ) );
+			/* translators: %s: Post count. */
+			$countLabel = sprintf( _n( '%s post', '%s posts', $number, 'wpessential' ), number_format_i18n( $number ) );
+			$items[] = '<span class="wpe-ui-link-tooltip"><a href="' . esc_url( $url ) . '" aria-describedby="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '">' . esc_html( (string) $object->label ) . '</a><span id="wpe-native-post-' . esc_attr( $taxonomy . '-' . $key ) . '" role="tooltip">' . esc_html( $countLabel ) . '</span></span>';
+		}
+		return implode( ', ', $items );
+	}
+
 	public function renderPage(): void {
-		if ( ! current_user_can( 'manage_options' ) ) {
+		if ( ! BuilderPermissions::canManage() ) {
 			return;
 		}
 		$taxonomies = get_taxonomies( [], 'objects' );
@@ -344,56 +368,7 @@ final class ExistingTaxonomyOverrides implements AbilityHandlerInterface {
 
 	/** @param array<string,mixed> $override */
 	private function renderForm( object $taxonomy, array $override ): void {
-		$field = static fn ( string $name, string $label, string $value, string $placeholder ): string => '<tr><th scope="row"><label for="wpe-' . esc_attr( $name ) . '">' . esc_html( $label ) . '</label></th><td><input class="regular-text" id="wpe-' . esc_attr( $name ) . '" name="override[' . esc_attr( str_replace( '.', '][', $name ) ) . ']" value="' . esc_attr( $value ) . '" placeholder="' . esc_attr( $placeholder ) . '"></td></tr>';
-		$locked = in_array( $taxonomy->name, self::CORE_LOCKED, true );
-		echo '<h2>' . esc_html( sprintf( /* translators: %s: taxonomy label */ __( 'Edit %s', 'wpessential' ), (string) $taxonomy->label ) ) . '</h2>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
-		wp_nonce_field( self::ACTION );
-		echo '<input type="hidden" name="action" value="' . esc_attr( self::ACTION ) . '"><input type="hidden" name="taxonomy" value="' . esc_attr( $taxonomy->name ) . '">';
-		echo '<p class="description">' . esc_html__( 'Leave a box empty, or choose "Keep original", to keep what the taxonomy was registered with. The original value is shown as the placeholder.', 'wpessential' ) . '</p>';
-		echo '<table class="form-table" role="presentation"><tbody>';
-		echo $field( 'labels.name', __( 'Plural name', 'wpessential' ), (string) ( $override['labels']['name'] ?? '' ), (string) $taxonomy->labels->name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in $field.
-		echo $field( 'labels.singular_name', __( 'Singular name', 'wpessential' ), (string) ( $override['labels']['singular_name'] ?? '' ), (string) $taxonomy->labels->singular_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo $field( 'labels.menu_name', __( 'Menu name', 'wpessential' ), (string) ( $override['labels']['menu_name'] ?? '' ), (string) $taxonomy->labels->menu_name ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$slug = is_array( $taxonomy->rewrite ) ? (string) ( $taxonomy->rewrite['slug'] ?? '' ) : '';
-		echo $field( 'rewrite_slug', __( 'URL slug', 'wpessential' ), (string) ( $override['rewrite_slug'] ?? '' ), $slug ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		foreach ( self::FLAGS as $flag ) {
-			$current = array_key_exists( $flag, $override ) ? ( $override[ $flag ] ? '1' : '0' ) : '';
-			echo '<tr><th scope="row"><label for="wpe-flag-' . esc_attr( $flag ) . '">' . esc_html( ucfirst( str_replace( '_', ' ', $flag ) ) ) . '</label></th><td><select id="wpe-flag-' . esc_attr( $flag ) . '" name="override[flags][' . esc_attr( $flag ) . ']">';
-			$options = [
-				'' => sprintf( /* translators: %s: Yes or No */ __( 'Keep original (%s)', 'wpessential' ), ! empty( $taxonomy->$flag ) ? __( 'Yes', 'wpessential' ) : __( 'No', 'wpessential' ) ),
-				'1' => __( 'Yes', 'wpessential' ),
-				'0' => __( 'No', 'wpessential' ),
-			];
-			foreach ( $options as $value => $text ) {
-				echo '<option value="' . esc_attr( (string) $value ) . '"' . selected( $current, (string) $value, false ) . '>' . esc_html( $text ) . '</option>';
-			}
-			echo '</select></td></tr>';
-		}
-		if ( ! $locked ) {
-			$attached = (array) $taxonomy->object_type;
-			$options = [
-				'attach' => __( 'Also use on', 'wpessential' ),
-				'detach' => __( 'Remove from', 'wpessential' ),
-			];
-			foreach ( $options as $key => $legend ) {
-				echo '<tr><th scope="row">' . esc_html( $legend ) . '</th><td><fieldset>';
-				foreach ( get_post_types( [ 'show_ui' => true ], 'objects' ) as $type ) {
-					$isOn = in_array( $type->name, $attached, true );
-					if ( ( $key === 'attach' ) === $isOn && ! in_array( $type->name, (array) ( $override[ $key ] ?? [] ), true ) ) {
-						continue; // Offer to attach only where missing and to detach only where attached.
-					}
-					echo '<label><input type="checkbox" name="override[' . esc_attr( $key ) . '][]" value="' . esc_attr( $type->name ) . '"' . checked( in_array( $type->name, (array) ( $override[ $key ] ?? [] ), true ), true, false ) . '> ' . esc_html( (string) $type->label ) . '</label><br>';
-				}
-				echo '</fieldset></td></tr>';
-			}
-			echo '<tr><th scope="row">' . esc_html__( 'Hide this taxonomy', 'wpessential' ) . '</th><td><label><input type="checkbox" name="override[disabled]" value="1"' . checked( ( $override['disabled'] ?? false ) === true, true, false ) . '> ' . esc_html__( 'Hide from menus, the editor, REST and admin columns. Terms are kept.', 'wpessential' ) . '</label></td></tr>';
-		}
-		echo '</tbody></table>';
-		submit_button( __( 'Save changes', 'wpessential' ), 'primary', 'submit', false );
-		echo ' ';
-		submit_button( __( 'Revert to original', 'wpessential' ), 'secondary', 'revert', false );
-		echo '</form>';
+		echo \WPEssential\Platform\Admin\Ui\ExistingRegistrationEditor::render( 'taxonomy', $taxonomy, $override, self::FLAGS, self::ACTION ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Shared renderer escapes the configuration.
 	}
 
 	private static function uuid(): string {

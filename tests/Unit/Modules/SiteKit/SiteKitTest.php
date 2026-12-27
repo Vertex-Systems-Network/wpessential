@@ -12,6 +12,23 @@ use WPEssential\Modules\SiteKit\SiteKitStore;
 
 final class SiteKitTest extends TestCase
 {
+    public function testCustomizerAndAdminShareEveryCanonicalFieldAndRevision(): void
+    {
+        self::assertSame('select', SiteKitSchema::field('header_shadow')['type']);
+        self::assertSame('select', SiteKitSchema::field('motion_preset')['type']);
+        self::assertStringContainsString('.is-scrolled{box-shadow:none}', SiteKitCompiler::css(['header_shadow' => 'off']));
+        foreach (SiteKitSchema::fields() as $key => $field) {
+            self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitCustomizer::supports($field), $key);
+            self::assertSame(SiteKitStore::OPTION . '[values][' . $key . ']', \WPEssential\Modules\SiteKit\SiteKitCustomizer::settingId($key));
+        }
+        $store = new SiteKitStore();
+        $before = $store->revision();
+        $store->update(['color_primary' => '#123abc']);
+        self::assertNotSame($before, $store->revision());
+        $store->resetSection('colors');
+        self::assertSame($before, $store->revision());
+    }
+
     public function testCustomizerUsesCanonicalOptionAndSanitizer(): void
     {
         $class = \WPEssential\Modules\SiteKit\SiteKitCustomizer::class;
@@ -143,6 +160,34 @@ final class SiteKitTest extends TestCase
         self::assertSame([], \WPEssential\Modules\SiteKit\SiteKitSnippets::mergeRows($existing, [
             ['id' => 'css1', 'remove' => '1'], ['id' => 'js1', 'remove' => '1'],
         ], true));
+    }
+
+    public function testSnippetSubmissionValidationPreservesBlankAndProtectedRows(): void
+    {
+        $css = ['id' => 'css1', 'type' => 'css', 'code' => 'body{color:red}'];
+        $php = ['id' => 'php1', 'type' => 'php', 'code' => 'opaque'];
+        $js = ['id' => 'js1', 'type' => 'js', 'code' => 'console.log(1);'];
+        $existing = [$css, $php, $js];
+        $blank = ['id' => '', 'title' => '', 'code' => '', 'type' => 'css'];
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [$blank, $css], false));
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            ['id' => 'php1', 'remove' => '1'], ['id' => 'js1', 'remove' => '1'],
+        ], false));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            $css, ['type' => 'scss', 'code' => '.a { color: $undefined; }'],
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            $css, array_replace($css, ['code' => 'body{color:blue}']),
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            array_replace($css, ['code' => '']),
+        ], true));
+        self::assertFalse(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            array_replace($blank, ['title' => 'Empty draft']),
+        ], true));
+        self::assertTrue(\WPEssential\Modules\SiteKit\SiteKitSnippets::validSubmission($existing, [
+            ['id' => 'css1', 'remove' => '1'],
+        ], false));
     }
 
     public function testSnippetConditionAndLocationValidation(): void

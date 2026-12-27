@@ -15,22 +15,6 @@ on:
       - 'package-lock.json'
       - 'tools/release/**'
       - '.github/workflows/distributable-package.yml'
-  push:
-    branches:
-      - 'implementation/**'
-    paths:
-      - 'frameworks/**'
-      - 'admin-ui/**'
-      - 'wpessential.php'
-      - 'readme.txt'
-      - 'wordpress-org/**'
-      - 'LICENSE'
-      - 'composer.json'
-      - 'composer.lock'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'tools/release/**'
-      - '.github/workflows/distributable-package.yml'
   workflow_dispatch:
 
 concurrency:
@@ -47,7 +31,7 @@ jobs:
 
     steps:
       - name: Checkout exact source head
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
@@ -81,7 +65,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for entry in main ui taxonomy app; do
+          for entry in main ui app; do
             test -s "assets/admin/${entry}.js"
             test -s "assets/admin/${entry}.css"
             test -s "assets/admin/${entry}.asset.php"
@@ -148,6 +132,7 @@ jobs:
             wpessential/vendor/autoload.php \
             wpessential/frameworks/Bootstrap/Plugin.php \
             wpessential/frameworks/Modules/CustomPostTypes/CustomPostTypeModule.php \
+            wpessential/frameworks/Modules/CustomCode/CustomCodeModule.php \
             wpessential/frameworks/Modules/Taxonomies/TaxonomyModule.php \
             wpessential/assets/admin/main.js \
             wpessential/assets/admin/main.css \
@@ -155,10 +140,7 @@ jobs:
             wpessential/assets/admin/ui.js \
             wpessential/assets/admin/ui.css \
             wpessential/assets/admin/ui.asset.php \
-            wpessential/assets/admin/option-contracts.json \
-            wpessential/assets/admin/taxonomy.js \
-            wpessential/assets/admin/taxonomy.css \
-            wpessential/assets/admin/taxonomy.asset.php
+            wpessential/assets/admin/option-contracts.json
           do
             grep -Fxq "${required}" artifacts/wpessential-files.txt
           done
@@ -168,7 +150,7 @@ jobs:
           fi
           unexpected_free_modules="$(
             grep -E '^wpessential/frameworks/Modules/' artifacts/wpessential-files.txt \
-              | grep -Ev '^wpessential/frameworks/Modules/(CustomPostTypes|Taxonomies|SiteKit)/' \
+              | grep -Ev '^wpessential/frameworks/Modules/(CustomPostTypes|CustomCode|Taxonomies|SiteKit)/' \
               || true
           )"
           if [ -n "${unexpected_free_modules}" ]; then
@@ -186,7 +168,7 @@ jobs:
           fi
 
       - name: Upload deterministic package evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wp121-free-distributable-${{ github.run_id }}
           path: |

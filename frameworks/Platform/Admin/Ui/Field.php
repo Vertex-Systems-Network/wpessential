@@ -31,10 +31,23 @@ final class Field {
 		return self::wrap( $id, $label, '<select' . Attributes::render( $attrs + [ 'id' => $id ] ) . '>' . $html . '</select>', $help );
 	}
 
-	/** Label + an already escaped control + help. */
-	public static function wrap( string $id, string $label, string $control, string $help = '' ): string {
-		return '<p class="wpe-ui-field"><label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>' . $control
-			. ( $help !== '' ? '<span class="description wpe-ui-muted">' . esc_html( $help ) . '</span>' : '' ) . '</p>';
+	/**
+	 * Label + an already escaped control + help.
+	 *
+	 * @param array<string,string|int|bool|null> $wrapperAttrs
+	 */
+	public static function wrap(
+		string $id,
+		string $label,
+		string $control,
+		string $help = '',
+		array $wrapperAttrs = [],
+	): string {
+		$attributes = Attributes::render( $wrapperAttrs + [ 'class' => 'wpe-ui-field' ] );
+		$labelHtml  = '<label for="' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>';
+		$helpHtml   = $help !== '' ? '<span class="description wpe-ui-muted">' . esc_html( $help ) . '</span>' : '';
+
+		return '<p' . $attributes . '>' . $labelHtml . $control . $helpHtml . '</p>';
 	}
 
 	/** Toolbar search box (no visible label). */
