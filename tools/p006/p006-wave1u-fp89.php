@@ -535,10 +535,18 @@ function tFp90Settled(array $identity, array $in): array {
     $settled = tSnapshot();
     tAssert($settled === $upgrade['after_snapshot'], 'FP-90 settled WPE state drift');
     $ddl = tWpeDdl(tSql($in));
-    foreach ($ddl as $statement) {
-        fwrite(STDOUT, 'Settled DDL prefix: ' . substr($statement, 0, 75) . PHP_EOL);
+    // WpdbMigrationStateStore::ensureTable runs once per process before
+    // reading the ledger. Require that exact no-op on the existing table.
+    global $wpdb;
+    $ledger = $wpdb->prefix . 'wpe_migrations';
+    tAssert(in_array($ledger, $upgrade['after_snapshot']['wpe_tables'], true), 'Missing pre-existing marker ledger');
+    $ensure = "CREATE TABLE IF NOT EXISTS `{$ledger}` ( migration_id VARCHAR(191) NOT NULL, applied_at DATETIME(6) NOT NULL, PRIMARY KEY (migration_id), KEY applied_at (applied_at) ) ENGINE=InnoDB";
+    $expectedDdl = trim($ensure . ' ' . $wpdb->get_charset_collate());
+    tAssert($ddl === [$expectedDdl], 'Unexpected settled DDL, expected only the exact existing-ledger guard');
+    tAssert(tMigrationInsertOrder(tSql($in)) === [], 'FP-90 settled boot wrote migration markers');
+    foreach (tSql($in) as $query) {
+        tAssert(preg_match('/^(?:INSERT|UPDATE|DELETE|REPLACE)\\b.*?wpe_(?:migrations|custom_table_migration_)/i', $query) !== 1, 'FP-90 settled boot mutated migration data');
     }
-    tAssert(tMigrationInsertOrder(tSql($in)) === [] && $ddl === [], 'FP-90 settled boot reran migration');
     tAssert(tNetwork($in) === [], 'FP-90 settled boot outbound HTTP observed');
     return [
         'status' => 'PASS', 'fixture_id' => 'FP-90', 'wave' => '1U',
@@ -548,6 +556,7 @@ function tFp90Settled(array $identity, array $in): array {
         'sql_sha256' => $preflight['sql_sha256'], 'artifact_identity' => $artifact,
         'compatibility_before_pending_migrations' => $preflight['preflight'],
         'older_snapshot' => $preflight['older_snapshot'], 'after_upgrade_snapshot' => $upgrade['after_snapshot'],
+        'settled_ledger_guard' => $expectedDdl, 'settled_migration_inserts' => [],
         'settled_snapshot' => $settled, 'added_migration_ids' => $upgrade['added_migration_ids'],
         'migration_insert_order' => $upgrade['migration_insert_order'],
         'non_destructive_upgrade' => true, 'sentinel_preserved' => true, 'network_attempt_count' => 0,

@@ -3,3 +3,4 @@
 - Include the exact approved FP-90 SQL and JSON paths and .gitattributes in the latest-change gate. Preserve all snapshot, candidate identity, preflight and migration assertions. Disposable CI only.
 - Verify the A1 source, run and artifact independently of the historical report format. Pin the original report bytes and SQL size without modifying the candidate or its semantic snapshot.
 - Inspect the restored snapshot before plugin loading. Keep SQL and HTTP probes active and boot the actual pair in fresh upgrade and settled processes.
+- Distinguish the exact existing-ledger initialization query from replay. Require identical settled schema and rows, no migration writes and no other DDL.
