@@ -6,6 +6,15 @@ type ModuleTransfer = { module: string; label: string; fields: readonly string[]
 export function moduleTransfer( config: ModuleTransfer ) {
 	const project = ( record: Data ): Data => Object.fromEntries( config.fields.map( key => [ key, record[ key ] ] ) );
 	return {
+		exportProposal( trigger: HTMLButtonElement, id: string, record: Data ) {
+			const source = JSON.stringify( { version: 1, module: config.module, proposal: true, record: project( record ) }, null, 2 );
+			if ( source.length > 2097152 ) throw new Error( 'This proposal exceeds the import limit.' );
+			previewTransfer( trigger, {
+				id: config.module + '-proposal', filename: config.module + '-' + id + '-proposal.json',
+				title: config.label + ' review proposal',
+				description: 'Saved revision only. Check for secrets before sharing. Rename the copy before importing on the same site. Imported proposals require independent approval.',
+			}, source );
+		},
 		exportBatch( trigger: HTMLButtonElement, records: Data[] ) {
 			const source = JSON.stringify( { version: 1, module: config.module, records: records.map( project ) }, null, 2 );
 			if ( source.length > 2097152 ) throw new Error( 'Select fewer records to stay within the import limit.' );

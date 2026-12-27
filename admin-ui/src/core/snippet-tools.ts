@@ -44,7 +44,9 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 	}, async ( commit, payload ) => {
 		const source = String( payload.source );
 		const parsed = JSON.parse( source );
-		const batch = parsed?.records;
+		if ( !parsed || Array.isArray( parsed ) || typeof parsed !== 'object' ) throw new Error( 'Expected a Custom Code JSON object.' );
+		const batch = parsed.records;
+		if ( batch !== undefined && Object.prototype.hasOwnProperty.call( parsed, 'record' ) ) throw new Error( 'Supply either record or records, never both.' );
 		if ( parsed.proposal !== undefined && typeof parsed.proposal !== 'boolean' ) throw new Error( 'Use true or false for proposal.' );
 		const proposal = parsed.proposal === true;
 		const items = batch === undefined ? [ source ] : Array.isArray( batch ) && !parsed.record
@@ -53,6 +55,8 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 		const records: Record<string, unknown>[] = [];
 		const names = new Set<string>();
 		for ( const item of items ) {
+			const envelope = JSON.parse( item );
+			if ( envelope?.record && Object.prototype.hasOwnProperty.call( envelope.record, 'proposal' ) ) throw new Error( 'Place proposal at the top level to apply review to the whole import.' );
 			const record = transfer.parse( item );
 			const key = String( record.name ).trim().toLowerCase();
 			if ( names.has( key ) ) throw new Error( 'Duplicate name in batch. Rename ' + record.name + '.' );
@@ -189,6 +193,16 @@ export function snippetTools( panel: HTMLElement, table: HTMLElement, message: (
 				} );
 			} ).catch( failed ).finally( () => { button.disabled = false; } );
 		} );
+		if ( saved.language && [ 'css', 'js', 'javascript', 'html' ].includes( saved.language ) ) {
+			action( box, 'Export for review', button => {
+				button.disabled = true;
+				void ajax<Record<string, unknown>>( endpoint, { operation: 'read', id } ).then( record => {
+					if ( !button.isConnected ) return;
+					if ( record.id !== id || record.language !== saved.language || Number( record.revision_no ) !== revision ) throw new Error( 'Reload before exporting changed records.' );
+					transfer.exportProposal( button, id, record );
+				} ).catch( failed ).finally( () => { button.disabled = false; } );
+			} );
+		}
 		action( box, 'Export JSON', button => {
 			void ajax<Record<string, unknown>>( endpoint, { operation: 'read', id } ).then( record => {
 				if ( !button.isConnected ) return;
