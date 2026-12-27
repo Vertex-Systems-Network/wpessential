@@ -895,6 +895,14 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           await expect(managedEditor).toBeHidden();
           await editSaved();
           await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+          await managedEditor.getByRole('button', { name: 'Export for review', exact: true }).click();
+          const proposalDialog = page.getByRole('dialog', { name: 'Custom Code review proposal' });
+          const proposal = JSON.parse(await proposalDialog.locator('textarea').inputValue());
+          expect(proposal.proposal).toBe(true);
+          expect(proposal.record.language).toBe('css');
+          expect(proposal.record).not.toHaveProperty('id');
+          expect(proposal.record).not.toHaveProperty('status');
+          await proposalDialog.getByRole('button', {name: 'Close', exact: true}).click();
           const reviewAction = async label => {
             await managedEditor.getByRole('button', { name: label, exact: true }).click();
             await page.getByRole('dialog', { name: label + '?' }).getByRole('button', { name: label, exact: true }).click();

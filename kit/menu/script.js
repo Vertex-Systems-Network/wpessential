@@ -15,6 +15,9 @@
 		var desktop = root.querySelector( '.wpe-menu__desktop' );
 		var clickOnly = root.classList.contains( 'is-trigger-click' );
 		var counter = 0;
+		// Translated strings come from render.php; English is the fallback.
+		var toggleLabel = root.dataset.toggleLabel || 'Toggle %s';
+		var submenuLabel = root.dataset.submenuLabel || 'submenu';
 
 		function attach( nav, isMobile ) {
 			if ( ! nav ) {
@@ -29,13 +32,15 @@
 					return;
 				}
 				counter += 1;
-				var label = ( link.textContent || '' ).trim() || 'submenu';
+				var label = ( link.textContent || '' ).trim() || submenuLabel;
 				var target = children || panel;
 				target.id = target.id || root.id + '-sub-' + counter;
 				var button = document.createElement( 'button' );
 				button.type = 'button';
 				button.className = 'wpe-menu__submenu-button';
-				button.setAttribute( 'aria-label', 'Toggle ' + label );
+				button.setAttribute( 'aria-label', toggleLabel.replace( '%s', function () {
+					return label;
+				} ) );
 				button.setAttribute( 'aria-expanded', 'false' );
 				button.setAttribute( 'aria-controls', target.id );
 				button.textContent = '⌄';

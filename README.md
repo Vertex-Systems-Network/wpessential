@@ -2,9 +2,11 @@
 
 ## Current AI-Native Development Progress
 
-- **Integrated baseline** Free #1758 and Pro #47 share listing, workspace and draft guards.
-- **Current work** [Shared editor panels](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md#shared-editor-panels-for-add-ons) centralize form layout, publishing actions, revision comparison and reviewed JSON draft creation.
-- **Next** Verify remaining Custom Code parity, then adapt Pro editors. This change does not migrate Pro persistence or certify full visual parity.
+- **Integrated baseline** Free #1759 and Pro #49 share the editor workspaces and listing toolkit.
+- **Paired work** Free #1760 and Pro #50 cover admin option review, review proposals, builder screens and accessibility. The 650 historical IDs are an audit denominator. They do not measure implementation coverage.
+- **Compatibility** Update both editions for the new screens. Each builder requires an active module, a registered page and sufficient capability.
+- **Pending evidence** See [integration notes](docs/IMPLEMENTATION/ADMIN-PAIR-1760.md) for release boundaries and P-006.
+
 
 ## Milestone Table of Contents & Overall Progress
 
