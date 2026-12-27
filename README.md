@@ -224,3 +224,7 @@ Hosted CI provides architecture, PHP quality, WordPress/PHP/database compatibili
 - `docs/QUALITY/POST-P0-MODULE-OPTION-UI-SYSTEM-INTEGRITY-AUDIT.md`
 
 Repository evidence and accepted ADRs override stale conversational summaries.
+
+## Admin option review
+
+See [the option inventory](docs/IMPLEMENTATION/CPT-OPTION-RECHECK.md) for historical identifiers, current review points and verification boundaries.
