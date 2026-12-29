@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { BASE, expect, notBuilt, openAdmin, test, wp } from '../support/audit.mjs';
 
 // Must match frameworks/Platform/Admin/Core/ModuleCatalog.php.
@@ -894,6 +895,14 @@ test('Custom Code: shared editor, list and existing runtime isolation', async ({
           await expect(managedEditor).toBeHidden();
           await editSaved();
           await expect(managedEditor.getByLabel('Description')).toHaveValue('QA');
+          await managedEditor.getByRole('button', { name: 'Export for review', exact: true }).click();
+          const proposalDialog = page.getByRole('dialog', { name: 'Custom Code review proposal' });
+          const proposal = JSON.parse(await proposalDialog.locator('textarea').inputValue());
+          expect(proposal.proposal).toBe(true);
+          expect(proposal.record.language).toBe('css');
+          expect(proposal.record).not.toHaveProperty('id');
+          expect(proposal.record).not.toHaveProperty('status');
+          await proposalDialog.getByRole('button', {name: 'Close', exact: true}).click();
           const reviewAction = async label => {
             await managedEditor.getByRole('button', { name: label, exact: true }).click();
             await page.getByRole('dialog', { name: label + '?' }).getByRole('button', { name: label, exact: true }).click();
@@ -1638,5 +1647,87 @@ test('Site Tools Kit: paired Hi WPEssential palette and scalar handoff and fallb
     run('$old = json_decode(base64_decode("' + backup + '"), true); if ($old === null) { delete_option("wpessential_site_kit"); } else { update_option("wpessential_site_kit", $old); } wp_clean_theme_json_cache(); echo "restored";');
     if (originalTheme !== 'hi-wpessential') wp('theme activate ' + originalTheme);
     await setModule(page, 'site-kit', wasOn);
+  }
+});
+
+test('Site Kit accessibility settings persist and affect the demo page', async ({ page, audit }) => {
+  await openAdmin(page, 'wpessential-module-site-kit');
+  const active = (await toggle(page).getAttribute('aria-checked')) === 'true';
+  if (!active) await setModule(page, 'site-kit', true);
+  const open = () => openAdmin(page, 'wpessential-site-kit&group=a11y');
+  const form = page.locator('#wpe-sk-a11y form');
+  const keys = ['enabled', 'focus', 'skip', 'reduced', 'underline', 'contrast'];
+  const field = key => form.locator('[name="values[a11y_' + key + ']"]');
+  const save = async values => {
+    for (const [i, key] of keys.entries()) {
+      await field(key).evaluate((node, value) => {
+        node.value = value;
+        node.dispatchEvent(new Event('change', { bubbles: true }));
+      }, values[i]);
+    }
+    await Promise.all([page.waitForEvent('load'), form.evaluate(node => HTMLFormElement.prototype.submit.call(node))]);
+    await open();
+  };
+  await open();
+  const original = await Promise.all(keys.map(key => field(key).inputValue()));
+  const demo = await page.context().newPage();
+  try {
+    await audit('site-kit', 'enable and disable five accessibility preferences', async () => {
+      const inspectDemo = async state => {
+        await demo.goto(BASE + '/');
+        await demo.evaluate(() => document.fonts.ready);
+        const report = await new AxeBuilder({ page: demo })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+        const info = test.info();
+        await info.attach('demo-' + state + '.png', { body: await demo.screenshot({ fullPage: true, animations: 'disabled' }), contentType: 'image/png' });
+        await info.attach('wcag-' + state + '.json', {
+          body: JSON.stringify({ violations: report.violations, incomplete: report.incomplete, passed: report.passes.map(rule => rule.id) }),
+          contentType: 'application/json'
+        });
+        return report.violations.flatMap(rule => rule.nodes
+          .filter(node => ['serious', 'critical'].includes(node.impact ?? rule.impact))
+          .map(node => JSON.stringify([rule.id, node.target])));
+      };
+      await demo.emulateMedia({ reducedMotion: 'reduce' });
+      await save(keys.map(() => ''));
+      const baseline = new Set(await inspectDemo('disabled'));
+      await save(keys.map(() => '1'));
+      for (const key of keys) await expect(field(key)).toHaveValue('1');
+      const enabled = await inspectDemo('enabled');
+      expect(enabled.filter(finding => !baseline.has(finding))).toEqual([]);
+      await expect(await demo.evaluate(() => document.getElementById('wpessential-site-kit-inline-css')?.textContent ?? '')).toContain('body :focus-visible');
+      const root = demo.locator('main, [role="main"]').first();
+      await expect(root).toBeAttached();
+      await root.evaluate(main => {
+        const p = document.createElement('p');
+        const link = document.createElement('a');
+        link.id = 'wpe-a11y-probe';
+        link.href = '#wpe-a11y-probe';
+        link.textContent = 'Read more about accessibility';
+        p.append(link);
+        main.append(p);
+      });
+      const link = demo.locator('#wpe-a11y-probe');
+      await demo.keyboard.press('Tab');
+      await link.focus();
+      await expect(link).toHaveCSS('text-decoration-line', 'underline');
+      await expect(link).toHaveCSS('color', 'rgb(0, 62, 128)');
+      await expect(link).toHaveCSS('animation-name', 'none');
+      await expect(link).toHaveCSS('outline-style', 'solid');
+      const skip = demo.locator('a.wpe-skip-main:not([hidden]), a.skip-link[href^="#"], a.wp-block-skip-link[href^="#"]').first();
+      await skip.focus();
+      await expect(skip).toBeVisible();
+      await demo.keyboard.press('Enter');
+      await expect.poll(() => demo.evaluate(() => location.hash.length)).toBeGreaterThan(1);
+      const report = await new AxeBuilder({ page: demo }).include('#wpe-a11y-probe').analyze();
+      expect(report.violations.filter(v => ['serious', 'critical'].includes(v.impact))).toEqual([]);
+      await save(keys.map(() => ''));
+      await demo.reload();
+      await expect(await demo.evaluate(() => document.getElementById('wpessential-site-kit-inline-css')?.textContent ?? '')).not.toContain('body :focus-visible');
+    });
+  } finally {
+    await demo.close();
+    await save(original);
+    if (!active) await setModule(page, 'site-kit', false);
   }
 });

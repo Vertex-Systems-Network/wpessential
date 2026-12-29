@@ -1,3 +1,7 @@
+# Site Kit accessibility verification (#1760)
+
+The paired change exercises all five preferences and compares serious and critical WCAG findings across the entire demo page. Screenshots and axe JSON accompany each state. A clean comparison does not certify pre-existing markup. See #1627 and Pro #50. P-006 has independent evidence requirements.
+
 # 2026-12-10 — CPT/Taxonomy shared editor history
 
 PR #1688 completed the shared configuration-driven CPT/Taxonomy editor and its follow-up UX corrections. Historical browser failures and fixes remain in Git/PR history; old runs are not current evidence. Current project focus is Custom Code, followed by Admin Columns.

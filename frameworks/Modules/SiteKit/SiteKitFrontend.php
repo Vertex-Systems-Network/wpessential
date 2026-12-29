@@ -192,6 +192,9 @@ final class SiteKitFrontend {
 	public function floatingControls(): void {
 		$values = $this->store->values();
 		$html   = '';
+		if ( ! empty( $values['a11y_enabled'] ) && ! empty( $values['a11y_skip'] ) ) {
+			$this->skipLink();
+		}
 		if ( $this->schemeEnabled() && ( $values['scheme_toggle'] ?? '' ) !== 'off' ) {
 			$html .= '<button type="button" class="wpe-site-scheme" aria-label="' . esc_attr__( 'Switch light or dark mode', 'wpessential' ) . '" onclick="(function(d){var n=d.getAttribute(\'data-wpe-scheme\')===\'dark\'?\'light\':\'dark\';d.setAttribute(\'data-wpe-scheme\',n);try{localStorage.setItem(\'wpe-scheme\',n);}catch(e){}})(document.documentElement)">' . Icon::render( 'contrast', 20 ) . '</button>';
 		}
@@ -217,5 +220,34 @@ final class SiteKitFrontend {
 			wp_clean_theme_json_cache();
 		}
 		SiteKitElementor::sync();
+	}
+	private function skipLink(): void {
+		?>
+		<a class="wpe-skip-main" hidden href="#wpe-main-content"><?php esc_html_e( 'Skip to main content', 'wpessential' ); ?></a>
+		<script>
+		(function (link) {
+			function install() {
+				var main = document.querySelector('main, [role="main"]');
+				if (!main || !link || !link.classList.contains('wpe-skip-main')) return;
+				if (document.querySelector('a.skip-link[href^="#"],a.wp-block-skip-link[href^="#"]')) {
+					link.remove();
+					return;
+				}
+				if (!main.id) {
+					var id = 'wpe-main-content';
+					while (document.getElementById(id)) id += '-1';
+					main.id = id;
+				}
+				if (!main.hasAttribute('tabindex')) main.tabIndex = -1;
+				link.href = '#' + encodeURIComponent(main.id);
+				link.addEventListener('click', function () { main.focus(); });
+				document.body.prepend(link);
+				link.hidden = false;
+			}
+			if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', install, {once: true});
+			else install();
+		})(document.currentScript.previousElementSibling);
+		</script>
+		<?php
 	}
 }

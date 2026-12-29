@@ -549,9 +549,15 @@ final class SiteKitSchema {
 				self::t( 'Keyboard focus and readability for every visitor.' ),
 				'users',
 				[
-					'focus_color' => self::colour( self::t( 'Keyboard focus ring colour' ) ),
-					'focus_width' => self::range( self::t( 'Focus ring width' ), 1, 6 ),
-					'skip_link'   => self::select(
+					'a11y_enabled'   => self::toggle( self::t( 'Enable accessibility preferences' ) ),
+					'a11y_skip'      => self::toggle( self::t( 'Add a missing skip link to main content' ) ),
+					'a11y_focus'     => self::toggle( self::t( 'Highlight keyboard focus' ) ),
+					'a11y_reduced'   => self::toggle( self::t( 'Reduce motion for every visitor' ) ),
+					'a11y_underline' => self::toggle( self::t( 'Underline content links' ) ),
+					'a11y_contrast'  => self::toggle( self::t( 'Use high contrast for reading text' ) ),
+					'focus_color'    => self::colour( self::t( 'Keyboard focus ring colour' ) ),
+					'focus_width'    => self::range( self::t( 'Focus ring width' ), 1, 6 ),
+					'skip_link'      => self::select(
 						self::t( '"Skip to content" link' ),
 						[
 							''     => self::t( 'Show on keyboard focus (recommended)' ),

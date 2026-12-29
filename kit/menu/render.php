@@ -124,7 +124,7 @@ if ( ! $wpe_desktop ) {
 }
 $wpe_trigger = 'click' === (string) $a['desktopTrigger'] ? 'click' : 'hover';
 ?>
-<div id="<?php echo esc_attr( $id ); ?>" class="wpe-menu is-break-<?php echo esc_attr( $wpe_break ); ?><?php echo ! empty( $a['mega'] ) ? ' is-mega' : ''; ?><?php echo empty( $a['showIndicator'] ) ? ' is-no-indicator' : ''; ?> is-trigger-<?php echo esc_attr( $wpe_trigger ); ?>">
+<div id="<?php echo esc_attr( $id ); ?>" class="wpe-menu is-break-<?php echo esc_attr( $wpe_break ); ?><?php echo ! empty( $a['mega'] ) ? ' is-mega' : ''; ?><?php echo empty( $a['showIndicator'] ) ? ' is-no-indicator' : ''; ?> is-trigger-<?php echo esc_attr( $wpe_trigger ); ?>" data-toggle-label="<?php /* translators: %s: submenu name. */ echo esc_attr( sprintf( __( 'Toggle %s', 'wpessential' ), '%s' ) ); ?>" data-submenu-label="<?php echo esc_attr__( 'submenu', 'wpessential' ); ?>">
 	<nav class="wpe-menu__desktop" aria-label="<?php echo esc_attr( $wpe_label ); ?>">
 		<?php echo $wpe_desktop; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Native menu and published builder templates rendered by WordPress/Elementor. ?>
 	</nav>

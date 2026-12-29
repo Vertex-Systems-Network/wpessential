@@ -12,6 +12,22 @@ use WPEssential\Modules\SiteKit\SiteKitStore;
 
 final class SiteKitTest extends TestCase
 {
+    public function testAccessibilityOptionsAreIndividuallyGated(): void
+    {
+        foreach ([
+            'a11y_skip' => '.wpe-skip-main',
+            'a11y_focus' => 'body :focus-visible',
+            'a11y_reduced' => 'animation:none!important',
+            'a11y_underline' => 'text-decoration-line:underline!important',
+            'a11y_contrast' => 'color:#003e80!important',
+        ] as $key => $marker) {
+            self::assertStringNotContainsString($marker, SiteKitCompiler::css([$key => true]));
+            self::assertStringNotContainsString($marker, SiteKitCompiler::css(['a11y_enabled' => true, $key => false]));
+            self::assertStringContainsString($marker, SiteKitCompiler::css(['a11y_enabled' => true, $key => true]));
+        }
+        self::assertStringContainsString('prefers-reduced-motion:reduce', SiteKitCompiler::css(['a11y_enabled' => true]));
+    }
+
     public function testCustomizerAndAdminShareEveryCanonicalFieldAndRevision(): void
     {
         self::assertSame('select', SiteKitSchema::field('header_shadow')['type']);

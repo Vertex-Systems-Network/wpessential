@@ -16,16 +16,23 @@
 			return;
 		}
 		var original = button.textContent;
+		// Translated strings come from render.php; English is the fallback.
+		var text = {
+			copied: root.dataset.copied || 'Copied',
+			statusCopied: root.dataset.statusCopied || 'Code copied.',
+			statusUnavailable: root.dataset.statusUnavailable || 'Clipboard is unavailable in this browser.',
+			statusFailed: root.dataset.statusFailed || 'Copy failed. Select and copy the code manually.',
+		};
 		button.addEventListener( 'click', function () {
 			if ( ! navigator.clipboard || ! navigator.clipboard.writeText ) {
-				status.textContent = 'Clipboard is unavailable in this browser.';
+				status.textContent = text.statusUnavailable;
 				return;
 			}
 			navigator.clipboard.writeText( source.textContent ).then( function () {
-				status.textContent = 'Code copied.';
-				button.textContent = 'Copied';
+				status.textContent = text.statusCopied;
+				button.textContent = text.copied;
 			}, function () {
-				status.textContent = 'Copy failed. Select and copy the code manually.';
+				status.textContent = text.statusFailed;
 				button.textContent = original;
 			} );
 		} );

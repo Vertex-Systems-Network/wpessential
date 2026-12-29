@@ -2,9 +2,12 @@
 
 ## Current AI-Native Development Progress
 
-- **Integrated baseline** Free #1758 and Pro #47 share listing, workspace and draft guards.
-- **Current work** [Shared editor panels](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md#shared-editor-panels-for-add-ons) centralize form layout, publishing actions, revision comparison and reviewed JSON draft creation.
-- **Next** Verify remaining Custom Code parity, then adapt Pro editors. This change does not migrate Pro persistence or certify full visual parity.
+- **Integrated baseline** Free #1759 and Pro #49 share the editor workspaces and listing toolkit.
+- **Paired work** Free #1760 and Pro #50 cover admin option review, review proposals, builder screens and accessibility. The 650 historical IDs are an audit denominator. They do not measure implementation coverage.
+- **Compatibility** Update both editions for the new screens. Each builder requires an active module, a registered page and sufficient capability.
+- **Site Kit accessibility** Enable skip navigation, visible focus, reduced motion, link underlining and contrast independently. The WordPress audit compares the whole demo page with preferences off and on and records screenshots and WCAG findings.
+- **Pending evidence** See [integration notes](docs/IMPLEMENTATION/ADMIN-PAIR-1760.md) for release boundaries and P-006.
+
 
 ## Milestone Table of Contents & Overall Progress
 
@@ -224,3 +227,7 @@ Hosted CI provides architecture, PHP quality, WordPress/PHP/database compatibili
 - `docs/QUALITY/POST-P0-MODULE-OPTION-UI-SYSTEM-INTEGRITY-AUDIT.md`
 
 Repository evidence and accepted ADRs override stale conversational summaries.
+
+## Admin option review
+
+See [the option inventory](docs/IMPLEMENTATION/CPT-OPTION-RECHECK.md) for historical identifiers, current review points and verification boundaries.

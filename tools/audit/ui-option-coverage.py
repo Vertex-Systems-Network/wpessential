@@ -3,6 +3,7 @@
 Static search only: an option counts as present when its last id segment (e.g. `add_new` for
 `cpt.labels.add_new`) appears in the module's admin PHP or admin-ui source. Run: python3 tools/audit/ui-option-coverage.py
 """
+import argparse
 import glob
 import json
 import os
@@ -32,17 +33,17 @@ def source_ids(key):
     return ids
 
 
-def code_text(dirs):
+def code_text(dirs, root=ROOT):
     text = []
     for d in dirs + ['admin-ui/src']:
-        for f in glob.glob(f'{ROOT}/{d}/**/*', recursive=True):
+        for f in glob.glob(f'{root}/{d}/**/*', recursive=True):
             if f.endswith(('.php', '.js', '.jsx', '.ts', '.tsx', '.mjs')):
                 text.append(open(f, encoding='utf-8', errors='ignore').read())
     return '\n'.join(text)
 
 
-def missing(key, dirs):
-    text = code_text(dirs)
+def missing(key, dirs, root=ROOT):
+    text = code_text(dirs, root)
     out = []
     for sid in source_ids(key):
         token = sid.split('.')[-1]
@@ -52,8 +53,22 @@ def missing(key, dirs):
 
 
 if __name__ == '__main__':
-    report = {k: missing(k, d) for k, d in MODULES.items()}
-    if '--json' in sys.argv:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--json', action='store_true')
+    parser.add_argument('--pro-root', help='Matching Pro checkout for Relations, Fields and Admin Columns')
+    args = parser.parse_args()
+    report = {}
+    for key, dirs in MODULES.items():
+        root = ROOT
+        if key in ('relations', 'fields', 'columns'):
+            if args.pro_root:
+                root = os.path.abspath(args.pro_root)
+                if not all(os.path.isdir(os.path.join(root, d)) for d in dirs + ['admin-ui/src']):
+                    parser.error(f'Incomplete Pro checkout for {key}: {root}')
+            else:
+                print(f'{key}: Free-only scan; use --pro-root for paired results', file=sys.stderr)
+        report[key] = missing(key, dirs, root)
+    if args.json:
         print(json.dumps(report, indent=1))
     else:
         for k, ids in report.items():
