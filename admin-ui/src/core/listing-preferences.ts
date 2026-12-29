@@ -10,6 +10,7 @@ export function listingPreferences( table: HTMLTableElement, settingsKey: string
 	}
 	let saved = Object.prototype.hasOwnProperty.call( config.values, id ) ? JSON.stringify( config.values[ id ] ) : undefined;
 	const pendingKey = settingsKey + ':pending';
+	const confirmedKey = settingsKey + ':confirmed';
 	let latest = 0;
 	const save = ( settings: string ): void => {
 		const version = ++latest;
@@ -23,7 +24,11 @@ export function listingPreferences( table: HTMLTableElement, settingsKey: string
 			const response = await fetch( config.url, { method: 'POST', credentials: 'same-origin', body, keepalive: true } );
 			if ( !response.ok || ( await response.json() )?.success !== true ) throw new Error( 'Preference sync failed.' );
 			try {
-				if ( sessionStorage.getItem( pendingKey ) === pending ) sessionStorage.removeItem( pendingKey );
+				if ( sessionStorage.getItem( pendingKey ) === pending ) {
+					// A reload may already have requested its server snapshot.
+					sessionStorage.setItem( confirmedKey, JSON.stringify( { time: Date.now(), settings } ) );
+					sessionStorage.removeItem( pendingKey );
+				}
 			} catch {}
 		} ).catch( () => {
 			if ( version === latest ) table.dispatchEvent( new CustomEvent( 'wpessential:preferences-error', { bubbles: true } ) );
@@ -38,7 +43,19 @@ export function listingPreferences( table: HTMLTableElement, settingsKey: string
 				saved = value === null ? '{}' : pending.settings;
 				save( pending.settings );
 			}
-		} else sessionStorage.removeItem( pendingKey );
+		} else {
+			sessionStorage.removeItem( pendingKey );
+			const confirmed = JSON.parse( sessionStorage.getItem( confirmedKey ) ?? 'null' );
+			// Use this tab's acknowledgment only when the current navigation
+			// overlapped the write. Later navigations trust the server again.
+			if ( typeof confirmed?.settings === 'string' && confirmed.time >= performance.timeOrigin && confirmed.time <= Date.now() ) {
+				const value = JSON.parse( confirmed.settings );
+				if ( value === null || ( typeof value === 'object' && !Array.isArray( value ) ) ) {
+					saved = value === null ? '{}' : confirmed.settings;
+				}
+			}
+			sessionStorage.removeItem( confirmedKey );
+		}
 	} catch {}
 	return { saved, save };
 }
