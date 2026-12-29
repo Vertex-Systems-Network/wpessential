@@ -97,8 +97,8 @@ These actions produce structured output; they are not free-form permission bypas
 
 | Surface | Primary AI prompt uses | Never silently allow |
 |---|---|---|
-| 1 CPT Builder | create labels/options from business object; audit registration; migration impact explanation | unregister/rename external/core type without ownership/migration plan |
-| 2 Taxonomy Builder | generate taxonomy model; attach targets; rewrite/label suggestions | destructive slug/object binding changes without impact review |
+| 1 CPT Builder | create labels/options from business object; audit registration; migration impact explanation. Exposed: `wpessential/cpt/{list,get,validate,save}` (save only with AI writes on; AI saves are drafts and never change status) | unregister/rename external/core type without ownership/migration plan; publish/disable/archive (`cpt/status` is not on the AI channel) |
+| 2 Taxonomy Builder | generate taxonomy model; attach targets; rewrite/label suggestions. Exposed: `wpessential/taxonomy/{list,get,validate,key-migration-preview,import-preview,save}` (save as for CPT) | destructive slug/object binding changes without impact review; status changes and import commits (not on the AI channel) |
 | 3 Custom Fields | generate field groups, validation, locations, defaults; map existing schema | expose secrets/security meta or invent unsafe storage |
 | 4 Relations | infer relation graph/cardinality/pivot fields; explain graph | approved cascade/delete bypass |
 | 5 Status Manager | generate states/transitions/guards; explain impossible transition | direct state write bypassing transition policy |
@@ -205,6 +205,31 @@ AI-generated changes obey the same module editor semantics as human changes:
 - module lifecycle.
 
 No private AI-only definition format is allowed.
+
+## 9A. One owner per option (no duplicates across modules)
+
+Every option has exactly one owner surface in `docs/MODULES/CANONICAL-OPTION-OWNERSHIP-INDEX-56-SURFACES.md`.
+- **Prompts:** a prompt that touches an option owned by another surface calls that owner's ability, for example a CPT URL change → Surface 1, a redirect → Surface 44, an alert → Surface 19. It never writes a copy into the current module.
+- **Other modules:** they store a **reference** to the owner's definition, and the owner's Policy and ability gates still apply.
+- **New options and modules:** before an option or module is planned, it must pass the Option duplication test (§4 of the index) and get a row in the generated option manifest (§5). A missing owner is a Capability Gap Request (`CAPABILITY-GAP-REQUEST-SYSTEM.md`), not a new local engine.
+- **Market features:** a feature asked for from competitor research is mapped to the existing owner first, and becomes a new surface only when no owner fits. ADR-0234 is the worked example: redirects, 404s and error monitoring mapped to Surfaces 44 and 31 instead of a new module.
+
+## 9B. Global builder capabilities (every builder, and AI uses them the same way)
+
+These were built once (`admin-ui/src/core/*`) and every builder module uses them. They are not re-implemented per module.
+
+| Capability | Shared code | Behaviour | AI rule |
+|---|---|---|---|
+| Auto-fill from names | `core/autofill.ts` | Plural → singular → key → every label, in WordPress wording. A typed value stops following; Reset restores it. | AI fills only names and the values it means to override. Generated labels stay unsaved so WordPress keeps writing them. |
+| Character counters and limits | `core/counter.ts` | "n / max" where WordPress sets a limit (post type key 20, taxonomy key 32); red at the limit. | AI output must respect the same limits. The projector rejects anything longer. |
+| Real defaults shown | `cpt-defaults.ts` (pattern) | "Default: Yes (as Public)", and the key as the placeholder for slug, REST base and query var. | AI explanations describe the effective default, not "Default". |
+| Settings levels | `core/levels.ts` | Essential / Advanced / Expert; saved values outside the level stay. | AI may set any level's option; the UI reveals it on review. |
+| Wizard mode | `core/wizard.ts` | One section per step, with a plain explanation and illustration, and Back / Next. Steps follow the level. | AI "explain this option" prompts reuse the wizard explanations. |
+| Field dependencies | `core/dependencies.ts` | Disabled controls say which field they depend on. | AI must set the controlling field too, e.g. Has archive before Archive slug. |
+| Lifecycle (Trash, Restore, Lock) | `core/lifecycle.ts`, `core/dialog.ts` | WordPress-style Trash and Restore, and a lock that blocks deletion. Destructive actions confirm in our dialog. Bulk actions and table footer. | AI cannot trash, restore, lock or delete. These abilities are not on the AI channel. |
+| URL formats | `PermalinkRuntime` | Hide the base, or a custom pattern ending in %postname%. | AI may propose a pattern; the projector validates it. |
+
+A new builder module wires these in. It does not write its own version (the §9A one-owner rule).
 
 ## 10. Development gate
 

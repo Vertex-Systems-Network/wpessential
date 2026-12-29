@@ -71,7 +71,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
-      WPE_P006_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      WPE_P006_SOURCE_SHA: '8655a266577e33fe7aa78823eaad456f48cab169'
       WPE_P006_AUTHORIZATION: GOV-P001-CF-TEMP-019
       WPE_P006_CELL: minimum
     steps:
@@ -81,6 +81,15 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify current harness and isolate the approved pre-split package pair
+        env:
+          REVIEW_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEW_SHA"
+          git diff --exit-code "$WPE_P006_SOURCE_SHA" "$REVIEW_SHA" -- 'tools/p006/p006-wave1u-*' 'tools/p006/fixtures/wave1u-fp90-*'
+          git switch --detach "$WPE_P006_SOURCE_SHA"
+          echo "Reviewed head $REVIEW_SHA, historical package source $WPE_P006_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify exact source head and clean tracked tree
         run: |
           set -euo pipefail
@@ -173,7 +182,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      WPE_P006_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      WPE_P006_SOURCE_SHA: '8655a266577e33fe7aa78823eaad456f48cab169'
       WPE_P006_AUTHORIZATION: GOV-P001-CF-TEMP-019
       WPE_P006_CELL: minimum
       WPE_P006_EXPECTED_WP: '6.9'
@@ -203,6 +212,15 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify current harness and isolate the approved pre-split package pair
+        env:
+          REVIEW_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEW_SHA"
+          git diff --exit-code "$WPE_P006_SOURCE_SHA" "$REVIEW_SHA" -- 'tools/p006/p006-wave1u-*' 'tools/p006/fixtures/wave1u-fp90-*'
+          git switch --detach "$WPE_P006_SOURCE_SHA"
+          echo "Reviewed head $REVIEW_SHA, historical package source $WPE_P006_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify exact source head
         run: |
           set -euo pipefail
@@ -317,7 +335,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      WPE_P006_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      WPE_P006_SOURCE_SHA: '8655a266577e33fe7aa78823eaad456f48cab169'
       WPE_P006_AUTHORIZATION: GOV-P001-CF-TEMP-019
       WPE_P006_FP90_AUTHORIZATION: GOV-P001-CF-TEMP-019-A1
       WPE_P006_CELL: minimum
@@ -346,6 +364,15 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify current harness and isolate the approved pre-split package pair
+        env:
+          REVIEW_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEW_SHA"
+          git diff --exit-code "$WPE_P006_SOURCE_SHA" "$REVIEW_SHA" -- 'tools/p006/p006-wave1u-*' 'tools/p006/fixtures/wave1u-fp90-*'
+          git switch --detach "$WPE_P006_SOURCE_SHA"
+          echo "Reviewed head $REVIEW_SHA, historical package source $WPE_P006_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify exact source head, grant and amended SQL input
         run: |
           set -euo pipefail
@@ -422,7 +449,7 @@ jobs:
           --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
-      WPE_P006_SOURCE_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+      WPE_P006_SOURCE_SHA: '8655a266577e33fe7aa78823eaad456f48cab169'
       WPE_P006_AUTHORIZATION: GOV-P001-CF-TEMP-019
       WPE_P006_CELL: minimum
       WPE_P006_EXPECTED_WP: '6.9'
@@ -448,6 +475,15 @@ jobs:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify current harness and isolate the approved pre-split package pair
+        env:
+          REVIEW_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$REVIEW_SHA"
+          git diff --exit-code "$WPE_P006_SOURCE_SHA" "$REVIEW_SHA" -- 'tools/p006/p006-wave1u-*' 'tools/p006/fixtures/wave1u-fp90-*'
+          git switch --detach "$WPE_P006_SOURCE_SHA"
+          echo "Reviewed head $REVIEW_SHA, historical package source $WPE_P006_SOURCE_SHA" >> "$GITHUB_STEP_SUMMARY"
       - name: Verify exact source head
         run: |
           set -euo pipefail

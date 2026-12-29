@@ -1,6 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import { captureTaxonomySave, expectTaxonomySaved, reopenTaxonomyFromList } from './support/taxonomy-list.mjs';
+import { openTaxonomySection } from './support/taxonomy-editor.mjs';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -33,12 +36,7 @@ async function diagnosticJson(page, selector) {
 }
 
 async function ensureDetailsOpen(page, label) {
-  const summary = page.getByText(label, { exact: true });
-  const details = summary.locator('..');
-  if ((await details.getAttribute('open')) === null) {
-    await summary.click();
-  }
-  await expect(details).toHaveAttribute('open', '');
+  await openTaxonomySection(page, { section: label });
 }
 
 async function waitForIdle(page) {
@@ -79,6 +77,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -91,26 +90,22 @@ test.afterAll(async () => {
 test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native capability maps', async ({ page }) => {
   await visitTaxonomies(page);
 
-  const findSetting = page.getByLabel('Find setting');
-  await findSetting.fill('Manage terms capability');
-  await expect(
-    page.getByRole('button', { name: 'Manage terms capability', exact: true }),
-  ).toBeVisible();
-  await page.getByRole('button', { name: 'Manage terms capability', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Expert', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(page.getByLabel('Manage terms capability')).toBeFocused();
+  await openTaxonomySection(page, { level: 'Expert', section: 'Expert controls' });
+  await expect(page.getByLabel('Manage terms capability', { exact: true })).toBeVisible();
 
   await page.getByLabel('Taxonomy key').fill('cap_genre');
-  await page.getByLabel('Plural name').fill('Capability Genres');
-  await page.getByLabel('Singular name').fill('Capability Genre');
-  await page.getByLabel('Manage terms capability').fill('manage_library_genres');
-  await page.getByLabel('Edit terms capability').fill('edit_library_genres');
-  await page.getByLabel('Delete terms capability').fill('delete_library_genres');
-  await page.getByLabel('Assign terms capability').fill('assign_library_genres');
-  await page.getByLabel('Lifecycle status').selectOption('published');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Genres');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Capability Genre');
+  for (const [key, label, value] of [
+    ['manage-terms', 'Manage terms capability', 'manage_library_genres'],
+    ['edit-terms', 'Edit terms capability', 'edit_library_genres'],
+    ['delete-terms', 'Delete terms capability', 'delete_library_genres'],
+    ['assign-terms', 'Assign terms capability', 'assign_library_genres'],
+  ]) {
+    await page.getByLabel(label, { exact: true }).selectOption('custom');
+    await page.locator(`#wpessential-taxonomy-capability-${key}-custom`).fill(value);
+  }
+  await page.getByLabel('Status').selectOption('published');
   await validate(page);
 
   const issues = page.locator('[data-wpessential-taxonomy-validation-issues]');
@@ -141,28 +136,25 @@ test('packaged Taxonomy Expert UX authors, diagnoses, hydrates and resets native
     assign_terms: 'assign_library_genres',
   });
 
-  await page.getByRole('button', { name: 'Save taxonomy' }).click();
-  const savedRow = page.locator('[data-wpessential-taxonomy-row]');
-  await expect(savedRow).toContainText('cap_genre');
-  await expect(savedRow).toContainText('Published');
-  await waitForIdle(page);
-
-  await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
-  await expect(page.getByLabel('Manage terms capability')).toHaveValue('manage_library_genres');
-  await expect(page.getByLabel('Edit terms capability')).toHaveValue('edit_library_genres');
-  await expect(page.getByLabel('Delete terms capability')).toHaveValue('delete_library_genres');
-  await expect(page.getByLabel('Assign terms capability')).toHaveValue('assign_library_genres');
+  const saved = captureTaxonomySave(page);
+  await page.getByRole('button', { name: /^(Save taxonomy|Activate Taxonomy)$/ }).click();
+  await expectTaxonomySaved(page);
+  await reopenTaxonomyFromList(page, playground.serverUrl, await saved, 'Active');
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
+  await expect(page.locator('#wpessential-taxonomy-capability-manage-terms-custom')).toHaveValue('manage_library_genres');
+  await expect(page.locator('#wpessential-taxonomy-capability-edit-terms-custom')).toHaveValue('edit_library_genres');
+  await expect(page.locator('#wpessential-taxonomy-capability-delete-terms-custom')).toHaveValue('delete_library_genres');
+  await expect(page.locator('#wpessential-taxonomy-capability-assign-terms-custom')).toHaveValue('assign_library_genres');
 
   await page.getByRole('button', { name: 'Cancel edit' }).click();
-  await page.getByRole('button', { name: 'Expert', exact: true }).click();
+  await page.getByRole('radio', { name: 'Expert', exact: true }).click();
   await page.getByLabel('Taxonomy key').fill('cap_topic');
-  await page.getByLabel('Plural name').fill('Capability Topics');
-  await page.getByLabel('Singular name').fill('Capability Topic');
-  await expect(page.getByLabel('Manage terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Edit terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Delete terms capability')).toHaveValue('');
-  await expect(page.getByLabel('Assign terms capability')).toHaveValue('');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Capability Topics');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Capability Topic');
+  await expect(page.locator('#wpessential-taxonomy-capability-manage-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-edit-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-delete-terms')).toHaveValue('');
+  await expect(page.locator('#wpessential-taxonomy-capability-assign-terms')).toHaveValue('');
   await validate(page);
 
   const defaultEffective = await diagnosticJson(

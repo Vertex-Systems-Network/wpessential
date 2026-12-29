@@ -4,6 +4,14 @@ This file is the entrypoint for autonomous multi-agent work on WPEssential.
 
 It does **not** replace `AGENTS.md`, `CONTRIBUTING.md`, `.ai/state/CURRENT-STATE.yaml`, `.ai/state/LAST-CHECKPOINT.md`, `docs/AI/TIMEOUT-RESILIENT-EXECUTION-POLICY.md`, historical `CHECKPOINT.md`, `docs/ENGINEERING-EXECUTION-GOVERNANCE.md`, approval/consent rules, ownership contracts, dependency contracts or quality gates. Those remain authoritative.
 
+## Standards before GitHub updates
+
+For every new module or update, inspect and reuse the approved Free common schema-driven admin UI and CPT visual reference. Apply repository formatting, static analysis, schema validation, targeted behavior/security tests, documentation and changelog before the milestone push. Complete the mandatory local gate in `AGENTS.md`; do not substitute green CI for missing local evidence or push partial checkpoints. Keep only the required exact-head PR checks for implementation branches; preserve main, release, manual and scheduled checks.
+
+## Active Custom Code closeout lane
+
+Complete Common UI and verify CPT/Taxonomy parity first. Then prioritize Custom Code until its listing and New/Edit UI use the approved CPT common components and pass visual, lifecycle, permission and persistence checks. Then work on Admin Columns, then the next dependency-ready module. A missing local runtime triggers toolchain recovery and continued safe source work; it is not a reason to repeatedly stop with a plan or ask the owner for routine decisions. Do not push code without the required pre-push gate, and do not equate green CI with visual acceptance.
+
 ## Continuous execution directive
 
 Read and enforce the autonomous continuity/no-repeat-question policy in `AGENTS.md`. Continue across successive safe milestones in the active session when requested; resolve ordinary technical blockers without owner intervention, rotate to other ready safe work when externally gated, and keep evidence-backed README progress bars current at each meaningful Supervisor integration. Never bypass required authorization, review or CI, and never claim unattended execution beyond the active runtime.

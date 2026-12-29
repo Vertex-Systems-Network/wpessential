@@ -5,6 +5,7 @@ import process from 'node:process';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { runCLI } from '@wp-playground/cli';
+import { signedInAccountStep } from './support/account-state.mjs';
 
 const pluginDirectory = process.env.WPE_E2E_PLUGIN_DIR;
 
@@ -29,11 +30,15 @@ async function visitAdminPage(page, slug) {
 }
 
 async function visitRuntimeObservatory(page) {
-  return visitAdminPage(page, 'wpessential');
+  return visitAdminPage(page, 'wpessential-status');
 }
 
 async function visitCustomPostTypes(page) {
   return visitAdminPage(page, 'wpessential-cpt');
+}
+
+async function visitCustomPostTypeList(page) {
+  return visitAdminPage(page, 'wpessential-post-types');
 }
 
 test.beforeAll(async () => {
@@ -59,6 +64,7 @@ test.beforeAll(async () => {
           step: 'activatePlugin',
           pluginPath: '/wordpress/wp-content/plugins/wpessential/wpessential.php',
         },
+        signedInAccountStep(),
       ],
     },
   });
@@ -76,17 +82,18 @@ test('packaged Runtime Observatory renders and progressively enhances', async ({
 
   const root = await visitRuntimeObservatory(page);
 
-  await expect(page.getByRole('heading', { name: 'WPEssential', level: 1 })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Runtime Observatory', level: 2 })).toBeVisible();
-  await expect(
-    page.getByRole('table', { name: 'WPEssential runtime diagnostics' }),
-  ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'System status', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Runtime observatory' })).toBeVisible();
 
-  await expect(page.getByRole('row', { name: /Platform version 0\.1\.0-dev/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /WordPress 7\.1/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /PHP 8\.2/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Kernel booted yes/ })).toBeVisible();
-  await expect(page.getByRole('row', { name: /Multisite no/ })).toBeVisible();
+  const runtime = root.locator('#wpe-status-runtime');
+  await expect(runtime).toContainText(/Framework version.*3\.3\.4/);
+  await expect(runtime).toContainText(/WordPress core version\.\s*7\.1/);
+  await expect(runtime).toContainText(/Server PHP version\.\s*8\.2/);
+  await expect(runtime).toContainText(/Kernel booted\s*.*yes/);
+  await expect(runtime).toContainText(/Multisite\s*.*no/);
+  await expect(
+    page.getByRole('table', { name: 'WPEssential module commercial inventory' }),
+  ).toBeVisible();
 
   await expect(root).toHaveAttribute('data-wpessential-surface', 'runtime-observatory');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
@@ -104,15 +111,16 @@ test('packaged Custom Post Types Builder renders canonical management controls',
   await expect(page.getByRole('heading', { name: 'Custom Post Types', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Add custom post type', level: 2 })).toBeVisible();
   await expect(page.getByLabel('Post type key')).toBeVisible();
-  await expect(page.getByLabel('Plural name')).toBeVisible();
-  await expect(page.getByLabel('Singular name')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Plural name', exact: true })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Singular name', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Validate' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save custom post type' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Saved custom post types' })).toBeVisible();
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
-
+  await expect(page.getByRole('button', { name: /^(Save custom post type|Activate Custom Post Type)$/ })).toBeVisible();
   await expect(root).toHaveAttribute('data-wpessential-surface', 'custom-post-types');
   await expect(root).toHaveAttribute('data-wpessential-enhanced', 'ready');
+
+  await visitCustomPostTypeList(page);
+  await expect(page.locator('#wpessential-cpt-table')).toBeVisible();
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
   expect(pageErrors, `Unexpected CPT Builder browser errors: ${pageErrors.join(' | ')}`).toEqual([]);
 });
 
@@ -120,24 +128,26 @@ test('packaged CPT preflight blocks invalid candidates without persisting and pa
   await visitCustomPostTypes(page);
 
   await page.getByLabel('Post type key').fill('post');
-  await page.getByLabel('Plural name').fill('Posts');
-  await page.getByLabel('Singular name').fill('Post');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Posts');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Post');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   const validation = page.locator('#wpessential-cpt-validation');
   await expect(validation).toBeVisible();
   await expect(validation).toContainText(/Validation blocked by \d+ issue/);
   await expect(validation).toContainText('reserved by WordPress');
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
 
   await page.getByLabel('Post type key').fill('library_book');
-  await page.getByLabel('Plural name').fill('Books');
-  await page.getByLabel('Singular name').fill('Book');
+  await page.getByRole('textbox', { name: 'Plural name', exact: true }).fill('Books');
+  await page.getByRole('textbox', { name: 'Singular name', exact: true }).fill('Book');
   await page.getByRole('button', { name: 'Validate' }).click();
 
   await expect(validation).toBeVisible();
   await expect(validation).toContainText('Validation passed. No blocking issues found.');
-  await expect(page.getByText('No custom post types have been created yet.')).toBeVisible();
+
+  // Validation never saves: the list still has no plugin-owned definitions.
+  await visitCustomPostTypeList(page);
+  await expect(page.locator('#wpessential-cpt-table tbody tr[data-wpessential-cpt-row]:not([data-wpe-existing])')).toHaveCount(0);
 });
 
 test('plugin-owned Runtime Observatory has zero axe violations', async ({ page }) => {

@@ -22,7 +22,17 @@ final class CustomPostTypeValidationServiceTest extends TestCase
         self::assertTrue($report['valid']);
         self::assertSame([], $report['issues']);
         self::assertSame('library_book', $report['candidate']['post_type_key']);
+        self::assertIsArray($report['effective_args']);
+        self::assertArrayHasKey('labels', $report['effective_args']);
         self::assertSame([], $repository->byType(CustomPostTypeDefinitionProjector::DEFINITION_TYPE));
+    }
+
+    public function testTemplateLockWithoutTemplateIsBlocked(): void
+    {
+        $report = $this->validation(new InMemoryDefinitionRepository())->validate(['payload' => $this->payload() + ['template_lock' => 'all']]);
+
+        self::assertFalse($report['valid']);
+        self::assertContains('template_lock_without_template', array_column($report['issues'], 'id'));
     }
 
     public function testReservedKeyIsReportedAsBlockedWithoutSaving(): void
@@ -42,7 +52,7 @@ final class CustomPostTypeValidationServiceTest extends TestCase
     {
         $repository = new InMemoryDefinitionRepository();
         $created = $this->save($repository, $this->payload());
-        $this->status($repository, $created['id'], 1, 'archived');
+        $this->transitionStatus($repository, $created['id'], 1, 'archived');
 
         $report = $this->validation($repository)->validate(['payload' => $this->payload()]);
 
@@ -92,7 +102,7 @@ final class CustomPostTypeValidationServiceTest extends TestCase
             ->handle(['payload' => $payload], $this->context())['definition'];
     }
 
-    private function status(
+    private function transitionStatus(
         InMemoryDefinitionRepository $repository,
         string $id,
         int $revision,

@@ -32,19 +32,20 @@ if (is_dir($root . '/src')) {
 $entrypointPath = $root . '/wpessential.php';
 $entrypoint = (string) @file_get_contents($entrypointPath);
 foreach ([
-    'Plugin URI: https://wpessential.org',
-    'Description: Modular WordPress application platform for structured data, automation, integrations, admin tooling, workflows, and AI-ready operations.',
-    'Version: 0.1.0-dev',
+    'Plugin URI: https://wpessential.org/plugins/wpessential',
+    'Description: Create custom post types and taxonomies without code. Visual builder for labels, permalinks, REST API, archives, block templates and more.',
+    'Version: 3.3.4',
     'Requires at least: 6.9',
     'Requires PHP: 8.2',
-    'Author: VSN Team',
+    'Author: WPEssential',
     'Author URI: https://wpessential.org',
     'License: GPL-3.0-or-later',
-    "define('WPE_VERSION', '0.1.0-dev')",
+    "define('WPE_VERSION', '3.3.4')",
     "define('WPE_AJAX_ACTION', 'wpessential_dispatch')",
     "define('WPE_NONCE_ACTION', 'wpessential_request')",
 ] as $requiredMarker) {
-    if (!str_contains($entrypoint, $requiredMarker)) {
+    // Whitespace-insensitive so WPCS formatting ( define( 'X', 'y' ) ) satisfies the marker.
+    if (!str_contains(preg_replace('/\s+/', '', $entrypoint), preg_replace('/\s+/', '', $requiredMarker))) {
         $errors[] = 'Missing required entrypoint metadata/constant marker: ' . $requiredMarker;
     }
 }
@@ -53,13 +54,25 @@ if (preg_match($directAccessPattern, $entrypoint) !== 1) {
 }
 
 $readmePath = $root . '/readme.txt';
+// readme.txt is generated from wordpress-org/readme.md; a hand edit or a stale copy fails here.
+require_once $root . '/tools/release/readme-to-txt.php';
+$readmeSource = (string) @file_get_contents($root . '/wordpress-org/readme.md');
+try {
+    $generatedReadme = wpeReadmeMarkdownToTxt($readmeSource);
+    wpeAssertReadmeTxtRules($generatedReadme, '3.3.4');
+    if ((string) @file_get_contents($readmePath) !== $generatedReadme) {
+        $errors[] = 'readme.txt is out of date: edit wordpress-org/readme.md and run php tools/release/readme-to-txt.php.';
+    }
+} catch (RuntimeException $readmeError) {
+    $errors[] = 'wordpress-org/readme.md: ' . $readmeError->getMessage();
+}
 $wordpressReadme = (string) @file_get_contents($readmePath);
 foreach ([
     '=== WPEssential ===',
     'Requires at least: 6.9',
-    'Tested up to: 7.1',
+    'Tested up to: 7.2',
     'Requires PHP: 8.2',
-    'Stable tag: 0.1.0-dev',
+    'Stable tag: 3.3.4',
     'License: GPLv3 or later',
     'https://wpessential.org',
 ] as $requiredMarker) {
@@ -71,7 +84,7 @@ if (!is_file($root . '/CONTRIBUTING.md')) {
     $errors[] = 'CONTRIBUTING.md is required for contribution/release governance.';
 } else {
     $contributing = (string) file_get_contents($root . '/CONTRIBUTING.md');
-    foreach (['wpesential/apply_*', 'wpessential/hook_*', 'ABSPATH', 'WordPress.org release checklist'] as $marker) {
+    foreach (['wpessential/apply_*', 'wpessential/hook_*', 'ABSPATH', 'WordPress.org release checklist'] as $marker) {
         if (!str_contains($contributing, $marker)) {
             $errors[] = 'CONTRIBUTING.md missing engineering/release marker: ' . $marker;
         }
@@ -79,8 +92,8 @@ if (!is_file($root . '/CONTRIBUTING.md')) {
 }
 
 $hookNames = (string) @file_get_contents($root . '/frameworks/Platform/WordPress/Hooks/HookNames.php');
-if (!str_contains($hookNames, "FILTER_PREFIX = 'wpesential/apply_';")) {
-    $errors[] = 'Filter prefix must remain exactly wpesential/apply_*.';
+if (!str_contains($hookNames, "FILTER_PREFIX = 'wpessential/apply_';")) {
+    $errors[] = 'Filter prefix must remain exactly wpessential/apply_*.';
 }
 if (!str_contains($hookNames, "ACTION_PREFIX = 'wpessential/hook_';")) {
     $errors[] = 'Action prefix must remain exactly wpessential/hook_*.';

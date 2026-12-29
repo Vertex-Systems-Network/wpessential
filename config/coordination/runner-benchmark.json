@@ -2,8 +2,8 @@
   "schema_version": 1,
   "policy_id": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "status": "ACTIVE",
-  "source_issue": "#1325",
-  "anchor_main_sha": "d85f3183e2684a94c0f654fd191d7185dbda1929",
+  "source_issue": "#1659",
+  "anchor_main_sha": "a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
   "purpose": "Central registry for material runner-dependent tasks. Default eligible work is accumulated and deduplicated for one final consolidated runner batch instead of being repeatedly executed during normal development.",
   "default_disposition": "DEFER_FINAL_BATCH",
   "runner_task_definition": [
@@ -97,7 +97,7 @@
         "failed unintended rerun 35579621550 exposed historical immutable identity drift",
         "security PR #1107 merged as be640fbf580e2baa8a6736a89f967b3478907b8c"
       ],
-      "note": "Do not rerun automatically. Workflow is archived to manual dispatch by merged security PR #1107; any new formal run needs fresh explicit authorization."
+      "note": "Do not rerun automatically. Workflow archived by security PR #1107 and removed from the repository (unused; see git history)."
     },
     {
       "id": "RB-0002",
@@ -120,7 +120,7 @@
         "failed unintended rerun 35579621670 exposed historical immutable identity drift",
         "security PR #1107 merged as be640fbf580e2baa8a6736a89f967b3478907b8c"
       ],
-      "note": "Do not rerun automatically. Workflow is archived to manual dispatch by merged security PR #1107; any new formal run needs fresh explicit authorization."
+      "note": "Do not rerun automatically. Workflow archived by security PR #1107 and removed from the repository (unused; see git history)."
     },
     {
       "id": "RB-0003",
@@ -3128,7 +3128,7 @@
       "authorization": "Exact #1323 27-file source/test/browser/shared-truth scope; trusted manual refresh + loading state + lifecycle_inactive browser reconciliation only; no cache/job/provider/portability/shared-Platform widening.",
       "merge_blocking": true,
       "security_critical": true,
-      "expected_minutes": 30,
+      "expected_minutes": 35,
       "dedup_key": "dashboard-widgets|manual-refresh-loading|issue1323|exact-head",
       "disposition": "TERMINAL_RECONCILED",
       "status": "PASS",
@@ -3901,10 +3901,917 @@
         "Corrected head c24c97eed560f206cd1ab8ad177882ba78fd0f0b 14/14 exact-head CI PASS (PHP Quality, Governance, Distributable, Architecture, Platform 10/10); 7 authorized paths, 0 behind and unresolved reviews; protected merged d85f3183e2684a94c0f654fd191d7185dbda1929. Initial Architecture checkpoint size limit fixed and revalidated."
       ],
       "note": "PASS_DASHBOARD_DRAFT_REVIEW_POSTREAD_AUTH_V1: read-only positive-hint caller recheck, not publishing, provider, full runtime/parity, production or GA."
+    },
+    {
+      "id": "RB-0126",
+      "source": "Issue #1458 / Media Operations Bank Review V1",
+      "category": "MEDIA_OPERATIONS_OPTIONS_BANK_REVIEW_V1",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Path-applicable PHP Quality, Governance Gate, Architecture Guards and Options Bank/JSON checks required by exact-head CI",
+      "environment": "agent/media-operations-options-bank-v1 exact source head 210ace4539c90d3d43deb9120f285ecf319408c6; merged main 2c9120bbbf7a0a5136e3472b63a5cd09cb130ece",
+      "dependencies": [
+        "Surface 28 Bank seed, native audit, market audit, review and shared-truth reconciliation complete"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002; Issue #1458; planning/data/docs only; no attachment/file/reference/provider/runtime/deploy/release mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "media|surface28-bank-review|issue1458|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Governance Gate PASS (run 39401843169); Architecture Guards PASS (run 39401843191); Platform Compatibility Matrix 10/10 PASS (run 39401843190).",
+        "PR #1459 merged at 2c9120bbbf7a0a5136e3472b63a5cd09cb130ece. Focused JSON consistency and git diff --check passed."
+      ],
+      "note": "Only validates the data/docs planning milestone. No runtime certification."
+    },
+    {
+      "id": "RB-0127",
+      "source": "Issue #1463 / Surface 22 REST API Atomic Option Contract and UX V1",
+      "category": "REST_API_ATOMIC_CONTRACT_UX_V1",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head JSON/schema/coverage Governance Gate, Architecture Guards and Platform Compatibility Matrix required for integration",
+      "environment": "PR #1463 exact tested source head 3636d29112b01edf374c9eb7b89753dd31744d47 on base main 6c4c7aadb00ab807128ce9321d43ca9a66db0c91; merged as 11ca1800eeb5c07d49bce6195928d314576310e4.",
+      "dependencies": [
+        "Issue #1446 Bank Review accepted: 46/46, zero unresolved",
+        "Issue #1463 exact file scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002; Issue #1463; planning/data/docs only; no REST runtime, auth/CORS widening, provider, production, deploy or release authority",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "rest-api|surface22-atomic-contract-ux|issue1463|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Local Draft 2020-12 schema constraints: PASS (0 errors); exact 46/46 source projection/disposition checks and git diff --check PASS.",
+        "Final exact PR head 3636d29112b01edf374c9eb7b89753dd31744d47: Governance Gate run 39408236547 PASS; Architecture Guards run 39408236669 PASS; Platform Compatibility Matrix run 39408236817 PASS (10/10 cells); zero unresolved review threads; merged as 11ca1800eeb5c07d49bce6195928d314576310e4."
+      ],
+      "note": "No endpoint registration/execution or public exposure is certified."
+    },
+    {
+      "id": "RB-0128",
+      "source": "Issue #1465 / Surface 23 Connections/Webhooks Atomic Option Contract and UX V1",
+      "category": "CONNECTIONS_ATOMIC_CONTRACT_UX_V1",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head schema/source/ownership contract validation plus applicable Governance Gate, Architecture Guards, and Platform Compatibility Matrix for integration",
+      "environment": "PR #1465 exact tested head 8fe5e91ed7c7cd9fab37287a1a351558f33bf870 on base main 7345b40b913ca8d383165bb52360bce726ed3c8f; merged as e400ea23ae2af0b49a3292963e5eaaf488ec325a.",
+      "dependencies": [
+        "Issue #1448 Bank Review accepted: 65/65, zero unresolved",
+        "Issue #1465 exact ten-file scope"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002; Issue #1465; planning/data/docs only; no outbound network, OAuth, webhook execution, credential values, provider, production, deploy or release authority",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 30,
+      "dedup_key": "connections|surface23-atomic-contract-ux|issue1465|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Local Draft 2020-12 schema validation: PASS (0 errors); reviewed Bank projection exact 65/65 one-to-one; disposition counts 43/4/2/16; canonical ownership and prohibited/deferred boundaries checked; git diff --check PASS.",
+        "Final exact PR head 8fe5e91ed7c7cd9fab37287a1a351558f33bf870: Governance Gate run 39412651472 PASS; Architecture Guards run 39412650424 PASS; Platform Compatibility Matrix run 39412650383 PASS (10/10 cells); zero unresolved review threads; merged as e400ea23ae2af0b49a3292963e5eaaf488ec325a."
+      ],
+      "note": "No secret value, network request, OAuth callback or webhook route/execution is authorized."
+    },
+    {
+      "id": "RB-0129",
+      "source": "Issue #1467 / Surface 24 Backup Atomic Option Contract and UX V1",
+      "category": "BACKUP_ATOMIC_CONTRACT_UX_V1",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head option contract schema/source/ownership validation plus Governance Gate, Architecture Guards, Platform Compatibility Matrix (10 cells)",
+      "environment": "PR #1467 exact tested head 3246142053839b1605df6fbf59b2d803af5ca576 on base main 04b72f033d8a551e25f61a95a504de0d8791a3dd; merged as e3cf5878f9d19ad80483688426ebae21aac2e62d.",
+      "dependencies": [
+        "Issue #1450 Bank Review accepted: 122/122, zero unresolved",
+        "Issue #1467 exact ten-file scope",
+        "Surface 23 contract/UX accepted in PR #1465"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002; Issue #1467; planning/data/docs only; no archive, upload, restore, delete, credential/provider execution, production, deploy or release authority",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 30,
+      "dedup_key": "backup|atomic-contract-ux|issue1467|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "122/122 one-to-one source projection; coverage 78/10/10/24/0/0; exact option-contract schema/source/ownership checks and full smoke suite PASS",
+        "Governance Gate run 39423015428 PASS; Architecture Guards 39423015376 PASS; Platform Compatibility Matrix 39423015390 PASS (10/10)",
+        "PR #1467 had 10 allowlisted files, zero behind, zero unresolved review threads; protected squash merge e3cf5878f9d19ad80483688426ebae21aac2e62d",
+        "Planning/UX lifecycle only; Backup/restore runtime remains separately gated"
+      ],
+      "note": "PASS_BACKUP_ATOMIC_CONTRACT_UX_V1 only; no archive/capture/upload/restore/copy/delete/provider execution or runtime certification."
+    },
+    {
+      "id": "RB-0130",
+      "source": "ADR-0239 WP1–WP4 / Free #1589–1592 / Pro #31",
+      "category": "ADR_0239_CROSS_REPO_INTEGRATION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "PHP Quality, Platform Compatibility, Pro CI, Free + Pro Lifecycle, Pro E2E",
+      "environment": "Free main 5ebd02572a04bc9001192ac42870b731f9c48e52; Pro main a77aca5f9e8f2d9c541cccf96a3ab8d4db63e2c9",
+      "dependencies": [
+        "WP1–WP4 kit baseline"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp1-4|observed-20261126",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Free 45861383685 and 45861383756 PASS; Pro 45867583179, 45867583205, 45867582959 PASS",
+        "Pro PR 45858236138 attempt 2 47/47 PASS; not a new merged-main E2E run"
+      ],
+      "note": "Bounded integration evidence only; no P-006 or full product certification."
+    },
+    {
+      "id": "RB-0131",
+      "source": "ADR-0239 WP5 / #1595 / PR #1596",
+      "category": "ADR_0239_GLOBAL_TOKENS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP5 exact-head PHP Quality, platform compatibility and applicable admin build/browser checks",
+      "environment": "Future WP5 exact head, Free + Pro compatibility as applicable",
+      "dependencies": [
+        "WP0 merged",
+        "WP5 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp5|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "810749f3: eight workflows PASS including WordPress E2E 45869079741; historical candidate only.",
+        "b1f4dffd PHP Quality 45870719560 FAIL: seven PHPCS formatting errors; corrected at 34601eb6.",
+        "9027b26e source adds native style specificity and light/dark rendering assertions; fresh combined head checks required.",
+        "Exact Free 60a79623 8/8 workflows, 42/42 E2E 45945992115; paired Pro 45948684490 49/49; merged d44f6967."
+      ],
+      "note": "Bounded WP5 acceptance; WP9/WP12 remain."
+    },
+    {
+      "id": "RB-0132",
+      "source": "ADR-0239 WP6 / #1597 / PR #1598",
+      "category": "ADR_0239_GLOBAL_STYLING",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP6 exact-head unit, architecture, compatibility, browser and applicable E2E gates",
+      "environment": "WP6 candidate from d44f6967",
+      "dependencies": [
+        "WP5 merged",
+        "WP6 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp6|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "First slice 6646ffaf; verification pending.",
+        "8340b00c 8/8 workflows, E2E 45954508648 44/44; merged e93386c2."
+      ],
+      "note": "Bounded WP6 acceptance; WP9/WP12 remain."
+    },
+    {
+      "id": "RB-0133",
+      "source": "ADR-0239 WP7 / #1599 / PR #1600",
+      "category": "ADR_0239_CUSTOM_CODE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP7 exact-head PHP quality, architecture, compatibility, browser, privilege and runtime E2E gates",
+      "environment": "WP7 candidate from e93386c2",
+      "dependencies": [
+        "WP6 merged",
+        "WP7 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp7|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "7e259e39 first PHPDoc gate failure, 21e66481 correction and location/HTML slice; verification pending.",
+        "dfbf6d9c 8/8 workflows PASS incl. WordPress E2E 45992599478; further browser acceptance 2163bb82 requires fresh exact-head CI. PHP #1601 planning-only separately tracked.",
+        "8a3ea579 exact-head 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; merged ab80f77d."
+      ],
+      "note": "Bounded WP7 acceptance; PHP architecture #1601 deferred separately (planning only)."
+    },
+    {
+      "id": "RB-0134",
+      "source": "ADR-0239 WP8 / #1602 / PR #1603",
+      "category": "ADR_0239_CUSTOMIZER",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP8 exact-head PHP quality, architecture, compatibility and WordPress bidirectional Customizer E2E",
+      "environment": "WP8 exact source head f576430bc2da4356617dc427b0fe593f6e22b4e3; merged Free main 6762227dd8d858c7d708831105373710e9e4fde2; paired theme tested at 4503cf05f4db21bdd6d46217221302ff5e731dd6 and merged theme main bdd873a06478d2435809adff6348a03ee1e6b100",
+      "dependencies": [
+        "Bounded WP7 merged",
+        "WP8 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 15,
+      "dedup_key": "adr0239|wp8|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Local composer gate:local PASS on matching source tree 931cb4a176bd4114fb6e0d89d477ce9513cb0846 (local commit 1d1f1ad6048892fb6d43e12da5ddb95b2ee65f60), PHP 8.4.16; 352 PHPUnit tests, 5,552 assertions, 1 skipped; architecture/engineering guards, smoke suite, PHPCS (no errors), PHPStan PASS.",
+        "Exact Free source head f576430bc2da4356617dc427b0fe593f6e22b4e3: all 8 GitHub workflows passed. WordPress E2E Audit run 46235385537 passed 48/48, including paired Customizer and theme acceptance against exact theme source 4503cf05f4db21bdd6d46217221302ff5e731dd6. Packaged browser/accessibility E2E run 46235385524 passed.",
+        "Theme PR #129 exact source 4503cf05f4db21bdd6d46217221302ff5e731dd6 passed theme CI run 46234828134 and merged as bdd873a06478d2435809adff6348a03ee1e6b100. Free PR #1603 merged as 6762227dd8d858c7d708831105373710e9e4fde2; issue #1602 and theme issue #128 closed."
+      ],
+      "note": "PASS_ADR_0239_WP8_BOUNDED_CUSTOMIZER_SYNC only. Unsupported legacy responsive formats remain preserved/deferred; no full legacy parity, production migration, release, P-006 promotion or PHP execution claim."
+    },
+    {
+      "id": "RB-0135",
+      "source": "ADR-0239 WP9 / #1607",
+      "category": "ADR_0239_BLOCK_INSPECTOR",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP9 exact-head PHP quality, architecture, compatibility and WordPress Gutenberg editor E2E for tabs/reset preservation",
+      "environment": "WP9 branch implementation/adr-0239-wp9-inspector-tabs from Free main 47ce06c1417d7172558e0c22ba6bd63424d223a0",
+      "dependencies": [
+        "WP8 merged",
+        "WP9 source and tests"
+      ],
+      "authorization": "BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp9|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Issue #1607 scoped and branch created from exact main 47ce06c1417d7172558e0c22ba6bd63424d223a0.",
+        "Targeted Kit PHPUnit: 5 tests / 2,380 assertions PASS; JS syntax and diff whitespace checks PASS. WordPress editor E2E and exact-head hosted workflows pending.",
+        "First exact-head WordPress E2E run 46238347789 passed 48/49; WP9 test timed out on an unnecessary Block-tab click while the Welcome tour dialog was open. E2E artifact confirmed all three product tabs rendered; test setup now closes the dialog and uses the correct insertBlock(block,index,rootClientId) signature. Fresh exact-head run required.",
+        "Second exact-head WordPress E2E run 46239222839 passed 48/49; the Content and Style mapping passed. The Advanced “Layout & effects” section is initially open; the test clicked it and collapsed its fields. Test now asserts the expanded default state and checks the field without toggling it; fresh exact-head run required.",
+        "Third exact-head WordPress E2E run 46240287650 passed 48/49; tabs, panel mapping, reset defaults and anchor preservation passed. The test inserted the paragraph through insertBlock, which silently did not populate the container InnerBlocks. Fixture now uses documented replaceInnerBlocks and asserts child presence before reset; fresh exact-head run required.",
+        "Fourth exact-head run 46241111025 / WP E2E Audit: 48/49 tests passed; tabs, panel mapping, reset defaults and anchor preservation passed. Its artifact snapshot showed the nested paragraph rendered despite the immediate store assertion failing. Fifth exact-head run 46244946727 timed out waiting for that nested content through the data selector; its artifact likewise showed the paragraph rendered inside the editor iframe. Test now uses a user-visible iframe assertion before/after reset and separately verifies reset attributes in the block-editor store. On head 85e096b9e06152bd649dc887a640e178fb3346ce, Architecture, PHP Quality, Governance, Platform Compatibility, Distributable Package and Browser E2E Accessibility passed; WordPress E2E Audit and dependent CI Complete failed. Fresh exact-head verification required.",
+        "Final exact source head 183abc9e3f64878d23f47ac71efef9187d64c06a passed all 8 required workflows before squash merge as f3d873e8a40c1472e40ff9057168e50663ef1157. WordPress E2E Audit run 46245916341 passed 49/49; Browser E2E Accessibility run 46245916340 passed; CI Complete run 46245916484 passed. Governance 46245916353, Platform Compatibility 46245916328, PHP Quality 46245916419, Architecture Guards 46245916361, and Distributable Package 46245916377 passed. PR #1608 mergeable, zero review threads/reviews; issue #1607 closed."
+      ],
+      "note": "WP9 bounded inspector UI only; reset Kit-owned attrs and preserve support attrs/inner blocks. No release or full product parity claim."
+    },
+    {
+      "id": "RB-0136",
+      "source": "ADR-0239 WP13 / #1610",
+      "category": "ADR_0239_BLOCK_INSERTER_PREVIEWS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "WP13 exact-head PHP quality, architecture, compatibility and WordPress Gutenberg editor E2E for every registered Free Kit example and pattern viewport width",
+      "environment": "WP13 PR #1611 exact source head cd87760608c97a2aadd690e236446d994854a313; merged Free main 11456b5f57a2c186973a62f474ee6a40a1c545c1",
+      "dependencies": [
+        "WP9 #1608 merged",
+        "WP13 implementation and tests"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp13|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Local node --check for kit/editor/editor.js and tests/e2e/specs/wp-env/kit-editor.spec.mjs passed; git diff --check and coordination JSON validation passed.",
+        "Local gate attempted on clean commit b15721661d35b6076395bad9c211ad185aabf242 but could not execute because the workspace has no php executable. Hosted exact-head checks remain mandatory and immediate.",
+        "PR #1611 opened at exact source head 427a33b1fa8fa70ca7e02eb965f66fa2f953c368. Consolidated workflow observation: 8 required workflows queued/in progress (WordPress E2E Audit 46248446238, PHP Quality 46248446341, Governance 46248446331, Architecture 46248446256, Platform Compatibility 46248446265, Distributable Package 46248446222, Browser E2E Accessibility 46248446292, CI Complete 46248446304).",
+        "First candidate head 68cbcd584769172abbb83fa200264bdaab48f058: PHP Quality and Platform Compatibility passed; Architecture Guards failed only the ai-timeout-resilient-state-contract smoke because active_issue/active_pr lacked required quoted #number form. Artifact smoke-results-46248546920 confirms all other listed smoke scripts passed. Compact-state values corrected; new exact-head run required.",
+        "Final exact source head cd87760608c97a2aadd690e236446d994854a313 passed all 8 required workflows before squash merge as 11456b5f57a2c186973a62f474ee6a40a1c545c1. WordPress E2E Audit run 46248920175 passed 50/50; Browser E2E Accessibility 46248920189; CI Complete 46248920149; Architecture 46248920173; PHP Quality 46248920183; Platform Compatibility 46248920182; Distributable Package 46248920191; Governance 46248920214. PHPUnit within Architecture: 354 tests / 7,633 assertions / 1 skipped. Issue #1610 closed. Earlier state-contract smoke failure on candidate 68cbcd was corrected in cd877606 before this final verification."
+      ],
+      "note": "WP13 complete: enabled Free Kit blocks expose element.json-derived inserter examples through server and client registries; container/off-canvas include nested examples; language-switcher pattern viewportWidth=360. No block.json migration, Pro change, release, or P-006 promotion. Workspace composer gate unavailable (no php executable); hosted PHP/architecture and exact-head gates passed.",
+      "terminal_result": "PASS_ADR_0239_WP13",
+      "terminal_merge_sha": "11456b5f57a2c186973a62f474ee6a40a1c545c1"
+    },
+    {
+      "id": "RB-0137",
+      "source": "WP13 post-merge closeout / PR #1613",
+      "category": "ADR_0239_SHARED_TRUTH_CLOSEOUT",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Governance, Architecture Guards and CI Complete for WP13 post-merge README/plan/queue/runner/compact-state reconciliation",
+      "environment": "Docs branch docs/wp13-closeout-reconciliation from Free main 11456b5f57a2c186973a62f474ee6a40a1c545c1",
+      "dependencies": [
+        "WP13 PR #1611 merged",
+        "WP13 exact-head 8/8 workflow evidence reconciled"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 5,
+      "dedup_key": "adr0239|wp13|post-merge-closeout|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1613 merged as 7c8765f6cfd2b14d001bbdae27edf62eb3193d26",
+        "Governance Gate run 46250127504 PASS",
+        "Architecture Guards run 46250127467 PASS",
+        "CI Complete run 46250127520 PASS"
+      ],
+      "note": "WP13 shared-truth closeout merged after all three exact-head required workflows passed."
+    },
+    {
+      "id": "RB-0138",
+      "source": "WP10 Issue #1612 / companion theme Issue #132",
+      "category": "ADR_0239_WP10_KIT_INHERITANCE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required Free workflows plus paired companion-theme build and demo-default integrity checks",
+      "environment": "Free implementation PR #1614 from main 7c8765f6; hi-wpessential theme repair PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6; Free paired WordPress E2E pins this corrected commit",
+      "dependencies": [
+        "WP13 #1611 and closeout #1613 merged",
+        "Companion theme #133 merged; separator repair #134 / PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6",
+        "Free PR #1614 fixture pin targets corrected theme merge e30e215d7de52f9930af6e573267ca842556fec6; actual-demo projection E2E added"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp10|free-and-theme|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Theme repair PR #135 exact-head CI run 46252413242 PASS; merge e30e215d7de52f9930af6e573267ca842556fec6; issue #134 closed",
+        "Free PR #1614 exact source head 7b9622b266369852cd1e5c74fa9d736dd256b0b3 passed 8/8 required workflows; WordPress E2E 46253279607 and Browser E2E Accessibility 46253279572 PASS",
+        "Free PR #1614 merged as 3eb3db938a2024d27ca0ba74550f29f840eb5d6e; issue #1612 closed"
+      ],
+      "note": "PASS_ADR_0239_WP10_KIT_INHERITANCE. The paired WordPress test pins the corrected theme, reads Essential demo block attributes and confirms render-time schema projection; no migration, production import, release or full parity claim."
+    },
+    {
+      "id": "RB-0139",
+      "source": "ADR-0239 WP12 / #1617 / PR #1619",
+      "category": "ADR_0239_EDITOR_THEME_PARITY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head WordPress editor iframe/theme pattern parity plus Governance, Browser E2E Accessibility and CI Complete workflows",
+      "environment": "WP12 first source 085149c65901b991a1fce6e41237314b85e1f1d6 merged ddd01b92e17c07731882436d828b10ed88d51498; actual-pattern source 4010ec20468a6f32c8aad8dcdf669be7c55e557f merged 47f612875f05d77567b7efdc32f488d0b48569b6; matched editor/frontend viewport",
+      "dependencies": [
+        "WP10 #1614 merged",
+        "WP12 token parity #1618 merged",
+        "WP12 actual theme pattern parity #1619 merged"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp12|editor-theme-pattern|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1618 exact head 085149c65901b991a1fce6e41237314b85e1f1d6: Governance 46255598437 PASS; Browser E2E Accessibility 46255598433 PASS; WordPress E2E Audit 46255598465 PASS (53/53); CI Complete 46255598504 PASS. Merged ddd01b92e17c07731882436d828b10ed88d51498.",
+        "PR #1619 exact head 4010ec20468a6f32c8aad8dcdf669be7c55e557f: Governance 46257745895 PASS; Browser E2E Accessibility 46257745902 PASS; WordPress E2E Audit 46257745901 PASS (53/53); CI Complete 46257745896 PASS. Merged 47f612875f05d77567b7efdc32f488d0b48569b6.",
+        "Actual wpessential/blog-hero theme pattern computed-style parity passed in editor iframe and frontend at equal viewport width; theme issue #136 closed with no theme code changes."
+      ],
+      "note": "WP12 complete; docs closeout #1620 active. Next planned milestone is WP11 page/post content-width metadata.",
+      "terminal_result": "PASS_ADR_0239_WP12_EDITOR_THEME_PARITY",
+      "terminal_merge_sha": "47f612875f05d77567b7efdc32f488d0b48569b6"
+    },
+    {
+      "id": "RB-0140",
+      "source": "ADR-0239 WP11 / #1623 / PR #1624",
+      "category": "ADR_0239_CONTENT_WIDTH",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Page/Post content-width WordPress E2E plus Governance, PHP Quality, Compatibility, Architecture, Package, Browser and CI Complete workflows",
+      "environment": "WP11 exact source head 45f56ea76ae8151a6b0a1e3669db42db402765df, merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a",
+      "dependencies": [
+        "WP12 editor/theme parity and docs closeout merged",
+        "WP11 content-width implementation and Page/Post E2E"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime or import",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "adr0239|wp11|content-width|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1624 exact head 45f56ea76ae8151a6b0a1e3669db42db402765df: Governance 46265932759 PASS; PHP Quality 46265932706 PASS; Platform Compatibility Matrix 46265932700 PASS (all three cells); Architecture Guards 46265932704 PASS; Distributable Package 46265932640 PASS; Browser E2E Accessibility 46265932684 PASS; WordPress E2E Audit 46265932753 PASS (54/54); CI Complete 46265932663 PASS.",
+        "Merged as 69c2fd22438161f16faf9b05defb1274d7ed2b7a. Acceptance verifies Page and Post custom width persistence, editor canvas and frontend computed width after reload, reset to Default (Kit), invalid value/unit rejection and REST metadata authorization."
+      ],
+      "note": "WP11 implementation and docs closeout #1625 / PR #1626 are merged. WP14 accessibility controls are now active under Issue #1627.",
+      "terminal_result": "PASS_ADR_0239_WP11_CONTENT_WIDTH",
+      "terminal_merge_sha": "69c2fd22438161f16faf9b05defb1274d7ed2b7a"
+    },
+    {
+      "id": "RB-0141",
+      "source": "ADR-0239 WP14 / Issue #1627",
+      "category": "ADR_0239_ACCESSIBILITY_PREFERENCES",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Governance, PHP Quality, Platform Compatibility Matrix, Architecture Guards, Distributable Package, Browser E2E Accessibility, WordPress E2E Audit with demo-page axe and CI Complete",
+      "environment": "WP14 implementation branch implementation/adr-0239-wp14-accessibility-v1 from Free main c7220abf; WordPress 6.9 / PHP 8.3 wp-env, packaged browser Playwright with axe-core 4.13.0",
+      "dependencies": [
+        "WP14 Site Tools Kit accessibility preferences and demo-page regressions staged"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1; no production runtime, import, release or P-006 promotion",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp14|a11y-preferences-demo-axe|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PENDING",
+      "evidence": [],
+      "note": "Owner deferred WP14 until after WP15. Keep Issue #1627 and RB-0141 intact; execute exact-head gates after WP14 resumes and implementation settles."
+    },
+    {
+      "id": "RB-0142",
+      "source": "Owner request 2026-11-29 / ADR-0239 WP15",
+      "category": "ADR_0239_SITEKIT_UI_REFINEMENT",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Governance, PHP Quality, Platform Compatibility Matrix, Architecture Guards, Distributable Package, Browser E2E Accessibility, WordPress E2E Audit with responsive Site Kit/block-editor fixture, and CI Complete",
+      "environment": "WP15 implementation branch from Free main c7220abf; supported WordPress/PHP wp-env matrix and packaged browser Playwright",
+      "dependencies": [
+        "WP15 implementation and shared UI fixtures frozen at exact source SHA"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / ADR-0239 BEP-STK-V1 plus owner request; no production runtime/import/release/P-006 promotion",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "adr0239|wp15|sitekit-responsive-ui-custom-breakpoints|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact source head 23e615998c138aa9e5433e84f125b3b318379d4c passed Governance 46375905533, PHP Quality 46375905599, Platform Compatibility Matrix 46375905561, Architecture Guards 46375905492, Distributable Package 46375905523, Browser E2E Accessibility 46375905511, WordPress E2E Audit 46375905541 (55/55), and CI Complete 46375905704.",
+        "WP15 PR #1628 merged as 2f9e5377cb6157c20e72edb02964e1e7bb5ba51a.",
+        "WordPress acceptance verified custom viewport and Media Library icon persistence, responsive CSS/Gutenberg breakpoint picker and badges, and Customizer sidebar geometry."
+      ],
+      "note": "Terminal PASS for WP15. All 11 owner findings implemented and exact-head acceptance passed. WP14 #1627 / RB-0141 remains pending by owner instruction."
+    },
+    {
+      "id": "RB-0143",
+      "source": "Issue #1656 / PR #1668",
+      "category": "GUTENBERG_NATIVE_CONTROL_PARITY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required workflows, WordPress E2E Audit paired spacing/border/legacy/unit fixture, PHP quality and CI Complete",
+      "environment": "Disposable WordPress wp-env / supported compatibility matrix / paired theme fixture",
+      "dependencies": [
+        "PR #1668 exact candidate head",
+        "WP15 and shared Customizer baseline"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner #1656; no production mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "kit|gutenberg-native-control-parity|1656|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Initial PR #1668 head ebff3baba9df5066693cfb216f879611e0713db6: Governance 47108981231 PASS; Platform Compatibility 47108981029 PASS; PHP Quality 47108981210 and Architecture 47108980941 failed PHPCS associative array formatting in Kit.php; corrected in follow-up. No terminal result.",
+        "PR #1668 head 628a5b8fff006ccf34bdd95247aac6fa290f2bc8: seven workflows PASS; WordPress E2E 47109857447 55/57; WP11 width role timed out and native BorderControl locator matched two groups; CI Complete 47109857714 failed. Follow-up fixes both locator paths, guards meta hydration and restores Elementor selector compatibility. Fresh exact-head verification required.",
+        "PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred."
+      ],
+      "note": "Terminal PASS for T04; no WP14 resumption or product certification."
+    },
+    {
+      "id": "RB-0144",
+      "source": "Issue #1659 / T05 focused editor increment",
+      "category": "CUSTOM_CODE_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI, WordPress E2E Audit Custom Code lifecycle and focused edit/keyboard save; packaged browser/accessibility",
+      "environment": "Disposable WordPress wp-env and supported compatibility matrix",
+      "dependencies": [
+        "T04 main da83337059c06131f28b3e7d46c8beca741916ed",
+        "Existing Free Custom Code baseline",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "custom-code|focused-editor|1659|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Focused editor, dirty-state warning, keyboard save and persistence assertions staged; exact-head CI not executed at checkpoint.",
+        "PR #1670 exact head 05384da87835b892d061b06858a824d3057d1506 passed 9/9 workflows; WordPress E2E 47131370104 passed 57/57; merged 4fa1be61f2bba80526c8854bbfbb6996cb3c00fe. Issue #1659 remains open."
+      ],
+      "note": "First increment accepted; #1659 remains open."
+    },
+    {
+      "id": "RB-0145",
+      "source": "Issue #1659 / PR #1671 native editor and validation",
+      "category": "CUSTOM_CODE_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI; PHP unit validation, native editor and rejected invalid save browser checks",
+      "environment": "Disposable WordPress wp-env and supported compatibility matrix",
+      "dependencies": [
+        "4fa1be61f2bba80526c8854bbfbb6996cb3c00fe",
+        "Exact candidate head",
+        "Existing snippet sanitizer"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "custom-code|native-editor-preflight|1659|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Source and focused tests staged; runtime pending.",
+        "PR #1671 head 7ddfd2cb0ceb78634577f035622d9782becd842b: WordPress E2E 47136614705 passed 57/57 including native editor round trip and invalid-save preservation. Browser Accessibility, Platform Compatibility, Package, Governance and Changelog passed; PHP Quality 47136614651 and Architecture 47136614857 rejected two associative array declarations in SiteKitAdmin.php (lines 76 and 202), CI Complete 47136614863 failed. Formatting corrected; fresh exact-head CI required.",
+        "PR #1671 corrected exact head f29c688c552a1ab522272fb7f346e1a602d5bbce passed 9/9 required workflows: PHP Quality 47142209897, Platform Compatibility 47142209885, Governance 47142209847, Changelog 47142209899, Architecture 47142209886, Package 47142209889, WordPress E2E 47142210004 (57/57), Browser Accessibility 47142209890, CI Complete 47142209998; merged 8b013c4f289a7843d1811ea38ef6f8174acdf541. Native editor and invalid-save preservation accepted."
+      ],
+      "note": "Native editor/preflight accepted; #1659 remains open."
+    },
+    {
+      "id": "RB-0146",
+      "source": "Issue #1659 / PR #1672 workspace counters",
+      "category": "CUSTOM_CODE_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI; WordPress E2E snippet filter counts and reset",
+      "environment": "Disposable WordPress wp-env and supported compatibility matrix",
+      "dependencies": [
+        "978c3e0f4802e9633eb693683ff757350c759516",
+        "Exact combined candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T05; no production mutation",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "custom-code|workspace-counts|1659|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Source and focused browser regression staged; runtime pending.",
+        "PR #1672 initial head ec0b3e330b79ac834ecd1ed113f09a0af3fbbdfa passed 7/9 workflows; WordPress E2E 47146703110 56/57 (Custom Code tests passed; WP15 custom viewport persistence poll timed out). CI Complete 47146703439 failed. Failed job retry requested; main subsequently advanced by #1674. Fresh integrated exact-head CI required; no assertion weakened.",
+        "PR #1672 integrated exact head 1dff80a462ddcff0ede1a214328da1e380800da5 passed 9/9 workflows: PHP Quality 47154494873, Changelog 47154493568, Platform Compatibility 47154492745, Governance 47154492931, Architecture 47154492752, Package 47154492793, Browser Accessibility 47154492929, WordPress E2E 47154492686 (57/57), CI Complete 47154492798. Merged a4c5d63396b8b9cfbc809c881e17928010063742. Custom Code filter counters and reset accepted; #1659 remains open for portability, placement, history and AI workflows."
+      ],
+      "note": "Counter increment accepted; broader #1659 remains open."
+    },
+    {
+      "id": "RB-0147",
+      "source": "Issue #1673 / PR #1674",
+      "category": "CONTENT_MODELING_LAYOUT_REGRESSION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy desktop and narrow-width browser geometry",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "Separate CPT and Taxonomy list/editor views"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 20,
+      "dedup_key": "builder|cpt-taxonomy-full-width|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "PR #1674 exact head 3c3eb1af4c0e27c5c320593766f8f7b883457953 passed 7/7 applicable workflows: CI Complete 47149300242, WordPress E2E 47149300530 (57/57), Browser E2E Accessibility 47149300612 (43/43), Changelog 47149300552, Governance 47149300768, Package 47149300452, Architecture 47149300808. Merged 978c3e0f4802e9633eb693683ff757350c759516; Issue #1673 closed. CPT/Taxonomy Add/Edit and list panels fill available width; desktop and narrow viewport regression accepted."
+      ],
+      "note": "Bounded CSS regression; no production release."
+    },
+    {
+      "id": "RB-0148",
+      "source": "Issue #1675 / PR #1676",
+      "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head applicable CI; packaged CPT/Taxonomy sidebar, tab counts, required marker, Wizard and existing validation/save regressions; WordPress E2E audit; PHP export highlighting and plain-text parity, authorized email form, persisted timestamps",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "a4c5d63396b8b9cfbc809c881e17928010063742",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner editor request",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "builder|cpt-taxonomy-editor-workspace|1675|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Source and E2E regression assertions staged; JS source parse PASS; exact-head actual build/runtime pending.",
+        "81beba0: Browser Accessibility 47170348999 TypeScript typecheck FAIL; PHP Quality 47170349300 PHPCS FAIL. Corrective source changes staged; exact-head CI remains required. No live mail delivery or schema migration executed.",
+        "PR #1676 exact head 675906068c1bcfe633d054d81c70e30194e7c83e: 8/11 workflows passed (PHP Quality 47170717428, Platform Compatibility 47170717477, Architecture 47170717416, Changelog 47170717346, Governance 47170717504, CPT Runtime 47170717229, Taxonomy Runtime 47170717518, Package 47170717410); WordPress E2E 47170717408, Browser Accessibility 47170717889 and CI Complete 47170717396 still running at last observation.",
+        "PR #1676 head 6759060: WordPress E2E and eight other workflows passed (9/11); Browser Accessibility 47170717889 reported 41/45. Fixed ambiguous Editor support and duplicate revision metadata selectors, and explicitly selected Essential behavior for REST interactions after search. Parent repair 98c8ef1 integrated into history branch; all assertions preserved; fresh exact-head CI required.",
+        "PR #1676 exact head 98c8ef1b87d9024aba6e5755d3428420dbdf9258 passed all 11 workflows (PHP Quality 47174285856, Changelog 47174286067, Architecture 47174285916, Compatibility 47174285997, Taxonomy 47174286023, Governance 47174285922, Package 47174286069, CPT 47174286138, Browser 47174286013 45/45, WordPress E2E 47174285996, CI Complete 47174286022); merged b410bd815268fd37ee003525b4b7a094b3b5068d; #1675 closed."
+      ],
+      "note": "Accepted exact-head and merged; no production release or parity promotion."
+    },
+    {
+      "id": "RB-0149",
+      "source": "Issue #1677 / draft PR #1678",
+      "category": "CONTENT_MODELING_REVISION_PERSISTENCE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head full PHP/architecture/package/runtime CI; disposable MySQL additive migration, actor scope, transactional snapshot rollback, stale CAS, isolation and permanent deletion; packaged CPT/Taxonomy author, history, comparison and restore browser round-trip",
+      "environment": "Disposable MySQL and WordPress CI",
+      "dependencies": [
+        "PR #1676 baseline merged and fresh main reconciliation",
+        "Exact candidate head"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner continuation #1677",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "builder|cpt-taxonomy-revision-history|1677|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Issue #1677 / draft PR #1678 stacks on #1676: scoped Definition history migration, transactional snapshots with trusted actor attribution, author display, paginated history, comparison and settings restore via existing save policy staged in 012d0b7, a5e8c31 and 173e1487. MySQL and packaged browser regression assertions added; not executed locally or certified. Old overwritten revisions and pre-tracking authors cannot be reconstructed. Keep draft; merge #1676 first only when exact-head green, reconcile against fresh main, then verify history candidate under RB-0149 before merge. No live database or mail operation.",
+        "PR #1678 initial exact head 173e1487: PHP Quality 47172582140 and Taxonomy Runtime 47172581965 stopped on PHPCS multiline array_map call signature (three errors); formatting corrected, fresh exact-head evidence required.",
+        "PR #1678 head 41b9e235: PHP Quality/Architecture failed on redundant nullsafe property access; WordPress E2E/Package failed at boot because migration ID 007a violates canonical NNN.slug. Corrected author lookup and assigned canonical 090.create-definition-revisions / sequence 900. Added persisted migration-ledger regression and expanded feature/fix/compatibility changelog. Fresh exact-head CI required. PR #1676 head 6759060 WordPress E2E 47170717408 now PASS; 9/11 workflows passed, Browser Accessibility and CI Complete still running at observation.",
+        "PR #1678 exact head d03cf5dcd708f5290a3e6f35863f905ae420c6fa passed 11/11 (Governance 47174366558, Changelog 47174366471, CPT 47174366532, Taxonomy 47174366643, Package 47174366479, Compatibility 47174366482, PHP Quality 47174366626, Architecture/MySQL 47174366777, Browser 47174366457 45/45, WordPress E2E 47174366707, CI Complete 47174366434). Parent main merge tree equals tested #1676 source; no intervening source changes; merged e9c48a82c770e856dbfa02ced57e83ba0698db00, exact tested tree 5f0e48abc4f875f56190bc77373cf1eac7e017f0. Main push PHP Quality 47177889361 and Compatibility 47177889216 passed; #1677 closed. Legacy unknown history limitations remain."
+      ],
+      "note": "Accepted exact-head and merged; no production release or parity promotion."
+    },
+    {
+      "id": "RB-0150",
+      "source": "Issue #1495 / T08 native REST provider policy",
+      "category": "CPT_REST_PROVIDER_POLICY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head required CI, CPT runtime, PHP projector/provider rejection/export tests, WordPress browser save/reload and restore",
+      "environment": "Disposable WordPress / MySQL CI",
+      "dependencies": [
+        "e9c48a82c770e856dbfa02ced57e83ba0698db00",
+        "Native REST API classes"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|rest-provider-policy|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Owner confirmed T08 maps to Issue #1495. Source audit: template lock, effective args preview, URL preview, custom fields/page attributes/post formats supports, rewrite on/off and custom slug already exist (8/16 control families). Native REST controller, autosave, revisions provider IDs and late route boolean staged in caa0ac0; native-only catalog, runtime/export mapping, existing permissions/save/revision pipeline, no schema migration. Remaining: CPT UI import, trusted meta-box provider, adaptive labels semantics and provider-schema feature args. Exact-head CI required; no completion or parity claim.",
+        "PR #1679 exact head 56ba5aff7d4e1676d67c81d06355f8fa8a9a838d passed 11/11: Governance 47179063204, Changelog 47179063189, PHP 47179063023, Architecture 47179063057, CPT 47179063196, Taxonomy 47179063045, Compatibility 47179063086, Package 47179063244, Browser 47179063103, WordPress E2E 47179062893, CI Complete 47179063186; zero behind, no unresolved reviews; merged bb310b2ef2320624c50b40ec5386c7b15e038c7c. #1495 remains open."
+      ],
+      "note": "Accepted and merged; no production release."
+    },
+    {
+      "id": "RB-0151",
+      "source": "Issue #1495 / T08 adaptive label policy",
+      "category": "CPT_ADAPTIVE_LABELS",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP projector, CPT Runtime, browser generated/default/explicit labels and reset, WordPress save/reload/restore and package",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1679 merged and reconciled"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|adaptive-labels|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "T08 second bounded tranche: CPT label generation now uses the editor templates at the canonical projector, with automatic opt-out, hierarchy-aware parent labels, preserved explicit overrides (even exact matches), per-field state/reset and browser/projector regression assertions. Source f554e1e stacked on REST PR #1679 head 56ba5af. Existing absent automatic_labels uses documented default; explicit false remains native. RB-0151 pending exact-head; no production data migration. Remaining CPT UI import, trusted meta-box provider, typed structured support argument schemas.",
+        "PR #1680 exact head 8c883f10ff4f54c861a18c89c74effe416ce70b5 passed all 10 workflows: Changelog 47182201125, Governance 47182201122, PHP Quality 47182201329, Compatibility 47182201070, Package 47182201067, CPT Runtime 47182201118, Architecture 47182201064, Browser 47182201161, CI Complete 47182201075, WordPress E2E 47182201436; zero unresolved reviews and accepted parent tree matched. Merged 7042e2ee0ebf5c34d49a14971da9f9a7c1910e86. #1495 remains open."
+      ],
+      "note": "Accepted and merged; no production release."
+    },
+    {
+      "id": "RB-0152",
+      "source": "Issue #1495 / T08 CPT UI draft import",
+      "category": "CPT_COMPATIBILITY_IMPORT",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E import preview/draft/collision/unsafe callback, package, browser, governance and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1679 and #1680 accepted"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|cptui-import|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact head 79856292597c73bd915cb46cfdf403c71b7589cd passed all 10 required workflows: WordPress E2E Audit 47200423557; CPT Runtime 47200423657; Architecture Guards 47200423334; Distributable Package 47200423325; CI Complete 47200423247; Browser E2E Accessibility 47200423233; Governance Gate 47200423238; Changelog 47200423307; PHP Quality Toolchain 47200423331; Platform Compatibility Matrix 47200423321. PR #1681 merged as dcfd6ccace9410621b5026cee9eb730073393f4c. Preview/no-write/create-only/collision/unsafe-input coverage passed in WordPress E2E run 47200423557; no production mutation."
+      ],
+      "note": "Disposable site only; no overwrite, publish, executable provider or bulk import."
+    },
+    {
+      "id": "RB-0153",
+      "source": "Issue #1682 / PR #1683",
+      "category": "CONTENT_MODELING_EDITOR_WORKSPACE",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head Browser E2E Accessibility, WordPress E2E Audit, Architecture, Package, Governance, Changelog and aggregate CI; paired rail, report, timeline, diff and description tests",
+      "environment": "Disposable WordPress Playground and wp-env",
+      "dependencies": [
+        "PR #1679 and #1680 accepted",
+        "PR #1681 merged at dcfd6ccace9410621b5026cee9eb730073393f4c",
+        "Reconcile overlapping T08 source before merge"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner screenshot request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "builder|1682|editor-ux-changelog|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact head 0e227d43f58c368816bd2c6afa85e1d44104aebe passed Browser E2E Accessibility 47211531083, WordPress E2E Audit 47211530933, Architecture Guards 47211530848, Distributable Package 47211531143, Governance Gate 47211531487, Changelog 47211531341 and CI Complete 47211530855; PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662."
+      ],
+      "note": "Source staged; no local site or production verification."
+    },
+    {
+      "id": "RB-0154",
+      "source": "Issue #1495 / PR #1684 trusted meta-box provider registry",
+      "category": "CPT_TRUSTED_PROVIDER_REGISTRY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT Runtime, WordPress E2E provider resolution/fail-closed/export behavior, package, browser, governance, architecture and compatibility",
+      "environment": "Disposable WordPress and PHP CI",
+      "dependencies": [
+        "PR #1681 merged",
+        "PR #1683 merged as ba854301aaf19c706c3d30d4c6b5ad7d70061662",
+        "Reconcile #1684 against fresh main"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 25,
+      "dedup_key": "cpt|1495|trusted-metabox-provider|exact-head-after-1683",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact PR #1684 head 6b24045e4e8baea7fce3f38cb88bb837e31f9cbb passed 11/11 required workflows (WordPress E2E Audit and CI Complete passed after retries); merged as 18e69046c00e13c4467949a979aec60b922ecb34."
+      ]
+    },
+    {
+      "id": "RB-0155",
+      "source": "Issue #1495 / PR #1685 typed CPT support plus shared CPT/Taxonomy listing UX follow-up",
+      "category": "CPT_TYPED_SUPPORT_ARGUMENTS_AND_LISTING_UX",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, CPT/Taxonomy Runtime, WordPress E2E CPT/Taxonomy Show Default visibility, definition duplication, import, registered schema validation/export, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "environment": "Disposable WordPress and PHP CI; fixture plugin registers typed editor support schema",
+      "dependencies": [
+        "PR #1684 merged as 18e69046c00e13c4467949a979aec60b922ecb34"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner T08 #1495",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 30,
+      "dedup_key": "cpt|1495|typed-support-args|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact-head merge gate for declarative typed schemas and the accepted shared CPT/Taxonomy listing follow-up. No free-form maps, callbacks or migration.",
+        "Initial PR head d7b202c87964997eae33b8db19ad6c8056d76b3d Changelog workflow 47233400359 failed because the new entry lacked the required top-level heading; fixed in the next PR commit, exact-head CI must rerun.",
+        "Initial browser workflow 47233750070 failed at the admin build/typecheck: CptBootstrap return omitted supportArgumentSchemas and collectCptEditorRequest referenced bootstrap without receiving it. Both were fixed; local npm run lint:package, npm run typecheck, npm run build:admin and npm run lint:js now pass. Fresh exact-head CI required.",
+        "Latest local source adds Show Default, footer bulk actions, Duplicate, taxonomy import access, linked count tooltips and shared spacing; typecheck, JS/CSS lint, package lint, admin build and git diff --check passed. PHP is unavailable in the local shell; require the full exact-head GitHub CI matrix before merge.",
+        "Previous exact head cfa29178fadf48c058f558056a1084bd01e711c6 passed WordPress E2E Audit, but Browser E2E Accessibility was cancelled and CI Complete failed; refresh the full exact-head matrix after current calendar and table QA fixes.",
+        "Published exact head 249a795bf636c02455e3efa52ccb9156de494f71 with full month titles, per-calendar month/year selectors, time-menu toggle correction, checkbox alignment, registered-row Trash hover and a calendar interaction browser regression. Its Browser E2E job 47293588826 was cancelled at the 30-minute workflow timeout; logs identified stale UI expectations in Runtime Observatory and Taxonomy tests plus taxonomy list helper/status failures. CI Complete 47293588812 failed as a consequence; this is not a source runtime failure signal.",
+        "Pushed follow-up source head b5520f447c12f99a1dcd74127488dc44f8c5263a: corrected stale default-row/empty-state and Active-status assertions, removed the blanket description assertion that contradicted the accepted concise-help design, aligned taxonomy list selectors and hover navigation with the current shared UI, and added missing lock help plus stronger danger hover/focus styling. Local typecheck, JS/CSS/package lint, admin build, changed E2E syntax checks and diff check pass.",
+        "A final cross-spec audit found additional legacy selectors in the CPT and Taxonomy builder acceptance specs: saved-list table names, empty-copy assertions, removed taxonomy health/dependency columns and Published/Draft status text. These are being corrected in a follow-up and must receive fresh exact-head workflows; b5520f4 CI is superseded after that push.",
+        "Exact-head workflows started for b5520f447c12f99a1dcd74127488dc44f8c5263a: Browser 47300037415, PHP Quality 47300037408, Compatibility 47300037300, Package 47300037222, Architecture 47300037253, Taxonomy Runtime 47300037250, CPT Runtime 47300037230, Changelog 47300037342, WordPress E2E 47300037365, Governance 47300037328 and CI Complete 47300037340. Awaiting results; no pass claim.",
+        "Exact source head 2c420e9b94ccfea1b7ad1550cbb03c0364dce711 passed Changelog 47307602377, Governance 47307602404, PHP Quality 47307602578, Platform Compatibility 47307602374, Taxonomy Runtime 47307602410, CPT Runtime 47307602327, Architecture Guards 47307602551, Distributable Package 47307602487 and WordPress E2E Audit 47307602393. Browser E2E Accessibility 47307602437 and CI Complete 47307602441 are still in progress; no all-green or merge claim.",
+        "Exact head 2c420e9b94ccfea1b7ad1550cbb03c0364dce711 passed nine workflows; Browser E2E Accessibility 47307602437 and CI Complete 47307602441 failed on stale test selectors only: Revision was hidden by default and the standalone date picker accessible label follows browser locale. The fix enables Revision via Settings and selects the visible date cell without locale assumptions; fresh exact-head CI is required after push.",
+        "Exact remote head e02e6f5c32c3d02cb0ec633dc86516284f2912ee completed: 9/11 workflows pass; Browser E2E 47337046559 failed because the table settings drawer intercepted the date-range picker click (job 145055021152); CI Complete 47337046418 failed as aggregate. Owner UI fixes were published as 43470bc1141d92d5f326a9567baa42f032c0c049 after local composer gate PASS. That exact head passed 9/11 workflows; Browser E2E 47364317482 found three stale/ambiguous test selectors and CI Complete 47364317486 failed as aggregate. Follow-up head 78d5957f4a08f82af123f749a3563c9c9f39cfc3 passed local gate; Governance and Platform Compatibility passed, but Changelog 47368825764 required the incremental commit to touch its own changelog entry. Head 51578a0b001c0b5e04e5a4b8eecad29ce8800c6f passed local gate and 9/11 workflows including WordPress E2E 47369763399; Browser E2E 47369763365 failed the date-range end-day locator after a calendar rerender, and CI Complete 47369763702 failed as aggregate. Head 5c7dc3186f33566c21b72c9475418fa51b6acb42 passed local gate and 9/11 workflows including WordPress E2E 47376804844; Browser E2E 47376804714 still failed only the date-range selection because a February month-container filter did not resolve; CI Complete 47376804717 failed as aggregate. Date selection now targets first visible exact day-number matches across the combined grids, in DOM order; a new exact-head gate is pending.",
+        "Published screenshot correction commit 66bd203c2f57c1981e061f7458c8e6d7763a8d29 on draft PR #1685. Engine, TypeScript, JS/CSS/package lint, admin build, E2E syntax and diff checks pass locally; the focused local browser test could not launch because test-only @playwright/test and WordPress Playground packages are absent. Hosted runs started for that head, but a required compact-state reconciliation follows, so the final branch head needs a fresh exact-head matrix.",
+        "Governance run 47504300561 failed on head 75966b543053b253817b7d76fd17bf6701a0f3e8: remote runner-benchmark.json had trailing binary bytes and failed git diff --check. The local JSON is valid; re-upload complete README and benchmark blobs in bounded chunks, then rerun all checks on the corrected exact head.",
+        "Browser E2E run 47504696660 on the prior screenshot head identified two regressions: a higher-specificity CPT navigation rule forced wrapping, and removing Other options globally violated Taxonomy workspace expectations. Both are corrected locally; the aggregate CI Complete run 47504696706 failed as a consequence. Fresh exact-head workflows required.",
+        "Owner follow-up now adds a sticky edge-to-edge CPT tab strip with accessible previous/next angle arrows, first-tab-only initial visibility, behavior toggles in 50/50 label-description/control rows, aligned field rows, and shared WPEssential admin 40px page gutters with zero #wpcontent left padding. Local engine/typecheck/JS/CSS/package lint/build, builder-spec syntax, JSON parse and diff checks pass; fresh hosted exact-head CI is required.",
+        "PR #1685 exact head 9b26932aaced4e998a632dcbf43a47592c3b39b2 passed all 11 hosted workflows and merged as 4b776a11dbbe9b68e4ec4c486942c3f0de958a36; release main a25fee7d4ca46993cfe339ef7ee448e6172d5960 contains the merged source."
+      ]
+    },
+    {
+      "id": "RB-0156",
+      "source": "Issue #1688 / owner Taxonomy New/Edit UX request",
+      "category": "TAXONOMY_EDITOR_WORKSPACE_UX",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality, Taxonomy Runtime, WordPress E2E Taxonomy editor linked post-type multi-select and save/import round-trip, paired CPT/Taxonomy Description controls, shared configuration-driven New/Edit section/field renderer, Browser E2E Accessibility, Distributable Package, Architecture Guards, Platform Compatibility, Governance Gate, Changelog and CI Complete",
+      "environment": "Disposable WordPress and PHP CI; packaged WPEssential plugin with registered runtime post types",
+      "dependencies": [
+        "Issue #1688 source changes and local paired editor checks"
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / direct owner request",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 25,
+      "dedup_key": "taxonomy|1688|new-edit-ux|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Exact-head merge gate for issue #1688; confirms taxonomy field rendering, searchable multi-select association persistence, shared tier visibility, Wizard behavior and CPT/Taxonomy textarea controls. No storage migration or live data change.",
+        "Draft PR #1688 opened at exact head a491eba86326dec26b0cdfa322d70bd28479e32a; new required workflows are the merge gate.",
+        "Initial implementation head a491eba86326dec26b0cdfa322d70bd28479e32a was followed by required PR/state reconciliation; run the merge matrix only on the final branch head.",
+        "Shared editor option-section implementation is expanded so both modules use the common fieldset/legend/tier wrapper and common field wrappers; Taxonomy Labels include matched counters and danger buttons. Head a2c1eff3d2fea6c43a1bbb587d8e6b974d60d84f: PHP Quality failed on five PHPCS OutputNotEscaped findings in the multiline label Field::wrap output; CPT and Taxonomy runtime checks stopped at the same source validation step. Changelog, Governance and Platform Compatibility passed. A narrow output annotation fix is staged; rerun full exact-head matrix.",
+        "2026-12-10: Owner required a fully shared CPT/Taxonomy New/Edit renderer with data-only configurations. This revision moves ordinary fields and compound widgets into shared UI and removes Taxonomy DOM construction. Exact-head PHP/browser CI remains mandatory before merge; no production changes.",
+        "Owner seven-point follow-up pushed as 876d835c and fc863a8d. Shared main bundle, activation/create routing, consent-backed editor Trash, registered-object shared override forms and initial skeletons implemented. fc863a8d CI found PHP formatting and old package loop; local corrections verified, new matrix required. Previous c17b72a8 WordPress Audit passed; Browser E2E failed 13 UI assertions. Never claim full UI acceptance before final browser success.",
+        "PR #1688 merged on main as fa609f8a8a29b4bd135a5d6e9ae8d10ce54efaf5; Issue #1688 closed. This closes the exact-head task."
+      ]
+    },
+    {
+      "id": "RB-0157",
+      "source": "Issue #1659 / custom-code-resumable-importer-1659",
+      "category": "CUSTOM_CODE_IMPORT_AUTH_PERSISTENCE_AND_RECOVERY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality/PHPUnit, Custom Code WordPress persistence and AJAX authorization tests, Architecture Guards, Platform Compatibility, Distributable Package, Governance Gate, Changelog and CI Complete; confirm preview/batch/verify, invalid source block, exact nonce/capability, interruption/retry, drift/restart, ID collision/unrelated-row tolerance and inert PHP/unknown preservation.",
+      "environment": "Disposable WordPress and PHP CI with isolated Custom Code tables/options; synthetic legacy fixtures only; no production data.",
+      "dependencies": [
+        "Importer branch source/tests and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; no production import authorized or performed.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 30,
+      "dedup_key": "custom-code|1659|resumable-import|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Required gate for nonce/capability-protected batch writes, checkpoint integrity, source snapshot binding and preservation. Initial PR #1700 source head 6849dfabf4015daa092a48be573a2a9ef60b83ae Changelog run 49188024695 passed; a shared-state reconciliation commit updated the branch afterward, so all required workflows must pass on the current PR head.",
+        "No plugin-bootstrap import, live data mutation, cutover, cleanup or arbitrary-code execution is included.",
+        "PHP Quality run 49188539404 failed PHPCS on array declaration spacing; PHPStan/PHPUnit skipped. Seven importer return arrays and one checkpoint lock array were reformatted; run the full matrix on the corrected current head.",
+        "2026-12-14: PR #1700 merged as cc977f3678ef7c4ed6bda6cd83324aa1556b9d67 after all eight required workflows passed on exact source head 705f6c35c995e50e7bae15317356251708a01540; PHP Quality reported 392 tests, 13,012 assertions and one skipped."
+      ]
+    },
+    {
+      "id": "RB-0158",
+      "source": "Issue #1659 / custom-code-import-progress-ui-1659",
+      "category": "CUSTOM_CODE_IMPORT_PROGRESS_UI_SECURITY_AND_RECOVERY",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality/PHPUnit, TypeScript/admin build, Custom Code WordPress E2E, AJAX authorization, Architecture Guards, Platform Compatibility, Distributable Package, Governance Gate, Changelog and CI Complete. Confirm status is counts-only/read-only; bounded batches; pause/resume; source drift/restart; verification; no runtime cutover.",
+      "environment": "Disposable WordPress and PHP CI with synthetic legacy fixtures only; no production data.",
+      "dependencies": [
+        "PR #1700 importer backend merged at cc977f3678ef7c4ed6bda6cd83324aa1556b9d67",
+        "Import progress UI source/tests and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; no production import authorized or performed.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 40,
+      "dedup_key": "custom-code|1659|import-progress-ui|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "Panel is gated to unfiltered_html and uses the existing Custom Code screen and shared nonce-protected AJAX route.",
+        "Preview/status returns counts and checkpoint metadata only; no code reaches the browser. Batch requests are bounded to ten rows and require explicit user action.",
+        "No production data, source cutover, rollback activation or executable PHP is in scope.",
+        "PR #1701 opened at candidate head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Initial exact-head Architecture Guards identified CURRENT-STATE active_pr must contain a concrete PR number; follow-up sets #1701 and reruns the full matrix.",
+        "PR #1701 merged as a2e9ff476c936102a8393f4944e32f1660a1a0b1 after all nine exact-head workflows passed on 4001bcf99086afb9beada307fbf73f5087c0730e; WordPress E2E Audit passed 58/58 on the controlled retry."
+      ]
+    },
+    {
+      "id": "RB-0159",
+      "source": "Issue #1659 / custom-code-list-read-api-1659",
+      "category": "CUSTOM_CODE_LIST_READ_AUTHORIZATION_AND_DATA_PROJECTION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head PHP Quality/PHPCS/PHPStan/PHPUnit, Custom Code AJAX authorization, repository pagination/count/filter tests, WordPress E2E Audit, Architecture Guards, Platform Compatibility Matrix, Distributable Package, Governance Gate, Changelog and CI Complete. Confirm only the expected list projection is returned; source_code, legacy payload and raw targeting rules never leave the repository.",
+      "environment": "Disposable WordPress/PHP CI with synthetic scoped repository fixtures; no production data or code execution.",
+      "dependencies": [
+        "PR #1701 import progress UI merged at a2e9ff476c936102a8393f4944e32f1660a1a0b1",
+        "List read model, AJAX handler, tests and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; read-only list access only.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 35,
+      "dedup_key": "custom-code|1659|list-read-api|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "PASS",
+      "evidence": [
+        "CPT and Taxonomy list screens reuse PHP-rendered rows with the shared client-side table toolkit. This endpoint is bounded and database-backed so global status counts and pagination are correct beyond a single in-memory page.",
+        "The list projection omits source code, raw legacy source and raw targeting conditions. The route uses the shared nonce and Custom Code management capability.",
+        "No snippet mutations, runtime cutover, production import or code execution are included.",
+        "Exact source head 5b332ddc61b75bde255cf2711511506ef3b0530b passed 9/9: Governance Gate 49282592918, Changelog 49282592907, PHP Quality Toolchain 49282592935 (395 tests, 13,045 assertions, 1 skipped), Architecture Guards 49282592909, Platform Compatibility Matrix 49282592965, Distributable Package 49282592948, CI Complete 49282592938, WordPress E2E Audit 49282592937 and Browser E2E Accessibility 49282592925. Merged as a1baeb088b4256a6f97aca36f14d9a256e7a2b11."
+      ]
+    },
+    {
+      "id": "RB-0160",
+      "source": "Issue #1659 / custom-code-server-list-ui-1659",
+      "category": "CUSTOM_CODE_SHARED_REMOTE_LIST_UI_AND_REGRESSION",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Run exact-head TypeScript typecheck/admin build and JS/CSS lint; PHP quality; shared table regression coverage; Custom Code WordPress E2E and Browser E2E; Architecture Guards; Platform Compatibility Matrix; Distributable Package; Governance Gate; Changelog; CI Complete. Verify the route is read-only, server pagination/counts/search/filter/sort payloads are bounded, status tabs and default columns/filters match requirements, and existing local CPT/Taxonomy list tables still behave unchanged.",
+      "environment": "Disposable WordPress/PHP and browser CI with synthetic Custom Code fixtures only; no production data or code execution.",
+      "dependencies": [
+        "PR #1702 merged at a1baeb088b4256a6f97aca36f14d9a256e7a2b11",
+        "CC-C2 shared remote data-source adapter, Custom Code list UI, E2E assertions and changelog committed; final exact candidate PR head available."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / owner Custom Code development instruction; bounded read-only UI integration.",
+      "merge_blocking": true,
+      "security_critical": true,
+      "expected_minutes": 40,
+      "dedup_key": "custom-code|1659|shared-server-list-ui|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "Generic remote mode is opt-in; existing in-DOM table behavior remains default.",
+        "Custom Code row rendering uses textContent and the list projection excludes source code and raw targeting.",
+        "No snippet writes, runtime cutover, production import or code execution are included."
+      ]
+    },
+    {
+      "id": "RB-0161",
+      "source": "Issue #1659 / Custom Code CC-C2.1 shared numeric filter",
+      "category": "CUSTOM_CODE_SHARED_TABLE_NUMERIC_RANGE_FILTER",
+      "runner": "GitHub Actions",
+      "command_or_workflow": "Exact-head TypeScript typecheck/admin build and JS/CSS lint; PHP quality; Custom Code WordPress E2E and Browser E2E; shared list-table regression; Architecture Guards; Platform Compatibility Matrix; Distributable Package; Governance Gate; Changelog; CI Complete.",
+      "environment": "Disposable WordPress/PHP and browser CI with synthetic list fixtures only; no production data or code execution.",
+      "dependencies": [
+        "PR #1703 merged at fe91f78a4f249035acf5d14467161e8a37ca7144",
+        "Shared numeric range filter and Custom Code priority API mapping implemented on exact branch head."
+      ],
+      "authorization": "GOV-OWNER-CONSENT-002 / explicit Custom Code development instruction; bounded shared UI and read-only API filter integration.",
+      "merge_blocking": true,
+      "security_critical": false,
+      "expected_minutes": 45,
+      "dedup_key": "custom-code-priority-range|shared-table|wp-env-browser|exact-head",
+      "disposition": "IMMEDIATE_REQUIRED",
+      "status": "CAPTURED",
+      "evidence": [
+        "The initial Changelog run failed because the state-only second commit did not modify a changelog path; consolidate branch to a single change commit, then rerun exact-head CI."
+      ],
+      "note": "Verify the arbitrary numeric bounds are clamped/validated by the existing read API and no unconfigured tables change behavior."
     }
   ],
-  "last_reconciled_issue": "#1413",
-  "last_reconciled_policy": "GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001 + mandatory README progress reconciliation",
+  "last_reconciled_issue": "#1659",
+  "last_reconciled_policy": "GOV-AI-NATIVE-RUNNER-BENCHMARK-001",
   "workflow_policy": {
     "id": "GOV-AI-NATIVE-FAST-DELIVERY-001",
     "enabled": true,
@@ -3913,5 +4820,17 @@
     "reconciliation_benchmark_default": false,
     "exception": "Use a distinct reconciliation benchmark only when real divergence/conflict or technical scope separation requires a separate PR.",
     "security_critical_source_changes_still_require_full_path_applicable_ci": true
-  }
+  },
+  "immediate_pending": [
+    "RB-0160"
+  ],
+  "terminal_pass": [
+    "RB-0159",
+    "RB-0158",
+    "RB-0157",
+    "RB-0156",
+    "RB-0155",
+    "RB-0154",
+    "RB-0153"
+  ]
 }

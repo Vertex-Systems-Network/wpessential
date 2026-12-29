@@ -1,125 +1,43 @@
-# AI Durable Last Checkpoint
+# Site Kit accessibility verification (#1760)
 
-# 2026-10-17 — P-006 Wave 1A independent review merged; shared-truth closeout
+The paired change exercises all five preferences and compares serious and critical WCAG findings across the entire demo page. Screenshots and axe JSON accompany each state. A clean comparison does not certify pre-existing markup. See #1627 and Pro #50. P-006 has independent evidence requirements.
 
-- Issue #947 / one-file PR #1422 merged as `db38d64f278767e8cc1d933b0258e1bf2d06566f` after exact-head Governance run `39078236308` PASS; #947 closed. The independent review reconciles historical run `34902018141` and FP-01/02/05/07/08 PASS without new execution. Original 14-day artifact expired, so no fresh archive-byte rehash. No pair/runtime/ADR-0010 certification; P-006 remains 144/57/57/0/0 with zero certified pairs/runtime.
-- Issue #1423 owns README/queue/compact-state reconciliation. #1416 remains open with four required quality failures at last observed head; owner has paused that remediation. #1102 is authorization-gated; #858 external-admin. No eligible implementation slot remains after this closeout unless direction or authorization changes.
+# 2026-12-10 — CPT/Taxonomy shared editor history
 
-## 2026-10-13 — RB-0125 terminal read-only review PASS
+PR #1688 completed the shared configuration-driven CPT/Taxonomy editor and its follow-up UX corrections. Historical browser failures and fixes remain in Git/PR history; old runs are not current evidence. Current project focus is Custom Code, followed by Admin Columns.
 
-- Issue #1411 / PR #1412 corrected exact head `c24c97eed560f206cd1ab8ad177882ba78fd0f0b`: **14/14** exact-head CI PASS incl. PHP Quality, Governance, Distributable, Architecture, Platform 10/10; 7 scoped files, zero behind/review threads; protected merge `d85f3183e2684a94c0f654fd191d7185dbda1929`. Initial Architecture failure was compact checkpoint >16KiB; repaired and reran green.
-- Final WordPress identity/capability check denies a positive read-only `review_candidate` after privilege loss; PHPUnit pass-then-revoke verifies. No publish/public routes/provider/production/full parity. Issue #1413 reconciles stale README/AI PENDING truth. Next source READY; park #858/#947/#1102.
+## 2026-12-14 — Custom Code importer merged; progress UI active
 
-## 2026-10-13 — RB-0124 terminal verified; next safe source READY
+PR #1700 merged at `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. Its exact source head `705f6c35c995e50e7bae15317356251708a01540` passed all eight required workflows: PHP Quality (PHPCS/PHPStan/PHPUnit, 392 tests, 13,012 assertions, 1 skipped), WordPress E2E, Architecture, Package, Compatibility, Governance, Changelog and CI Complete. The importer remains explicit, bounded and inert for PHP/unknown rows; no production data was imported and runtime still reads the legacy option.
 
-- Issue #1407 / PR #1408 exact implementation head `add1a6de5f4edcbf094797ac05934d6b4a2f2513` completed **15/15** GitHub exact-head checks: PHP Quality, Governance, Distributable, Architecture, pinned WP7.1/PHP8.2/MySQL8.4 two-site Multisite Runtime Isolation and 10-cell Platform Compatibility; 8 allowed files, zero unresolved reviews; protected merge `2d884d549b60fb4354149337b079556b407db6c2`. Issue #1407 closed.
-- Bounded `PASS_DASHBOARD_DRAFT_POSTCREATE_AUTH_RECHECK_V1`: postcreate privilege/current WP user+site+network drift denies a false `created_draft` success with generic `write_failed`; exactly one Draft may persist; no automatic retry, rollback, publication, public import, provider, production or GA.
-- Discrepancy detected on merged main: README, compact AI state/queue/checkpoint and Runner Benchmark still marked RB-0124 PENDING. Issue #1409 covers exactly these five documentation/AI reconciliation files, leaving no recursive implementation slot. After protected merge, fresh main/issues/PRs select a new safe source milestone. #858 admin, #947 independent Worker and #1102 separate authorization remain parked.
-
-## 2026-10-10 — RB-0123 real MySQL PASS; RB-0124 postcreate WP authorization recheck staged
-
-- RB-0123 Issue #1405 / PR #1406 corrected exact head `bf6eb7ecac80a8877fb66f17b4ca02e37931de0a`, **12/12** exact-head CI PASS incl. real disposable MySQL concurrency, Governance, Architecture, Platform 10/10; six paths, 0 behind/reviews; protected merged `49c089329ed1f4f632958ca4c17c57c0f4466b3e`. Initial fixture failed due invalid underscore slug, self-repaired and completely rerun.
-- RB-0124 Issue #1407 branch `agent/dashboard-draft-postcreate-authorization-recheck-v1`: internal-only Draft importer now checks caller `manage_options` and current WP identity after persisted Draft/widget fingerprint verification; loss of authorization cannot claim `created_draft`. Existing created Draft remains, no retry/rollback/publish.
-- PHPUnit capability revocation and real pinned WP two-site user/blog context drift fixtures staged in eight approved paths. All path-applicable CI and protected merge PENDING. External #858/#1102/#947 parked; full parity/provider/GA unpromoted.
+Active branch: `implementation/custom-code-import-progress-ui-1659`, based on main `cc977f3678ef7c4ed6bda6cd83324aa1556b9d67`. The follow-up adds a read-only status endpoint and a capability-gated screen panel for preview, ten-row batches, pause/resume, source-drift restart and verification. Tests cover resumable status and preview-only browser state. PR #1701 opened at source head 17400d1b868ecd133436bf893c9e7a3a0da1a897. Governance and Changelog passed; Architecture Guards found active_pr must be a concrete #PR value. The metadata is corrected to #1701 and all exact-head checks must be rerun before merge. No runtime cutover, production import, cleanup or code execution.
 
 
-## 2026-10-09 — RB-0121 terminal PASS; ready next safe source
+## 2026-12-14 — CC-B UI merged; CC-C1 list API active
 
-- RB-0121 Issue #1399 / PR #1400 exact head `f48132cc007b201ecf3f701a827d08d41c5c6aef`: **14/14** path-applicable CI PASS incl. PHP Quality, Distributable, Governance, Architecture and 10-cell Platform; exactly 7 authorized paths, zero behind/reviews, protected merged `5f17579908d15db504ac495565cfd3b297fa63be`; issue closed.
-- Internal-only Draft importer now rechecks CURRENT Published widget references after persisted Draft readback; if target changes after initial preflight, generic `write_failed` replaces false success, without additional write/rollback or publication.
-- Issue #1401 terminal 5-file README/AI state/queue/benchmark reconciliation. No recursive docs-only IN_PROGRESS slot; next safe reversible source fresh audit. Park #858 admin, #1102 privileged P-006, #947 independent Worker; no production/GA/full parity.
+PR #1701 merged at `a2e9ff476c936102a8393f4944e32f1660a1a0b1`. Exact source head `4001bcf99086afb9beada307fbf73f5087c0730e` passed PHP Quality, Platform Compatibility, Architecture Guards, Distributable Package, Governance, Changelog, Browser E2E Accessibility, WordPress E2E Audit (58/58 on controlled retry) and CI Complete. Import remains user-triggered and runtime still reads the legacy option.
 
-
-## 2026-10-09 — RB-0118 real MySQL Draft persisted readback PASS; next safe source READY
-
-- Issue #1391 / PR #1392 exact head `9916b4ca8559c7ac20ed64c366104338b60c83c5`, **12/12** applicable CI PASS incl. actual disposable MySQL Definition/Audit persistence, Governance, Architecture, Platform 10/10; six files, zero behind/reviews, protected merged `574d1f89cb8a1455079182256b4739140a00214c`; issue closed.
-- Bounded `PASS_DASHBOARD_PRESET_DRAFT_READBACK_REAL_MYSQL_V1`. Silent write acknowledgement, altered stored record and read exception produce generic `write_failed`; neither automatic import/retry/rollback nor public Ability, publishing, native layout/provider/production/GA.
-- Issue #1393 terminal shared-truth correction sets queue `READY_NEXT_SAFE_SOURCE` **without** recursive admin IN_PROGRESS slot; next work chosen by fresh issue-first main audit. #858/#947/#1102 parked.
+CC-C1 now adds a bounded, read-only list API over the scoped custom-code repository. It projects safe metadata only, supports status counts and pagination, and is nonce/capability protected. UI integration with the shared CPT table toolkit remains the next increment. No production import, source cutover or code execution.
 
 
-## 2026-10-09 — RB-0116 real MySQL mapped Draft terminal PASS, next safe source READY
+# 2026-12-14 — Custom Code CC-C2 server-backed list
 
-- Issue #1385 / PR #1386 exact head `a8248878d00f1b13f2afd99b1bfd4fbbb319603e`: 12/12 applicable exact-head CI PASS including actual disposable MySQL Definition/Audit, Governance, Architecture, Platform Compatibility 10/10; 6 authorized files, zero behind/unresolved reviews, protected merge `dbeece1c1fd81f2aefac9d2ae6820942446acdad`; issue closed.
-- Only bounded `PASS_DASHBOARD_PRESET_INTERNAL_MAPPED_DRAFT_REAL_MYSQL_V1` certified. Internal-only Draft create-once; no public importer, publishing, live DB, WordPress layout, provider/cache/GA.
-- Issue #1387 terminates shared truth and leaves queue `READY_NEXT_SAFE_SOURCE` **without** another recursive administrative IN_PROGRESS slot. Fresh main/issues/PR audit next; #858/#947/#1102 remain parked.
+PR #1702 completed CC-C1 and merged at `a1baeb088b4256a6f97aca36f14d9a256e7a2b11` from exact source head `5b332ddc61b75bde255cf2711511506ef3b0530b`. Verified nine required workflows: Governance Gate 49282592918; Changelog 49282592907; PHP Quality Toolchain 49282592935; Architecture Guards 49282592909; Platform Compatibility Matrix 49282592965; Distributable Package 49282592948; CI Complete 49282592938; WordPress E2E Audit 49282592937; Browser E2E Accessibility 49282592925. PHP Quality passed 395 tests, 13,045 assertions, one skipped test. The read projection omits code, legacy source payload and raw targeting data.
 
+CC-C2 connects the shared CPT table toolkit to that endpoint through a generic remote source, with saved column/filter preferences, global status counts, server paging, search, whitelisted sorting and read-only safe row rendering. Default columns and default filter visibility follow the owner requirements. The old editor/import remains reachable below the table. Pending in later increments: row/bulk actions, shared New/Edit screen, arbitrary priority range, device/Display On query filters, tag and author display data, shortcode copy action, revisions and broader code library. No runtime execution, cutover or production import.
 
-## 2026-10-09 — RB-0113 real disposable MySQL Draft-only import PASS; next safe source READY
-
-- RB-0113 Issue #1377 / PR #1378 exact head `e0505a4d9b5215c73c5b55ec3b865e4cb7605e8c`: **12/12** path-applicable exact-head CI PASS including actual disposable MySQL Definition/Audit persistence, Governance, Architecture, Platform 10/10; six files, zero behind/reviews, protected merged `482c935e1da311737d545736881d2cc35384d2d4`, issue closed.
-- Bounded `PASS_DASHBOARD_PRESET_INTERNAL_DRAFT_IMPORT_REAL_MYSQL_V1`: internal-only Draft/revision-one insert-once, typed collision/fingerprint/capability denial, site isolation. No public importer, automatic publishing, native WordPress dashboard usermeta, provider/remote, production release or full GA.
-- Issue #1379 terminal shared-truth reconciliation resets queue to `READY_NEXT_SAFE_SOURCE` **without** creating an administrative IN_PROGRESS queue slot; next cycle picks a meaningful authorized source milestone after fresh issue-first audit.
+Exact-head validation for the CC-C2 PR remains the merge gate. Continue from the server-backed shared list branch; do not describe the full module as complete.
 
 
-## 2026-10-09 — RB-0108 pinned WordPress mapping preview terminal PASS; next safe source READY
+## 2026-12-15 — Custom Code numeric Priority range follow-up
 
-- RB-0108 Issue #1365 / PR #1366 exact head `16f4db02c01cf2129029c3e72245d932635d9ebf`: **13/13** path-applicable CI PASS including pinned real two-site WP7.1/PHP8.2/MySQL8.4 Multisite Isolation, Governance, Architecture and Platform 10/10; exactly 6 authorized files, zero behind/reviews, protected merged `f5083db963b6fa443be6d728d678feae4ce3d3d0`, issue closed.
-- Bounded `PASS_DASHBOARD_PRESET_PORTABILITY_MAPPING_REAL_WORDPRESS_V1` only. Deterministic cross-site candidate mapping validates Published target widget refs with non-authenticating content SHA256; `applicable=false`, no actual import, native WordPress preferences writes, cache/provider/deployment or GA.
-- Issue #1367 five-file README/AI state/queue/benchmark closeout deliberately records no new `IN_PROGRESS` admin slot after merge. Next safe source lane needs fresh audit. Park unrelated #858 admin, #1102 privileged P-006 and #947 independent Worker.
+Main refreshed at `fe91f78a4f249035acf5d14467161e8a37ca7144`; PR #1703 merged after all nine exact-head workflows passed. PR #1704 adds opt-in bounded numeric range inputs to the shared list toolkit and maps Custom Code Priority to the existing `priority_min` / `priority_max` API. No data writes, runtime changes, cutover or PHP execution.
 
-
-## 2026-10-09 — RB-0106 read-only import preflight real WordPress PASS
-
-- RB-0106 Issue #1359 / PR #1360 exact head `1cdb9d222b1442650fab7563b6e3aeaf14154ed0`: **13/13** path-applicable CI PASS including pinned real two-site WordPress Multisite, Governance, Architecture and Platform 10/10; 6 authorized files, no behind/review blockers, protected merged `151c70cbffa8346e10dae552d4debe2a4985540f`; issue closed.
-- Bounded `PASS_DASHBOARD_PRESET_IMPORT_PREFLIGHT_REAL_WORDPRESS_V1`; all preflight states `applicable=false`, no importer/native WordPress preferences/provider/cache/deployment/GA.
-- Issue #1361 terminal README/shared-truth status reconciliation; external #858 admin, #1102 P-006 and #947 Worker lanes parked.
+Local engine, typecheck, JS/CSS lint, admin build, package lint, E2E syntax and diff hygiene pass. Initial exact-head CI passed PHP, browser/accessibility, package and governance checks, but Architecture Guards failed because this checkpoint exceeded 16 KiB. Changelog synchronize also received a stale SHA from the branch force-update; a new changelog-bearing commit makes the next `before` SHA resolvable. Checkpoint is now 5.6 KiB. RB-0161 exact-head rerun remains required; merge only after all gates pass, then continue Admin Columns.
 
 
-## 2026-10-09 — RB-0104 real WordPress fingerprint freshness PASS, terminal reconciliation
+## 2026-12-16 — Integrated shared listing merged; lifecycle boundary inspected
 
-- Issue #1353 / PR #1354 original candidate failed an invalid test fixture assumption: uppercase of an all-numeric UUID did not change the UUID. Autonomous scoped fix committed a letter-bearing uppercase test UUID; all applicable exact-head CI restarted and passed.
-- Corrected PR exact head `9696f3f4ea0e720f656de58ac6e8bd2ccb1ac05e`: **13/13** path-applicable CI PASS incl. pinned WP7.1/PHP8.2/MySQL8.4 two-site Multisite Isolation, Governance, Architecture, Platform Compatibility 10/10; exactly 6 allowed paths, 0 behind/reviews; protected merged `595f6114e0954736e343255e1cb5766f336d6473`. Issue #1353 closed.
-- Promote only `PASS_DASHBOARD_PRESET_PORTABILITY_FRESHNESS_REAL_WORDPRESS_V1`; no import, signature trust, native WordPress dashboard preferences, provider, cache, full Surface10 product parity, production or GA.
-- Issue #1355 is real 5-file post-merge README/queue/benchmark PENDING-to-PASS evidence reconciliation. Fresh audit after protected merge; #858 admin, #1102 privileged P-006 and #947 independent Worker parked.
+PR #1713 merged at f9b14a261dcd5a394824ab7cd3df8c0dc048ed03 from d99f32dd7952108094bb6f8ddb7f297ece1edeb4 after all seven workflows passed (Architecture, Package, Governance, Changelog, CI Complete, Browser E2E, WordPress E2E). Columns/cell order, statuses, select/range/date controls and key-based sorting/filter mapping are configuration-owned. Runtime validation currently covers listing columns, not the separate source-owned controls. No visual parity certification.
 
-
-## 2026-10-09 — RB-0102 real WordPress preset snapshot PASS, terminal reconciliation
-
-- RB-0102 Issue #1347 / PR #1348 exact head `6410be52dc80aaec01c7b84849272b7ef60cedf0`, **13/13** path-applicable exact-head CI PASS including pinned WP7.1/PHP8.2/MySQL8.4 two-site Multisite Isolation and Platform 10/10, Governance/Architecture. Exact six files, zero behind/threads, protected merged `939605b1d7567966e1a95763b76e2c35500e5c43`; issue closed.
-- Only `PASS_DASHBOARD_PRESET_PORTABILITY_REAL_WORDPRESS_READ_V1` promoted; no complete portability import/round-trip, cryptographic signing, usermeta writes, provider, cache, production or GA.
-- Issue #1349 records real post-merge README/AI state/queue benchmark pending-to-PASS divergence; exact 5 shared-truth files and 2 path-applicable CI gates only. Fresh main/Issues/PRs and queue must be re-audited after protected merge.
-- #858 admin, #1102 privileged P-006, #947 independent Worker parked; independent safe source work remains eligible.
-
-
-## 2026-10-09 — RB-0100 PASS; post-merge README/shared truth closeout
-
-- RB-0100 Issue #1341 / PR #1342 exact head `d978030f7aca15fd6193307de840248ceed74398`: **13/13 exact-head CI PASS**, including real pinned WP7.1/PHP8.2/MySQL8.4 two-site Multisite isolation, Governance, Architecture and Platform Compatibility 10/10.
-- Protected squash merge `c171acebf90ef90def07363ad26c9af52b3f3973`; exact 6-file authorized scope; zero behind and unresolved review threads; Issue #1341 closed.
-- Promote only `PASS_DASHBOARD_MULTISITE_SUBSITE_OVERRIDE_REAL_WORDPRESS_V1`. No native WordPress order/hide/collapse mutation, auto-preset application, full Surface 10 parity, production or GA.
-- Issue #1343 post-merge shared-truth discrepancy reconciliation has five documentation/coordination files only. After protected merge, use fresh main/Issues/PR/queue to select next authorized product work. Park #858/#1102/#947.
-
-
-## 2026-10-09 — RB-0098 PASS; post-merge evidence terminal
-
-- Issue #1335 / PR #1336 merged `78b1bfbd0426e922b514159feebebfbf51f7f667`, exact PR head `098054362615e12e3e5f7617bc03512ec06db487`.
-- 13/13 applicable exact-head CI PASS, including real WP 7.1 / PHP 8.2 / MySQL 8.4 two-site Multisite Isolation step, Governance, Architecture and Platform Compatibility 10/10. Exact seven-file allowlist, zero behind and review blockers; Issue #1335 closed.
-- Promoted only `PASS_DASHBOARD_MULTISITE_POLICY_REAL_WORDPRESS_ISOLATION_V1`; no automatic native preset application, no full Surface 10 parity/certification and no production/GA.
-- Issue #1337 is real post-merge README/state/queue/benchmark divergence reconciliation, five-file scope, no runtime source.
-- Next safe source lane must be freshly evaluated after merging Issue #1337; admin #858, privileged P-006 #1102 and independent Worker #947 remain parked.
-
-
-## 2026-10-09 — RB-0097 PASS; real post-merge shared truth reconciled
-
-- Issue #1327 auto-closed on accepted PR #1332; merge `adb7cfa042e733ec59e530601c9cb6152ba1e526`.
-- Exact implementation PR head `f5844b210e17646ed60e57fa5ddbc0f2a228f18a`; 14/14 checks PASS (Governance, PHP, Distributable, Architecture, Platform Compatibility 10/10); 18 accepted paths, zero behind, zero unresolved review threads.
-- Terminal evidence only: `PASS_DASHBOARD_MULTISITE_PRESET_POLICY_FOUNDATION_V1`. No full Surface 10 runtime parity, native layout preference application, deployment or GA.
-- Issue #1333 records material README/state/queue/benchmark divergence after the merge. This narrow reconciliation does not introduce runtime source changes. Future safe source milestone must be freshly selected and scoped; #858/#1102/#947 remain parked.
-
-## Recent certified milestones
-
-| Track | Terminal evidence | Status |
-|---|---|---|
-| RB-0096, Issue #1325, PR #1326 | Head `6f54c797578a9808c5e28cab41f8c1e88642d093`; main merge `31724a373e7ad6c278c0a0072f32230dd036e309`; exact-head Governance/PHP/Distributable/Platform 10/10/Architecture PASS | PASS, bounded |
-| RB-0095, Issue #1323, PR #1324 | Merge `9f3d5922aa5d801aad40d553b6acd0db558865c8`; Browser E2E/Accessibility PASS | PASS, bounded |
-| RB-0092 through RB-0094 | Dashboard diagnostics, dismiss/reset, lifecycle; accepted PRs #1318, #1320, #1322 | PASS, bounded |
-| RB-0089 through RB-0091 | Shared asset loader and migration, PRs #1305, #1307, #1316 | PASS, bounded |
-
-Older exhaustive milestone audit trails are retained in their linked GitHub Issues/PRs, historical Git revisions, `CHECKPOINT.md`, and the relevant Runner Benchmark entries; they must not be re-inferred from this compact index. Do not promote bounded evidence to full product parity or GA.
-
-## Safe continuation order
-
-1. Re-read `.ai/state/CURRENT-STATE.yaml`, this checkpoint, exact live main, open Issues and PRs; reconcile stale anchors instead of duplicating work.
-2. Recheck deterministic claims, `config/coordination/agent-work-queue.json` and Runner Benchmark; select highest-priority non-conflicting authorized slot.
-3. Implement and test one bounded milestone, checkpoint it, then continue another safe ready milestone without requesting a fresh `continue` message.
-4. Park external CI/authorization/dependency lanes with evidence; no tight polling or permission bypass. Revisit at meaningful state change.
-5. Update README concise progress after each meaningful Supervisor integration; update 56/56 table only when its evidence changes or a closeout trigger applies.
+Next integrated milestone: managed-table lifecycle and common editor. CustomCodeModule exposes only managed list/import routes; editing/execution remains SiteKitSnippets + legacy option. Do not wire managed row actions to the legacy AJAX route: storage identities and authority differ. Inspect repository transaction/optimistic-concurrency support, add module-owned revision-checked lifecycle commands behind nonce/capability/lock boundaries, then connect shared row/bulk UI. Activation/cutover requires a coherent single-source runtime and rollback; preserve inert PHP and imported rows. No lifecycle writes or runtime cutover have been implemented in this milestone.

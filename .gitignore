@@ -1,5 +1,7 @@
 /assets/admin/
 /artifacts/
+/vendor/
+/var/
 /node_modules/
 /tests/e2e/node_modules/
 /tests/e2e/playwright-report/
@@ -10,3 +12,4 @@
 
 # Claude Code Stop-hook off-switch
 .claude/.allow-stop
+/.claude/.stop-hook-blocks

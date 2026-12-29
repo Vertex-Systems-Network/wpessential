@@ -1,5 +1,68 @@
 # WPEssential — Engineering Checkpoint
 
+# 2026-12-10 — PR #1688 common CPT/Taxonomy editor revision
+
+- Branch `agent/taxonomy-new-edit-1688` builds both New/Edit screens through `BuilderEditorScreen`, with separate data configurations (`CustomPostTypeEditorConfig` and `TaxonomyEditorConfig`) and shared compound widgets. Taxonomy JS no longer creates duplicate policy UI. Separate CPT/Taxonomy save and registration logic is intentional.
+- Local TypeScript, JS/CSS lint and admin build pass. PHP/browser exact-head gates for this revised commit are still pending; PR remains draft until the required workflow matrix passes. Next: publish revision, inspect exact-head CI, repair any failures and reconcile runner evidence.
+- Published shared-editor tree as PR #1688 head `bb95d7badf212c94fe52bf91c22f02777cddeb68`. PHP Quality, CPT Runtime, Taxonomy Runtime, Architecture, Governance, Changelog and Platform Compatibility passed; Plugin Check failed solely on the pre-existing 7.1 `Tested up to` marker after WordPress 7.2 released. The next follow-up adds explicit 7.2 matrix evidence and updates the marker; do not claim tested 7.2 unless that new matrix passes. Browser and audit runs are still in progress on the previous head.
+
+# 2026-11-29 — WP15 UI refinement plan aligned; implementation started
+
+- Added the 11 owner findings to `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md`, reconciled the ADR-0239 WP3/WP4/WP5/WP6/WP7 status and added WP15 to the roadmap and order.
+- Audit found existing foundations for fixed breakpoints, responsive field values, enabled-unit filtering, typography family pickers, custom colours, shadow editing and snippet deletion. WP15 now includes custom viewport/media icon persistence and compiler/editor alignment, adaptive responsive dropdowns and badges, responsive typography/form/image controls, explicit colour mode switching, and clearer snippet removal. All 11 findings are in local implementation; exact-head CI is pending.
+- Owner deferred WP14 until WP15 closes. Repo records WP14 as PENDING with Issue #1627 and RB-0141 references. WP15 is ACTIVE with separate RB-0142; source work remains local and uncommitted.
+- Available JS syntax, JSON, YAML, and `git diff --check` validations pass. `tsc6` is unavailable; PHP, Composer, and Docker are unavailable. RB-0142 must provide the required runtime/browser evidence before WP15 can close.
+
+# 2026-11-29 — WP14 accessibility implementation in progress
+
+- WP11 docs closeout #1625 / PR #1626 merged as `c7220abf`; WP14 Issue #1627 is now the active approved source lane on `implementation/adr-0239-wp14-accessibility-v1`.
+- Implementation extends the canonical Site Tools Kit accessibility settings with skip link, visible focus ring, reduced motion, link underline and contrast mode, plus unit and demo-page axe E2E coverage. Exact-head required CI RB-0141 remains the merge gate; no site-wide WCAG conformance or release claim.
+- Local environment has no PHP/Composer/Docker, so PHP/wp-env tests are unavailable locally. No merge or integration claim until exact-head CI passes.
+
+# 2026-11-29 — WP9 Inspector tabs and reset merged
+
+- Free main merge `f3d873e8a40c1472e40ff9057168e50663ef1157`; PR #1608 / issue #1607 merged/closed. Source head `183abc9e3f64878d23f47ac71efef9187d64c06a`; branch `implementation/adr-0239-wp9-inspector-tabs`.
+- Shared Gutenberg inspector now maps definition panels into Content / Style / Advanced and exposes “Reset to default” for Kit-owned attributes. Editor defaults are projected with object/array shapes matching block attribute schemas; `anchor`, block content, and nested blocks are kept outside the reset payload.
+- Targeted Kit PHPUnit PASS: 5 tests / 2,380 assertions; local `composer gate:local` PASS at 353 tests / 7,473 assertions / 1 skipped. Final exact-head run on source `183abc9e` passed all 8 workflows; WordPress E2E Audit `46245916341` passed 49/49, packaged browser/accessibility `46245916340` passed, and CI Complete `46245916484` passed. Earlier fixture timing failures were resolved by checking visible nested content in the editor iframe before and after reset, with reset attributes verified in the block-editor store. WP9 is complete for its bounded scope; no full parity or release claim. Next roadmap item: WP13 inserter previews.
+
+# 2026-11-27 — Bounded WP7 integrated / WP8 active
+
+- Free #1600 exact head 8a3ea579 passed 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; zero behind and no review blockers. Merged ab80f77de428f95a530ddc6cc3ec7356179786a3; #1599 closed. PHP #1601 planning-only, no PHP runtime.
+- WP8 #1602 / #1603 first source 79a5bae7: schema-derived scalar settings on canonical option paths, sanitizer and save lifecycle. Responsive/composite shared controls, theme legacy reconciliation and real browser acceptance remain. No release or P-006 promotion. Resume RB-0134.
+
+
+# 2026-11-27 — WP7 bounded browser-language acceptance / PHP follow-up
+
+- Free #1600 `dfbf6d9c` passed 8/8 workflows (WordPress E2E 45992599478). `2163bb82` adds browser regression for scoped output, priority, Safe Mode, admin/login and opaque-row preservation. Fresh exact-head CI required.
+- #1601 tracks the separately gated PHP developer-code architecture; no runtime authorization. Bounded browser-language WP7 can integrate after acceptance; WP8 independent of PHP. No production release or product certification.
+
+
+# 2026-11-27 — WP7 browser-language acceptance / PHP boundary
+
+- Free #1600 head `92d075e2` passed all 8 observed workflows, including WordPress E2E 45961984658. Subsequent Free boundary changes require new exact-head checks. PHP and unknown-language rows are inert and preserved; no Free editor or executor for them.
+- ADR-0004 and ADR-0193 prohibit arbitrary browser-managed PHP pending a separate accepted developer-mode security ADR; ADR-0239 does not supersede those restrictions. Pro entitlement policy alone does not resolve this. WP7 remains open; no merge or new release claimed.
+
+# 2026-11-27 — ADR-0239 WP6 integrated / WP7 active
+
+- WP6 Free #1598 exact candidate 8340b00c: 8/8 workflows and WordPress E2E 45954508648 44/44 PASS; merged e93386c2f663cdd0cd1027a8513949ad39fe1ba9. #1597 closed. Actual frontend global styling, responsive button scale, local palette override, applied shadow, named shadow admin lifecycle and Elementor registered picker verified. Raw local HEX, full shared React and complete editor/theme parity remain WP9/WP12; no new release or product certification.
+- WP7 #1599 / draft #1600 first commit 7e259e39 adds conditions, priority, protected rows and disabled new snippets. First PHP Quality/Architecture failed on one PHPDoc blank-line error; 21e66481 corrects it and adds scoped body/content/admin/login hooks and KSES-filtered HTML. Legacy CSS remains an enqueued stylesheet; admin/login require all-pages conditions and privileged writes. Exact-head CI and browser acceptance pending. SCSS-lite, richer manager, PHP Pro-only boundary and runtime acceptance remain. Free must not execute PHP.
+- Resume RB-0133 and keep unrelated formal P-006 and UI lanes separate.
+
+# 2026-11-27 — ADR-0239 WP5 integrated / WP6 first slice
+
+- Free #1596 exact candidate 60a79623: 8/8 workflows, 10/10 checks, 42/42 wp-env E2E (45945992115). Paired Pro validation #36 pinned that candidate; 49/49 E2E (45948684490), Pro CI passed. Pro #34 merged b8ff3ce0, theme #127 merged 32b75373, Free #1596 merged d44f69672c525468282dd54c28f7a05905d5369a. Temporary Pro #36 closed without merge; WP5 #1595 closed.
+- WP5 scope: named light/dark colours and responsive typography, block render references and actual Elementor admin control metadata, entitlement gate; bounded Elementor native mapping and retention of deleted managed globals remain documented limitations. Full React dropdown, editor/frontend/theme parity stay WP9/WP12. No release or formal P-006 certification.
+- WP6 #1597 / draft #1598 from merged Free main: first image/link source slice 6646ffaf (responsive radius/caption, border, object fit, link states/underline style and unit tests). Remaining forms, buttons, background, named shadows and integration acceptance pending. Fresh exact-head CI required. Resume RB-0132.
+
+# 2026-11-26 — ADR-0239 WP0 reconciliation / WP5 handoff
+
+- Observed Free main 5ebd02572a04bc9001192ac42870b731f9c48e52; Pro main a77aca5f9e8f2d9c541cccf96a3ab8d4db63e2c9. Free #1589–#1592 and Pro #31 merged. Free PHP Quality 45861383685 and Platform Compatibility 45861383756 PASS; Pro CI 45867583179, Lifecycle 45867583205 and Platform Compatibility 45867582959 PASS. Pro E2E 45858236138 attempt 2: 47/47 PASS on the PR head (not a new main run).
+- WP1 migration complete at the Free/Pro packaging boundary; stable runtime module ID `site-kit` and option keys retained. Elementor sync currently registers in Free; premium-extension boundary still needs explicit reconciliation, not an assumed completed gate.
+- WP2–WP4 kit-level implementations merged; remaining React/block consumers deferred to WP9. WP5 next: custom global light/dark colour and typography registry, sanitization, CSS variables, theme.json and consumer integration.
+- Issue #1593 owns the reconciliation candidate. WP5 source changes belong in a separate scoped PR after reconciliation. Preserve unrelated UI issues #1495/#1497/#1498/#1499, draft #1490, and formal P-006 #1102/#1425/#1426; no new formal certification or production release claim.
+- Runner RB-0130 captures observed cross-repo integration evidence; RB-0131 captures the WP5 merge gate (not yet executed).
+
+
 ## Resume-source policy update — 2026-09-21
 
 This file is now **long-form historical engineering evidence**, not the mandatory compact resume source for every AI turn.
@@ -47,6 +110,7 @@ P-006 B6a FP-89 Platform API candidate prerequisite: **Issue #1093 / PR #1094**
 P-006 B6b FP-86 fail-once marker prerequisite: **Issue #1095 / PR #1096**
 P-006 B6c FP-94 diagnostics/redaction prerequisite: **Issue #1097 / PR #1098**
 P-006 B6d FP-90 disposable DB snapshot prerequisite: **Issue #1099 / PR #1100**
+P-006 Wave 1U FP-86/89/90/94 minimum-cell evidence: **Issue #1425 / run 39218761905: FP-86/89/94 PASS, FP-90 NOT EXECUTED (B6d artifact expired) / 144 documented / 60 executed / 60 PASS / GOV-P001-CF-TEMP-019**
 P-006 B6d shared-truth closeout: **PR #1101**
 Project classification: **`ACTIVE_EXISTING_PROJECT`**
 Execution mode after this closeout lands: **`IMPLEMENTATION_GATED / RC1_CORE_PRODUCTION_CANDIDATE_NON_GA / P006_B6D_FP90_DISPOSABLE_DB_SNAPSHOT_PREREQUISITE_NON_CERTIFYING`**
@@ -1315,3 +1379,10 @@ It preserves the exact older Free 006/007/008 migration state, sentinel and norm
 Evidence-only finalization run **35542170139** passed with the heavy DB prerequisite job skipped.
 
 FP-90 remains **NOT FORMALLY EXECUTED**. Product Backup/Restore remains unimplemented/uncertified. Formal P-006 accounting remains **144 documented / 57 executed / 57 PASS / 0 FAIL / 0 INCONCLUSIVE / 0 certified Free/Pro pairs / 0 runtime certifications**.
+
+## 2026-12-10 — Owner seven-point follow-up (unfinished)
+
+- Working tree uncommitted: main.ts imports taxonomy adapter; taxonomy controller enqueues main; separate taxonomy JS/CSS entries removed. Switch positioning adjusted. New status defaults published; first successful save redirects to list. Shared workspace changes save label based on definition ID. Editor Trash uses existing consent-backed lifecycle.
+- Typecheck, JS/CSS lint and build passed before the last label observer/style-entry cleanup. Need verify label synchronization after edit hydration, locked Trash behavior and navigation after trash; do not claim complete.
+- Still required: built-in CPT/taxonomy shared editor plus correct override save semantics; matching list/editor initial skeleton; browser coverage for all seven points; update references to removed taxonomy.js in package workflows/tests; publish only after verification.
+- Published prior head c17b72a841977026c63f57efda4f238e3dcc71f3: PHP Quality, module runtimes, compatibility, architecture, package, governance, changelog and WordPress E2E Audit passed. Browser E2E 48527804001 failed 13 assertions (taxonomy selectors/visibility/accessibility); inspect job149087191207 logs and repair. CI Complete failed accordingly. PR1688 remains draft.

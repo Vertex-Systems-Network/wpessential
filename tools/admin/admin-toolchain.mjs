@@ -21,23 +21,29 @@ const assetRoot = path.join(root, 'assets', 'admin');
 
 const entries = {
   main: path.join(sourceRoot, 'main.ts'),
-  taxonomy: path.join(sourceRoot, 'taxonomy.ts'),
-  fields: path.join(sourceRoot, 'fields.ts'),
-  query: path.join(sourceRoot, 'query.ts'),
-  'columns-runtime': path.join(sourceRoot, 'columns-runtime.ts'),
+  ui: path.join(sourceRoot, 'ui.ts'),
+  // Dashboard app: Dashboard, Modules, Demo Library and Elements as React Router routes.
+  app: path.join(sourceRoot, 'app/index.tsx'),
+};
+
+/** WordPress script handles each entry needs; the app uses WordPress's own React. */
+const entryDependencies = {
+  app: ['react', 'react-dom'],
 };
 
 const styles = {
   main: path.join(sourceRoot, 'admin.scss'),
-  taxonomy: path.join(sourceRoot, 'admin.scss'),
-  fields: path.join(sourceRoot, 'fields.scss'),
-  query: path.join(sourceRoot, 'query.scss'),
-  'columns-runtime': path.join(sourceRoot, 'columns.scss'),
+  ui: path.join(sourceRoot, 'ui.scss'),
+  app: path.join(sourceRoot, 'app/app.scss'),
 };
 
 const approvedDevDependencies = {
   '@biomejs/biome': '2.5.15',
+  '@types/react': '18.3.12',
+  '@types/react-dom': '18.3.1',
   esbuild: '0.28.2',
+  // Bundled into the dashboard app; React itself is WordPress's own (wp-element), not bundled.
+  'react-router': '7.18.5',
   sass: '1.105.1',
   typescript: 'npm:@typescript/typescript6@6.0.2',
 };
@@ -178,6 +184,21 @@ function lintCss() {
   }
 }
 
+// "react" and "react-dom" resolve to WordPress's globals (wp_enqueue_script deps react, react-dom).
+const wordpressReactPlugin = {
+  name: 'wpessential-wordpress-react',
+  setup(build) {
+    build.onResolve({ filter: /^react(-dom)?(\/client)?$/ }, (args) => ({
+      path: args.path,
+      namespace: 'wpessential-wp-react',
+    }));
+    build.onLoad({ filter: /.*/, namespace: 'wpessential-wp-react' }, (args) => ({
+      contents: `module.exports = window.${args.path.startsWith('react-dom') ? 'ReactDOM' : 'React'};`,
+      loader: 'js',
+    }));
+  },
+};
+
 const ignoreScssPlugin = {
   name: 'wpessential-ignore-scss-side-effects',
   setup(build) {
@@ -223,10 +244,39 @@ function assetVersion(entry) {
   return hash.digest('hex').slice(0, 20);
 }
 
+// Compact bundle of the atomic option contracts, shipped with the plugin for the Core module
+// overview pages (the config/ tree is development-only and not packaged).
+function writeOptionContracts() {
+  const contractRoot = path.join(root, 'config', 'product', 'option-contracts');
+  const bundle = {};
+  for (const file of readdirSync(contractRoot).filter((name) => name.endsWith('.json')).sort()) {
+    const data = JSON.parse(readFileSync(path.join(contractRoot, file), 'utf8'));
+    bundle[file.replace(/\.json$/, '')] = {
+      status: data.status ?? '',
+      coverage_summary: data.coverage_summary ?? {},
+      feature_groups: (data.feature_groups ?? []).map((group) => ({
+        label: group.label ?? '',
+        options: (group.options ?? []).map((option) => ({
+          id: option.id ?? '',
+          label: option.label ?? '',
+          parity_status: option.parity_status ?? '',
+          ui: {
+            tier: option.ui?.tier ?? '',
+            group: option.ui?.group ?? '',
+            control: option.ui?.control ?? '',
+          },
+        })),
+      })),
+    };
+  }
+  writeFileSync(path.join(assetRoot, 'option-contracts.json'), `${JSON.stringify(bundle)}\n`, 'utf8');
+}
+
 function writeAssetMetadata() {
   for (const entry of Object.keys(entries)) {
     const version = assetVersion(entry);
-    const php = `<?php return ['dependencies' => [], 'version' => '${version}'];\n`;
+    const deps = (entryDependencies[entry] ?? []).map((handle) => `'${handle}'`).join(', ');
+    const php = `<?php return ['dependencies' => [${deps}], 'version' => '${version}'];\n`;
     writeFileSync(path.join(assetRoot, `${entry}.asset.php`), php, 'utf8');
   }
 }
@@ -245,7 +295,7 @@ function verifyAssets() {
       'utf8',
     );
     if (
-      !/^<\?php return \['dependencies' => \[\], 'version' => '[0-9a-f]{20}'\];\n$/.test(
+      !/^<\?php return \['dependencies' => \[('[a-z-]+'(, '[a-z-]+')*)?\], 'version' => '[0-9a-f]{20}'\];\n$/.test(
         metadata,
       )
     ) {
@@ -272,12 +322,16 @@ async function buildAdmin() {
     sourcemap: false,
     legalComments: 'none',
     charset: 'utf8',
-    plugins: [ignoreScssPlugin],
+    plugins: [wordpressReactPlugin, ignoreScssPlugin],
+    jsx: 'transform',
+    jsxFactory: 'React.createElement',
+    jsxFragment: 'React.Fragment',
     logLevel: 'info',
   });
 
   compileStyles();
   writeAssetMetadata();
+  writeOptionContracts();
   verifyAssets();
 }
 

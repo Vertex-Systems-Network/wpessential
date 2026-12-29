@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+// Builds the Free (WordPress.org) package only. WPEssential Pro lives in
+// Vertex-Systems-Network/wpessential-pro and builds its own ZIP there.
+
 const WPE_FREE_PACKAGE_SLUG = 'wpessential';
-const WPE_PRO_PACKAGE_SLUG = 'wpessential-pro';
 const WPE_PACKAGE_MTIME = 946684800; // 2000-01-01T00:00:00Z.
 
 function fail(string $message): never
@@ -52,6 +54,22 @@ function removeTree(string $path): void
 }
 
 /** @return list<string> */
+/** WPE Server (server/) runs only on the owner's sites and must never ship to users (ADR-0233). */
+function assertNoServerCode(string $stageRoot, string $label): void
+{
+    foreach (relativeFiles($stageRoot) as $relative) {
+        if (str_starts_with($relative, 'server/') || str_contains($relative, 'wpessential-server')) {
+            fail("{$label} distributable must not contain WPE Server files: {$relative}");
+        }
+        if (str_ends_with($relative, '.php')) {
+            $contents = (string) file_get_contents($stageRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative));
+            if (str_contains($contents, 'WPEssential\\Server\\') || str_contains($contents, 'WPES_SERVER_')) {
+                fail("{$label} distributable must not contain WPE Server code: {$relative}");
+            }
+        }
+    }
+}
+
 function relativeFiles(string $root): array
 {
     if (!is_dir($root)) {
@@ -153,6 +171,15 @@ function requiredAdminArtifactTriplet(string $root, string $entry): array
 }
 
 /** @return list<string> */
+function requiredAdminArtifact(string $root, string $relative): array
+{
+    if (!artifactExistsAndIsNonEmpty($root, $relative)) {
+        fail("Build the admin application before packaging; missing {$relative}");
+    }
+    return [$relative];
+}
+
+/** @return list<string> */
 function optionalAdminArtifactTriplet(string $root, string $entry): array
 {
     $triplet = adminArtifactTriplet($entry);
@@ -175,7 +202,6 @@ function optionalAdminArtifactTriplet(string $root, string $entry): array
 function assertProjectMetadata(string $root): void
 {
     $plugin = file_get_contents($root . '/wpessential.php');
-    $proPlugin = file_get_contents($root . '/wpessential-pro.php');
     $readme = file_get_contents($root . '/readme.txt');
     $license = file_get_contents($root . '/LICENSE');
     $composerRaw = file_get_contents($root . '/composer.json');
@@ -183,7 +209,6 @@ function assertProjectMetadata(string $root): void
 
     if (
         $plugin === false
-        || $proPlugin === false
         || $readme === false
         || $license === false
         || $composerRaw === false
@@ -194,7 +219,7 @@ function assertProjectMetadata(string $root): void
 
     foreach ([
         'Plugin Name: WPEssential',
-        'Version: 0.1.0-dev',
+        'Version: 3.3.4',
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
         'License: GPL-3.0-or-later',
@@ -205,22 +230,9 @@ function assertProjectMetadata(string $root): void
     }
 
     foreach ([
-        'Plugin Name: WPEssential Pro',
-        'Version: 0.1.0-dev',
         'Requires at least: 6.9',
         'Requires PHP: 8.2',
-        'Requires Plugins: wpessential',
-        'License: GPL-3.0-or-later',
-    ] as $needle) {
-        if (!str_contains($proPlugin, $needle)) {
-            fail("Pro plugin metadata is missing required value: {$needle}");
-        }
-    }
-
-    foreach ([
-        'Requires at least: 6.9',
-        'Requires PHP: 8.2',
-        'Stable tag: 0.1.0-dev',
+        'Stable tag: 3.3.4',
         'License: GPLv3 or later',
     ] as $needle) {
         if (!str_contains($readme, $needle)) {
@@ -254,13 +266,17 @@ function isFreeFrameworkFile(string $relative): bool
     }
 
     return str_starts_with($relative, 'Modules/CustomPostTypes/')
-        || str_starts_with($relative, 'Modules/Taxonomies/');
+        || str_starts_with($relative, 'Modules/CustomCode/')
+        || str_starts_with($relative, 'Modules/Taxonomies/')
+        || str_starts_with($relative, 'Modules/SiteKit/');
 }
 
 function isProModuleFile(string $relative): bool
 {
     return !str_starts_with($relative, 'CustomPostTypes/')
-        && !str_starts_with($relative, 'Taxonomies/');
+        && !str_starts_with($relative, 'CustomCode/')
+        && !str_starts_with($relative, 'Taxonomies/')
+        && !str_starts_with($relative, 'SiteKit/');
 }
 
 /** @param list<string> $freeAssets */
@@ -268,11 +284,28 @@ function stageFreePackage(string $root, string $stageRoot, array $freeAssets): v
 {
     ensureDirectory($stageRoot);
 
-    foreach (['wpessential.php', 'readme.txt', 'LICENSE', 'composer.json', 'composer.lock'] as $relative) {
+    foreach (['wpessential.php', 'LICENSE', 'composer.json', 'composer.lock'] as $relative) {
         copyFileNormalized($root . DIRECTORY_SEPARATOR . $relative, $stageRoot . DIRECTORY_SEPARATOR . $relative);
+    }
+    // The WordPress.org readme.txt is always generated from wordpress-org/readme.md.
+    require_once __DIR__ . '/readme-to-txt.php';
+    $readmeSource = file_get_contents($root . '/wordpress-org/readme.md');
+    if ($readmeSource === false) {
+        fail('Unable to read wordpress-org/readme.md.');
+    }
+    try {
+        $readmeTxt = wpeReadmeMarkdownToTxt($readmeSource);
+        wpeAssertReadmeTxtRules($readmeTxt, '3.3.4');
+    } catch (RuntimeException $readmeError) {
+        fail('wordpress-org/readme.md: ' . $readmeError->getMessage());
+    }
+    if (file_put_contents($stageRoot . DIRECTORY_SEPARATOR . 'readme.txt', $readmeTxt) === false) {
+        fail('Unable to write the generated readme.txt.');
     }
 
     copyTreeNormalized($root . '/frameworks', $stageRoot . '/frameworks', 'isFreeFrameworkFile');
+    // Kit elements (ADR-0238): element.json, render.php, style/script, icons and the editor script.
+    copyTreeNormalized($root . '/kit', $stageRoot . '/kit');
     foreach ($freeAssets as $relative) {
         copyFileNormalized(
             $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative),
@@ -291,24 +324,8 @@ function stageFreePackage(string $root, string $stageRoot, array $freeAssets): v
         . escapeshellarg($stageRoot)
     );
 
-    @unlink($stageRoot . '/composer.json');
+    // composer.json stays in the package: WordPress.org asks for it whenever /vendor is shipped.
     @unlink($stageRoot . '/composer.lock');
-}
-
-/** @param list<string> $proAssets */
-function stageProPackage(string $root, string $stageRoot, array $proAssets): void
-{
-    ensureDirectory($stageRoot);
-    copyFileNormalized($root . '/wpessential-pro.php', $stageRoot . '/wpessential-pro.php');
-    copyFileNormalized($root . '/LICENSE', $stageRoot . '/LICENSE');
-    copyTreeNormalized($root . '/frameworks/Modules', $stageRoot . '/frameworks/Modules', 'isProModuleFile');
-
-    foreach ($proAssets as $relative) {
-        copyFileNormalized(
-            $root . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative),
-            $stageRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative)
-        );
-    }
 }
 
 /** @param list<string> $freeAssets */
@@ -321,6 +338,7 @@ function validateFreeStage(string $stageRoot, array $freeAssets): void
         'vendor/autoload.php',
         'frameworks/Bootstrap/Plugin.php',
         'frameworks/Modules/CustomPostTypes/CustomPostTypeModule.php',
+        'frameworks/Modules/CustomCode/CustomCodeModule.php',
         'frameworks/Modules/Taxonomies/TaxonomyModule.php',
         ...$freeAssets,
     ] as $relative) {
@@ -346,47 +364,6 @@ function validateFreeStage(string $stageRoot, array $freeAssets): void
             || $relative === 'wpessential-pro.php'
         ) {
             fail("Pro-owned payload leaked into Free artifact: {$relative}");
-        }
-    }
-}
-
-/** @param list<string> $proAssets */
-function validateProStage(string $stageRoot, array $proAssets): void
-{
-    foreach ([
-        'wpessential-pro.php',
-        'LICENSE',
-        'frameworks/Modules/Roles/RolesModule.php',
-        'frameworks/Modules/AdminMenu/AdminMenuModule.php',
-        'frameworks/Modules/Settings/SettingsModule.php',
-        'frameworks/Modules/Dashboard/DashboardModule.php',
-        'frameworks/Modules/Profiles/ProfilesModule.php',
-        'frameworks/Modules/Membership/MembershipModule.php',
-        'frameworks/Modules/BuilderWidgets/BuilderWidgetsModule.php',
-        'frameworks/Modules/FormsWorkflows/FormsWorkflowsModule.php',
-        'frameworks/Modules/Cron/CronModule.php',
-        'frameworks/Modules/Notifications/NotificationsModule.php',
-        'frameworks/Modules/Emails/EmailsModule.php',
-        'frameworks/Modules/Chat/ChatModule.php',
-        ...$proAssets,
-    ] as $relative) {
-        $path = $stageRoot . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
-        if (!is_file($path) || filesize($path) === 0) {
-            fail("Required Pro distributable file is missing or empty: {$relative}");
-        }
-    }
-
-    foreach (relativeFiles($stageRoot) as $relative) {
-        if (
-            str_starts_with($relative, 'frameworks/Bootstrap/')
-            || str_starts_with($relative, 'frameworks/Contracts/')
-            || str_starts_with($relative, 'frameworks/Kernel/')
-            || str_starts_with($relative, 'frameworks/Platform/')
-            || str_starts_with($relative, 'frameworks/Modules/CustomPostTypes/')
-            || str_starts_with($relative, 'frameworks/Modules/Taxonomies/')
-            || $relative === 'wpessential.php'
-        ) {
-            fail("Free Platform/module payload leaked into Pro artifact: {$relative}");
         }
     }
 }
@@ -470,25 +447,20 @@ try {
 
     $freeAssets = [
         ...requiredAdminArtifactTriplet($root, 'main'),
-        ...requiredAdminArtifactTriplet($root, 'taxonomy'),
-    ];
-    $proAssets = [
-        ...requiredAdminArtifactTriplet($root, 'fields'),
-        ...optionalAdminArtifactTriplet($root, 'query'),
-        ...requiredAdminArtifactTriplet($root, 'columns-runtime'),
+        ...requiredAdminArtifactTriplet($root, 'ui'),
+        ...requiredAdminArtifactTriplet($root, 'app'),
+        ...requiredAdminArtifact($root, 'assets/admin/option-contracts.json'),
     ];
 
     $tempRoot = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'wpessential-dist-' . bin2hex(random_bytes(8));
     $freeStage = $tempRoot . '/free/' . WPE_FREE_PACKAGE_SLUG;
-    $proStage = $tempRoot . '/pro/' . WPE_PRO_PACKAGE_SLUG;
     register_shutdown_function(static function () use ($tempRoot): void {
         removeTree($tempRoot);
     });
 
     stageFreePackage($root, $freeStage, $freeAssets);
-    stageProPackage($root, $proStage, $proAssets);
+    assertNoServerCode($freeStage, 'Free');
     validateFreeStage($freeStage, $freeAssets);
-    validateProStage($proStage, $proAssets);
 
     $artifactDir = $root . '/artifacts';
     ensureDirectory($artifactDir);
@@ -507,20 +479,6 @@ try {
     }
     @unlink($freeB);
 
-    $proA = $artifactDir . '/wpessential-pro-a.zip';
-    $proB = $artifactDir . '/wpessential-pro-b.zip';
-    $proFinal = $artifactDir . '/wpessential-pro.zip';
-    $proFirst = buildArchive($proStage, $proA, WPE_PRO_PACKAGE_SLUG);
-    $proSecond = buildArchive($proStage, $proB, WPE_PRO_PACKAGE_SLUG);
-    if ($proFirst['sha256'] !== $proSecond['sha256']) {
-        fail('Pro determinism check failed: repeated ZIP builds produced different SHA-256 values.');
-    }
-    @unlink($proFinal);
-    if (!rename($proA, $proFinal)) {
-        fail('Unable to promote deterministic Pro candidate to final artifact.');
-    }
-    @unlink($proB);
-
     writePackageManifest(
         $artifactDir . '/wpessential-package.json',
         'artifacts/wpessential.zip',
@@ -528,17 +486,9 @@ try {
         'free',
         $freeFirst,
     );
-    writePackageManifest(
-        $artifactDir . '/wpessential-pro-package.json',
-        'artifacts/wpessential-pro.zip',
-        WPE_PRO_PACKAGE_SLUG,
-        'pro',
-        $proFirst,
-    );
 
     fwrite(STDOUT, json_encode([
         'free' => $freeFirst + ['artifact' => 'artifacts/wpessential.zip'],
-        'pro' => $proFirst + ['artifact' => 'artifacts/wpessential-pro.zip'],
     ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL);
 } catch (JsonException $exception) {
     fail('Invalid JSON metadata: ' . $exception->getMessage());

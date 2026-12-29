@@ -1,3 +1,28 @@
+import { builderV1 } from './core/builder-api';
+import { bootConfiguredBuilders } from './core/configured-builder';
+import { builderRequest as postCptRoute } from './core/builder-request';
+import { clearReport, renderReport } from './core/editor-report';
+import { registrations } from './core/builder-config';
+import { renderRegistrationRows } from './core/registration-rows';
+import { bindExistingEditor } from './core/existing-editor';
+import './taxonomy';
+import { revealBuilderReport } from './core/builder-polish';
+import { bindCounters } from './core/counter';
+import { bindDependencies } from './core/dependencies';
+import { bindKeyFromName, bindLevels, refreshLevel } from './core/levels';
+import { bindEditorTrash, type LifecycleAction, runLifecycle, sendRegistrationAction, lifecycleResult } from './core/lifecycle';
+import { bindCptDefaults } from './cpt-defaults';
+import {
+	ADVANCED_KEYS,
+	CPT_DEPENDENCIES,
+	bindCptCapabilityFields,
+	collectAdvanced,
+	collectTaxonomies,
+	fillAdvanced,
+} from './cpt-options';
+import { collectSupportArguments, fillSupportArguments, renderSupportArgumentSchemas, type SupportArgumentSchema } from './cpt-support-arguments';
+import { bindCptUiImport } from './cptui-import';
+import { duplicatePayload } from './core/duplicate';
 import './admin.scss';
 
 type BootstrapRecord = Record< string, unknown >;
@@ -28,6 +53,7 @@ type CptValidationReport = {
 	candidate: {
 		post_type_key: string | null;
 	};
+	effective_args: Record< string, unknown > | null;
 };
 
 type CptBootstrap = {
@@ -39,8 +65,20 @@ type CptBootstrap = {
 		validate: CptRoute;
 		save: CptRoute;
 		status: CptRoute;
+		delete?: CptRoute;
+		trash?: CptRoute;
+		restore?: CptRoute;
+		lock?: CptRoute;
+		importPreview?: CptRoute;
+		importCommit?: CptRoute;
 	};
 	definitions: CptDefinition[];
+	registeredPostTypeKeys?: string[];
+	supportArgumentSchemas: SupportArgumentSchema[];
+	/** Which page this is: the list or the Add/Edit editor. */
+	view: 'list' | 'editor';
+	listUrl: string;
+	editorUrl: string;
 };
 
 type AjaxEnvelope = {
@@ -123,6 +161,9 @@ function parseCptValidationReport(
 		valid: value.valid,
 		issues: value.issues,
 		candidate: { post_type_key: key },
+		effective_args: isBootstrapRecord( value.effective_args )
+			? value.effective_args
+			: null,
 	};
 }
 
@@ -156,9 +197,39 @@ function parseCptBootstrap( value: unknown ): CptBootstrap | null {
 			validate: value.routes.validate,
 			save: value.routes.save,
 			status: value.routes.status,
+			...( isCptRoute( value.routes.delete ) ? { delete: value.routes.delete } : {} ),
+			...( isCptRoute( value.routes.trash ) ? { trash: value.routes.trash } : {} ),
+			...( isCptRoute( value.routes.restore ) ? { restore: value.routes.restore } : {} ),
+			...( isCptRoute( value.routes.lock ) ? { lock: value.routes.lock } : {} ),
+			...( isCptRoute( value.routes.importPreview ) ? { importPreview: value.routes.importPreview } : {} ),
+			...( isCptRoute( value.routes.importCommit ) ? { importCommit: value.routes.importCommit } : {} ),
 		},
 		definitions: value.definitions,
+		supportArgumentSchemas: Array.isArray( value.supportArgumentSchemas )
+			? value.supportArgumentSchemas as SupportArgumentSchema[]
+			: [],
+		view: value.view === 'list' ? 'list' : 'editor',
+		listUrl: typeof value.listUrl === 'string' ? value.listUrl : '',
+		editorUrl: typeof value.editorUrl === 'string' ? value.editorUrl : '',
 	};
+}
+
+/** Editor URL for one definition (the list's Edit links). */
+function cptEditorUrl( bootstrap: CptBootstrap, id: string ): string {
+	const url = new URL( bootstrap.editorUrl || window.location.href, window.location.href );
+	url.searchParams.set( 'definition', id );
+	return url.toString();
+}
+
+/** Keeps the address bar on the definition being edited, so a reload stays on it. */
+function rememberEditedDefinition( id: string ): void {
+	const url = new URL( window.location.href );
+	if ( id === '' ) {
+		url.searchParams.delete( 'definition' );
+	} else {
+		url.searchParams.set( 'definition', id );
+	}
+	window.history.replaceState( null, '', url );
 }
 
 function bootRuntimeObservatory(
@@ -193,14 +264,14 @@ function buttonInput( id: string ): HTMLButtonElement | null {
 }
 
 function cptFieldValue( field: string ): string {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	return input?.value.trim() ?? '';
 }
 
 function setCptFieldValue( field: string, value: unknown ): void {
-	const input = document.querySelector< HTMLInputElement >(
+	const input = document.querySelector< HTMLInputElement | HTMLTextAreaElement >(
 		`[data-wpessential-cpt-field="${ field }"]`
 	);
 	if ( input ) {
@@ -240,6 +311,87 @@ function supportValues(): string[] {
 		.filter( ( value ) => value !== '' );
 }
 
+function editorNotesEnabled(): boolean {
+	return document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' )?.checked ?? false;
+}
+
+function refreshEditorNotesVisibility(): void {
+	const editor = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-support="editor"]' );
+	const notes = document.querySelector<HTMLElement>( '[data-wpessential-cpt-editor-notes-wrap]' );
+	if ( notes ) notes.hidden = ! ( editor?.checked ?? false );
+}
+
+function customSupportValues(): string[] {
+	return Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]' ) ).filter( ( input ) => input.checked ).map( ( input ) => input.dataset.wpeCustomSupport ?? '' ).filter( Boolean );
+}
+
+function renderCustomSupports( values: string[], descriptions: unknown = {} ): void {
+	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
+	if ( ! list ) return;
+	list.replaceChildren();
+	const notes = descriptions && typeof descriptions === 'object' ? descriptions as Record<string, unknown> : {};
+	for ( const feature of values ) {
+		const description = Object.hasOwn( notes, feature ) ? notes[ feature ] : undefined;
+		appendCustomSupport( list, feature, typeof description === 'string' ? description : '' );
+	}
+}
+
+function appendCustomSupport( list: HTMLElement, feature: string, description: string ): void {
+	const row = document.createElement( 'div' );
+	row.className = 'wpessential-cpt-custom-support__entry';
+	const label = feature.replace( /[-_]+/g, ' ' ).replace( /\b\w/g, ( character ) => character.toUpperCase() );
+	const copy = document.createElement( 'div' );
+	const check = document.createElement( 'label' );
+	check.className = 'wpe-ui-check';
+	const checkbox = document.createElement( 'input' );
+	checkbox.type = 'checkbox';
+	checkbox.checked = true;
+	checkbox.dataset.wpeCustomSupport = feature;
+	checkbox.setAttribute( 'aria-label', label );
+	const name = document.createElement( 'span' );
+	name.textContent = label;
+	check.append( checkbox, name );
+	copy.append( check );
+	if ( description ) {
+		const note = document.createElement( 'p' );
+		note.id = `wpessential-cpt-support-description-${ feature }`;
+		note.className = 'wpe-ui-builder-option-description';
+		note.textContent = description;
+		checkbox.setAttribute( 'aria-describedby', note.id );
+		checkbox.dataset.wpeSupportDescription = description;
+		copy.append( note );
+	}
+	const remove = document.createElement( 'button' );
+	remove.type = 'button';
+	remove.className = 'wpe-ui-button wpe-ui-button--danger wpe-ui-button--sm';
+	remove.textContent = 'Remove';
+	remove.setAttribute( 'aria-label', `Remove ${ label } support` );
+	remove.addEventListener( 'click', () => {
+		row.remove();
+		list.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+		buttonInput( 'wpessential-cpt-custom-support-add' )?.focus();
+	} );
+	row.append( copy, remove );
+	list.append( row );
+}
+
+function bindCustomSupports(): void {
+	const input = textInput( 'wpessential-cpt-custom-support-name' );
+	const description = textInput( 'wpessential-cpt-custom-support-description' );
+	const list = document.querySelector<HTMLElement>( '[data-wpessential-cpt-custom-support-list]' );
+	const button = buttonInput( 'wpessential-cpt-custom-support-add' );
+	button?.addEventListener( 'click', () => {
+		const value = input?.value.trim().toLowerCase().replace( /[^a-z0-9_-]+/g, '_' ).replace( /^[^a-z]+/, '' );
+		if ( ! input || ! value || ! list || list.querySelector( `[data-wpe-custom-support="${ CSS.escape( value ) }"]` ) ) return;
+		appendCustomSupport( list, value, description?.value.trim() ?? '' );
+		input.value = '';
+		if ( description ) description.value = '';
+		list.dispatchEvent( new Event( 'change', { bubbles: true } ) );
+	} );
+	for ( const input of supportInputs() ) input.addEventListener( 'change', refreshEditorNotesVisibility );
+	refreshEditorNotesVisibility();
+}
+
 function setSupportValues( value: unknown ): void {
 	const supports = Array.isArray( value )
 		? value.filter( ( item ): item is string => typeof item === 'string' )
@@ -249,6 +401,7 @@ function setSupportValues( value: unknown ): void {
 			input.dataset.wpessentialCptSupport ?? ''
 		);
 	}
+	refreshEditorNotesVisibility();
 }
 
 function setNotice( message: string, error = false ): void {
@@ -266,105 +419,9 @@ function setNotice( message: string, error = false ): void {
 }
 
 function clearValidationReport(): void {
-	const report = document.getElementById( 'wpessential-cpt-validation' );
-	if ( report instanceof HTMLElement ) {
-		report.hidden = true;
-		report.classList.remove(
-			'notice',
-			'notice-error',
-			'notice-warning',
-			'notice-success'
-		);
-	}
+	clearReport( 'cpt' );
 }
 
-function renderValidationReport( report: CptValidationReport ): void {
-	const container = document.getElementById( 'wpessential-cpt-validation' );
-	if ( ! ( container instanceof HTMLElement ) ) {
-		return;
-	}
-	const summary = container.querySelector(
-		'[data-wpessential-cpt-validation-summary]'
-	);
-	const issues = container.querySelector(
-		'[data-wpessential-cpt-validation-issues]'
-	);
-	if (
-		! ( summary instanceof HTMLElement ) ||
-		! ( issues instanceof HTMLElement )
-	) {
-		return;
-	}
-
-	issues.replaceChildren();
-	for ( const issue of report.issues ) {
-		const item = document.createElement( 'li' );
-		const severity = issue.severity.replaceAll( '_', ' ' );
-		item.textContent = `${ severity }: ${ issue.message }`;
-		item.dataset.wpessentialCptValidationSeverity = issue.severity;
-		issues.append( item );
-	}
-
-	const warningCount = report.issues.filter(
-		( issue ) => issue.severity !== 'blocked'
-	).length;
-	if ( report.valid ) {
-		summary.textContent =
-			warningCount === 0
-				? 'Validation passed. No blocking issues found.'
-				: `Validation passed with ${ warningCount } warning or informational item(s).`;
-	} else {
-		const blockedCount = report.issues.filter(
-			( issue ) => issue.severity === 'blocked'
-		).length;
-		summary.textContent = `Validation blocked by ${ blockedCount } issue(s). Resolve them before saving.`;
-	}
-
-	container.hidden = false;
-	container.classList.add( 'notice' );
-	container.classList.toggle( 'notice-error', ! report.valid );
-	container.classList.toggle(
-		'notice-warning',
-		report.valid && report.issues.length > 0
-	);
-	container.classList.toggle(
-		'notice-success',
-		report.valid && report.issues.length === 0
-	);
-}
-
-async function postCptRoute(
-	bootstrap: CptBootstrap,
-	route: CptRoute,
-	payload: CptPayload
-): Promise< unknown > {
-	const body = new URLSearchParams();
-	body.set( 'action', bootstrap.ajaxAction );
-	body.set( 'type', route.type );
-	body.set( 'nonce', route.nonce );
-	body.set( 'payload_json', JSON.stringify( payload ) );
-
-	const response = await fetch( bootstrap.ajaxUrl, {
-		method: 'POST',
-		credentials: 'same-origin',
-		headers: {
-			'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
-		},
-		body: body.toString(),
-	} );
-	const value: unknown = await response.json();
-	if ( ! isBootstrapRecord( value ) || typeof value.success !== 'boolean' ) {
-		throw new Error( 'WPEssential returned an invalid AJAX response.' );
-	}
-	const envelope = value as AjaxEnvelope;
-	if ( ! response.ok || ! envelope.success ) {
-		throw new Error(
-			envelope.error?.message ??
-				'The requested change could not be completed.'
-		);
-	}
-	return envelope.data;
-}
 
 function createCell( text: string ): HTMLTableCellElement {
 	const cell = document.createElement( 'td' );
@@ -372,94 +429,47 @@ function createCell( text: string ): HTMLTableCellElement {
 	return cell;
 }
 
-function actionButton(
-	label: string,
-	attributes: Record< string, string >
-): HTMLButtonElement {
-	const button = document.createElement( 'button' );
-	button.type = 'button';
-	button.className = 'button button-small';
-	button.textContent = label;
-	for ( const [ key, value ] of Object.entries( attributes ) ) {
-		button.dataset[ key ] = value;
+function listingCell( text: string, column: string ): HTMLTableCellElement {
+	const cell = createCell(text);
+	cell.dataset.wpeColumn = column;
+	return cell;
+}
+
+/** Post type key => attached taxonomy labels, printed by the PHP list. */
+function cptTaxonomyLabels(): Record< string, string > {
+	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset
+		.wpessentialCptTaxonomies;
+	try {
+		const parsed: unknown = raw ? JSON.parse( raw ) : {};
+		return parsed && typeof parsed === 'object' && ! Array.isArray( parsed )
+			? ( parsed as Record< string, string > )
+			: {};
+	} catch {
+		return {};
 	}
-	return button;
+}
+
+function cptTaxonomyLinkMap(): Record<string, Array<{label:string;url:string;count:number}>> {
+	const raw = document.getElementById( 'wpessential-cpt-table' )?.dataset.wpessentialCptTaxonomyLinks;
+	try { const value: unknown = raw ? JSON.parse( raw ) : {}; return value && typeof value === 'object' ? value as Record<string, Array<{label:string;url:string;count:number}>> : {}; } catch { return {}; }
+}
+
+function taxonomyCell( key: string ): HTMLTableCellElement {
+	const cell = listingCell( '', 'taxonomies' );
+	const links = cptTaxonomyLinkMap()[ key ] ?? [];
+	for ( const [ index, item ] of links.entries() ) {
+		if ( index ) cell.append( document.createTextNode( ', ' ) );
+		const wrapper = document.createElement( 'span' ); wrapper.className = 'wpe-ui-link-tooltip';
+		const anchor = document.createElement( 'a' ); anchor.href = item.url; anchor.textContent = item.label; anchor.setAttribute( 'aria-describedby', `wpe-taxonomy-count-${key}-${index}` );
+		const tip = document.createElement( 'span' ); tip.id = `wpe-taxonomy-count-${key}-${index}`; tip.setAttribute( 'role', 'tooltip' ); tip.textContent = `${ item.count } ${ item.count === 1 ? 'term' : 'terms' }`;
+		wrapper.append( anchor, tip ); cell.append( wrapper );
+	}
+	if ( ! links.length ) cell.textContent = cptTaxonomyLabels()[ key ] ?? '';
+	return cell;
 }
 
 function renderCptRows( definitions: CptDefinition[] ): void {
-	const rows = document.getElementById( 'wpessential-cpt-rows' );
-	if ( ! ( rows instanceof HTMLTableSectionElement ) ) {
-		return;
-	}
-	rows.replaceChildren();
-
-	if ( definitions.length === 0 ) {
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialCptEmpty = '';
-		const cell = createCell(
-			'No custom post types have been created yet.'
-		);
-		cell.colSpan = 5;
-		row.append( cell );
-		rows.append( row );
-		return;
-	}
-
-	for ( const definition of definitions ) {
-		const row = document.createElement( 'tr' );
-		row.dataset.wpessentialCptRow = definition.id;
-		const name =
-			typeof definition.payload.name === 'string'
-				? definition.payload.name
-				: '';
-		const key =
-			typeof definition.payload.post_type_key === 'string'
-				? definition.payload.post_type_key
-				: '';
-
-		row.append(
-			createCell( name ),
-			createCell( key ),
-			createCell(
-				definition.status.charAt( 0 ).toUpperCase() +
-					definition.status.slice( 1 )
-			),
-			createCell( String( definition.revision ) )
-		);
-
-		const actions = document.createElement( 'td' );
-		actions.append(
-			actionButton( 'Edit', { wpessentialCptEdit: definition.id } ),
-			document.createTextNode( ' ' )
-		);
-		if ( definition.status === 'published' ) {
-			actions.append(
-				actionButton( 'Disable', {
-					wpessentialCptStatus: 'disabled',
-					wpessentialCptId: definition.id,
-				} ),
-				document.createTextNode( ' ' )
-			);
-		} else {
-			actions.append(
-				actionButton( 'Publish', {
-					wpessentialCptStatus: 'published',
-					wpessentialCptId: definition.id,
-				} ),
-				document.createTextNode( ' ' )
-			);
-		}
-		if ( definition.status !== 'archived' ) {
-			actions.append(
-				actionButton( 'Archive', {
-					wpessentialCptStatus: 'archived',
-					wpessentialCptId: definition.id,
-				} )
-			);
-		}
-		row.append( actions );
-		rows.append( row );
-	}
+	renderRegistrationRows( definitions, registrations.cpt, ( _, key ) => taxonomyCell( key ) );
 }
 
 function resetCptForm(): void {
@@ -472,17 +482,27 @@ function resetCptForm(): void {
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = '';
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = '';
 	}
 	if ( key ) {
 		key.readOnly = false;
+		key.removeAttribute( 'aria-description' );
 	}
 	setSupportValues( [ 'title', 'editor' ] );
+	renderCustomSupports( [] );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' ); if ( notes ) notes.checked = false;
+	fillAdvanced( {} );
+	refreshLevel( 'cpt' );
+	// Values filled in by script: re-check dependencies.
+	document
+		.getElementById( 'wpessential-cpt-form' )
+		?.dispatchEvent( new Event( 'change' ) );
 	const status = selectInput( 'wpessential-cpt-status' );
 	if ( status ) {
-		status.value = 'draft';
+		status.value = 'published';
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -495,12 +515,13 @@ function resetCptForm(): void {
 	clearValidationReport();
 }
 
-function editCptDefinition( definition: CptDefinition ): void {
+function editCptDefinition( definition: CptDefinition, supportSchemas: SupportArgumentSchema[] ): void {
 	const id = textInput( 'wpessential-cpt-id' );
 	const revision = textInput( 'wpessential-cpt-revision' );
 	const key = textInput( 'wpessential-cpt-key' );
 	if ( id ) {
 		id.value = definition.id;
+		id.dispatchEvent( new Event( 'change', { bubbles: true } ) );
 	}
 	if ( revision ) {
 		revision.value = String( definition.revision );
@@ -525,12 +546,26 @@ function editCptDefinition( definition: CptDefinition ): void {
 		typeof archiveValue === 'string' ? true : archiveValue
 	);
 	setSupportValues( definition.payload.supports );
+	renderCustomSupports( Array.isArray( definition.payload.custom_supports ) ? definition.payload.custom_supports.filter( isStringValue ) : [], definition.payload.custom_support_descriptions );
+	const notes = document.querySelector<HTMLInputElement>( '[data-wpessential-cpt-editor-notes]' );
+	const supportArgs = definition.payload.support_arguments;
+	if ( notes ) notes.checked = isBootstrapRecord( supportArgs ) && supportArgs.editor_notes === true || ( definition.payload.supports as unknown[] | undefined )?.some( ( support ) => typeof support === 'object' && support !== null && 'editor' in support && (support as {editor?:{notes?:boolean}}).editor?.notes === true ) === true;
+	fillSupportArguments( definition.payload.support_arguments, supportSchemas );
+	const protection = selectInput( 'wpessential-cpt-locked' );
+	if ( protection ) protection.value = definition.payload.locked === true ? 'locked' : '';
+	fillAdvanced( definition.payload );
+	refreshLevel( 'cpt' );
+	// Values filled in by script: re-check dependencies.
+	document
+		.getElementById( 'wpessential-cpt-form' )
+		?.dispatchEvent( new Event( 'change' ) );
 	const status = selectInput( 'wpessential-cpt-status' );
 	if ( status ) {
 		status.value = definition.status;
 	}
 	if ( key ) {
 		key.readOnly = true;
+		key.setAttribute( 'aria-description', 'The post type key cannot be changed after this definition is created.' );
 	}
 	const title = document.getElementById( 'wpessential-cpt-editor-title' );
 	if ( title ) {
@@ -545,6 +580,7 @@ function editCptDefinition( definition: CptDefinition ): void {
 }
 
 function collectCptEditorRequest(
+	bootstrap: CptBootstrap,
 	definitions: CptDefinition[]
 ): CptEditorRequest {
 	const id = textInput( 'wpessential-cpt-id' )?.value ?? '';
@@ -553,6 +589,19 @@ function collectCptEditorRequest(
 	);
 	const existing = definitions.find( ( definition ) => definition.id === id );
 	const selectedSupports = supportValues();
+	const customSupports = customSupportValues();
+	const supportDescriptions = Object.fromEntries(
+		Array.from( document.querySelectorAll<HTMLInputElement>( '[data-wpe-custom-support]:checked[data-wpe-support-description]' ), ( input ) => [
+			input.dataset.wpeCustomSupport,
+			input.dataset.wpeSupportDescription,
+		] )
+	);
+	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] ) ?? {};
+	if ( editorNotesEnabled() ) supportArguments.editor_notes = true;
+	else delete supportArguments.editor_notes;
+	for ( const feature of Object.keys( supportArguments ?? {} ) ) {
+		if ( ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
+	}
 	const editableSupports = visibleSupportKeys();
 	const existingSupports = Array.isArray( existing?.payload.supports )
 		? existing.payload.supports.filter( isStringValue )
@@ -562,17 +611,34 @@ function collectCptEditorRequest(
 	);
 	const archiveEnabled = boolInput( 'wpessential-cpt-archive' );
 	const existingArchive = existing?.payload.has_archive;
+	const archiveSlug = textInput( 'wpessential-cpt-archive-slug' )?.value.trim() ?? '';
 	const archiveValue =
-		archiveEnabled && typeof existingArchive === 'string'
+		archiveEnabled && archiveSlug !== ''
+			? archiveSlug
+			: archiveEnabled && typeof existingArchive === 'string'
 			? existingArchive
 			: archiveEnabled;
+
+	// Advanced keys are rebuilt from the form; anything else stored is kept as it was.
+	const base: CptPayload = { ...( existing?.payload ?? {} ) };
+	for ( const key of ADVANCED_KEYS ) {
+		if ( key === 'capability_assignments' && ! document.querySelector( '[data-wpe-cpt-assignments]' ) ) continue;
+		delete base[ key ];
+	}
+	delete base.locked;
+	const taxonomies = collectTaxonomies( existing?.payload.taxonomies );
 
 	return {
 		id,
 		revision,
 		status: selectInput( 'wpessential-cpt-status' )?.value ?? 'draft',
 		payload: {
-			...( existing?.payload ?? {} ),
+			...base,
+			...collectAdvanced(),
+			...( supportArguments ? { support_arguments: supportArguments } : {} ),
+			...( customSupports.length ? { custom_supports: customSupports } : {} ),
+			...( Object.keys( supportDescriptions ).length ? { custom_support_descriptions: supportDescriptions } : {} ),
+			...( taxonomies ? { taxonomies } : {} ),
 			post_type_key: cptFieldValue( 'post_type_key' ),
 			name: cptFieldValue( 'name' ),
 			singular_name: cptFieldValue( 'singular_name' ),
@@ -580,6 +646,7 @@ function collectCptEditorRequest(
 			public: boolInput( 'wpessential-cpt-public' ),
 			show_in_rest: boolInput( 'wpessential-cpt-rest' ),
 			hierarchical: boolInput( 'wpessential-cpt-hierarchical' ),
+			...( selectInput( 'wpessential-cpt-locked' )?.value === 'locked' ? { locked: true } : {} ),
 			has_archive: archiveValue,
 			supports: [ ...preservedSupports, ...selectedSupports ],
 		},
@@ -607,8 +674,41 @@ function saveRequest( editor: CptEditorRequest ): CptPayload {
 }
 
 function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
+	if ( bindExistingEditor( root, 'cpt' ) ) return;
+	bindLevels( 'cpt' );
+	renderSupportArgumentSchemas( bootstrap.supportArgumentSchemas ?? [] );
+	const keyInput = textInput( 'wpessential-cpt-key' );
+	const singularInput = textInput( 'wpessential-cpt-singular' );
+	if ( keyInput && singularInput ) {
+		const reserved = [ 'post', 'page', 'attachment', 'revision', 'nav_menu_item', 'custom_css', 'customize_changeset', 'oembed_cache', 'user_request', 'wp_block', 'wp_template', 'wp_template_part', 'wp_global_styles', 'wp_navigation', 'wp_font_family', 'wp_font_face' ];
+		bindKeyFromName( keyInput, singularInput, 20, {
+			separator: '-',
+			uniqueValues: () => {
+				const editingId = textInput( 'wpessential-cpt-id' )?.value;
+				const current = bootstrap.definitions.find( ( definition ) => definition.id === editingId )?.payload.post_type_key;
+				return [ ...reserved, ...( bootstrap.registeredPostTypeKeys ?? [] ).filter( ( value ) => value !== current ), ...bootstrap.definitions.map( ( definition ) => definition.payload.post_type_key ).filter( ( value ): value is string => typeof value === 'string' && value !== current ) ];
+			},
+		} );
+	}
+	const cptForm = document.getElementById( 'wpessential-cpt-form' );
+
+	if ( cptForm instanceof HTMLFormElement ) {
+		bindCustomSupports();
+		bindCptCapabilityFields( cptForm );
+		bindDependencies( cptForm, CPT_DEPENDENCIES, 'cpt' );
+		bindCounters( cptForm );
+		bindCptDefaults( cptForm );
+		builderV1.bindBuilderWorkspace( cptForm, registrations.cpt );
+	}
+	const previewRoute = bootstrap.routes.importPreview;
+	const commitRoute = bootstrap.routes.importCommit;
+	const importButton = root.querySelector< HTMLButtonElement >( '[data-wpe-cptui-import]' );
+	if ( importButton && previewRoute && commitRoute ) {
+		bindCptUiImport( importButton, ( commit, payload ) => postCptRoute( bootstrap, commit ? commitRoute : previewRoute, payload ), ( id ) => {
+			window.location.assign( cptEditorUrl( bootstrap, id ) );
+		} );
+	}
 	let definitions = [ ...bootstrap.definitions ];
-	let busy = false;
 
 	const refresh = async (): Promise< void > => {
 		const data = await postCptRoute( bootstrap, bootstrap.routes.list, {} );
@@ -644,75 +744,56 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 				'The Custom Post Type validation response was invalid.'
 			);
 		}
-		renderValidationReport( report );
+		renderReport( 'cpt', report );
 		return report;
 	};
 
-	const run = async ( operation: () => Promise< void > ): Promise< void > => {
-		if ( busy ) {
-			return;
-		}
-		busy = true;
-		root.setAttribute( 'aria-busy', 'true' );
-		setNotice( '' );
-		try {
-			await operation();
-		} catch ( error ) {
-			setNotice(
-				error instanceof Error
-					? error.message
-					: 'The requested change could not be completed.',
-				true
-			);
-		} finally {
-			busy = false;
-			root.removeAttribute( 'aria-busy' );
-		}
-	};
+	const run = builderV1.editorRunner( root, setNotice );
 
 	const form = document.getElementById( 'wpessential-cpt-form' );
 	if ( form instanceof HTMLFormElement ) {
-		form.addEventListener( 'input', clearValidationReport );
-		form.addEventListener( 'change', clearValidationReport );
-		form.addEventListener( 'submit', ( event ) => {
-			event.preventDefault();
-			void run( async () => {
-				const editor = collectCptEditorRequest( definitions );
-				const report = await validate( editor );
-				if ( ! report.valid ) {
-					setNotice(
-						'Custom post type was not saved because validation found blocking issues.',
-						true
-					);
-					return;
-				}
-
+		builderV1.bindEditorWorkflow( form, {
+			run,
+			clear: clearValidationReport,
+			prepare: () => collectCptEditorRequest( bootstrap, definitions ),
+			validateButton: buttonInput( 'wpessential-cpt-validate' ),
+			validate: async editor => ( await validate( editor ) ).valid,
+			reveal: () => revealBuilderReport( 'cpt' ),
+			blocked: () => setNotice( 'Custom post type was not saved because validation found blocking issues.', true ),
+			save: async editor => {
 				await postCptRoute(
 					bootstrap,
 					bootstrap.routes.save,
 					saveRequest( editor )
 				);
+				if ( editor.id === '' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
 				await refresh();
-				resetCptForm();
+				// Stay on the saved definition (WordPress-style editor page).
+				const saved = definitions.find(
+					( candidate ) =>
+						candidate.id === editor.id ||
+						( editor.id === '' &&
+							candidate.payload.post_type_key ===
+								editor.payload.post_type_key )
+				);
+				if ( saved ) {
+					editCptDefinition( saved, bootstrap.supportArgumentSchemas ?? [] );
+					rememberEditedDefinition( saved.id );
+				} else {
+					resetCptForm();
+				}
 				setNotice(
 					editor.id === ''
 						? 'Custom post type created.'
 						: 'Custom post type updated.'
 				);
-			} );
+			},
 		} );
 	}
 
-	buttonInput( 'wpessential-cpt-validate' )?.addEventListener(
-		'click',
-		() => {
-			void run( async () => {
-				await validate( collectCptEditorRequest( definitions ) );
-			} );
-		}
-	);
 	buttonInput( 'wpessential-cpt-cancel' )?.addEventListener( 'click', () => {
 		resetCptForm();
+		rememberEditedDefinition( '' );
 		setNotice( '' );
 	} );
 	buttonInput( 'wpessential-cpt-refresh' )?.addEventListener( 'click', () => {
@@ -722,54 +803,109 @@ function bootCptAdmin( root: HTMLElement, bootstrap: CptBootstrap ): void {
 		} );
 	} );
 
+	// Row and bulk actions: Activate / Deactivate, Lock / Unlock, Trash, Restore, Delete permanently.
+	const send = async ( action: LifecycleAction, definition: CptDefinition ): Promise< void > => {
+		await sendRegistrationAction( action, definition, bootstrap.routes, ( route, payload ) => postCptRoute( bootstrap, route, payload ) );
+	};
+	const duplicateCpt = async ( source: CptDefinition ): Promise<void> => {
+		const usedKeys = new Set( definitions.map( item => String( item.payload.post_type_key ?? '' ) ) );
+		const usedNames = new Set( definitions.map( item => String( item.payload.name ?? '' ).toLocaleLowerCase() ) );
+		const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
+		const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
+		if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
+		await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
+	};
+	const lifecycle = async ( action: LifecycleAction, ids: string[] ): Promise< void > => {
+		const chosen = definitions.filter( ( definition ) => ids.includes( definition.id ) );
+		if ( chosen.length === 0 ) {
+			setNotice( 'The selected custom post type is no longer available.', true );
+			return;
+		}
+		await run( async () => {
+			const changed = await runLifecycle( action, chosen, {
+				noun: { one: 'custom post type', many: 'custom post types' },
+				send,
+				duplicate: duplicateCpt,
+			} );
+			if ( changed === 0 ) {
+				return;
+			}
+			await refresh();
+			if ( action === 'trash' && bootstrap.view === 'editor' && bootstrap.listUrl ) { window.location.assign( bootstrap.listUrl ); return; }
+			setNotice( `${ changed } custom post type${ changed === 1 ? '' : 's' } ${ lifecycleResult[ action ] }.` );
+		} );
+	};
+
+	bindEditorTrash( 'cpt', id => { void lifecycle( 'trash', [ id ] ); } );
+
 	root.addEventListener( 'click', ( event ) => {
-		const target = event.target;
+		const target = event.target instanceof Element ? event.target.closest( 'button' ) : null;
 		if ( ! ( target instanceof HTMLButtonElement ) ) {
 			return;
 		}
-
-		const editId = target.dataset.wpessentialCptEdit;
-		if ( editId ) {
-			const definition = definitions.find(
-				( candidate ) => candidate.id === editId
-			);
-			if ( definition ) {
-				editCptDefinition( definition );
-			}
-			return;
-		}
-
-		const status = target.dataset.wpessentialCptStatus;
-		const id = target.dataset.wpessentialCptId;
-		if ( ! status || ! id ) {
-			return;
-		}
-		const definition = definitions.find(
-			( candidate ) => candidate.id === id
-		);
-		if ( ! definition ) {
-			setNotice(
-				'The selected custom post type is no longer available.',
-				true
-			);
-			return;
-		}
-
-		void run( async () => {
-			await postCptRoute( bootstrap, bootstrap.routes.status, {
-				id,
-				expected_revision: definition.revision,
-				status,
+		if ( target.dataset.wpeDuplicate ) {
+			const source = definitions.find( ( candidate ) => candidate.id === target.dataset.wpeDuplicate );
+			if ( source ) void run( async () => {
+				const usedKeys = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="key"]' ), ( cell ) => cell.textContent?.trim() ?? '' ) );
+				const usedNames = new Set( Array.from( document.querySelectorAll<HTMLElement>( '#wpessential-cpt-table [data-wpe-column="name"] strong' ), ( cell ) => cell.textContent?.trim().toLocaleLowerCase() ?? '' ) );
+				const payload = duplicatePayload( source.payload, 'post_type_key', usedKeys, usedNames, 20 );
+				const report = parseCptValidationReport( await postCptRoute( bootstrap, bootstrap.routes.validate, { payload } ) );
+				if ( ! report?.valid ) throw new Error( 'The copied post type did not pass validation.' );
+				await postCptRoute( bootstrap, bootstrap.routes.save, { payload, status: 'draft' } );
+				await refresh();
+				const saved = definitions.find( ( item ) => item.payload.post_type_key === payload.post_type_key );
+				if ( ! saved ) throw new Error( 'The copied post type could not be saved.' );
+				window.location.assign( cptEditorUrl( bootstrap, saved.id ) );
 			} );
-			await refresh();
-			if ( textInput( 'wpessential-cpt-id' )?.value === id ) {
-				resetCptForm();
+			return;
+		}
+
+		const action = target.dataset.wpeRowAction;
+		const id = target.dataset.wpeRowId ?? '';
+		if ( action === 'edit' && bootstrap.view === 'list' ) {
+			window.location.assign( cptEditorUrl( bootstrap, id ) );
+			return;
+		}
+		if ( action === 'edit' ) {
+			const definition = definitions.find( ( candidate ) => candidate.id === id );
+			if ( definition ) {
+				editCptDefinition( definition, bootstrap.supportArgumentSchemas ?? [] );
 			}
-			setNotice( `Custom post type status changed to ${ status }.` );
-		} );
+			return;
+		}
+		if ( action ) {
+			void lifecycle( action as LifecycleAction, [ id ] );
+		}
 	} );
 
 	renderCptRows( definitions );
+	const cptTable = document.getElementById( 'wpessential-cpt-table' );
+	if ( bootstrap.view === 'list' && cptTable instanceof HTMLTableElement ) {
+		builderV1.bindRegistration( cptTable, registrations.cpt, lifecycle );
+	}
+
+	// Editor page opened for one definition (?definition=<id>): load it, from the list if needed.
+	const requested =
+		bootstrap.view === 'editor'
+			? new URL( window.location.href ).searchParams.get( 'definition' ) ?? ''
+			: '';
+	if ( requested !== '' ) {
+		const open = ( list: CptDefinition[] ): boolean => {
+			const found = list.find( ( candidate ) => candidate.id === requested );
+			if ( found ) {
+				editCptDefinition( found, bootstrap.supportArgumentSchemas ?? [] );
+			}
+			return found !== undefined;
+		};
+		if ( ! open( definitions ) ) {
+			void run( async () => {
+				await refresh();
+				if ( ! open( definitions ) ) {
+					setNotice( 'That custom post type no longer exists.', true );
+				}
+			} );
+		}
+	}
 	root.dataset.wpessentialEnhanced = 'ready';
 	window.dispatchEvent(
 		new CustomEvent( 'wpessential:admin-ready', {
@@ -1315,6 +1451,9 @@ function bootAdmin(): void {
 }
 
 function bootWPEssentialAdmin(): void {
+	// The shared UI entry owns the registry when both assets are present.
+	const api = ( window as unknown as { wpessentialUi?: { builderV1?: { mount?: () => void } } } ).wpessentialUi?.builderV1;
+	( api?.mount ?? bootConfiguredBuilders )();
 	bootAdmin();
 	bootDashboardFormActions();
 	bootDashboardManualRefresh();

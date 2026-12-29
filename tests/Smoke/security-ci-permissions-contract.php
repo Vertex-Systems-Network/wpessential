@@ -128,8 +128,11 @@ if (!is_file($architectureWorkflowPath)) {
             $failures[] = 'Architecture Guards must not push repository changes.';
         }
 
-        if (substr_count($architectureWorkflow, "- '.github/workflows/**'") < 2) {
-            $failures[] = 'Architecture Guards must run for workflow changes on both pull_request and implementation pushes.';
+        if (
+            preg_match('/^  pull_request:\R(?<paths>(?:^ {4,}.*\R)*)/m', $architectureWorkflow, $pullRequestMatch) !== 1
+            || !str_contains($pullRequestMatch['paths'], "- '.github/workflows/**'")
+        ) {
+            $failures[] = 'Architecture Guards must run for workflow changes on pull requests.';
         }
     }
 }

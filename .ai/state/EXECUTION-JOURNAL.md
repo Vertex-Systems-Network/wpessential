@@ -1,410 +1,205 @@
-# Rolling AI Execution Journal
+# 2026-12-04 — Editor sections moved into main-column options layout
 
-This is a compact rolling journal under `GOV-AI-NATIVE-TIMEOUT-RESILIENCE-001`.
+Preserved Basic as the first main-column section and kept the right Editor settings rail unchanged. Moved only the Editor sections card into Other Options, beside the selected options panel, with sticky navigation on desktop. Added CPT/Taxonomy browser assertions and incremental changelog. Earlier #1684 head `33b07b8` passed PHP, CPT, Taxonomy, WordPress E2E and browser checks; Architecture/CI Complete failed only because LAST-CHECKPOINT.md exceeded the 16 KiB compact-state limit. Compressed stale history; fresh exact-head RB-0154 required.
 
-Rules:
+## PR publication and CI repair
 
-- newest entries first;
-- record only meaningful state transitions, not every tool call;
-- keep this file at or below 32 KiB;
-- archive older detail under `docs/CHECKPOINT-ARCHIVE/` when necessary;
-- repository evidence outranks this journal.
+Published the layout fix to #1684. An initial connector transfer truncated README and runner benchmark blobs; detected via remote-tree/CI evidence, restored both complete blobs, and verified the remote tree matches the reviewed local tree. Fresh head `4ffcf683` Governance passed; Changelog failed because the README-restore commit lacked a PR-owned entry update. Added this incremental changelog follow-up; new exact-head CI is required.
 
-## 2026-09-23 — Bounded site-targeting contract V1 activated
+# 2026-11-29 — WP11 page/post content width complete; documentation closeout active
 
-- #1193 / PR #1197 merged as `d57c9439dfd8f6105c3f5a0b90f8cef68e2ac5f4`; Governance `35854095152` PASS and Architecture `35854095151` PASS.
-- Dependency gate for #1195 is satisfied.
-- Contract-only branch `supervisor/dashboard-widgets-site-targeting-contract-v1` activated.
-- No runtime/product PHP, providers/sources, remote content, assets, mutation, cache/refresh, shared Platform, certification, deploy or release authority is granted.
-- Promotion requires fresh exact-head Governance/Architecture, zero unresolved threads and zero behind.
-
+# 2026-11-29 — WP15 Site Tools Kit UI refinements in progress
 
-
-## 2026-09-23 — Adapter closeout merged; site-targeting transition audit opened
+- Owner P5-M15 findings 1–11 are recorded in `docs/IMPLEMENTATION/SITE-TOOLS-KIT-UI-REFINEMENT-PLAN-V1.md` and reconciled with the ADR-0239 roadmap, queue slot and runner RB-0142. WP15 source is isolated on `implementation/adr-0239-wp15-sitekit-ui-refinement`, based on main `c7220abf`; WP14 #1627 / RB-0141 remains pending and separate.
+- Shared controls now include custom viewport records, media-library icon selection, responsive badges, adaptive menu placement, expanded unit choices, in-flow typography controls, Light/Dark custom colour row switching, responsive form/image settings and clear snippet removal. Schema/compiler/editor alignment is in progress, including custom breakpoint CSS and legacy `base` mapping.
+- Local syntax/JSON/YAML checks pass for the available JS and coordination artifacts. `npm run typecheck` cannot run because `tsc6`/node_modules are absent; PHP/wp-env checks cannot run because PHP, Composer and Docker are absent. RB-0142 is pending exact-head CI and browser acceptance; the available GitHub connector is read-only for workflow execution and local PHP/TypeScript toolchains are absent, so WP15 is not yet complete. WP14 is pending by owner instruction; Issue #1627 and RB-0141 remain preserved references for later resumption.
 
-- Issue #1191 / PR #1192 passed Governance `35792377626` and Architecture `35792377512`; merged as `179bff897b9d64a4297855e375d1c679a3550151`.
-- Fresh Surface 10 audit found canonical P0 `target.scope` + `target.site_ids` absent from compiler/descriptor/adapter; `network_dashboard` is implemented.
-- Strict unknown-key compilation keeps unsupported site targeting fail-closed.
-- Current-site eligibility must resolve before same-site collision grouping.
-- Canonical audit is #1193; duplicates #1194/#1196 closed. #1195 is dependency-gated contract-only.
-- Verdict: `READY_FOR_BOUNDED_SITE_TARGETING_CONTRACT_V1`.
-- Providers/sources, remote content, assets, controls/mutation, caching/refresh, shared Platform widening, full parity, deploy and release remain blocked.
-
-## 2026-09-21 — PR #1116 opened / waiting boundary persisted
-
-- Opened PR #1116 for Issue #1115.
-- Persisted compact state as `WAITING_EXTERNAL` before the final exact-head CI observation.
-- RB-0006 is the immediate merge-gate validation task.
-- No tight CI polling is permitted; the next user `continue` performs one consolidated refresh if checks are still pending.
-
-## 2026-09-21 — Issue #1115 started
-
-- Observed main: `aff745c642246ffd28e12797b29e94112ea0baca`.
-- PR #1111 was merged first because the repository's Issues/PRs-first hard gate forbids bypassing accepted actionable security work.
-- Created Issue #1115 for timeout-resilient execution and compact durable state.
-- Created branch `supervisor/timeout-resilient-ai-state-v1`.
-- Current milestone: implement policy + state + CI enforcement + queue/Runner Benchmark reconciliation + portable prompt.
-- Runner impact: RB-0006, immediate exact-head governance/architecture validation required before merge.
-
-## 2026-09-21 — PR #1116 merged / post-merge reconciliation opened
-
-- PR #1116 exact head `daddd0ebb35ae7231921e1a96c04d36189564920` reached terminal PASS on Governance Gate `35609009420`, Architecture Guards `35609009426`, and Platform Compatibility Matrix `35609009412`.
-- PR #1116 merged as `74b07170b5dc5a654b1148b24224aa781d8123d4`; Issue #1115 closed.
-- Reconciliation Issue #1117 opened because compact state, queue, and RB-0006 still described the pre-merge waiting boundary.
-- Open-work truth at this boundary: #858 external-admin/nonblocking, #947 independent worker-only/nonblocking, #1102 authorization-gated, zero open PRs.
-
-## 2026-09-21 — Dashboard Widgets development plan resumed
-
-- Fresh roadmap/README reconciliation found Phase 2 bounded gates complete and Surface 10 Dashboard Widgets as the explicit planning-only row requiring an exact-main runtime transition audit.
-- Issue #1119 opened from exact main `b93fb27e13dba9ae4e2db8c749cc1ddfad44acd9`.
-- Exact-main audit verdict: `READY_FOR_BOUNDED_READ_ONLY_RUNTIME_FOUNDATION_V1`.
-- Issue #1120 opened as the single bounded next source tranche on `agent/dashboard-widgets-read-runtime-foundation-v1`; claim is forbidden until the audit PR merges.
-- PR #1121 opened for the audit/queue transition.
-- RB-0007 is the exact-head merge gate; no tight CI polling.
+- WP11 issue #1623 shipped in PR #1624, merged as `69c2fd22438161f16faf9b05defb1274d7ed2b7a`. Exact source head `45f56ea76ae8151a6b0a1e3669db42db402765df` passed Governance 46265932759, PHP Quality 46265932706, Platform Compatibility Matrix 46265932700 (all three matrix cells), Architecture Guards 46265932704, Distributable Package 46265932640, Browser E2E Accessibility 46265932684, WordPress E2E Audit 46265932753 (54/54), and CI Complete 46265932663.
+- Standard Posts and Pages now offer Default (Kit) or Custom content width. Protected REST metadata validates custom value/unit; editor canvas and frontend consume the override, and reset returns to Kit/theme inheritance. Invalid values/units are rejected.
+- WP11 docs reconciliation issue #1625 is active on `docs/wp11-closeout-reconciliation`. Next planned implementation is WP14 accessibility controls. No production import, release, or P-006 evidence promotion.
 
-## 2026-09-21 — Dashboard Widgets bounded read-only Runtime Foundation V1 merged
-
-- Issue #1120 / PR #1122 completed from exact source head `143893fcfd9b12828277dc112023e3fb0fa33af3`.
-- Exact-head gates PASS: Governance `35617311150`, Architecture `35617311221`, PHP Quality `35617311439`, Platform Matrix `35617311155`, Distributable Package `35617311271`.
-- PR #1122 merged as `e4ca0998dba0c0db1a7778b7a8dafadb55531e5f`; Issue #1120 closed.
-- Surface 10 now has only the bounded read-only Definition/read-service owner foundation. Full-parity runtime certification remains unpromoted.
-- Issue #1123 opened for mandatory post-merge shared-truth reconciliation before any next Surface 10 source tranche.
+# 2026-11-29 — WP12 editor/theme parity complete; documentation closeout active
 
-## 2026-09-21 — Dashboard Widgets Module/Ability transition audit opened
+- WP12 Free issue #1617 completed through PR #1618 and PR #1619. The first exact source head `085149c65901b991a1fce6e41237314b85e1f1d6` passed 4/4 required workflows, including WordPress E2E Audit `46255598465` (53/53) and Browser E2E Accessibility `46255598433`; merged as `ddd01b92e17c07731882436d828b10ed88d51498`.
+- Actual theme pattern parity was then added. At exact source head `4010ec20468a6f32c8aad8dcdf669be7c55e557f`, all 4/4 required workflows passed, including WordPress E2E Audit `46257745901` (53/53) and Browser E2E Accessibility `46257745902`; merged as `47f612875f05d77567b7efdc32f488d0b48569b6`. Frontend viewport is matched to the editor iframe before computed-style comparison.
+- Companion theme issue #136 closed without changes after confirming theme editor styles and theme.json/user-layer paths satisfy the audited parity behavior.
+- WP12 documentation closeout #1620 merged as PR #1622; issue #1621 was closed as a duplicate. WP11 content-width implementation is now complete; docs closeout #1625 is active. Next sequence: WP14 accessibility controls. No release, production import or P-006 evidence promotion.
 
-- Shared-truth closeout PR #1124 merged as `cd03b5002e1562e7f04d8b37018eea8638dd4a24`.
-- Issue #1125 opened for the next exact-main Surface 10 transition audit.
-- Accepted neighboring precedent #886/#887/#888 confirms Module + read-handler + unit-test exposure can remain separate from central activation; PR #898 is the distinct activation precedent.
-- Audit verdict: `READY_FOR_BOUNDED_READ_ONLY_MODULE_ABILITY_EXPOSURE_V1`.
-- Issue #1126 opened as the only next bounded source slot on `agent/dashboard-widgets-read-module-ability-exposure-v1`.
-- #1126 explicitly forbids `wpessential-pro.php` activation and all mutation/provider/certification/deploy scope.
-- PR #1127 opened for the audit/queue transition; RB-0009 is its exact-head merge gate.
+# 2026-11-29 — WP10 Kit inheritance implementation started
 
-## 2026-09-21 — Dashboard Widgets bounded read-only Module/Ability Exposure V1 merged
+- WP13 PR #1611 and closeout PR #1613 are merged; observed Free main is `7c8765f6cfd2b14d001bbdae27edf62eb3193d26`. Active Free Issue #1612 / PR #1614 and companion theme Issue #132 / PR #133.
+- Paired theme source audit found 1,075 exact schema-default presentation attrs in Essential Gutenberg demo JSON only. Removed `layout:flex` and `contentWidth:boxed`; retained responsive layout, content, classes and overrides. Theme PR #133 / issue #132 merged as `d1f9f08c`; theme CI 46251602085 passed. No persisted migration.
+- Post-merge source inspection found duplicate commas in retained block attrs, making some Gutenberg comment JSON invalid. Created theme repair #134 / PR #135, regenerated the payload with valid separators, and confirmed JSON-parseable block comment count did not decrease/increase unexpectedly (62 placeholder-bearing comments remain as before). Repair CI passed and PR #135 merged as e30e215d7de52f9930af6e573267ca842556fec6. Free actual-demo test/workflow pin targets corrected theme merge `e30e215d7de52f9930af6e573267ca842556fec6`.
+- Free Site Tools Kit `btn_padding` now compiles to responsive `--wpe-btn-padding`; WPE custom buttons consume it with existing fallback. Added compiler, actual paired-demo WordPress parsing/projection and computed frontend/fallback assertions. WP E2E now pins the merged theme commit.
+- Local syntax/format/JSON/YAML and demo-serialization checks passed. PHP is not installed in the workspace; RB-0138 exact-head gates passed 8/8 on `7b9622b266369852cd1e5c74fa9d736dd256b0b3` (WordPress E2E `46253279607`, packaged accessibility `46253279572`, Governance, Architecture, PHP Quality, Compatibility, package and CI Complete). Free PR #1614 merged as `3eb3db938a2024d27ca0ba74550f29f840eb5d6e`; issues #1612 and #134 closed. WP10 bounded acceptance is complete; docs closeout #1615 reconciles terminal state.
 
-- Transition audit Issue #1125 / PR #1127 merged as `205ac96ad4a1cc8d097c184792df251e36bc3fa9`.
-- Issue #1126 / PR #1128 completed from exact source head `1a463e209ad3fdaf054487b58920b9e148245a75`.
-- Exact-head gates PASS: Governance `35620989535`, Architecture `35620989489`, PHP Quality `35620989526`, Platform Matrix `35620989554`, Distributable Package `35620989537`.
-- PR #1128 merged as `29ad66ca2984d89a3ae7e949679a62d35ca2c357`; Issue #1126 closed.
-- Surface 10 now has bounded read-only Module/Ability exposure source, but `wpessential-pro.php` central activation remains intentionally absent.
-- Issue #1129 opened for mandatory post-merge shared-truth reconciliation before any activation transition.
+# 2026-11-27 — WP8 shared Customizer and theme palette companion
 
-## 2026-09-21 — Dashboard Widgets central Pro activation transition audit opened
+- WP8 #1602 / #1603 shared scalar, responsive and composite controls use native changesets and the canonical option. `27fa040f` PHPStan rejected inherited constructor arguments (PHP Quality and Architecture); `ba54a806` corrects the constructor. `5323b3be` adds capability/nonce-gated palette-only ownership transfer, keeps legacy values and existing canonical conflicts, and retains reset ownership. Theme companion hi-wpessential #129 (`0ccd33cd`, issue #128) consumes the owned-key contract, suppressing only owned palette controls/legacy compiler values and preserving standalone behavior. Actual combined browser, preview, save/reset and paired CI evidence pending; non-palette legacy formats remain unresolved.
+- No production migration, no release. Resume RB-0134; both draft PRs require exact-head and paired evidence before integration.
 
-- PR #1130 shared-truth closeout merged as `bce056cf837f7f34bdff4f876446d9714359f077`.
-- RB-0011 reconciled terminal PASS from exact head `a405e2c031a9cd8f5a253cdee3cf5df57f75fbc8`, Governance `35623739284`, Architecture `35623739139`.
-- Issue #1131 opened for fresh exact-main central Pro activation audit.
-- Audit verdict: `READY_FOR_BOUNDED_CENTRAL_PRO_ACTIVATION_V1`.
-- Issue #1132 opened as dependency-gated activation slot on `agent/dashboard-widgets-central-pro-activation-v1`.
-- Activation scope requires bootstrap contribution plus entitlement/package verifier regression evidence; Dashboard Widgets runtime source and policy semantics remain frozen.
+# 2026-11-27 — Bounded WP7 integrated / WP8 active
 
-## 2026-09-21 — Dashboard Widgets bounded central Pro Activation V1 merged
+- Free #1600 exact head 8a3ea579 passed 8/8 workflows, 10/10 checks, WordPress E2E 45993977471 46/46; zero behind and no review blockers. Merged ab80f77de428f95a530ddc6cc3ec7356179786a3; #1599 closed. PHP #1601 planning-only, no PHP runtime.
+- WP8 #1602 / #1603 first source 79a5bae7: schema-derived scalar settings on canonical option paths, sanitizer and save lifecycle. Responsive/composite shared controls, theme legacy reconciliation and real browser acceptance remain. No release or P-006 promotion. Resume RB-0134.
 
-- Activation audit Issue #1131 / PR #1133 merged as `3d6b695029ece43c1ce75b9f33edb89708f59444`.
-- Issue #1132 / PR #1134 completed from exact source head `6af7fdc73488b563aa9b0816db9747b38ff14ebf`.
-- Exact-head gates PASS: Governance `35628538165`, Architecture `35628538105`, PHP Quality `35628538114`, Distributable Package `35628538040`, Taxonomy Role Impact `35628538102`, Browser E2E Accessibility `35628538142`.
-- PR #1134 merged as `faaf5e4c5f7cf25d3e05847e28dec5e9646d26a3`; Issue #1132 closed.
-- Surface 10 read-only Dashboard Widgets module is now centrally contributed through the existing fail-closed Pro compatibility and entitlement activation path.
-- WordPress dashboard registration, mutation/provider execution and full-parity runtime/product certification remain separate gates.
-- Issue #1135 opened for mandatory post-merge shared-truth reconciliation before any further Surface 10 transition.
+# 2026-11-27 — WP7 bounded browser-language acceptance / PHP follow-up
 
-## 2026-09-21 — Dashboard Widgets WordPress registration transition audit opened
+- Free #1600 `dfbf6d9c` passed 8/8 workflows (WordPress E2E 45992599478). `2163bb82` adds browser regression for scoped output, priority, Safe Mode, admin/login and opaque-row preservation. Fresh exact-head CI required.
+- #1601 tracks the separately gated PHP developer-code architecture; no runtime authorization. Bounded browser-language WP7 can integrate after acceptance; WP8 independent of PHP. No production release or product certification.
 
-- PR #1136 shared-truth closeout merged as `d3817ee2ddc10a4c625f2b0e47ddf1d9b90cdf46`.
-- RB-0014 reconciled terminal PASS from exact head `dd29239bac61eb8fa33d64265f14e1c40f3e69e3`, Governance `35630048216`, Architecture `35630048254`.
-- Issue #1137 opened for fresh exact-main WordPress Dashboard registration transition audit.
-- Verdict: `BLOCKED_FOR_DIRECT_WORDPRESS_DASHBOARD_REGISTRATION`.
-- Safe prerequisite verdict: `READY_FOR_REGISTRATION_DESCRIPTOR_FOUNDATION_V1`.
-- Issue #1138 opened as dependency-gated descriptor/compiler slot on `agent/dashboard-widgets-registration-descriptor-foundation-v1`.
-- Native registration context/priority metadata is allowlisted, while render/control provider execution and WordPress hook registration remain frozen.
+# 2026-11-27 — ADR-0239 WP6 integrated / WP7 active
 
-## 2026-09-21 — Dashboard Widgets registration descriptor/compiler foundation V1 merged
+- WP6 Free #1598 exact candidate 8340b00c: 8/8 workflows and WordPress E2E 45954508648 44/44 PASS; merged e93386c2f663cdd0cd1027a8513949ad39fe1ba9. #1597 closed. Actual frontend global styling, responsive button scale, local palette override, applied shadow, named shadow admin lifecycle and Elementor registered picker verified. Raw local HEX, full shared React and complete editor/theme parity remain WP9/WP12; no new release or product certification.
+- WP7 #1599 / draft #1600 first commit 7e259e39 adds conditions, priority, protected rows and disabled new snippets. First PHP Quality/Architecture failed on one PHPDoc blank-line error; 21e66481 corrects it and adds scoped body/content/admin/login hooks and KSES-filtered HTML. Legacy CSS remains an enqueued stylesheet; admin/login require all-pages conditions and privileged writes. Exact-head CI and browser acceptance pending. SCSS-lite, richer manager, PHP Pro-only boundary and runtime acceptance remain. Free must not execute PHP.
+- Resume RB-0133 and keep unrelated formal P-006 and UI lanes separate.
 
-- WordPress registration transition audit Issue #1137 / PR #1139 merged as `7f8713c0894ed0465412cfc505789027d76cb4d9`.
-- Issue #1138 / PR #1140 completed from exact source head `a201f2a481627ae82595aaec167edcf9419a7856`.
-- Exact-head gates PASS: Governance `35639142764`, Architecture `35639142333`, PHP Quality `35639142769`, Platform Matrix `35639142728`, Distributable Package `35639142823`.
-- PR #1140 merged as `2e28666372899e2547ff89c0986812cd4ea2aa42`; Issue #1138 closed.
-- Surface 10 now has a fail-closed typed registration descriptor/compiler and module-local compiler service.
-- Direct WordPress Dashboard hooks, renderer/provider execution, visibility policy, mutation and full-parity certification remain blocked/separately gated.
-- Issue #1141 opened for mandatory post-merge shared-truth reconciliation before any further Surface 10 transition.
+# 2026-11-27 — ADR-0239 WP5 integrated / WP6 first slice
 
-## 2026-09-21 — Dashboard Widgets visibility policy foundation transition audit
+- Free #1596 exact candidate 60a79623: 8/8 workflows, 10/10 checks, 42/42 wp-env E2E (45945992115). Paired Pro validation #36 pinned that candidate; 49/49 E2E (45948684490), Pro CI passed. Pro #34 merged b8ff3ce0, theme #127 merged 32b75373, Free #1596 merged d44f69672c525468282dd54c28f7a05905d5369a. Temporary Pro #36 closed without merge; WP5 #1595 closed.
+- WP5 scope: named light/dark colours and responsive typography, block render references and actual Elementor admin control metadata, entitlement gate; bounded Elementor native mapping and retention of deleted managed globals remain documented limitations. Full React dropdown, editor/frontend/theme parity stay WP9/WP12. No release or formal P-006 certification.
+- WP6 #1597 / draft #1598 from merged Free main: first image/link source slice 6646ffaf (responsive radius/caption, border, object fit, link states/underline style and unit tests). Remaining forms, buttons, background, named shadows and integration acceptance pending. Fresh exact-head CI required. Resume RB-0132.
 
-- Exact audited main: `cc5e0f37d4bc7a3ad791fd5ab951eae93b98d088` after registration descriptor/compiler closeout PR #1142.
-- RB-0017 reconciled PASS from PR #1142 exact-head Governance `35640304531` + Architecture `35640304459`.
-- Audit verdict: `BLOCKED_FOR_DIRECT_WORDPRESS_DASHBOARD_REGISTRATION`, `BLOCKED_FOR_VISIBILITY_POLICY_EVALUATION_V1`, `READY_FOR_VISIBILITY_POLICY_CONTRACT_FOUNDATION_V1`.
-- P0 Options Bank audience fields scoped to roles, capabilities and users.
-- Issue #1144 opened as dependency-gated typed visibility contract/compiler foundation only.
-- No visibility evaluation, WordPress hooks, provider/render execution, Membership/Condition execution, mutation, certification, deploy or release authorized.
+# 2026-11-26 — WP5 shared kit integration / cross-repo dependency
 
-## 2026-09-22 — Dashboard Widgets visibility contract closeout + evaluator transition audit
+- Combined Free candidate 6061e808: seven workflows PASS; WP E2E 45871191904 passed 41/41 including named colour lifecycle and actual light/dark rendering. CI Complete 45871191897 failed solely on GitHub API i/o timeout; rerun requested. These are historical checks, not evidence for new heads.
+- 72dbd944 adds global palette and typography references to dynamic kit elements registered from element.json (52 Free, 17 Pro), using the common Groups renderer and Elementor controls. f6722b53 makes Elementor kit mutation fail closed without premium opt-in, enabled module and edit_theme_options.
+- Dependencies: Pro #34 (e153228f) contributes entitlement-gated opt-in; theme #127 (6da0a4f7) delegates to the new plugin API and preserves standalone user globals. Stage companion PRs before Free #1596; no independent production deployment. Exact-head CI and paired runtime evidence remain required. WP9 still owns full shared inspector/React dropdown parity.
+- Resume Free #1595 / #1596, Pro #33 / #34, theme #126 / #127. Do not mark WP5 complete yet.
 
-- PR #1145 exact head `0789b4ff76a5506f24fbd89e79b7d7d82571686e` passed Governance `35641583748` + Architecture `35641583781`; merged as `731a7dcb1242ef056f5980129bc3cb598ee828b2`.
-- PR #1146 exact head `79c15c0db85ebecb4fda3753534152f98c00d5be` passed Governance `35647855379`, Architecture `35647855338`, PHP Quality `35647855344`, Platform Matrix `35647855395`, Package `35647855396`; merged as `3c88e9e2909518a95515da812b06edb0ae71bfa6`.
-- Visibility contract/compiler foundation marked terminal PASS.
-- Fresh exact-main audit found canonical capability checking reusable but no current-user role-membership seam.
-- V1 evaluator semantics frozen as AND across populated dimensions / ANY within a dimension; empty unconstrained; context mismatch deny.
-- Issue #1148 opened for bounded server visibility evaluator with module-local role-membership adapter and canonical capability-checker reuse.
-- Dashboard hooks, trusted rendering, Membership/Condition execution, provider/data-source execution, mutation and certification remain separately gated.
+# 2026-11-26 — ADR-0239 WP5 combined candidate
 
+- WP0 #1594 merged after 3/3 exact-head checks; Free main 644ecee4c0c480c61a7975ab34fd3dd84ae42522. WP5 #1596 synchronized with that main at 34601eb6. Previous WP5 head 810749f3 passed 8/8; intermediate b1f4dffd PHPCS failed on seven formatting errors, corrected at 34601eb6.
+- WP5 source 9027b26e: named colour and responsive typography tokens, shared references, typography inheritance/local overrides, native paragraph/heading styles, non-destructive Elementor global merge and bounded typography mapping; explicit light CSS variables, dark overrides and lifecycle/frontend browser assertions. Fresh exact-head checks required.
+- Outstanding: browser evidence, live Gutenberg/Elementor consumer parity, Free/Pro premium sync boundary; Elementor removed managed entries retained to protect existing references. Do not certify full WP5 or advance to WP6 before remaining acceptance is resolved or explicitly scoped.
+- Resume #1595 / draft #1596, RB-0131. Preserve separate UI and formal P-006 lanes. No production release or new product parity claim.
 
-## 2026-09-22 — Dashboard Widgets evaluator merged; mandatory README progress governance started
+# 2026-11-26 — ADR-0239 WP0 reconciliation / WP5 handoff
 
-- Issue #1148 / PR #1150 exact head `674d665aabbefbfe6d381852e3e028c74a72b421` passed Governance `35652489619`, Architecture `35652489824`, PHP Quality `35652489508`, Platform Matrix `35652489826` and Package `35652489713`.
-- PR #1150 merged as `2f2fb37cb8302503b48717cc539394bfc106ec66`; Issue #1148 closed completed.
-- RB-0020 reconciled terminal PASS for #1147/#1149; RB-0021 records #1148/#1150 terminal PASS.
-- Surface 10 now has bounded fail-closed server visibility evaluation bound to the current authenticated WordPress user/site; visibility remains presentation-only.
-- Owner-directed Issue #1151 claimed on `supervisor/ai-native-mandatory-readme-progress-v1`.
-- #1151 converts README reconciliation from conditional-only behavior to a mandatory concise live progress update on every meaningful repository-changing Supervisor milestone, while preserving the complete 56 / 56 dashboard trigger for module delivery truth changes/terminal product closeout.
-- No runtime/product behavior, provider, destructive, certification, deploy or release authority is added by #1151.
+- Observed Free main 5ebd02572a04bc9001192ac42870b731f9c48e52; Pro main a77aca5f9e8f2d9c541cccf96a3ab8d4db63e2c9. Free #1589–#1592 and Pro #31 merged. Free PHP Quality 45861383685 and Platform Compatibility 45861383756 PASS; Pro CI 45867583179, Lifecycle 45867583205 and Platform Compatibility 45867582959 PASS. Pro E2E 45858236138 attempt 2: 47/47 PASS on the PR head (not a new main run).
+- WP1 migration complete at the Free/Pro packaging boundary; stable runtime module ID `site-kit` and option keys retained. Elementor sync currently registers in Free; premium-extension boundary still needs explicit reconciliation, not an assumed completed gate.
+- WP2–WP4 kit-level implementations merged; remaining React/block consumers deferred to WP9. WP5 next: custom global light/dark colour and typography registry, sanitization, CSS variables, theme.json and consumer integration.
+- Issue #1593 owns the reconciliation candidate. WP5 source changes belong in a separate scoped PR after reconciliation. Preserve unrelated UI issues #1495/#1497/#1498/#1499, draft #1490, and formal P-006 #1102/#1425/#1426; no new formal certification or production release claim.
+- Runner RB-0130 captures observed cross-repo integration evidence; RB-0131 captures the WP5 merge gate (not yet executed).
 
+## Rolling journal archive
 
-## 2026-09-22 — PR #1152 Architecture contract failure diagnosed and corrected
+Previous journal preserved verbatim in `docs/CHECKPOINT-ARCHIVE/EXECUTION-JOURNAL-2026-11-26-pre-adr-0239.md`. Continue recording newest meaningful state transitions first; keep this file under 32 KiB.
 
-- PR #1152 prior exact head `ff8258cd6a0ae092da81e05bd9434dd7dacf37c0` passed Governance `35654102501`.
-- Architecture `35654102687` failed only at `tests/Smoke/ai-timeout-resilient-state-contract.php`.
-- Root cause: compact state used `active_pr: "PENDING"`; the enforced contract accepts only `null` or an exact `"#<number>"` value.
-- Architecture PHP syntax, WPCS, PHPStan, PHPUnit, engineering contracts, JS lint/typecheck/build and other smoke checks passed before the enforcement failure.
-- Corrective shared-truth change sets `active_pr: "#1152"`; no runtime/product behavior, authorization semantics, hooks, provider execution, destructive action, certification, deploy or release scope changed.
 
+## 2026-11-29 — WP13 scope frozen and implementation started
 
-## 2026-09-22 — README governance merged; trusted-content transition audit started
+Issue #1610 scopes inserter examples to enabled Free Kit blocks registered from `element.json`, plus a 360px viewport width on the language-switcher pattern. Queue slot `adr-0239-wp13-inserter-previews-v1` is active; runner RB-0136 records the immediate exact-head merge gate. Implementation is on `implementation/adr-0239-wp13-inserter-previews` from main `dde50fd2`.
 
-- Issue #1151 / PR #1152 corrected exact head `c668ed14369c7b9f9dd360a6239ed1085ce4d67a` passed Governance `35654519471` + Architecture `35654519447`.
-- PR #1152 merged as `b9e971653db0bbab177784c0b501c4e03269ea5d`; Issue #1151 closed.
-- RB-0022 reconciled terminal PASS; mandatory README live progress reconciliation is active on main.
-- Fresh exact-main Surface 10 audit confirms registration metadata + bounded server visibility are merged, while the trusted content/renderer side of ADR-0051 remains absent.
-- Verdict: `READY_FOR_BOUNDED_TRUSTED_CONTENT_CLASS_CONTRACT_V1`.
-- Direct Dashboard hooks/`wp_add_dashboard_widget`, trusted rendering/provider/source execution, mutation/preferences and full-parity certification remain blocked.
-- Issue #1154 opened as the only dependency-gated next source tranche on `agent/dashboard-widgets-trusted-content-class-contract-v1`; claim is forbidden until #1153 audit PR merges.
 
+## 2026-11-29 — WP13 merged; closeout/next issue recorded
 
-## 2026-09-22 — PR #1155 opened for trusted-content transition audit
+WP13 Issue #1610 / PR #1611 merged as `11456b5f`; final source `cd877606` passed exact-head 8/8, WP E2E 50/50, PHP quality, architecture, compatibility, package, browser accessibility, governance, and CI Complete. RB-0136 terminal PASS. Created next work issue #1612 for WP10. Docs reconciliation is PR #1613 / RB-0137; after it merges, start WP10 from current main.
 
-- PR #1155 opened from exact main `b9e971653db0bbab177784c0b501c4e03269ea5d`.
-- Scope is exactly seven shared-truth/audit files; no runtime/product source files are changed.
-- Compact state binds `active_pr: "#1155"` before final exact-head validation.
-- RB-0023 is the immediate Governance/Architecture merge gate.
-- Issue #1154 remains dependency-gated and must not be claimed until PR #1155 merges with `READY_FOR_BOUNDED_TRUSTED_CONTENT_CLASS_CONTRACT_V1`.
 
+## 2026-11-29 — WP15 responsive compatibility review continued
 
-## 2026-09-22 — PR #1155 Governance diff-hygiene failure corrected
+WP15 source now connects custom viewport definitions and Media Library icon IDs through Site Kit sanitation, canonical breakpoint sorting, responsive compilation, Customizer controls, and the Gutenberg inspector. Site Kit and block-editor menus show per-breakpoint and aggregate customized-value badges; Gutenberg counts compare against each control's defaults. The inspector also reads legacy `desktop` values when the shared selector is on `base`. Custom `min-width` breakpoints now cascade from smaller to larger thresholds, matching the shared picker and Layout list. `git diff --check`, `node --check kit/editor/editor.js`, TypeScript 5.9 syntax transpilation, and focused JSON parsing pass. Project TypeScript 6 typecheck, PHP, browser runtime, and exact-head RB-0142 execution are unavailable in this workspace; WP15 remains ACTIVE and WP14 #1627 / RB-0141 remains PENDING.
 
-- PR #1155 prior head `dac053315769469edf4f791fe66752d006c7eb5e` passed Architecture `35655657954`.
-- Governance `35655659544` failed before governance semantic checks because `git diff --check` found trailing whitespace on two audit-heading lines.
-- Corrective change removes only that whitespace and reconciles README/compact state/RB-0023/journal evidence.
-- Audit verdict remains `READY_FOR_BOUNDED_TRUSTED_CONTENT_CLASS_CONTRACT_V1`; no runtime/product source or authorization boundary changed.
-- Issue #1154 remains dependency-gated until corrected PR #1155 exact head is terminal green and merged.
 
+## 2026-12-03 — T04 terminal acceptance
 
-## 2026-09-22 — Trusted-content transition audit merged; #1154 ready to claim
+PR #1668 exact head 6be53e86b73dea1f2ef36644d04ac35b94f25142 passed all 9 required workflows: Governance 47114275333, PHP Quality 47114275403, Architecture 47114275500, Platform Compatibility 47114275495, Changelog 47114275340, Package 47114275388, Browser E2E 47114275374, WordPress E2E 47114275494 (57/57), CI Complete 47114275429. Merged as d592e3b45ac734105c409fa5f3bc2f5d0e35cdc8; issue #1656 closed. WP14 #1627 remains owner-deferred.
 
-- PR #1155 corrected exact head `25c469e7753e9a5f41e7785e0d83fa59dc9f3ea9` passed Governance `35656112003` and Architecture `35656111955`.
-- Branch was zero behind with zero unresolved review threads at merge.
-- PR #1155 merged as `de9edd9c30deb261cb135e6a88837bfdcdf9d123`; Issue #1153 closed.
-- RB-0023 reconciled terminal PASS.
-- Audit verdict `READY_FOR_BOUNDED_TRUSTED_CONTENT_CLASS_CONTRACT_V1` is promoted.
-- Issue #1154 is READY_TO_CLAIM on `agent/dashboard-widgets-trusted-content-class-contract-v1`.
-- Direct Dashboard hooks, trusted rendering/provider/source execution, iframe/remote execution, mutation/preferences and full-parity certification remain blocked.
 
+# 2026-12-04 — T08 typed CPT support arguments staged
 
-## 2026-09-22 — Trusted content-class V1 merged; render-source transition audit started
+- PR #1684 layout correction merged as `18e69046c00e13c4467949a979aec60b922ecb34` after exact head `6b24045e4e8baea7fce3f38cb88bb837e31f9cbb` passed 11/11 required workflows, including WordPress E2E Audit and CI Complete after retries. RB-0154 PASS.
+- T08 #1495 typed support feature arguments are staged separately: trusted plugin-registered schemas, allowlisted built-in support keys, strict boolean/integer/bounded-string/enum values, UI and projector/export assertions. No free-form maps, executable values or storage migration. RB-0155 immediate exact-head merge gate; candidate PR pending push.
 
-- Issue #1154 / PR #1158 exact head `38b0883927864e8f13b3da0d6bf4d32dbde31a36` passed Governance `35657768143`, Architecture `35657768000`, PHP Quality `35657767995`, Platform Matrix `35657768081` and Package `35657768053`.
-- PR #1158 merged as `6509f8e1e82292fa10bc017e0eef2dcb8eb15ac4`; Issue #1154 closed.
-- RB-0024 records terminal PASS for the bounded trusted content-class contract/compiler V1.
-- Fresh exact-main audit confirms the shared Renderer/Component Blueprint infrastructure exists and must be reused.
-- Surface 10 currently lacks an explicit authored Blueprint/render-source id/revision + binding schema sufficient to build shared RenderInput without inventing Definition fields.
-- Verdict: `READY_FOR_TRUSTED_RENDER_SOURCE_IMPLEMENTATION_CONTRACT_V1`.
-- Issue #1160 opened as the only dependency-gated next tranche; it is contract/planning only and must not execute rendering or Dashboard hooks.
 
+# 2026-12-04 — PR #1685 opened; initial changelog gate repaired
 
-## 2026-09-22 — PR #1161 opened for render-source transition audit
+- Draft PR #1685 head `d7b202c87964997eae33b8db19ad6c8056d76b3d` opened from main `18e69046c00e13c4467949a979aec60b922ecb34`. Initial CI started; Changelog 47233400359 failed because the new entry used a section heading instead of the required top-level `#` heading. Corrected the entry and updated queue/runner/README/state; fresh exact-head CI is required.
 
-- PR #1161 opened from exact main `6509f8e1e82292fa10bc017e0eef2dcb8eb15ac4`.
-- Scope is exactly seven shared-truth/audit files; no runtime/product source files change.
-- Compact state binds `active_pr: "#1161"` before final exact-head validation.
-- RB-0025 is the immediate Governance/Architecture merge gate.
-- Issue #1160 remains dependency-gated and must not be claimed until PR #1161 merges with `READY_FOR_TRUSTED_RENDER_SOURCE_IMPLEMENTATION_CONTRACT_V1`.
 
+# 2026-12-04 — PR #1685 TypeScript build repair
 
-## 2026-09-22 — PR #1161 Governance diff-hygiene failure corrected
+- PR #1685 head `b566fe7068e67cda2be9b09e4a0d80a4541bd088` passed Changelog 47233750241 and Governance 47233750249. Browser E2E Accessibility 47233750070 failed in the admin build typecheck: parsed `CptBootstrap` omitted `supportArgumentSchemas`, and `collectCptEditorRequest` referenced an unpassed `bootstrap`. Fixed parser fallback and both request call sites. Local `npm run lint:package`, `npm run typecheck`, `npm run build:admin`, `npm run lint:js`, `node --check` and `git diff --check` pass. Commit and push this correction with changelog update; fresh exact-head CI required.
 
-- PR #1161 prior head `70756a84c1b01dd0d99012e2aa4436497b6bc38a` failed Governance `35658579793` at `git diff --check`.
-- Root cause: two trailing-whitespace lines in the new render-source transition audit Markdown.
-- Corrective change removes only that whitespace and reconciles README/compact state/RB-0025/journal evidence.
-- Audit verdict remains `READY_FOR_TRUSTED_RENDER_SOURCE_IMPLEMENTATION_CONTRACT_V1`; no runtime/product source or authorization boundary changed.
-- Issue #1160 remains dependency-gated until corrected PR #1161 exact head is terminal green and merged.
 
+# 2026-12-04 — PR #1685 date picker CI diagnosis and owner UI follow-up
 
-## 2026-09-22 — Render-source transition audit merged; implementation contract started
+- Exact remote head `e02e6f5c32c3d02cb0ec633dc86516284f2912ee` completed with nine workflows passing. Browser E2E `47337046559` failed in `cpt-builder.spec.mjs` because the test left the fixed table Settings drawer open; the drawer intercepted the date-range button. CI Complete `47337046418` failed as aggregate. Repaired test by closing the drawer after enabling date filters.
+- Implemented owner follow-up locally: `DD/MM/YYYY` date/range display while retaining ISO filter keys; standard field background and shorter widths; right-aligned editor back link with 20px back icon; Built-in label with WPEssential at the left of its toggle in both lists; Taxonomy bulk controls remain enabled; editor Reset to Default reloads the persisted entry; Editor preferences precedes Publishing; nested settings-rail scrollbar removed. Browser assertions updated for these behaviors.
+- Exact published head `43470bc1141d92d5f326a9567baa42f032c0c049` passed the required local gate and 9/11 hosted workflows. Browser E2E `47364317482` found stale back-link selectors in CPT/Taxonomy specs and an ambiguous day-1 selector across the two visible months; CI Complete `47364317486` failed as aggregate. The focused test repair and state reconciliation are now in progress for a new exact-head run.
+- Follow-up head `78d5957f4a08f82af123f749a3563c9c9f39cfc3` passed `composer gate:local`; Governance `47368825719` and Platform Compatibility `47368826025` passed. Changelog `47368825764` failed because every new PR commit must update its own changelog entry; seven remaining workflows were in progress at latest refresh. Added the required entry update to the next commit.
+- Head `51578a0b001c0b5e04e5a4b8eecad29ce8800c6f` passed local gate and 9/11 hosted workflows, including WordPress E2E `47369763399`. Browser E2E `47369763365` failed one test after the first date click rerendered the calendar and the end-day locator did not find Feb 3; CI Complete `47369763702` failed as aggregate. Repair now reacquires the February grid after the start-date selection.
+- Head `5c7dc3186f33566c21b72c9475418fa51b6acb42` passed the local gate and 9/11 hosted workflows, including WordPress E2E `47376804844`. Browser E2E `47376804714` still failed only the date-range test because the February month-container filter did not resolve the grid; CI Complete `47376804717` failed as aggregate. Simplified selection to the first visible day-number match across both calendar grids, in DOM order.
+# 2026-12-04 — PR #1685 CPT editor layout continuation
 
-- PR #1161 corrected exact head `109f1f57c6a8994e941189c7584f2d760f3f9797` passed Governance `35658839373` and Architecture `35658839531`.
-- Branch was zero behind with zero unresolved review threads at merge.
-- PR #1161 merged as `9c5e2143978ba6644abc03eafa1ef1522fcc53da`; Issue #1159 closed.
-- RB-0025 reconciled terminal PASS.
-- Issue #1160 claimed on `supervisor/dashboard-widgets-trusted-render-source-contract-v1`.
-- Contract V1 freezes `widget.render_source` to Surface-10-owned `component_blueprint` identity plus literal-only bindings that exactly match the shared Blueprint binding schema.
-- No renderer/provider/source execution, remote/iframe execution, Dashboard hooks, mutation or full-parity promotion is authorized.
-- Issue #1162 opened as the dependency-gated next non-executing descriptor/compiler source tranche.
+- Confirmed head `f8472bc312a4a1db9a4c70a8d327c44287ab0da1`: 9/11 workflows passed; WordPress E2E passed, while Browser E2E and aggregate CI failed on the date-range end-day locator after calendar rerender. Replaced day-text matching with fresh month-grid positions.
+- Implemented latest owner UI requests locally: tightened list heading and Built-in pill; neutral date icon with divider and tuned text widths; edit back link beside title; CPT fields in 50/50 rows; CPT tabs horizontal, renamed and without All; Behavior/Supports use native checkbox grids with three equal columns. Typecheck, JS/CSS lint, build and PHP syntax pass. Composer local gate and new exact-head CI pending.
 
+# 2026-12-04 — PR #1685 Browser E2E follow-up
 
-## 2026-09-22 — PR #1163 opened for trusted render-source implementation contract
+- Exact head `6f033edc4c846cb806aba6a3b837ff82591a9436` passed 10/11 workflows; WordPress E2E passed. Browser E2E failed four stale tests: role=switch assertions for the intentionally changed native checkboxes, sticky navigation expectation for the requested horizontal CPT tabs, and date selection by unstable calendar index. Added explicit ISO date keys to day buttons and updated the browser assertions to current UI; fresh CI is required. Workspace execution environment went offline before local gate rerun.
 
-- PR #1163 opened from exact main `9c5e2143978ba6644abc03eafa1ef1522fcc53da`.
-- Contract freezes Surface 10 `widget.render_source` to a Surface-10-owned `component_blueprint` UUID/revision plus literal-only bindings that exactly match the shared Blueprint binding schema.
-- Shared `RenderInput`, `RendererInterface`, `BlueprintRendererDispatcher` and Component Blueprint registry remain canonical; no private renderer is introduced.
-- Compact state binds `active_pr: "#1163"` before final exact-head validation.
-- RB-0026 is the immediate Governance/Architecture merge gate.
-- Issue #1162 remains dependency-gated and must not be claimed until PR #1163 merges with `READY_FOR_TRUSTED_RENDER_SOURCE_DESCRIPTOR_COMPILER_V1`.
+# 2026-12-05 — PR #1685 Browser E2E retry diagnosis
 
+- Browser E2E attempt 3/job `145583531210` logs show Trackbacks and Public still used `role=switch`, the CPT workspace test clicked the removed “Editor supports” tab, and the date-range end-day cell was absent after the start-date rerender. A legacy-label failure was also exposed and fixed in the current test patch. The run was cancelled during retries before artifact upload, so there is no final browser summary. CI Complete `47414521212` remains failed as aggregate. Retry attempt 4/job `145596686988` started on old head `27d88f76c7ea4a3bf80e7e091d1ab1bb0506a4a4` and is superseded by this repair.
+- Patched CPT role/tab selectors and made range selection reanchor the visible month before rebuilding; end-day visibility is asserted before click. Incremental changelog update is included. This is not a PASS claim; rerun local Node checks and publish a fresh exact head with full required CI.
 
-## 2026-09-22 — Trusted render-source contract merged; #1162 ready to claim
+# 2026-12-05 — PR #1685 date-range outside-click diagnosis
 
-- PR #1163 exact head `98d8d154febf1fbc00589d8fb90eea857a3af8e6` passed Governance `35659598400` and Architecture `35659598251`.
-- Branch was zero behind with zero unresolved review threads at merge.
-- PR #1163 merged as `83e876a7485de8510e268359264d83434e21514e`; Issue #1160 closed.
-- RB-0026 reconciled terminal PASS.
-- `READY_FOR_TRUSTED_RENDER_SOURCE_DESCRIPTOR_COMPILER_V1` is promoted.
-- Issue #1162 is READY_TO_CLAIM on `agent/dashboard-widgets-trusted-render-source-compiler-v1`.
-- Renderer execution, HTML output, provider/query/source execution, remote/iframe execution, Dashboard hooks, mutation and full-parity certification remain blocked.
+- Exact head `d764275a991b8678c34fd7e8520157d9db7371d7` passed hosted PHP Quality, CPT Runtime, Taxonomy Runtime, WordPress E2E, package, compatibility, architecture, changelog and governance. Browser E2E `47496001164` failed only the date-range picker test (47 passed); its artifact `15922918682` shows the summary updated to `01/02/2025 – …` while the popup had closed after the start-date click. The listener removed the clicked day from its DOM before testing `element.contains(target)`, so it misclassified that event as outside. CI Complete `47496001100` failed as aggregate.
+- Changed the containment check to use the original `event.composedPath()` and retained the visible end-day assertion. Incremental changelog/state/README updated. Local Node checks and fresh exact-head CI remain to run.
+# 2026-12-05 — PR #1685 CPT screenshot correction
 
+- Reconciled latest exact head `b58622e4a2e46140b59d57edb67bbb5185275a80`: all 11 hosted workflows green; Browser E2E 48/48 and WordPress E2E 58/58. Existing PR #1685 remains draft.
+- Implemented the new screenshot feedback locally in CPT field/help layout, tabs, Behavior switches, and Supports checkboxes. Updated changelog, README live progress, checkpoint, and browser assertions. Next: run focused checks, publish, and obtain fresh exact-head CI.
 
-## 2026-09-22 — Trusted render-source compiler merged; component-render transition audit started
+# 2026-12-05 — PR #1685 screenshot correction published
 
-- Issue #1162 / PR #1166 exact head `1ee7d728cddf687138df23e403880c6bba704ae0` passed Governance `35661019438`, Architecture `35661019316`, PHP Quality `35661019306`, Package `35661019321` and Platform Matrix `35661019341`.
-- PR #1166 merged as `d721c09c66cb2e4f8e53fd353ed5b5f36f96f816`; Issue #1162 closed.
-- RB-0027 records terminal PASS for the bounded trusted render-source descriptor/compiler V1.
-- Fresh exact-main audit confirms Surface 10 has no module-local Component Blueprint registrar and no component renderer implementation.
-- The shared dispatcher therefore cannot provide a complete Surface 10 render path yet; missing component renderer remains fail-closed as `DependencyMismatch`.
-- Verdict: `READY_FOR_TRUSTED_COMPONENT_BLUEPRINT_RENDERER_CONTRACT_V1`.
-- Issue #1168 opened as the only dependency-gated next tranche; it is contract/planning only and must not invoke rendering or Dashboard hooks.
+- Published source commit `66bd203c2f57c1981e061f7458c8e6d7763a8d29` on the existing draft #1685 branch. Browser E2E and ten other workflows started; Changelog passed. Local Node engine/typecheck/JS/CSS/package lint/build, browser-spec syntax and diff checks pass. Local browser E2E could not launch because the test-only Playwright and WordPress Playground packages are unavailable.
+- Resume state, README, checkpoint, runner record and incremental changelog now record the published change and verification limits. Run the full exact-head matrix after this reconciliation commit.
 
+# 2026-12-05 — PR #1685 Governance upload repair
 
-## 2026-09-22 — PR #1169 opened for component-render transition audit
+- Governance workflow 47504300561 failed on head `75966b543053b253817b7d76fd17bf6701a0f3e8` at `git diff --check`: the remote `runner-benchmark.json` blob had binary trailing bytes although the local JSON is valid. The large-file upload response had been truncated during transfer.
+- Repair by re-uploading the complete README and runner benchmark through bounded chunks, record the correction in the incremental changelog, and obtain fresh exact-head CI. Do not waive diff hygiene.
 
-- PR #1169 opened from exact main `d721c09c66cb2e4f8e53fd353ed5b5f36f96f816`.
-- Scope is exactly seven shared-truth/audit files; no runtime/product source files change.
-- Compact state binds `active_pr: "#1169"` before final exact-head validation.
-- RB-0028 is the immediate Governance/Architecture merge gate.
-- Issue #1168 remains dependency-gated and must not be claimed until PR #1169 merges with `READY_FOR_TRUSTED_COMPONENT_BLUEPRINT_RENDERER_CONTRACT_V1`.
+# 2026-12-05 — PR #1685 CPT navigation regression repair
 
+- Browser E2E `47504696660` found 2 failures on the screenshot-follow-up commit: legacy selector specificity wrapped CPT tabs, and the globally removed heading violated Taxonomy workspace assertions. CI Complete `47504696706` failed as aggregate; the WordPress E2E run on that old head was still pending at observation.
+- Applied the horizontal pill and nowrap styles in the high-specificity CPT nav rule; limited heading removal to CPT and restored the Taxonomy vertical tabs/heading. Local engine/typecheck/JS/CSS/package lint/build, both builder spec syntax checks, JSON parse and diff checks pass. Standalone browser dependencies and PHP/Composer are unavailable; publish and require fresh exact-head hosted CI.
 
-## 2026-09-22 — Component-render audit merged; trusted component contract started
 
-- PR #1169 exact head `82403eaa65100e8914225563573aa031ec8a151d` passed Governance `35661587232` and Architecture `35661587244`.
-- PR #1169 merged as `a8b3539168ba72f74473d4bc9e3fef6af445147f`; Issue #1167 closed.
-- RB-0028 reconciled terminal PASS.
-- Issue #1168 claimed on `supervisor/dashboard-widgets-trusted-component-renderer-contract-v1`.
-- Contract V1 defines seven stable Surface 10 component types, revision-1 Blueprint UUIDs, minimal exact binding schemas, safe escaping/link rules and zero asset handles.
-- Issue #1170 opened as the dependency-gated next Blueprint registrar + bounded component renderer source tranche.
-- Dashboard runtime renderer invocation, Dashboard hooks, providers/sources, remote/iframe, assets, mutation and full-parity certification remain blocked.
+# 2026-12-05 — PR #1685 sticky navigation and global admin frame
 
+- Latest screenshots requested a sticky edge-to-edge CPT tab strip with previous/next angle arrows, first tab active with other sections hidden, Behavior descriptions below labels opposite their switches, corrected field alignment, and a consistent WPEssential page frame. Implemented scoped CPT tabs; Taxonomy keeps vertical All sections navigation and its heading. Applied 40px horizontal content gutters, full-bleed padded topbar and `#wpcontent` left padding reset to WPEssential admin screens.
+- Behavior toggles are wrapped into equal-width label/help and switch columns. Browser assertions cover the first active tab, hidden options, arrows, switch-description pairing, sticky rail and shared frame. Local engine/typecheck/JS/CSS/package lint/build, both spec syntax checks, JSON parse and diff checks pass; hosted exact-head verification is pending.
+# 2026-12-05 — PR #1685 taxonomy, key, and labels follow-up
 
-## 2026-09-22 — PR #1171 opened for trusted component Blueprint/renderer contract
+- Implemented the latest screenshot requests: CPT Taxonomies now use plain native checkboxes in three columns with generated per-option help suppressed; new post type keys remain editable and auto-generate hyphenated WordPress-style slugs with numeric uniqueness suffixes against registered types and saved definitions.
+- Completed CPT label coverage with `name` and `singular_name` (37 core keys total), Labels-tab Reset, per-field Reset/Generate actions, and no visible Generated status row. Existing custom post type key immutability after save remains enforced by the existing UI/server contract.
+- `npm run typecheck`, `npm run lint:js`, `npm run lint:css`, `npm run build`, and `git diff --check` pass. PHP and browser E2E executables/dependencies are unavailable locally. Incremental changelog, README live progress and state checkpoint updated; publish then inspect exact-head workflows.
+# 2026-12-08 — PR #1688 Taxonomy editor screenshot correction
 
-- PR #1171 opened from exact main `a8b3539168ba72f74473d4bc9e3fef6af445147f`.
-- Contract freezes seven revision-1 Surface 10 Blueprint UUID/component-type pairs and minimal required binding schemas.
-- V1 defines escaped text output, bounded integer chart/link rules and zero asset handles.
-- Compact state binds `active_pr: "#1171"` before final exact-head validation.
-- RB-0029 is the immediate Governance/Architecture merge gate.
-- Issue #1170 remains dependency-gated and must not be claimed until PR #1171 merges with `READY_FOR_TRUSTED_COMPONENT_BLUEPRINT_REGISTRAR_RENDERER_V1`.
+- Restored the Add taxonomy header row with the Wizard control aligned at its right edge. The taxonomy workspace now consumes the same editor header pattern as CPT.
+- Fixed Linked post types width and server-rendered default `post` selection; aligned taxonomy behavior fields across the workspace; converted Protection to a select alongside Status.
+- Updated relevant Playwright assertions and replaced stale Find setting interactions with visibility-level and disclosure navigation.
+- TypeScript, JS/CSS lint, admin build, E2E syntax and diff checks passed. PHP and Composer are unavailable locally. Hosted exact-head CI remains the release gate.
+- After publication, test review confirmed the Advanced and Expert disclosures wrap their nested policy sections; aligned the updated browser assertions to open those outer sections.
+- Prior browser accessibility findings also showed that workspace accordion titles lacked heading levels after their original headings were removed. Added level-three heading roles to the visible summaries and a browser assertion for that structure.
+- Published the heading semantics correction on PR #1688 and reconciled the resume state; the exact-head hosted matrix is running.
 
+# 2026-12-08 — PR #1688 shared CPT/Taxonomy editor frame
 
-## 2026-09-22 — PR #1171 Governance diff-hygiene failure corrected
+- User clarified Taxonomy New/Edit must use the existing CPT screen as a shared component. Added `BuilderEditorScreen` and routed both controllers through the same renderer for panel/form, title, visibility navigation, Basics title/grid, and closing frame; option fields, validation, and serialization remain specific to each module.
+- Reused CPT's behavior row/toggle/description transformation for Taxonomy Visibility and generalized shared field styling to both forms. Added E2E assertions for the shared frame and behavior rows.
+- `npm run build` passes. Local Playwright reached WordPress Playground but browser launch is blocked because the Chromium executable is absent; PHP/Composer are unavailable. Publish the current head and inspect exact-head hosted CI; PR stays draft.
 
-- PR #1171 prior head `d0df313f2a55bda8f6f835b234bb23563983d383` failed Governance `35662465508` at `git diff --check`.
-- Root cause: three trailing-whitespace lines in the trusted component contract Markdown header.
-- Corrective change removes only that whitespace and reconciles README/compact state/RB-0029/journal evidence.
-- Contract component types, Blueprint UUIDs, binding schemas and authorization boundaries remain unchanged.
-- Issue #1170 remains dependency-gated until corrected PR #1171 exact head is terminal green and merged.
+- First hosted PHPCS run on shared-frame commit `3d5b9acbe92794301509786e692008a8d7403c5b` failed because it flagged two `BuilderEditorScreen` fixed-markup returns in the CPT controller as unescaped output. Added narrow PHPCS annotations and wrapped long shared-renderer expressions. Push the correction and require a fresh exact-head workflow run.
 
+# 2026-12-08 — PR #1688 configuration-driven shared builder
 
-## 2026-09-22 — Trusted component renderer contract merged; #1170 ready to claim
+- User clarified that a common shell is insufficient: both New/Edit screens must consume the same configurable CPT editor renderer, with module-specific field/options data. Reworked `BuilderEditorScreen` into `render(config)` that owns the frame, Basics grid, typed text/textarea/select/checkbox renderer, option fieldsets, publishing select, action buttons, and validation placement. CPT and Taxonomy now pass arrays for Basics fields, behavior/protection options, publishing choices and buttons; bespoke controls are supplied as render callbacks and retain their existing IDs/save contracts.
+- Removed duplicated CPT and Taxonomy text/textarea helpers and added parity assertions for the shared frame in both browser specs. Admin build, E2E spec syntax and diff check pass; PHP/browser full execution relies on hosted CI.
 
-- PR #1171 corrected exact head `f485d592b6cb5f50f729a5db7dc0cb8785336705` passed Governance `35662578475` and Architecture `35662578469`.
-- Prior head `d0df313f...` / Governance `35662465508` remains historical only; it failed solely on three trailing-whitespace contract-header lines.
-- PR #1171 merged as `1031be4c88f8daadd79bb64a8aef7d5714e72c1a`; Issue #1168 closed.
-- RB-0029 reconciled terminal PASS.
-- `READY_FOR_TRUSTED_COMPONENT_BLUEPRINT_REGISTRAR_RENDERER_V1` is promoted.
-- Issue #1170 is READY_TO_CLAIM on `agent/dashboard-widgets-trusted-component-renderer-v1`.
-- Dashboard runtime renderer invocation, Dashboard hooks, providers/sources, remote/iframe/shortcode/block/action execution, assets, mutation and full-parity certification remain blocked.
-
-
-## 2026-09-22 — Component renderer registration merged; trust-class/Blueprint mismatch audit started
-
-- Issue #1170 / PR #1174 exact head `b32939b5665d98be21fafd892cb5419e6b7f5c8d` passed Governance `35672066125`, Architecture `35672066118`, PHP Quality `35672066106`, Package `35672066117` and Platform Matrix `35672066124`.
-- PR #1174 merged as `e3c7b9dbf6f6465a4487aeaf309651923524c771`; Issue #1170 closed.
-- RB-0030 reconciles the prior #1172/#1173 handoff PASS; RB-0031 records #1170/#1174 terminal PASS.
-- Fresh exact-main audit finds trusted content-class and trusted render-source Blueprint validation are independent.
-- A Definition can declare one trusted class while referencing another trusted class's canonical Blueprint when the latter bindings are valid.
-- Verdict: `READY_FOR_CONTENT_CLASS_BLUEPRINT_CONSISTENCY_GATE_V1`; Dashboard runtime renderer invocation remains blocked.
-- Issue #1176 opened as the dependency-gated five-file source tranche.
-- #858, #1102 and #947 were reconciled and remain respectively admin-only, separately authorization-gated and independent Worker-only.
-
-
-## 2026-09-22 — PR #1177 opened for renderer-execution transition audit
-
-- PR #1177 opened from exact main `e3c7b9dbf6f6465a4487aeaf309651923524c771`.
-- Scope is exactly seven shared-truth/audit files; no runtime/product source files change.
-- Compact state binds `active_pr: "#1177"` before final exact-head validation.
-- RB-0032 is the immediate Governance/Architecture merge gate.
-- Issue #1176 remains dependency-gated and must not be claimed until PR #1177 merges with `READY_FOR_CONTENT_CLASS_BLUEPRINT_CONSISTENCY_GATE_V1`.
-
-
-## 2026-09-22 — PR #1177 Governance diff-hygiene failure corrected
-
-- PR #1177 prior head `38fa51b5caa10dbb2c2dd0f47c0849369130d0fe` failed Governance `35672696232` at `git diff --check`.
-- Root cause: two trailing-whitespace lines in the renderer-execution transition audit Markdown header.
-- Corrective change removes only that whitespace and reconciles README/compact state/RB-0032/journal evidence.
-- Audit verdict `READY_FOR_CONTENT_CLASS_BLUEPRINT_CONSISTENCY_GATE_V1`, Issue #1176 source scope and runtime authorization boundaries remain unchanged.
-
-
-## 2026-09-22 — Content/Blueprint consistency merged; runtime-render transition audit started
-
-- PR #1177 corrected exact head `c55cb1025d5888a6ee5defdcac10518181e3d545` passed Governance `35672788382` and Architecture `35672788502`; merged as `0bb6ded6f18b73461b94c22e537ce1bcc6c00949`; Issue #1175 closed.
-- RB-0032 reconciled terminal PASS.
-- PR #1178 exact head `d0da096dbda8dede7ea3a703ad6506473cebea94` passed Governance `35673808532`, Architecture `35673808430`, PHP Quality `35673808674`, Package `35673808499`, Platform Matrix `35673808503`.
-- PR #1178 merged as `d6c66ed7ce224131f484dc8bc8243c03a8649832`; Issue #1176 closed; RB-0033 terminal PASS.
-- All seven trusted content classes are now fail-closed to their exact canonical revision-1 Blueprint before render-source registry/schema/binding validation.
-- Fresh exact-main audit finds the next gap is module-local runtime orchestration/result semantics, not content trust or renderer registration.
-- Verdict: `READY_FOR_BOUNDED_RUNTIME_RENDER_EXECUTION_CONTRACT_V1`.
-- Issue #1180 opened as the dependency-gated next planning/implementation-contract tranche.
-- Direct Dashboard hooks, providers/sources, asset side effects, mutation and full-parity certification remain blocked.
-
-
-## 2026-09-22 — PR #1181 opened for runtime-render execution transition audit
-
-- PR #1181 opened from exact main `d6c66ed7ce224131f484dc8bc8243c03a8649832`.
-- Scope is exactly seven shared-truth/audit files; no runtime/product source files change.
-- Compact state binds `active_pr: "#1181"` before final exact-head validation.
-- RB-0034 is the immediate Governance/Architecture merge gate.
-- Issue #1180 remains dependency-gated and must not be claimed until PR #1181 merges with `READY_FOR_BOUNDED_RUNTIME_RENDER_EXECUTION_CONTRACT_V1`.
-
-
-## 2026-09-22 — PR #1181 Governance diff-hygiene failure corrected
-
-- PR #1181 prior head `af42eeaaa959d4101c905467c1f98b3c2c462947` failed Governance `35768211280` at `git diff --check`.
-- Root cause: two trailing-whitespace lines in the runtime-render transition audit Markdown header.
-- Corrective change removes only that whitespace and reconciles README/compact state/RB-0034/journal evidence.
-- Audit verdict, Issue #1180 contract scope and runtime authorization boundaries remain unchanged.
-
-
-## 2026-09-23 — Runtime-render audit merged; bounded execution contract started
-
-- PR #1181 corrected exact head `d12b6a6ee4bfc4db3cd612f1f5146f0ddfdb87c6` passed Governance `35768397173` and Architecture `35768397195`.
-- PR #1181 merged as `de147432457892b388d80ee368a30c7a9b26fa4d`; Issue #1179 closed.
-- RB-0034 reconciled terminal PASS.
-- Issue #1180 claimed on `supervisor/dashboard-widgets-runtime-render-execution-contract-v1`.
-- Contract V1 freezes six module-local runtime result states, exact compile/visibility/render ordering, expected-vs-unexpected exception mapping, unchanged ExecutionContext forwarding and zero asset side effects.
-- Issue #1182 opened as the dependency-gated six-file bounded runtime render executor implementation tranche.
-- Direct Dashboard hooks, providers/sources, assets, mutation, caching/refresh and full-parity certification remain blocked.
-
-
-## 2026-09-23 — PR #1183 opened for bounded runtime render execution contract
-
-- PR #1183 opened from exact main `de147432457892b388d80ee368a30c7a9b26fa4d`.
-- Contract freezes six module-local runtime result states and exact non-throwing orchestration semantics.
-- Compact state binds `active_pr: "#1183"` before final exact-head validation.
-- RB-0035 is the immediate Governance/Architecture merge gate.
-- Issue #1182 remains dependency-gated until PR #1183 merges with `READY_FOR_BOUNDED_RUNTIME_RENDER_EXECUTOR_V1`.
+- Hosted PHPCS on configuration-driven renderer head `371ec59f876501bd8f3a74cd950b7ea87b75eff2` rejected inline multi-key schema arrays and same-line callback bodies, along with one fixed taxonomy wrapper output. Reformatted schema data and callbacks and added a narrow escaping annotation. Push the style correction before further CI review.

@@ -35,7 +35,7 @@ For an already authorized engineering scope, the default is **act, verify, recov
 
 - Do not request repeated owner confirmation for ordinary reversible changes covered by `GOV-OWNER-CONSENT-001`. Treat "continue" as authorization to continue *within that existing scope*, never as a new privileged grant.
 - On a tool error, failed test, stale branch, conflict, broken dependency, unavailable runner, or rejected PR: diagnose from evidence; retry with bounded backoff only when safe; implement a corrective patch; validate again; and select the next independent, dependency-ready safe issue when the affected lane is truly blocked. Never turn a technical problem into a request for the owner to debug it.
-- When a gate requires credentials, external approval, privileged production/deployment authorization, or a genuine product/legal decision, **do not bypass it**. Record the exact gate and evidence in compact state and continue other authorized independent work. Ask only the specific unavoidable decision when no safe work remains.
+- Under `GOV-OWNER-CONSENT-002` the agent decides product, technical, merge, release and deployment questions itself and records each decision (ADR or approval ledger). Only `EXTERNAL_HUMAN_ONLY` items — things an AI physically cannot provide, such as new credentials/secrets, paid account sign-up or repository-admin settings — are recorded in compact state and parked; other work continues. Never ask the owner mid-turn.
 - Avoid needless stop points between milestones inside an active execution session: after successful integration, re-read current main/issues/PRs/queue and immediately pick the next safe ready milestone while runtime and context allow. The one-milestone-per-turn rule is a resource-saving *default*, not a mandatory stopping condition when the owner expressly requests a continuous batch.
 - Never claim execution can persist after a chat/tool session ends, evade context/token limits, ignore CI/branch protection, or autonomously resume without an actual scheduled/hosted runner. Before any forced boundary, persist the next actionable step and exact evidence for seamless restart.
 - Every meaningful Supervisor integration must update README's live progress section **in the same branch/integration cycle**, recording verified milestone progress bars where a defined denominator exists, the exact observed main/PR evidence, completed/active/blocked gates, and the next safe action. Update the full 56-module table only when its evidence changes or the existing closeout policy requires it. Never infer a percentage from elapsed time, code size, or number of commits.
@@ -152,7 +152,7 @@ A logical milestone remains the durable checkpoint unit. After each milestone: r
 
 Do not tight-poll CI/status endpoints. Use at most one consolidated CI/status refresh per lane/milestone unless a documented security/merge/incident transition requires one additional safe-decision refresh. If required external CI is still running, persist/retain `WAITING_EXTERNAL` for that lane and **park it**. Continue a conflict-safe independent lane instead of ending the workspace. Revisit the waiting lane only after useful independent work, a meaningful external-state change, or at the next natural reconciliation boundary.
 
-Ordinary errors, test failures, merge conflicts, stale state, blocked dependencies, or implementation questions are not user-confirmation gates when repository evidence, tests, current architecture, or legitimate research can determine a safe answer. The AI repairs/replans autonomously inside active approval. Ask the owner only for a genuinely new privileged/irreversible/legal/product decision that cannot be derived from existing authority, and only when no other safe authorized work can continue.
+Ordinary errors, test failures, merge conflicts, stale state, blocked dependencies, or implementation questions are not user-confirmation gates when repository evidence, tests, current architecture, or legitimate research can determine a safe answer. The AI repairs/replans autonomously inside active approval. Do not ask the owner: decide from evidence and record the decision. Park only `EXTERNAL_HUMAN_ONLY` items (see `GOV-OWNER-CONSENT-002`).
 
 Before any user-facing completion/blocked/waiting report, durably reconcile compact state files and changed queue/Runner Benchmark truth. A workspace ends only when the requested scope is complete, the current environment/session/tool/token boundary is reached, no safe authorized work remains, or a genuine stop-the-line safety condition applies.
 
@@ -420,6 +420,31 @@ A pre-existing failure is `BASELINE FAILURE`, not automatically a regression. A 
 
 If a check cannot run, record exactly what, why, and how it will be verified.
 
+PHP quality gates follow ADR-0223:
+- run `vendor/bin/phpcbf` for mechanical WPCS fixes; never hand-normalize formatting in batches;
+- never "fix" a sniff by renaming published camelCase APIs, DTO fields or PSR-4 files;
+- PHPCS errors and new PHPStan errors (outside `phpstan-baseline.neon`) block merge; shrink the baseline, never grow it;
+- a quality gate that cannot turn green by the chosen method within one milestone is a plan defect: stop, audit the method, record a decision, then continue — do not report `NO_VALID_WORK_SLOT` because of it.
+
+Pre-push coding standards for every new or updated module and shared component:
+- inspect neighboring implementations, approved CPT UI, schema contracts, repository style, WordPress/PHP compatibility and existing tests before writing code; reuse the common registry, listing and form systems;
+- apply repository formatting and static standards as code is written, including WPCS/PHPCS and PHPStan for PHP, and the repository lint, typecheck and build commands for touched JS/TS/CSS; run targeted behavioral and permission tests for changed paths;
+- include schema documentation and a changelog entry in the same milestone; verify visual parity when admin UI changes, and record real test output rather than claiming an unavailable gate passed;
+- fix standards, syntax, validation and test failures before pushing; no CI-based formatting or trial-and-error checkpoint pushes. A missing local toolchain is a blocker to the mandatory local gate, not permission to skip it.
+
+Active module lane and toolchain recovery (owner priority):
+- Complete the shared UI and verify CPT/Taxonomy parity first. Then finish Custom Code to verified CPT visual and functional parity before starting Admin Columns; then migrate Admin Columns, then select the next dependency-ready module. A partial shared component or green build is not module completion.
+- Keep implementation, schema, backend lifecycle, docs and visual regression in one reviewable milestone. Run useful independent audit/code work while checks run; return to a failed head immediately.
+- If PHP/Composer or a repository checkout is missing, discover a capable available executor, provision the toolchain where permitted, or continue preparing and validating source changes without pushing unverified code. Record the exact missing command. Do not ask the owner for a routine environment or implementation decision and do not end with a repeated status-only report while safe work remains.
+- Treat CI success as evidence of that exact head, not as proof that a pre-push local gate ran. Never claim 100% UI parity until before/after browser evidence and behavior tests pass.
+
+Local-first delivery (owner directive, saves CI runner minutes):
+- develop, fix and commit locally; do not push intermediate or checkpoint-only commits;
+- before any push run `composer gate:local` (syntax, architecture, engineering, smoke, PHPCS, PHPStan, PHPUnit) on a clean tree; `composer hooks:install` enables the pre-push hook that refuses an un-gated HEAD;
+- push once per completed milestone, so CI runs once to confirm, not to discover; a CI failure after a green local gate is an environment difference to fix in the gate, not a reason to iterate on the remote;
+- never push README/state/checkpoint-only commits separately; fold them into the milestone push;
+- when a milestone PR is green on its exact head and mergeable, the agent merges it itself (expected-head squash), closes superseded PRs with a reason, restores an active queue mode and continues with the next milestone.
+
 ## UI/UX/accessibility
 
 User-facing work must include:
@@ -675,6 +700,16 @@ Applies identically to Claude, ChatGPT/Codex, Gemini and any other agent working
 2. **Empty queue is not a stop.** When `config/coordination/agent-work-queue.json` has no dependency-ready OPEN slot, the Supervisor selects the next work itself: the lowest-numbered surface in the README 56-surface dashboard (canonical order from `docs/MODULES/CANONICAL-OPTION-OWNERSHIP-INDEX-56-SURFACES.md`) whose next gate is source/test work and is not parked, creates its Issue and slot, and continues. This is roadmap execution, not invented work.
 3. **"Requires separate authorization" scope.** In README "Next gate" text this applies only to privileged actions: production/live data, chargeable or remote providers, destructive execution, credentials, deployment/release/GA. Source implementation and tests for any of the 56 surfaces are already covered by `GOV-OWNER-CONSENT-001` (see `DEVELOPMENT-CONSENT.md`).
 4. **No micro-hardening loops.** After 3 consecutive bounded tranches on the same surface, move to the next surface by rule 2 unless a security or CI failure requires otherwise.
-5. **Stop modes.** The agent may end autonomous execution only after recording one of `NO_SAFE_AUTHORIZED_WORK`, `OWNER_AUTHORITY_REQUIRED` or `PAUSED_BY_OWNER` as the queue `mode`, with the exact missing authority. Before ending any turn, run `python3 tools/ai/ai_continue.py`; exit `0` means keep working.
+5. **Stop modes.** The agent may end autonomous execution only after recording one of `NO_SAFE_AUTHORIZED_WORK`, `OWNER_AUTHORITY_REQUIRED` or `PAUSED_BY_OWNER` as the queue `mode`, with the exact missing item. `OWNER_AUTHORITY_REQUIRED` is valid only for `EXTERNAL_HUMAN_ONLY` items, never for a merge, a decision or an approval. Before ending any turn, run `python3 tools/ai/ai_continue.py`; exit `0` means keep working.
 6. **Sole-lane CI wait.** An open AI-owned PR with required CI still running is remaining work, not a stop: wait with bounded backoff (max 12 observations, never tight polling) and merge or repair it in the same turn. This overrides the one-refresh-per-milestone default when no other lane exists (`docs/AI/TIMEOUT-RESILIENT-EXECUTION-POLICY.md`).
 7. **Never ask** "continue?", "merge?", "which module?", or for routine fix approval.
+8. **Full autonomy (`GOV-OWNER-CONSENT-002`, 2026-10-18).** No human consent is required for any project action: issues, PRs, merges, closing PRs, queue/state, module choice, ADR/product decisions, quality-gate profiles, dependencies, CI workflows, releases and deployments through repository tooling. Engineering safety still applies as technical practice (green exact-head CI, backups/rollback before destructive data operations, no secret leakage, no weakened branch protection). Record decisions instead of asking.
+
+## Mandatory incremental changelog policy
+
+Every change, however small, must be recorded in a PR-owned Markdown entry under `changelog/entries/` in the same commit as the change. This includes UI adjustments, copy, configuration, documentation, tests, CI corrections, security fixes, refactors and compatibility changes. Create the entry on the first commit; append a specific bullet for each subsequent change while the PR is open. Never rely on the first entry, a PR description, commit message, or a later release note as a substitute. Before merge, reconcile the complete PR diff and incremental fixes against the entry; never edit entries already merged/released merely to record a new change. No exception for tiny or non-user-facing changes. Preserve truthful test/acceptance status.
+
+
+## Mandatory common admin UI contract for every module
+
+Before creating or updating any Free/Pro module UI, read and apply [Common Schema-Driven Admin UI Plan](docs/IMPLEMENTATION/COMMON-SCHEMA-ADMIN-UI-PLAN.md). Reuse and extend the existing CPT/Taxonomy editor and shared listing toolkit; preserve approved CPT visuals; use versioned JSON-compatible schemas and trusted registries; complete backend persistence, permissions and validation for each option. Register reusable additions centrally, preserve saved data/preferences, and provide functional, compatibility and before/after visual evidence. This applies to updates as well as new modules. A separate module-specific clone is not an acceptable shortcut.
