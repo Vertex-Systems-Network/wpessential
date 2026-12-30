@@ -1,7 +1,6 @@
 name: P-006 Wave 1U Minimum-Cell Evidence
 
 on:
-  workflow_dispatch:
   pull_request:
     paths:
       - .gitattributes
@@ -32,6 +31,7 @@ concurrency:
 
 jobs:
   change-gate:
+    if: github.event.pull_request.number == 1426
     name: Wave 1U latest-change gate
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -526,3 +526,22 @@ jobs:
           retention-days: 14
       - name: Verify tracked source remains clean
         run: test -z "$(git status --porcelain=v1 --untracked-files=no)"
+
+  evidence-summary:
+    if: always() && github.event.pull_request.number == 1426
+    needs: [change-gate, candidate-identity, fp86, fp89, fp90]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every in-scope evidence job
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          jq -e '
+            .["change-gate"].result == "success" and
+            (.["change-gate"].outputs.run_candidates as $run |
+              ($run == "true" or $run == "false") and
+              (del(.["change-gate"]) | length == 4 and
+               all(.[]; .result == (if $run == "true" then "success" else "skipped" end))))
+          ' <<< "$RESULTS"
