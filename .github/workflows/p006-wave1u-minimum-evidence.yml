@@ -169,7 +169,7 @@ jobs:
     needs: [change-gate, candidate-identity]
     if: needs.change-gate.outputs.run_candidates == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 18
     services:
       mysql:
         image: mysql:8.4
@@ -322,7 +322,7 @@ jobs:
     needs: [change-gate, candidate-identity]
     if: needs.change-gate.outputs.run_candidates == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 18
     services:
       mysql:
         image: mysql:8.4
