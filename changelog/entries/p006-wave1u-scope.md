@@ -8,3 +8,4 @@
 - Feed the changed-path list directly to grep so early matches on a large merge cannot cause a broken pipe and skip the fixture jobs.
 
 - Restrict historical replay to PR #1426 and require a five-minute terminal aggregate for all in-scope evidence jobs.
+- Apply the 18-minute disposable job limit to FP-89 and FP-90 as well as FP-86. Label the terminal evidence check for review.

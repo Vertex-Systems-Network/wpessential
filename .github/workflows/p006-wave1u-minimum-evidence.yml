@@ -528,6 +528,7 @@ jobs:
         run: test -z "$(git status --porcelain=v1 --untracked-files=no)"
 
   evidence-summary:
+    name: Verify all Wave 1U evidence jobs
     if: always() && github.event.pull_request.number == 1426
     needs: [change-gate, candidate-identity, fp86, fp89, fp90]
     runs-on: ubuntu-24.04
