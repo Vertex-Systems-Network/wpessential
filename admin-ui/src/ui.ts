@@ -132,7 +132,24 @@ function initModeToggle(): void {
 }
 
 /** Binds the screen-specific behaviour; runs on load and after each in-place navigation. */
+function initNativeListings(): void {
+	for ( const table of Array.from( document.querySelectorAll<HTMLTableElement>( '.wpe-ui table[data-wpe-listing-schema]' ) ) ) {
+		if ( table.dataset.wpeTable === 'ready' ) continue;
+		try {
+			const schema = parseListingSchema( JSON.parse( table.dataset.wpeListingSchema ?? '' ) );
+			const body = table.tBodies[ 0 ];
+			if ( ! body || ! body.rows.length || table.id !== 'wpessential-' + schema.id + '-table' ||
+				Array.from( body.rows ).some( row => ! row.hasAttribute( 'data-wpe-native-row' ) || row.cells.length !== schema.columns.length ) ) continue;
+			enhanceTable( table, { listingSchema: schema, itemsLabel: schema.itemsLabel, rowSelector: 'tbody > tr[data-wpe-native-row]' } );
+		} catch {
+			// Keep the server-rendered table usable if its schema is not supported.
+			table.dataset.wpeListingError = 'invalid-schema';
+		}
+	}
+}
+
 function initScreen(): void {
+	initNativeListings();
 	initModeToggle();
 	initSiteKit();
 	initCustomCodeList();
@@ -173,6 +190,7 @@ if ( document.getElementById( 'customize-controls' ) ) {
 } else {
 	if ( document.readyState === 'loading' ) {
 		document.addEventListener( 'DOMContentLoaded', () => {
+			initNativeListings();
 			if ( document.querySelector( '[data-wpe-configured-builder]' ) ) bootConfiguredBuilders();
 		}, { once: true } );
 	}
