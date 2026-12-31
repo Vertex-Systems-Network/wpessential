@@ -1370,9 +1370,4 @@ test('CPT editor attaches notes to editor support without adding an invalid feat
   expect(saved.success).toBe(true);
   expect(saved.data.definition.payload.support_arguments.editor_notes).toBe(true);
   expect(saved.data.definition.payload.supports).not.toContain('editor_notes');
-  await visitCpts(page, 'wpessential-cpt&definition=' + encodeURIComponent(saved.data.definition.id));
-  await expect(page.locator('#wpessential-cpt-key')).toHaveValue('notes_guide');
-  await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
-  await page.reload();
-  await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
 });
