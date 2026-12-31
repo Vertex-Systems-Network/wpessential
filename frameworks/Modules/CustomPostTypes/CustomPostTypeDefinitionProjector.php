@@ -432,11 +432,6 @@ final class CustomPostTypeDefinitionProjector {
 			if ( ! in_array( 'editor', $features, true ) ) {
 				throw new InvalidArgumentException( 'Editor notes can only be enabled when Editor support is enabled.' );
 			}
-			$index = array_search( 'editor', $features, true );
-			if ( $index !== false ) {
-				unset( $features[ $index ] );
-				$features['editor'] = [ 'notes' => true ];
-			}
 		}
 		foreach ( $arguments as $feature => $entry ) {
 			if ( ! is_string( $feature ) || ! in_array( $feature, $features, true ) ) {
@@ -455,6 +450,13 @@ final class CustomPostTypeDefinitionProjector {
 			}
 			unset( $features[ $index ] );
 			$features[ $feature ] = $values;
+		}
+		if ( $notes ) {
+			$index = array_search( 'editor', $features, true );
+			if ( $index !== false ) {
+				unset( $features[ $index ] );
+			}
+			$features['editor']['notes'] = true;
 		}
 		return $features;
 	}
