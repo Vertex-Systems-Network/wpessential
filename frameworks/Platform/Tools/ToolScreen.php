@@ -847,17 +847,30 @@ final class ToolScreen implements AdminScreen {
 		$columns = [];
 		foreach ( $headings as $index => $heading ) {
 			$columns[] = [
-				'key' => 'field_' . $index, 'label' => $heading, 'visible' => true,
-				'required' => $index < 2, 'sort' => 'text',
+				'key'      => 'field_' . $index,
+				'label'    => $heading,
+				'visible'  => true,
+				'required' => $index < 2,
+				'sort'     => 'text',
 			];
 		}
 		$schema = [
-			'schemaVersion' => 1, 'type' => 'listing', 'id' => $id,
-			'itemsLabel' => __( 'Entries', 'wpessential' ), 'perPage' => 20,
-			'columns' => $columns,
+			'schemaVersion' => 1,
+			'type'          => 'listing',
+			'id'            => $id,
+			'itemsLabel'    => __( 'Entries', 'wpessential' ),
+			'perPage'       => 20,
+			'columns'       => $columns,
 		];
 		if ( in_array( $id, [ 'import-plan', 'import-result', 'tool-results' ], true ) ) {
-			$schema['filters'] = [ [ 'type' => 'select', 'key' => 'field_0', 'label' => $headings[0], 'visible' => true ] ];
+			$schema['filters'] = [
+				[
+					'type'    => 'select',
+					'key'     => 'field_0',
+					'label'   => $headings[0],
+					'visible' => true,
+				],
+			];
 		}
 		$html = '<div class="wpe-ui-table-wrap"><table id="wpessential-' . esc_attr( $id ) . '-table" data-wpe-listing-schema="' . esc_attr( (string) wp_json_encode( $schema ) ) . '" class="widefat striped"><thead><tr>';
 		foreach ( $headings as $heading ) {
