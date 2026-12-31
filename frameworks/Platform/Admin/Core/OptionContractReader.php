@@ -82,13 +82,16 @@ final class OptionContractReader {
 		$groups   = [];
 		$seen     = [];
 		$features = array_values( array_filter( (array) ( $data['feature_groups'] ?? [] ), 'is_array' ) );
+		if ( count( $features ) !== count( (array) ( $data['feature_groups'] ?? [] ) ) ) {
+			return null;
+		}
 		foreach ( $features as $feature ) {
 			foreach ( (array) ( $feature['options'] ?? [] ) as $option ) {
 				if ( ! is_array( $option ) ) {
-					continue;
+					return null;
 				}
 				$id = $option['id'] ?? null;
-				if ( ! is_string( $id ) || trim( $id ) === '' || isset( $seen[ $id ] ) ) {
+				if ( ! is_string( $id ) || trim( $id ) === '' || trim( $id ) !== $id || isset( $seen[ $id ] ) ) {
 					return null;
 				}
 				$seen[ $id ] = true;
@@ -106,6 +109,10 @@ final class OptionContractReader {
 					'exclusive' => ( $option['parity_status'] ?? '' ) === 'EXCEEDS',
 				];
 			}
+		}
+
+		if ( isset( $coverage['atomic_options'] ) && count( $seen ) !== $coverage['atomic_options'] ) {
+			return null;
 		}
 
 		$list = [];

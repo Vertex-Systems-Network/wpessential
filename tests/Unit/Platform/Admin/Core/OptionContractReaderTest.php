@@ -45,7 +45,15 @@ final class OptionContractReaderTest extends TestCase
         mkdir($root . '/config/product/option-contracts', 0700, true);
         $path = $root . '/config/product/option-contracts/example.json';
         try {
-            foreach (['example.first', '', null] as $invalid) {
+            foreach ([
+                ['feature_groups' => [null]],
+                ['feature_groups' => [['options' => [false]]]],
+                ['coverage_summary' => ['atomic_options' => 2], 'feature_groups' => [['options' => [['id' => 'one']]]]],
+            ] as $contract) {
+                file_put_contents($path, json_encode($contract, JSON_THROW_ON_ERROR));
+                self::assertNull((new OptionContractReader($root))->read('example'));
+            }
+            foreach (['example.first', ' example.first ', '', null] as $invalid) {
                 file_put_contents($path, json_encode(['feature_groups' => [
                     ['label' => 'First', 'options' => [['id' => 'example.first', 'label' => 'First']]],
                     ['label' => 'Second', 'options' => [['id' => $invalid, 'label' => 'Second']]],
