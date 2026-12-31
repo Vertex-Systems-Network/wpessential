@@ -338,6 +338,30 @@ final class CustomPostTypeDefinitionProjectorTest extends TestCase
     }
 
     /** @param array<string,mixed> $payload */
+    public function testEditorNotesCoexistWithRegisteredFeatureArguments(): void
+    {
+        $providers = new PostTypeRuntimeProviderRegistry();
+        $providers->registerSupportArgumentSchema('editor', 'vendor.words', 'Editor options', [
+            'words' => ['label' => 'Words', 'type' => 'integer', 'min' => 1, 'max' => 1000],
+        ]);
+        $projector = new CustomPostTypeDefinitionProjector($providers);
+        $input = [
+            'post_type_key' => 'guide', 'name' => 'Guides', 'singular_name' => 'Guide',
+            'supports' => ['title', 'editor'],
+            'support_arguments' => ['editor_notes' => true, 'editor' => [
+                'provider_id' => 'vendor.words', 'values' => ['words' => 50],
+            ]],
+        ];
+        $result = $projector->project($this->definition(DefinitionStatus::Published, $input));
+        self::assertSame(['words' => 50, 'notes' => true], $result->payload['supports']['editor']);
+        unset($input['support_arguments']['editor']);
+        $result = $projector->project($this->definition(DefinitionStatus::Published, $input));
+        self::assertSame(['notes' => true], $result->payload['supports']['editor']);
+        $input['supports'] = ['title'];
+        $this->expectException(InvalidArgumentException::class);
+        $projector->project($this->definition(DefinitionStatus::Published, $input));
+    }
+
     private function definition(DefinitionStatus $status, array $payload): Definition
     {
         return new Definition(

@@ -1344,3 +1344,30 @@ test('configuration alone renders another builder and round-trips typed fields',
   await expect(list.locator('[data-wpe-managed-add]')).toBeVisible();
   await expect(row.getByRole('button', {name: 'Edit'})).toHaveCount(0);
 });
+
+test('CPT editor attaches notes to editor support without adding an invalid feature', async ({page})=>{
+  await visitCpts(page);
+  await page.getByRole('textbox',{name:'Plural name',exact:true}).fill('Notes Guides');
+  await page.getByLabel('Post type key').fill('notes_guide');
+  for(const selector of ['[data-wpessential-cpt-support="editor"]','[data-wpessential-cpt-editor-notes]']){
+    await page.locator(selector).evaluate(input=>{if(!input.checked)input.click();});
+  }
+  await page.getByRole('button',{name:'Validate',exact:true}).click();
+  const args=page.locator('[data-wpessential-cpt-effective-args]');
+  await expect(args).toContainText('"notes": true');
+  expect(JSON.parse(await args.textContent()).supports.editor.notes).toBe(true);
+  // Read the real WordPress response before the editor follows its success redirect.
+  let saved;
+  await page.route('**/wp-admin/admin-ajax.php', async route => {
+    const form = new URLSearchParams(route.request().postData() ?? '');
+    if (form.get('type') !== 'cpt.save') return route.continue();
+    const response = await route.fetch();
+    saved = await response.json();
+    await route.fulfill({response});
+  });
+  await page.locator('#wpessential-cpt-save').click();
+  await page.waitForURL(/page=wpessential-post-types/);
+  expect(saved.success).toBe(true);
+  expect(saved.data.definition.payload.support_arguments.editor_notes).toBe(true);
+  expect(saved.data.definition.payload.supports).not.toContain('editor_notes');
+});

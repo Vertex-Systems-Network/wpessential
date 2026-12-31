@@ -597,10 +597,10 @@ function collectCptEditorRequest(
 		] )
 	);
 	const supportArguments = collectSupportArguments( existing?.payload.support_arguments, bootstrap.supportArgumentSchemas ?? [] ) ?? {};
-	if ( editorNotesEnabled() ) supportArguments.editor_notes = true;
+	if ( editorNotesEnabled() && selectedSupports.includes( 'editor' ) ) supportArguments.editor_notes = true;
 	else delete supportArguments.editor_notes;
 	for ( const feature of Object.keys( supportArguments ?? {} ) ) {
-		if ( ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
+		if ( feature !== 'editor_notes' && ! selectedSupports.includes( feature ) ) selectedSupports.push( feature );
 	}
 	const editableSupports = visibleSupportKeys();
 	const existingSupports = Array.isArray( existing?.payload.supports )

@@ -1731,3 +1731,37 @@ test('Site Kit accessibility settings persist and affect the demo page', async (
     if (!active) await setModule(page, 'site-kit', false);
   }
 });
+
+test('CPT editor attaches notes to editor support without adding an invalid feature', async ({page})=>{
+  await setModule(page, 'custom-post-types', true);
+  await openAdmin(page, 'wpessential-cpt');
+  const key = 'notes_' + Date.now();
+  await page.getByRole('textbox',{name:'Plural name',exact:true}).fill('Notes Guides');
+  await page.getByLabel('Post type key').fill(key);
+  for(const selector of ['[data-wpessential-cpt-support="editor"]','[data-wpessential-cpt-editor-notes]']){
+    await page.locator(selector).evaluate(input=>{if(!input.checked)input.click();});
+  }
+  await page.getByRole('button',{name:'Validate',exact:true}).click();
+  const args=page.locator('[data-wpessential-cpt-effective-args]');
+  await expect(args).toContainText('"notes": true');
+  expect(JSON.parse(await args.textContent()).supports.editor.notes).toBe(true);
+  // Read the real WordPress response before the editor follows its success redirect.
+  let saved;
+  await page.route('**/wp-admin/admin-ajax.php', async route => {
+    const form = new URLSearchParams(route.request().postData() ?? '');
+    if (form.get('type') !== 'cpt.save') return route.continue();
+    const response = await route.fetch();
+    saved = await response.json();
+    await route.fulfill({response});
+  });
+  await page.locator('#wpessential-cpt-save').click();
+  await page.waitForURL(/page=wpessential-post-types/);
+  expect(saved.success).toBe(true);
+  expect(saved.data.definition.payload.support_arguments.editor_notes).toBe(true);
+  expect(saved.data.definition.payload.supports).not.toContain('editor_notes');
+  await openAdmin(page, 'wpessential-cpt&definition=' + encodeURIComponent(saved.data.definition.id));
+  await expect(page.locator('#wpessential-cpt-key')).toHaveValue(key);
+  await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
+  await page.reload();
+  await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
+});
