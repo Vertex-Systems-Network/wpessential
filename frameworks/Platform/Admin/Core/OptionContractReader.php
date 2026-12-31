@@ -68,9 +68,9 @@ final class OptionContractReader {
 
 	/**
 	 * @param array<mixed> $data
-	 * @return array{status:string,coverage:array<string,int>,groups:list<array{label:string,options:list<array{id:string,label:string,tier:string,control:string,exclusive:bool}>}>}
+	 * @return array{status:string,coverage:array<string,int>,groups:list<array{label:string,options:list<array{id:string,label:string,tier:string,control:string,exclusive:bool}>}>}|null
 	 */
-	private function normalize( array $data ): array {
+	private function normalize( array $data ): ?array {
 		$coverage = [];
 		foreach ( (array) ( $data['coverage_summary'] ?? [] ) as $key => $value ) {
 			if ( is_string( $key ) && is_int( $value ) ) {
@@ -80,12 +80,18 @@ final class OptionContractReader {
 
 		// Contracts with a single feature group are regrouped by their UI group.
 		$groups   = [];
+		$seen     = [];
 		$features = array_values( array_filter( (array) ( $data['feature_groups'] ?? [] ), 'is_array' ) );
 		foreach ( $features as $feature ) {
 			foreach ( (array) ( $feature['options'] ?? [] ) as $option ) {
 				if ( ! is_array( $option ) ) {
 					continue;
 				}
+				$id = $option['id'] ?? null;
+				if ( ! is_string( $id ) || trim( $id ) === '' || isset( $seen[ $id ] ) ) {
+					return null;
+				}
+				$seen[ $id ] = true;
 				$ui    = is_array( $option['ui'] ?? null ) ? $option['ui'] : [];
 				$label = count( $features ) === 1 && is_string( $ui['group'] ?? null ) && $ui['group'] !== ''
 					? $ui['group']
@@ -93,7 +99,7 @@ final class OptionContractReader {
 				$tier  = (string) ( $ui['tier'] ?? 'Advanced' );
 
 				$groups[ $label ][] = [
-					'id'        => (string) ( $option['id'] ?? '' ),
+					'id'        => $id,
 					'label'     => (string) ( $option['label'] ?? '' ),
 					'tier'      => in_array( $tier, self::TIERS, true ) ? $tier : 'Advanced',
 					'control'   => ucfirst( str_replace( '_', ' ', (string) ( $ui['control'] ?? 'policy' ) ) ),
