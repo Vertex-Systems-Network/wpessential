@@ -900,11 +900,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			box.checked = false;
 		}
 		const query = state.query.toLowerCase();
-		const prefix = options.remote ? null : /^(all|any|exclude):\s+(.+)$/.exec( query );
+		const prefix = options.remote ? null : /^(all|any|exclude|phrase|starts|ends):\s+(.+)$/.exec( query );
 		const words = prefix ? ( prefix[ 2 ] ?? '' ).trim().split( /\s+/ ) : [];
 		const matchesSearch = ( value: string ): boolean => {
 			const haystack = value.toLowerCase();
 			if ( ! prefix ) return haystack.includes( query );
+			const phrase = ( prefix[ 2 ] ?? '' ).trim();
+			if ( prefix[ 1 ] === 'phrase' ) return haystack.includes( phrase );
+			if ( prefix[ 1 ] === 'starts' ) return haystack.trimStart().startsWith( phrase );
+			if ( prefix[ 1 ] === 'ends' ) return haystack.trimEnd().endsWith( phrase );
 			if ( prefix[ 1 ] === 'all' ) return words.every( ( word ) => haystack.includes( word ) );
 			const found = words.some( ( word ) => haystack.includes( word ) );
 			return prefix[ 1 ] === 'exclude' ? ! found : found;
@@ -950,9 +954,15 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			matching.sort( ( a, b ) => {
 				const x = text( a, sort.column );
 				const y = text( b, sort.column );
-				// Non-numbers ("—") sort below every number.
-				const num = ( value: string ): number => ( Number.isNaN( Number( value ) ) || value === '' ? -Infinity : Number( value ) );
-				return factor * ( sort.numeric ? ( num( x ) === num( y ) ? 0 : num( x ) > num( y ) ? 1 : -1 ) : x.localeCompare( y, undefined, { numeric: true, sensitivity: 'base' } ) );
+				if ( sort.numeric ) {
+					const left = x.trim() === '' ? NaN : Number( x );
+					const right = y.trim() === '' ? NaN : Number( y );
+					if ( ! Number.isFinite( left ) || ! Number.isFinite( right ) ) {
+						return Number( Number.isFinite( right ) ) - Number( Number.isFinite( left ) );
+					}
+					return factor * ( left - right );
+				}
+				return factor * x.localeCompare( y, undefined, { numeric: true, sensitivity: 'base' } );
 			} );
 			for ( const row of matching ) {
 				body.append( row );
