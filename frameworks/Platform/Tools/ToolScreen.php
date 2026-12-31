@@ -495,12 +495,12 @@ final class ToolScreen implements AdminScreen {
 			delete_transient( self::RESULT . get_current_user_id() );
 		}
 		if ( is_array( $state ) && is_array( $state['plan'] ?? null ) ) {
-			$rows[] = self::table( [ __( 'Type', 'wpessential' ), __( 'Name', 'wpessential' ), __( 'Will be', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ $row['kind'], $row['slug'], $row['action'] ], $state['plan'] ) );
+			$rows[] = self::table( 'import-plan', [ __( 'Type', 'wpessential' ), __( 'Name', 'wpessential' ), __( 'Will be', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ $row['kind'], $row['slug'], $row['action'] ], $state['plan'] ) );
 			$rows[] = $this->form( 'import', OptionGroup::row( __( 'Import', 'wpessential' ), __( 'Existing items with the same name are updated; others are created.', 'wpessential' ), self::submit( __( 'Import now', 'wpessential' ) ) ) )
 				. $this->form( 'cancel', self::submit( __( 'Cancel', 'wpessential' ), 'ghost' ) );
 		} else {
 			if ( is_array( $state ) && is_array( $state['done'] ?? null ) ) {
-				$rows[] = self::table( [ __( 'Type', 'wpessential' ), __( 'Name', 'wpessential' ), __( 'Result', 'wpessential' ), __( 'Message', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ $row['kind'], $row['slug'], $row['action'], $row['error'] ], $state['done'] ) );
+				$rows[] = self::table( 'import-result', [ __( 'Type', 'wpessential' ), __( 'Name', 'wpessential' ), __( 'Result', 'wpessential' ), __( 'Message', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ $row['kind'], $row['slug'], $row['action'], $row['error'] ], $state['done'] ) );
 				delete_transient( self::RESULT . get_current_user_id() );
 			}
 			$rows[] = $this->form(
@@ -631,7 +631,7 @@ final class ToolScreen implements AdminScreen {
 		$state = get_transient( self::RESULT . get_current_user_id() );
 		if ( is_array( $state ) && is_array( $state['reset'] ?? null ) ) {
 			delete_transient( self::RESULT . get_current_user_id() );
-			$html .= OptionGroup::render( 'wpe-tool-reset-log', __( 'Results', 'wpessential' ), '', '', [ self::table( [ __( 'Part', 'wpessential' ), __( 'Item', 'wpessential' ), __( 'Result', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ (string) $row['part'], (string) $row['item'], ( $row['ok'] ? '✓ ' : '✗ ' ) . $row['message'] ], $state['reset'] ) ) ] );
+			$html .= OptionGroup::render( 'wpe-tool-reset-log', __( 'Results', 'wpessential' ), '', '', [ self::table( 'tool-results', [ __( 'Part', 'wpessential' ), __( 'Item', 'wpessential' ), __( 'Result', 'wpessential' ) ], array_map( static fn ( array $row ): array => [ (string) $row['part'], (string) $row['item'], ( $row['ok'] ? '✓ ' : '✗ ' ) . $row['message'] ], $state['reset'] ) ) ] );
 		}
 		$history = get_option( self::HISTORY_OPTION, [] );
 		if ( is_array( $history ) && $history !== [] ) {
@@ -639,7 +639,7 @@ final class ToolScreen implements AdminScreen {
 				static fn ( array $row ): array => [ (string) wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $row['time'] ), (string) $row['user'], (string) $row['parts'], $row['ok'] . ' ✓ / ' . $row['failed'] . ' ✗' ],
 				array_reverse( array_values( $history ) )
 			);
-			$html .= OptionGroup::render( 'wpe-tool-history', __( 'History', 'wpessential' ), '', '', [ self::table( [ __( 'When', 'wpessential' ), __( 'User', 'wpessential' ), __( 'What', 'wpessential' ), __( 'Result', 'wpessential' ) ], $rows ) ], false );
+			$html .= OptionGroup::render( 'wpe-tool-history', __( 'History', 'wpessential' ), '', '', [ self::table( 'activity-log', [ __( 'When', 'wpessential' ), __( 'User', 'wpessential' ), __( 'What', 'wpessential' ), __( 'Result', 'wpessential' ) ], $rows ) ], false );
 		}
 
 		return $html;
@@ -752,7 +752,7 @@ final class ToolScreen implements AdminScreen {
 		);
 		$log     = $rows === []
 			? [ OptionGroup::row( __( 'Nothing blocked yet.', 'wpessential' ), '', '' ) ]
-			: [ self::table( [ __( 'Time', 'wpessential' ), __( 'Request', 'wpessential' ), __( 'Answer', 'wpessential' ), __( 'IP', 'wpessential' ) ], $rows ), $this->form( 'clear_log', self::submit( __( 'Clear log', 'wpessential' ), 'ghost' ) ) ];
+			: [ self::table( 'request-log', [ __( 'Time', 'wpessential' ), __( 'Request', 'wpessential' ), __( 'Answer', 'wpessential' ), __( 'IP', 'wpessential' ) ], $rows ), $this->form( 'clear_log', self::submit( __( 'Clear log', 'wpessential' ), 'ghost' ) ) ];
 
 		return $html . OptionGroup::render( 'wpe-tool-rest-log', __( 'Blocked requests', 'wpessential' ), '', '', $log, true, count( $blocked ) );
 	}
@@ -843,14 +843,29 @@ final class ToolScreen implements AdminScreen {
 	 * @param list<string>       $headings
 	 * @param list<list<string>> $rows
 	 */
-	private static function table( array $headings, array $rows ): string {
-		$html = '<div class="wpe-ui-table-wrap"><table class="widefat striped"><thead><tr>';
+	private static function table( string $id, array $headings, array $rows ): string {
+		$columns = [];
+		foreach ( $headings as $index => $heading ) {
+			$columns[] = [
+				'key' => 'field_' . $index, 'label' => $heading, 'visible' => true,
+				'required' => $index < 2, 'sort' => 'text',
+			];
+		}
+		$schema = [
+			'schemaVersion' => 1, 'type' => 'listing', 'id' => $id,
+			'itemsLabel' => __( 'Entries', 'wpessential' ), 'perPage' => 20,
+			'columns' => $columns,
+		];
+		if ( in_array( $id, [ 'import-plan', 'import-result', 'tool-results' ], true ) ) {
+			$schema['filters'] = [ [ 'type' => 'select', 'key' => 'field_0', 'label' => $headings[0], 'visible' => true ] ];
+		}
+		$html = '<div class="wpe-ui-table-wrap"><table id="wpessential-' . esc_attr( $id ) . '-table" data-wpe-listing-schema="' . esc_attr( (string) wp_json_encode( $schema ) ) . '" class="widefat striped"><thead><tr>';
 		foreach ( $headings as $heading ) {
 			$html .= '<th scope="col">' . esc_html( $heading ) . '</th>';
 		}
 		$html .= '</tr></thead><tbody>';
 		foreach ( $rows as $row ) {
-			$html .= '<tr>';
+			$html .= '<tr data-wpe-native-row>';
 			foreach ( $row as $cell ) {
 				$html .= '<td>' . esc_html( (string) $cell ) . '</td>';
 			}
