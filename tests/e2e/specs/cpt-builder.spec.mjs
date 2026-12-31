@@ -1356,16 +1356,20 @@ test('CPT editor attaches notes to editor support without adding an invalid feat
   const args=page.locator('[data-wpessential-cpt-effective-args]');
   await expect(args).toContainText('"notes": true');
   expect(JSON.parse(await args.textContent()).supports.editor.notes).toBe(true);
-  const saving = page.waitForResponse(response =>
-    response.url().includes('admin-ajax.php') &&
-    new URLSearchParams(response.request().postData() ?? '').get('type') === 'cpt.save'
-  ).then(response => response.json());
+  // Read the real WordPress response before the editor follows its success redirect.
+  let saved;
+  await page.route('**/wp-admin/admin-ajax.php', async route => {
+    const form = new URLSearchParams(route.request().postData() ?? '');
+    if (form.get('type') !== 'cpt.save') return route.continue();
+    const response = await route.fetch();
+    saved = await response.json();
+    await route.fulfill({response});
+  });
   await page.locator('#wpessential-cpt-save').click();
-  const saved = await saving;
+  await page.waitForURL(/page=wpessential-post-types/);
   expect(saved.success).toBe(true);
   expect(saved.data.definition.payload.support_arguments.editor_notes).toBe(true);
   expect(saved.data.definition.payload.supports).not.toContain('editor_notes');
-  await page.waitForURL(/page=wpessential-post-types/);
   await visitCpts(page, 'wpessential-cpt&definition=' + encodeURIComponent(saved.data.definition.id));
   await expect(page.locator('#wpessential-cpt-key')).toHaveValue('notes_guide');
   await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
