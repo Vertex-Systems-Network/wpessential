@@ -1356,11 +1356,17 @@ test('CPT editor attaches notes to editor support without adding an invalid feat
   const args=page.locator('[data-wpessential-cpt-effective-args]');
   await expect(args).toContainText('"notes": true');
   expect(JSON.parse(await args.textContent()).supports.editor.notes).toBe(true);
+  const saving = page.waitForResponse(response =>
+    response.url().includes('admin-ajax.php') &&
+    new URLSearchParams(response.request().postData() ?? '').get('type') === 'cpt.save'
+  ).then(response => response.json());
   await page.locator('#wpessential-cpt-save').click();
-  const row=page.locator('tr[data-wpessential-cpt-row]').filter({hasText:'notes_guide'});
-  await expect(row).toBeVisible();
-  await visitCpts(page,'wpessential-post-types');
-  await clickRowAction(row,'Edit');
+  const saved = await saving;
+  expect(saved.success).toBe(true);
+  expect(saved.data.definition.payload.support_arguments.editor_notes).toBe(true);
+  expect(saved.data.definition.payload.supports).not.toContain('editor_notes');
+  await page.waitForURL(/page=wpessential-post-types/);
+  await visitCpts(page, 'wpessential-cpt&definition=' + encodeURIComponent(saved.data.definition.id));
   await expect(page.locator('#wpessential-cpt-key')).toHaveValue('notes_guide');
   await expect(page.locator('[data-wpessential-cpt-editor-notes]')).toBeChecked();
   await page.reload();
