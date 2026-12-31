@@ -384,6 +384,9 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 	const searchForm = el( 'form', { class: 'wpe-ui-tablesearch', role: 'search' } );
 	const searchLabel = `Search ${ options.itemsLabel }`;
 	const search = el( 'input', { type: 'search', id: `${ id }-search`, class: 'wpe-ui-input', 'aria-label': searchLabel } );
+	if ( ! options.remote ) {
+		search.title = 'Use all: for every word, any: for alternatives, or exclude: to omit words.';
+	}
 	if ( options.remote?.maxSearchLength ) search.maxLength = options.remote.maxSearchLength;
 	const searchButton = el( 'button', { type: 'submit', class: 'wpe-ui-button wpe-ui-button--secondary wpe-ui-button--sm' }, searchLabel );
 	searchForm.append( search, searchButton );
@@ -897,11 +900,20 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 			box.checked = false;
 		}
 		const query = state.query.toLowerCase();
+		const prefix = options.remote ? null : /^(all|any|exclude):\s+(.+)$/.exec( query );
+		const words = prefix ? prefix[ 2 ].trim().split( /\s+/ ) : [];
+		const matchesSearch = ( value: string ): boolean => {
+			const haystack = value.toLowerCase();
+			if ( ! prefix ) return haystack.includes( query );
+			if ( prefix[ 1 ] === 'all' ) return words.every( ( word ) => haystack.includes( word ) );
+			const found = words.some( ( word ) => haystack.includes( word ) );
+			return prefix[ 1 ] === 'exclude' ? ! found : found;
+		};
 		const matching = all.filter( ( row ) => {
 			if ( ! viewMatches( row ) ) {
 				return false;
 			}
-			if ( query !== '' && ! ( row.dataset.wpeSearchText ?? row.textContent ?? '' ).toLowerCase().includes( query ) ) {
+			if ( query !== '' && ! matchesSearch( row.dataset.wpeSearchText ?? row.textContent ?? '' ) ) {
 				return false;
 			}
 			for ( const [ column, value ] of state.filters ) {
