@@ -901,7 +901,7 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		}
 		const query = state.query.toLowerCase();
 		const prefix = options.remote ? null : /^(all|any|exclude):\s+(.+)$/.exec( query );
-		const words = prefix ? prefix[ 2 ].trim().split( /\s+/ ) : [];
+		const words = prefix ? ( prefix[ 2 ] ?? '' ).trim().split( /\s+/ ) : [];
 		const matchesSearch = ( value: string ): boolean => {
 			const haystack = value.toLowerCase();
 			if ( ! prefix ) return haystack.includes( query );
