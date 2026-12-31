@@ -23,15 +23,48 @@ final class OptionContractReaderTest extends TestCase
             self::assertNotSame([], $contract['groups'], $module['contract']);
 
             $total = 0;
+            $seen = [];
             foreach ($contract['groups'] as $group) {
                 self::assertNotSame('', $group['label']);
                 foreach ($group['options'] as $option) {
                     self::assertContains($option['tier'], OptionContractReader::TIERS);
+                    self::assertNotSame('', trim($option['id']));
+                    self::assertArrayNotHasKey($option['id'], $seen, $module['contract']);
+                    $seen[$option['id']] = true;
                     ++$total;
                 }
             }
 
             self::assertSame($contract['coverage']['atomic_options'] ?? null, $total, $module['contract']);
+        }
+    }
+
+    public function testRejectsDuplicateAndEmptyOptionIdentitiesAcrossGroups(): void
+    {
+        $root = sys_get_temp_dir() . '/wpe-option-' . bin2hex(random_bytes(8));
+        mkdir($root . '/config/product/option-contracts', 0700, true);
+        $path = $root . '/config/product/option-contracts/example.json';
+        try {
+            foreach (['example.first', '', null] as $invalid) {
+                file_put_contents($path, json_encode(['feature_groups' => [
+                    ['label' => 'First', 'options' => [['id' => 'example.first', 'label' => 'First']]],
+                    ['label' => 'Second', 'options' => [['id' => $invalid, 'label' => 'Second']]],
+                ]], JSON_THROW_ON_ERROR));
+                self::assertNull((new OptionContractReader($root))->read('example'));
+            }
+            file_put_contents($path, json_encode(['feature_groups' => [
+                ['label' => 'First', 'options' => [['id' => 'example.first', 'label' => 'First']]],
+                ['label' => 'Second', 'options' => [['id' => 'example.second', 'label' => 'Second']]],
+            ]], JSON_THROW_ON_ERROR));
+            self::assertIsArray((new OptionContractReader($root))->read('example'));
+        } finally {
+            if (is_file($path)) {
+                unlink($path);
+            }
+            rmdir(dirname($path));
+            rmdir($root . '/config/product');
+            rmdir($root . '/config');
+            rmdir($root);
         }
     }
 
