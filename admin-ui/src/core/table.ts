@@ -198,7 +198,14 @@ export function enhanceTable( table: HTMLTableElement, options: TableOptions ): 
 		// Read positional settings until the next save writes stable schema keys.
 		for ( const [ column, key ] of selectKeys ) {
 			const legacy = saved.filters?.[ `column:${ column }` ];
-			if ( typeof legacy === 'boolean' ) filterPrefs[ key ] = legacy;
+			if ( typeof legacy === 'boolean' ) {
+				filterPrefs[ key ] = legacy;
+				if ( saved.filters && key !== 'column:' + column && preferences.saved == null ) {
+					saved.filters[ key ] ??= legacy;
+					delete saved.filters[ 'column:' + column ];
+					try { window.localStorage.setItem( settingsKey, JSON.stringify( saved ) ); } catch { /* Keep the in-memory preference. */ }
+				}
+			}
 		}
 		restoreFlags( filterPrefs, saved.filters );
 	} catch {}
