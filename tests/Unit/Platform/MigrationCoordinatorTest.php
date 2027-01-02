@@ -27,10 +27,13 @@ final class MigrationCoordinatorTest extends TestCase
         self::assertSame(1, $core->applyCount);
 
         $coordinator->register($contributed);
+        self::assertSame(['090.pro-fixture'], $coordinator->pendingIds());
+        self::assertSame(0, $contributed->applyCount);
         self::assertSame(['090.pro-fixture'], $coordinator->runPending());
         self::assertSame(1, $core->applyCount);
         self::assertSame(1, $contributed->applyCount);
 
+        self::assertSame([], $coordinator->pendingIds());
         self::assertSame([], $coordinator->runPending());
         self::assertSame(1, $core->applyCount);
         self::assertSame(1, $contributed->applyCount);
