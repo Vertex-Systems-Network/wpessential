@@ -1,3 +1,4 @@
+import { mountRowSections } from './core/row-sections';
 import { bootConfiguredBuilders } from './core/configured-builder';
 import { registerBuilderControl } from './core/builder-registry';
 import { builderV1 } from './core/builder-api';
@@ -133,6 +134,7 @@ function initModeToggle(): void {
 
 /** Binds the screen-specific behaviour; runs on load and after each in-place navigation. */
 function initNativeListings(): void {
+	mountRowSections();
 	for ( const table of Array.from( document.querySelectorAll<HTMLTableElement>( '.wpe-ui table[data-wpe-listing-schema]' ) ) ) {
 		if ( table.dataset.wpeTable === 'ready' ) continue;
 		try {
