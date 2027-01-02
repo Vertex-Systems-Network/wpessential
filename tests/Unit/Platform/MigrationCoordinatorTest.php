@@ -97,6 +97,46 @@ final class MigrationCoordinatorTest extends TestCase
         self::assertSame(['090.recoverable'], $state->appliedIds());
     }
 
+    public function testInterruptedBatchResumesFromFirstUnfinishedStep(): void
+    {
+        $coordinator = $this->coordinator();
+        $first = new CoordinatorTestMigration('001.first', 1);
+        $second = new CoordinatorTestMigration('002.second', 2);
+        $second->interrupt = true;
+        $coordinator->register($first);
+        $coordinator->register($second);
+        try {
+            $coordinator->runPending();
+            self::fail('Expected an interrupted migration.');
+        } catch (RuntimeException $error) {
+            self::assertSame('Interrupted', $error->getMessage());
+        }
+        self::assertSame(['002.second'], $coordinator->pendingIds());
+        $second->interrupt = false;
+        self::assertSame(['002.second'], $coordinator->runPending());
+        self::assertSame(1, $first->applyCount);
+        self::assertSame(2, $second->applyCount);
+        self::assertSame([], $coordinator->pendingIds());
+    }
+
+    public function testUnconfirmedCheckpointStopsFollowingMigrations(): void
+    {
+        $state = $this->createStub(\WPEssential\Contracts\MigrationStateStoreInterface::class);
+        $state->method('appliedIds')->willReturn([]);
+        $registry = new MigrationRegistry();
+        $coordinator = new MigrationCoordinator($registry, new MigrationRunner($registry, $state));
+        $coordinator->register(new CoordinatorTestMigration('001.first', 1));
+        $last = new CoordinatorTestMigration('002.last', 2);
+        $coordinator->register($last);
+        try {
+            $coordinator->runPending();
+            self::fail('Expected a missing checkpoint.');
+        } catch (RuntimeException $error) {
+            self::assertStringContainsString('checkpoint', $error->getMessage());
+        }
+        self::assertSame(0, $last->applyCount);
+    }
+
     private function coordinator(): MigrationCoordinator
     {
         $registry = new MigrationRegistry();
@@ -110,6 +150,7 @@ final class MigrationCoordinatorTest extends TestCase
 final class CoordinatorTestMigration implements MigrationInterface
 {
     public int $applyCount = 0;
+    public bool $interrupt = false;
 
     public function __construct(
         private readonly string $migrationId,
@@ -141,5 +182,8 @@ final class CoordinatorTestMigration implements MigrationInterface
     public function apply(): void
     {
         ++$this->applyCount;
+        if ($this->interrupt) {
+            throw new RuntimeException('Interrupted');
+        }
     }
 }
