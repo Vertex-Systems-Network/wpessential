@@ -50,6 +50,9 @@ final class MigrationRunner {
 		foreach ( $pending as $migration ) {
 			$migration->apply();
 			$this->stateStore->markApplied( $migration->id() );
+			if ( ! in_array( $migration->id(), $this->stateStore->appliedIds(), true ) ) {
+				throw new RuntimeException( sprintf( 'Migration "%s" completed but its checkpoint was not confirmed. Inspect the schema before retrying.', $migration->id() ) );
+			}
 			$appliedNow[] = $migration->id();
 		}
 
