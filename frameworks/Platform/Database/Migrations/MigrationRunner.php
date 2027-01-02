@@ -22,21 +22,35 @@ final class MigrationRunner {
 	) {
 	}
 
+	/** @return list<MigrationInterface> */
+	private function pending(): array {
+		$applied = array_fill_keys( $this->stateStore->appliedIds(), true );
+		$pending = [];
+		foreach ( $this->registry->ordered() as $migration ) {
+			if ( ! isset( $applied[ $migration->id() ] ) ) {
+				$pending[] = $migration;
+			}
+		}
+
+		return $pending;
+	}
+
+	/** @return list<string> */
+	public function pendingIds(): array {
+		return array_map( static fn ( MigrationInterface $migration ): string => $migration->id(), $this->pending() );
+	}
+
 	/** @return list<string> applied migration ids */
 	public function runPending(): array {
-		$alreadyApplied = array_fill_keys( $this->stateStore->appliedIds(), true );
-		$appliedNow     = [];
-
-		foreach ( $this->registry->ordered() as $migration ) {
-			if ( isset( $alreadyApplied[ $migration->id() ] ) ) {
-				continue;
-			}
-
+		$pending    = $this->pending();
+		$appliedNow = [];
+		foreach ( $pending as $migration ) {
 			$this->assertSafe( $migration );
+		}
+		foreach ( $pending as $migration ) {
 			$migration->apply();
 			$this->stateStore->markApplied( $migration->id() );
-			$alreadyApplied[ $migration->id() ] = true;
-			$appliedNow[]                       = $migration->id();
+			$appliedNow[] = $migration->id();
 		}
 
 		return $appliedNow;

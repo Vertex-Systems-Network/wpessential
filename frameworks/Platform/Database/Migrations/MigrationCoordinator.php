@@ -21,6 +21,11 @@ final readonly class MigrationCoordinator {
 		$this->registry->register( $migration );
 	}
 
+	/** @return list<string> */
+	public function pendingIds(): array {
+		return $this->runner->pendingIds();
+	}
+
 	/** @return list<string> applied migration ids */
 	public function runPending(): array {
 		return $this->runner->runPending();
